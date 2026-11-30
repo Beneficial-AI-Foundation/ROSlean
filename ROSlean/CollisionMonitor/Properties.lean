@@ -62,13 +62,13 @@ theorem evaluate_of_sourcePoints {cfg : Config} {st : State} {now : Nat}
     evaluate cfg st now scanPts zoneVerts = zonesAction (liveConfig cfg st zoneVerts) pts := by
   simp [evaluate, h]
 
-/-- `evaluate` reads the state only through the stored scan and the
-shapes. -/
+/-- `evaluate` reads the state only through the stored scan, the shapes and
+the claims. -/
 theorem evaluate_congr (cfg : Config) (st st' : State) (now : Nat) (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords))) (h : st.scan = st'.scan)
-    (hs : st.shapes = st'.shapes) :
+    (hs : st.shapes = st'.shapes) (hc : st.claims = st'.claims) :
     evaluate cfg st now scanPts zoneVerts = evaluate cfg st' now scanPts zoneVerts := by
-  simp [evaluate, liveConfig, sourcePoints_congr cfg st st' now scanPts h, hs]
+  simp [evaluate, liveConfig, sourcePoints_congr cfg st st' now scanPts h, hs, hc]
 
 /-- **When a stop for an invalid source is demanded (R8, N27).** Iff the
 source is invalid: enabled, with a non-zero timeout, and no scan stored, or
@@ -111,9 +111,26 @@ theorem evaluate_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_eq_slowdown_iff]
 
+/-- **When an approach by ratio `r`, named after zone `k`, is demanded (R12,
+N39).** Iff the source is valid, no stop zone is triggered, and `k` is an
+approach zone and the first zone that demands the smallest ratio pattern,
+`r`, which is below the pattern of 1.0. -/
+theorem evaluate_eq_approach_iff (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords))
+    (zoneVerts : List (Option (List Coords))) (k r : Nat) :
+    evaluate cfg st now scanPts zoneVerts = .approach k r ↔
+      ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
+        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
+        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r := by
+  unfold evaluate
+  cases h : sourcePoints cfg st now scanPts with
+  | none => simp
+  | some pts => simp [zonesAction_eq_approach_iff]
+
 /-- **When the command is left alone (R14).** Iff the source is valid, no
-stop zone is triggered, and no slowdown zone with a ratio below 1 is
-triggered. -/
+stop zone is triggered, and no zone demands a ratio below 1: no slowdown
+zone with a ratio below 1 is triggered, and no approach zone that is enabled
+and has a shape is triggered or has a claim other than 1.0. -/
 theorem evaluate_eq_pass_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords))) :
@@ -128,10 +145,11 @@ theorem evaluate_eq_pass_iff (cfg : Config) (st : State) (now : Nat)
 
 /-- R15, D6: the velocity an action yields is zero iff the action is a stop,
 or the command is zero in the three published components, or the action is a
-slowdown whose ratio is a zero. -/
+slowdown or an approach whose ratio is a zero. -/
 theorem yieldsZero_iff (a : Action) (v : Twist) :
     a.yieldsZero v = true ↔
-      a.isStop = true ∨ v.planarZero = true ∨ ∃ k r, a = .slowdown k r ∧ F64.isZero r = true := by
+      a.isStop = true ∨ v.planarZero = true ∨
+        ∃ k r, (a = .slowdown k r ∨ a = .approach k r) ∧ F64.isZero r = true := by
   cases a <;> simp [Action.yieldsZero, Action.isStop]
 
 /-- A refresh keeps the mark of an unusable message. -/
@@ -156,20 +174,47 @@ theorem shapeUnusable_refreshShapes (cfg : Config) (shapes : List (Option TopicS
     | none => by_cases hr : cfg.refreshes k = true <;> simp [hr]
     | some sh => by_cases hr : cfg.refreshes k = true <;> simp [hr, refresh_unusable]
 
-/-- A zone of the zones in force is a configured zone with the same action
-and flag. Its threshold is the configured one, unless the zone is a topic
-zone for which the state holds the mark of an unusable message (ND6): then
-it is 0. -/
+/-- A zone of the zones in force is a configured zone with the same flag and
+the same action, except that an approach zone carries the claim the state
+holds for it (E10), or the pattern 0 if it holds none. Its threshold is the
+configured one, unless the zone is a topic zone for which the state holds
+the mark of an unusable message (ND6): then it is 0. -/
 theorem liveConfig_action (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
     (k : Nat)
     (z : Zone) (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) :
-    ∃ z0, cfg.zones[k]? = some z0 ∧ z.action = z0.action ∧
+    ∃ z0, cfg.zones[k]? = some z0 ∧
+      (z.action = z0.action ∨
+        (z0.isApproach = true ∧ z.action = .approach (st.claims.getD k 0))) ∧
       (z.minPoints = z0.minPoints ∨
         (z0.shape = .topic ∧ shapeUnusable st.shapes k = true ∧ z.minPoints = 0)) ∧
       z.enabled = z0.enabled := by
-  obtain ⟨z0, h0, -, h1, h2, h3⟩ := withShapes_action cfg _ k z h
-  rw [shapeUnusable_refreshShapes] at h2
-  exact ⟨z0, h0, h1, h2, h3⟩
+  unfold liveConfig at h
+  rw [withClaims_getElem?] at h
+  cases h1 : (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]? with
+  | none => simp [h1] at h
+  | some z1 =>
+    simp only [h1, Option.map_some, Option.some.injEq] at h
+    subst h
+    obtain ⟨z0, h0, -, ha, hm, he⟩ := withShapes_action cfg _ k z1 h1
+    rw [shapeUnusable_refreshShapes] at hm
+    obtain ⟨-, f2, f3, -, -⟩ := withClaim_fields z1 (st.claims.getD k 0)
+    refine ⟨z0, h0, ?_, by rw [f2]; exact hm, by rw [f3]; exact he⟩
+    cases hap : z1.isApproach
+    · left; rw [withClaim_action_of_not_approach _ _ hap]; exact ha
+    · right
+      obtain ⟨c, hc⟩ := (isApproach_iff z1).mp hap
+      refine ⟨(isApproach_iff z0).mpr ⟨c, by rw [← ha]; exact hc⟩, ?_⟩
+      rw [withClaim_of_approach _ _ _ hc]
+
+/-- A stop zone or a slowdown zone of the zones in force has the configured
+action. -/
+theorem liveConfig_action_of_not_approach (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (k : Nat) (z : Zone)
+    (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) (hna : z.isApproach = false) :
+    ∃ z0, cfg.zones[k]? = some z0 ∧ z0.action = z.action := by
+  obtain ⟨z0, h0, h1 | ⟨-, h1⟩, -⟩ := liveConfig_action cfg st zoneVerts k z h
+  · exact ⟨z0, h0, h1.symm⟩
+  · simp [Zone.isApproach, h1] at hna
 
 /-! ## One command: the state -/
 
@@ -201,7 +246,8 @@ theorem step_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
           stopStamp :=
             if (evaluate cfg st now scanPts zoneVerts).yieldsZero v && !st.prevZero then now
             else st.stopStamp
-          prevReport := (evaluate cfg st now scanPts zoneVerts).report v },
+          prevReport := (evaluate cfg st now scanPts zoneVerts).report v
+          claims := [] },
         .answer
           (if (evaluate cfg st now scanPts zoneVerts).yieldsZero v && st.prevZero &&
               decide (st.stopStamp + cfg.stopPubTimeout < now) then none
@@ -414,6 +460,7 @@ theorem report_eq (a : Action) (v : Twist) :
       | .stopSource => .source
       | .stopZone k => .stop k
       | .slowdown k _ => if v.planarZero = true then .normal else .slowdown k
+      | .approach k _ => if v.planarZero = true then .normal else .approach k
       | .pass => .normal := by
   cases a <;> rfl
 
@@ -670,6 +717,10 @@ theorem evaluate_stopZone_only_if (cfg : Config) (st : State) (now : Nat)
   obtain ⟨pts, hpts, z, hz, ha, ht, -⟩ :=
     (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts k).mp h
   obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts k z hz
+  have h1 : z.action = z0.action := by
+    rcases h1 with h1 | ⟨-, h1⟩
+    · exact h1
+    · rw [h1] at ha; cases ha
   obtain ⟨t1, t2, t3⟩ := (triggered_iff z pts).mp ht
   refine ⟨pts, z, z0, hpts, hz, h0, by rw [← h1]; exact ha, by rw [← h3]; exact t1, t2, ?_⟩
   rcases h2 with h2 | ⟨h2, h4, -⟩
@@ -695,6 +746,10 @@ theorem evaluate_slowdown_only_if (cfg : Config) (st : State) (now : Nat)
   obtain ⟨pts, hpts, hns, z, hz, ha, ht, hlt, -⟩ :=
     (evaluate_eq_slowdown_iff cfg st now scanPts zoneVerts k r).mp h
   obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts k z hz
+  have h1 : z.action = z0.action := by
+    rcases h1 with h1 | ⟨-, h1⟩
+    · exact h1
+    · rw [h1] at ha; cases ha
   obtain ⟨t1, t2, t3⟩ := (triggered_iff z pts).mp ht
   refine ⟨pts, z, z0, hpts, hns, hz, h0, by rw [← h1]; exact ha, hlt, by rw [← h3]; exact t1, t2,
     ?_⟩
@@ -730,6 +785,12 @@ theorem evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat) (scanPts : O
       exact Bool.false_ne_true ht
     | slowdown k r =>
       have hn := ((zonesAction_eq_slowdown_iff lc pts k r).mp hact).1
+      simp only [Action.isStop, Bool.false_eq_true, false_iff, not_exists, not_and]
+      intro z hz ha ht
+      rw [hn z hz ha] at ht
+      exact Bool.false_ne_true ht
+    | approach k r =>
+      have hn := ((zonesAction_eq_approach_iff lc pts k r).mp hact).1
       simp only [Action.isStop, Bool.false_eq_true, false_iff, not_exists, not_and]
       intro z hz ha ht
       rw [hn z hz ha] at ht
@@ -914,6 +975,22 @@ theorem evaluate_slowdown (cfg : Config) (st : State) (now : Nat) (scanPts : Opt
     evaluate_slowdown_only_if cfg st now scanPts zoneVerts k r h
   exact ⟨hlt, z0, h0, ha⟩
 
+/-- **No amplification, on the demanded action (approach).** A demanded
+approach carries a ratio pattern below that of 1.0, whatever the claims, and
+names an approach zone of the configuration. -/
+theorem evaluate_approach (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
+    (zoneVerts : List (Option (List Coords))) (k r : Nat)
+    (h : evaluate cfg st now scanPts zoneVerts = .approach k r) :
+    r < F64.one ∧ ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
+  obtain ⟨pts, -, -, z, hz, hap, -, hlt, -⟩ :=
+    (evaluate_eq_approach_iff cfg st now scanPts zoneVerts k r).mp h
+  refine ⟨hlt, ?_⟩
+  obtain ⟨z0, h0, h1 | ⟨h1, -⟩, -⟩ := liveConfig_action cfg st zoneVerts k z hz
+  · exact ⟨z0, h0, by
+      obtain ⟨c, hc⟩ := (isApproach_iff z).mp hap
+      exact (isApproach_iff z0).mpr ⟨c, by rw [← h1]; exact hc⟩⟩
+  · exact ⟨z0, h0, h1⟩
+
 /-- Whatever velocity `step` publishes, for whatever event, is what
 `evaluate` demands for a command. -/
 theorem step_velocity (cfg : Config) (st : State) (e : Event) (a : Action)
@@ -930,26 +1007,36 @@ theorem step_velocity (cfg : Config) (st : State) (e : Event) (a : Action)
   | _ => simp [step, Output.velocity] at h
 
 /-- **No amplification.** Whatever velocity is published, in answer to
-whatever event, is `pass`, a stop, or a slowdown whose ratio pattern `r` is
-below `F64.one` and is the configured ratio of zone `k`. By `lt_one_iff`,
-such a pattern has its sign bit clear and denotes a number in `[0, 1)`.
+whatever event, is `pass`, a stop, a slowdown whose ratio pattern `r` is
+below `F64.one` and is the configured ratio of zone `k`, or an approach
+whose ratio pattern `r` is below `F64.one` and whose zone `k` is an approach
+zone. By `lt_one_iff`, such a pattern has its sign bit clear and denotes a
+number in `[0, 1)`.
 
-This holds for every configuration, accepted or not, and every state. What
-it does not say is anything about the product the shim computes with that
-ratio (SPEC, T1). -/
+This holds for every configuration, accepted or not, every state, and
+**every claim the shim may have handed over** (E10): a claim that is not the
+pattern of a number in `[0, 1]` yields the ratio 0 (`claimRatio`). What it
+does not say is anything about the product the shim computes with that
+ratio (SPEC, T1), nor that a claim is the collision time the shim was to
+compute (SPEC, T11). -/
 theorem no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
-      ∃ k r, a = .slowdown k r ∧ r < F64.one ∧
-        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r := by
+      (∃ k r, a = .slowdown k r ∧ r < F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
+      ∃ k r, a = .approach k r ∧ r < F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
   obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e a h
   cases a with
   | pass => exact Or.inl rfl
   | stopZone k => exact Or.inr (Or.inl ⟨k, rfl⟩)
   | stopSource => exact Or.inr (Or.inr (Or.inl rfl))
   | slowdown k r =>
-    exact Or.inr (Or.inr (Or.inr ⟨k, r, rfl,
-      evaluate_slowdown cfg st now scanPts zoneVerts k r he.symm⟩))
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨k, r, rfl,
+      evaluate_slowdown cfg st now scanPts zoneVerts k r he.symm⟩)))
+  | approach k r =>
+    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨k, r, rfl,
+      evaluate_approach cfg st now scanPts zoneVerts k r he.symm⟩)))
 
 /-- A published slowdown ratio, read as a number: sign bit clear and
 magnitude below that of 1.0 (in units of 2⁻¹⁰⁷⁴). -/
@@ -959,54 +1046,178 @@ theorem published_ratio_in_unit_interval (cfg : Config) (st : State) (e : Event)
   obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e _ h
   exact (lt_one_iff r).mp (evaluate_slowdown cfg st now scanPts zoneVerts k r he.symm).1
 
+/-- A published approach ratio, read as a number: sign bit clear and
+magnitude below that of 1.0 (in units of 2⁻¹⁰⁷⁴), whatever the claims. -/
+theorem published_approach_ratio_in_unit_interval (cfg : Config) (st : State) (e : Event)
+    (k r : Nat) (h : (step cfg st e).2.velocity = some (.approach k r)) :
+    r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074 := by
+  obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e _ h
+  exact (lt_one_iff r).mp (evaluate_approach cfg st now scanPts zoneVerts k r he.symm).1
+
+/-- **Ratio bound.** If the source is valid with points `pts` and a zone
+demands the ratio pattern `rz`, below that of 1.0, the action demanded is a
+stop by a zone, or a slowdown or an approach whose ratio pattern is at most
+`rz`; then the ratio is the smallest demanded and the zone named is the
+first that demands it. -/
+theorem demand_bound (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
+    (zoneVerts : List (Option (List Coords))) (pts : List Point) (z : Zone) (rz : Nat)
+    (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (hd : z.demand pts = some rz) (hlt : rz < F64.one) :
+    (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
+      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ rz ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ rz ∧
+        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r := by
+  rw [evaluate_of_sourcePoints zoneVerts hpts]
+  generalize liveConfig cfg st zoneVerts = lc at hz ⊢
+  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
+  cases hact : zonesAction lc pts with
+  | stopZone k => exact Or.inl ⟨k, rfl⟩
+  | stopSource => exact absurd hact (zonesAction_ne_stopSource lc pts)
+  | pass =>
+    have := ((zonesAction_eq_pass_iff lc pts).mp hact).2 z hz rz hd
+    omega
+  | slowdown k r =>
+    have hbest := ((zonesAction_eq_slowdown_iff lc pts k r).mp hact).2
+    obtain ⟨z0, -, -, -, -, hmin⟩ := id hbest
+    exact Or.inr (Or.inl ⟨k, r, rfl, (hmin j z rz hj hd).1, hbest⟩)
+  | approach k r =>
+    have hbest := ((zonesAction_eq_approach_iff lc pts k r).mp hact).2
+    obtain ⟨z0, -, -, -, -, hmin⟩ := id hbest
+    exact Or.inr (Or.inr ⟨k, r, rfl, (hmin j z rz hj hd).1, hbest⟩)
+
 /-- **Slowdown bound.** If the source is valid with points `pts` and a
 slowdown zone with ratio pattern `rz` below that of 1.0 is triggered, the
-action demanded is a stop by a zone, or a slowdown whose ratio pattern is at
-most `rz`; in the latter case the ratio is the smallest among the triggered
-slowdown zones and the zone named is the first that has it. -/
+action demanded is a stop by a zone, or a slowdown or an approach whose
+ratio pattern is at most `rz`. -/
 theorem slowdown_bound (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords))) (pts : List Point) (z : Zone) (rz : Nat)
     (hpts : sourcePoints cfg st now scanPts = some pts)
     (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
     (ha : z.action = .slowdown rz) (ht : z.triggered pts = true) (hlt : rz < F64.one) :
     (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
-      ∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ rz ∧
-        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r := by
-  rw [evaluate_of_sourcePoints zoneVerts hpts]
-  generalize liveConfig cfg st zoneVerts = lc at hz ⊢
-  cases hact : zonesAction lc pts with
-  | stopZone k => exact Or.inl ⟨k, rfl⟩
-  | stopSource => exact absurd hact (zonesAction_ne_stopSource lc pts)
-  | pass =>
-    have := ((zonesAction_eq_pass_iff lc pts).mp hact).2 z hz rz ha ht
-    omega
-  | slowdown k r =>
-    right
-    have hbest := ((zonesAction_eq_slowdown_iff lc pts k r).mp hact).2
-    obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
-    obtain ⟨z0, -, -, -, -, hmin⟩ := id hbest
-    exact ⟨k, r, rfl, (hmin j z rz hj ha ht).1, hbest⟩
+      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ rz ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ rz ∧
+        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r :=
+  demand_bound cfg st now scanPts zoneVerts pts z rz hpts hz (demand_of_slowdown ha ht) hlt
 
 /-- **Slowdown bound, for every zone at once.** If a slowdown by `r` is
-demanded, then `r` is at most the ratio pattern of every triggered slowdown
-zone. For patterns with the sign bit clear this is the order of the numbers
-they denote (`magVal_le_iff`). -/
+demanded, then `r` is at most the ratio pattern every zone demands, in
+particular that of every triggered slowdown zone. For patterns with the sign
+bit clear this is the order of the numbers they denote (`magVal_le_iff`). -/
 theorem evaluate_slowdown_le (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords))) (k r : Nat) (pts : List Point)
     (hpts : sourcePoints cfg st now scanPts = some pts)
     (h : evaluate cfg st now scanPts zoneVerts = .slowdown k r)
     (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
-    (ha : z.action = .slowdown rz) (ht : z.triggered pts = true) : r ≤ rz := by
+    (hd : z.demand pts = some rz) : r ≤ rz := by
   rw [evaluate_of_sourcePoints zoneVerts hpts, zonesAction_eq_slowdown_iff] at h
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
   obtain ⟨z0, -, -, -, -, hmin⟩ := h.2
-  exact (hmin j z rz hj ha ht).1
+  exact (hmin j z rz hj hd).1
+
+/-- **Approach bound, for every zone at once.** If an approach by `r` is
+demanded, then `r` is at most the ratio pattern every zone demands. -/
+theorem evaluate_approach_le (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords))
+    (zoneVerts : List (Option (List Coords))) (k r : Nat) (pts : List Point)
+    (hpts : sourcePoints cfg st now scanPts = some pts)
+    (h : evaluate cfg st now scanPts zoneVerts = .approach k r)
+    (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (hd : z.demand pts = some rz) : r ≤ rz := by
+  rw [evaluate_of_sourcePoints zoneVerts hpts, zonesAction_eq_approach_iff] at h
+  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
+  obtain ⟨z0, -, -, -, -, hmin⟩ := h.2
+  exact (hmin j z rz hj hd).1
+
+/-! ## Approach zones (N38, N39) -/
+
+/-- **Static stop (N38, step 1).** If the source is valid with points `pts`
+and an approach zone of the zones in force is triggered by them, the
+velocity demanded is zero, **whatever the claims**: the test of the points
+against the shape is the core's own, in integer millimetres, and does not
+depend on what the shim computed. An approach zone is never less protective
+than a stop zone of the same shape. -/
+theorem approach_static_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (pts : List Point) (z : Zone) (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (hap : z.isApproach = true)
+    (ht : z.triggered pts = true) :
+    (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true := by
+  obtain ⟨c, hc⟩ := (isApproach_iff z).mp hap
+  obtain ⟨t1, t2, -⟩ := (triggered_iff z pts).mp ht
+  have hd : z.demand pts = some 0 := by
+    rw [demand_of_approach pts hc]; simp [t1, t2, ht]
+  have h0 : (0 : Nat) < F64.one := by unfold F64.one; norm_num
+  have hz0 : F64.isZero 0 = true := by rw [isZero_iff]
+  rcases demand_bound cfg st now scanPts zoneVerts pts z 0 hpts hz hd h0 with
+    ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
+  · rw [hk]; rfl
+  · obtain rfl : r = 0 := by omega
+    rw [hk]; simp [Action.yieldsZero, hz0]
+  · obtain rfl : r = 0 := by omega
+    rw [hk]; simp [Action.yieldsZero, hz0]
+
+/-- **Fail-safe.** If the source is valid and an enabled approach zone that
+has a shape carries a claim whose pattern is not that of a number in
+`[0, 1]` (a number above 1, a negative number, `-0.0`, infinity, NaN), the
+velocity demanded is zero. So is it for an approach zone the state holds no
+claim for: its claim is the pattern 0 (`liveConfig_action`). -/
+theorem approach_bad_claim_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (ha : z.action = .approach c)
+    (he : z.enabled = true) (hs : z.shape.isSet = true) (hc : F64.one < c ∨ c = 0) :
+    (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true := by
+  have hd : z.demand pts = some 0 := by
+    rw [demand_of_approach pts ha]
+    have : claimRatio c = 0 := by
+      rcases hc with hc | rfl
+      · exact claimRatio_of_lt hc
+      · rfl
+    simp [he, hs, this]
+  have h0 : (0 : Nat) < F64.one := by unfold F64.one; norm_num
+  have hz0 : F64.isZero 0 = true := by rw [isZero_iff]
+  rcases demand_bound cfg st now scanPts zoneVerts pts z 0 hpts hz hd h0 with
+    ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
+  · rw [hk]; rfl
+  · obtain rfl : r = 0 := by omega
+    rw [hk]; simp [Action.yieldsZero, hz0]
+  · obtain rfl : r = 0 := by omega
+    rw [hk]; simp [Action.yieldsZero, hz0]
+
+/-- **A claim bounds the ratio.** If the source is valid and an enabled
+approach zone that has a shape carries the claim `c`, the pattern of a
+number below 1, the action demanded is a stop by a zone, or a slowdown or an
+approach whose ratio pattern is at most `c`. -/
+theorem approach_claim_bound (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (ha : z.action = .approach c)
+    (he : z.enabled = true) (hs : z.shape.isSet = true) (hc : c < F64.one) :
+    (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
+      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ c) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ c := by
+  have hd : ∃ rz, z.demand pts = some rz ∧ rz ≤ c := by
+    rw [demand_of_approach pts ha]
+    by_cases ht : z.triggered pts = true
+    · exact ⟨0, by simp [he, hs, ht], Nat.zero_le _⟩
+    · exact ⟨c, by simp [he, hs, ht, claimRatio_of_le (Nat.le_of_lt hc)], Nat.le_refl _⟩
+  obtain ⟨rz, hd, hle⟩ := hd
+  rcases demand_bound cfg st now scanPts zoneVerts pts z rz hpts hz hd (by omega) with
+    ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
+  · exact Or.inl ⟨k, hk⟩
+  · exact Or.inr (Or.inl ⟨k, r, hk, by omega⟩)
+  · exact Or.inr (Or.inr ⟨k, r, hk, by omega⟩)
 
 /-- **Pass-through.** If the node is active, the command is finite, the
 source is valid with points `pts` (which, when a scan is stored, requires
 coordinates that fit it or a timeout of 0), and no zone is triggered by
-`pts`, then
+`pts`, and every approach zone carries the claim "no collision" (the
+pattern of 1.0), then
 the action demanded is `pass`, and it is published, except that a command
 that is zero in the published components is withheld once zero has been
 demanded for more than `stop_pub_timeout` (R15). -/
@@ -1014,31 +1225,43 @@ theorem pass_through (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords))) (pts : List Point) (hp : st.phase = .active)
     (hf : v.finite = true) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false) :
+    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false)
+    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, ∀ c, z.action = .approach c → c = F64.one) :
     evaluate cfg st now scanPts zoneVerts = .pass ∧
       (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
         if v.planarZero = true ∧ st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now
         then none else some .pass := by
   have he : evaluate cfg st now scanPts zoneVerts = .pass := by
     rw [evaluate_eq_pass_iff]
-    refine ⟨pts, hpts, fun z hz _ => hno z hz, fun z hz r _ ht => ?_⟩
-    rw [hno z hz] at ht
-    exact absurd ht Bool.false_ne_true
+    refine ⟨pts, hpts, fun z hz _ => hno z hz, fun z hz r hd => ?_⟩
+    cases ha : z.action with
+    | stop => rw [demand_of_stop pts ha] at hd; cases hd
+    | slowdown r0 =>
+      have ht := ((demand_slowdown_iff pts r ha).mp hd).2
+      rw [hno z hz] at ht
+      exact absurd ht Bool.false_ne_true
+    | approach c =>
+      rw [demand_of_approach pts ha, hno z hz, hcl z hz c ha] at hd
+      split at hd
+      · simp only [Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at hd
+        rw [← hd, claimRatio_of_le (Nat.le_refl _)]
+      · cases hd
   refine ⟨he, ?_⟩
   rw [velocity_cmd _ _ _ _ _ _ hp hf, he]
   rfl
 
 /-- **Pass-through for a non-zero command.** A finite command that is not
 zero in the published components, with an active node, a valid source and
-no zone triggered, is always published unchanged, and reports `normal`. The
+no zone triggered and no collision claimed, is always published unchanged, and reports `normal`. The
 node is not the one that always stops. -/
 theorem pass_through_of_nonzero (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (pts : List Point)
     (hp : st.phase = .active) (hf : v.finite = true) (hnz : v.planarZero = false)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false) :
+    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false)
+    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, ∀ c, z.action = .approach c → c = F64.one) :
     (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some .pass := by
-  rw [(pass_through cfg st now v scanPts zoneVerts pts hp hf hpts hno).2]
+  rw [(pass_through cfg st now v scanPts zoneVerts pts hp hf hpts hno hcl).2]
   simp [hnz]
 
 /-! ## Monotonicity: more points never relax the action -/
@@ -1065,25 +1288,74 @@ theorem zonesAction_stop_mono (cfg : Config) {pts pts' : List Point} (h : pts.Su
   rw [triggered_mono z h ht] at this
   simp at this
 
-/-- **More points never relax a slowdown.** If the zones demand a slowdown by
-`r` for `pts`, then for every list that contains `pts` they demand a stop or
-a slowdown whose ratio pattern is at most `r`; never `pass`, never a larger
-ratio. -/
-theorem zonesAction_slowdown_mono (cfg : Config) {pts pts' : List Point} (h : pts.Sublist pts')
-    (k r : Nat) (hk : zonesAction cfg pts = .slowdown k r) :
+/-- More points never raise the ratio a zone demands: a triggered slowdown
+zone stays triggered, and an approach zone that becomes triggered demands
+zero. -/
+theorem demand_mono (z : Zone) {pts pts' : List Point} (h : pts.Sublist pts') {r : Nat}
+    (hd : z.demand pts = some r) : ∃ r', z.demand pts' = some r' ∧ r' ≤ r := by
+  cases ha : z.action with
+  | stop => rw [demand_of_stop pts ha] at hd; cases hd
+  | slowdown r0 =>
+    obtain ⟨rfl, ht⟩ := (demand_slowdown_iff pts r ha).mp hd
+    exact ⟨r, demand_of_slowdown ha (triggered_mono z h ht), Nat.le_refl _⟩
+  | approach c =>
+    rw [demand_of_approach pts ha] at hd
+    rw [demand_of_approach pts' ha]
+    split at hd
+    · rename_i hes
+      simp only [hes, ↓reduceIte, Option.some.injEq, exists_eq_left']
+      simp only [Option.some.injEq] at hd
+      by_cases ht : z.triggered pts = true
+      · simp [triggered_mono z h ht]
+      · by_cases ht' : z.triggered pts' = true
+        · simp [ht']
+        · simp only [ht, Bool.false_eq_true, ↓reduceIte] at hd
+          simp [ht', hd]
+    · cases hd
+
+/-- **More points never relax a ratio.** If zone `k` is the best for `pts`,
+with ratio `r`, then for every list that contains `pts` the zones demand a
+stop, or a slowdown or an approach whose ratio pattern is at most `r`; never
+`pass`, never a larger ratio. -/
+theorem zonesAction_ratio_mono (cfg : Config) {pts pts' : List Point} (h : pts.Sublist pts')
+    (k r : Nat) (hb : IsBest cfg.zones pts k r) :
     (∃ k', zonesAction cfg pts' = .stopZone k') ∨
-      ∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r := by
-  obtain ⟨-, z, hz, ha, ht, hlt, -⟩ := (zonesAction_eq_slowdown_iff cfg pts k r).mp hk
-  have ht' := triggered_mono z h ht
+      (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
+      ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r := by
+  obtain ⟨z, hz, hd, hlt, -⟩ := hb
+  obtain ⟨r0, hd0, hle⟩ := demand_mono z h hd
   cases hact : zonesAction cfg pts' with
   | stopZone k' => exact Or.inl ⟨k', rfl⟩
   | stopSource => exact absurd hact (zonesAction_ne_stopSource cfg pts')
   | pass =>
-    have := ((zonesAction_eq_pass_iff cfg pts').mp hact).2 z (List.mem_of_getElem? hz) r ha ht'
+    have := ((zonesAction_eq_pass_iff cfg pts').mp hact).2 z (List.mem_of_getElem? hz) r0 hd0
     omega
   | slowdown k' r' =>
     obtain ⟨-, z0, -, -, -, -, hmin⟩ := (zonesAction_eq_slowdown_iff cfg pts' k' r').mp hact
-    exact Or.inr ⟨k', r', rfl, (hmin k z r hz ha ht').1⟩
+    exact Or.inr (Or.inl ⟨k', r', rfl, le_trans (hmin k z r0 hz hd0).1 hle⟩)
+  | approach k' r' =>
+    obtain ⟨-, z0, -, -, -, -, hmin⟩ := (zonesAction_eq_approach_iff cfg pts' k' r').mp hact
+    exact Or.inr (Or.inr ⟨k', r', rfl, le_trans (hmin k z r0 hz hd0).1 hle⟩)
+
+/-- **More points never relax a slowdown.** If the zones demand a slowdown by
+`r` for `pts`, then for every list that contains `pts` they demand a stop, or
+a slowdown or an approach whose ratio pattern is at most `r`; never `pass`,
+never a larger ratio. -/
+theorem zonesAction_slowdown_mono (cfg : Config) {pts pts' : List Point} (h : pts.Sublist pts')
+    (k r : Nat) (hk : zonesAction cfg pts = .slowdown k r) :
+    (∃ k', zonesAction cfg pts' = .stopZone k') ∨
+      (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
+      ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r :=
+  zonesAction_ratio_mono cfg h k r ((zonesAction_eq_slowdown_iff cfg pts k r).mp hk).2.isBest
+
+/-- **More points never relax an approach.** The same for an approach: with
+the same claims, more points never raise the ratio. -/
+theorem zonesAction_approach_mono (cfg : Config) {pts pts' : List Point} (h : pts.Sublist pts')
+    (k r : Nat) (hk : zonesAction cfg pts = .approach k r) :
+    (∃ k', zonesAction cfg pts' = .stopZone k') ∨
+      (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
+      ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r :=
+  zonesAction_ratio_mono cfg h k r ((zonesAction_eq_approach_iff cfg pts k r).mp hk).2.isBest
 
 /-- Adding readings to a scan, each with its coordinates and with the same
 range limits, only adds points. -/
@@ -1136,5 +1408,6 @@ theorem evaluate_isStop_mono (cfg : Config) (st : State) (now : Nat)
     | stopSource => exact absurd hact (zonesAction_ne_stopSource _ _)
     | pass => simp [hact, Action.isStop] at hs
     | slowdown k r => simp [hact, Action.isStop] at hs
+    | approach k r => simp [hact, Action.isStop] at hs
 
 end ROSlean.CollisionMonitor
