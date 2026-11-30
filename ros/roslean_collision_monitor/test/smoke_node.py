@@ -317,7 +317,18 @@ BAD_CONFIGS = [
     ('no observation_sources', {'observation_sources': None}, 'observation_sources'),
     ('point cloud source', {'scan.type': 'pointcloud'}, 'scan.type'),
     ('no polygons', {'polygons': None}, 'polygons'),
-    ('action approach', {'Z.action_type': 'approach'}, 'Z.action_type'),
+    ('approach with a horizon of 0', {'Z.action_type': 'approach',
+                                      'Z.time_before_collision': '0.0'},
+     'Z.time_before_collision'),
+    ('approach with a step of 0', {'Z.action_type': 'approach',
+                                   'Z.simulation_time_step': '0.0'},
+     'Z.time_before_collision'),
+    ('approach with a negative step', {'Z.action_type': 'approach',
+                                       'Z.simulation_time_step': '-0.1'},
+     'Z.time_before_collision'),
+    ('approach with a million steps', {'Z.action_type': 'approach',
+                                       'Z.simulation_time_step': '0.000001'},
+     'Z.time_before_collision'),
     ('action limit', {'Z.action_type': 'limit'}, 'Z.action_type'),
     ('action none', {'Z.action_type': 'none'}, 'Z.action_type'),
     ('no action_type', {'Z.action_type': None}, 'Z.action_type'),
@@ -394,7 +405,7 @@ collision_monitor:
     C:
       type: "circle"
       radius: 0.3
-      action_type: "approach"
+      action_type: "limit"
       max_points: 3
     D:
       type: "polygon"
@@ -418,6 +429,10 @@ MANY_WRONG_NAMES = [
 PROTECTS_NOTHING = 'protects nothing'
 GOOD_CONFIGS = [
     ('the minimal configuration', {}, []),
+    ('an approach zone with upstream\'s default times', {'Z.action_type': 'approach'}, []),
+    ('an approach zone with Nav2\'s times', {'Z.action_type': 'approach',
+                                             'Z.time_before_collision': '1.2',
+                                             'Z.simulation_time_step': '0.1'}, []),
     ('ignored parameters, zero timeouts, odd but legal values',
      {'base_frame_id': 'base_link', 'transform_tolerance': '0.5', 'Z.visualize': 'true',
       'Z.polygon_pub_topic': 'zone', 'source_timeout': '0.0', 'stop_pub_timeout': '0.0',

@@ -101,11 +101,25 @@ class Params(unittest.TestCase):
         self.assertEqual(next(iter(derive.ZONES)), 'stop_slowdown')   # the default
         self.assertEqual(derive.ZONES['stop_slowdown'], 'nav2_params.yaml')
 
-    def test_nav2s_file_is_refused(self):
-        bad, note = derive.refusals(os.path.join(
-            get_package_share_directory('nav2_bringup'), 'params', 'nav2_params.yaml'))
+    def test_nav2s_file_is_accepted(self):
+        # Nav2's own file, with its one zone of action_type approach, as it is.
+        self.assertEqual(derive.refusals(os.path.join(
+            get_package_share_directory('nav2_bringup'), 'params', 'nav2_params.yaml')),
+            ([], None))
+
+    def test_an_unsupported_action_is_refused(self):
+        import tempfile
+        import yaml
+        with open(os.path.join(
+                get_package_share_directory('nav2_bringup'), 'params', 'nav2_params.yaml')) as f:
+            doc = yaml.safe_load(f)
+        doc['collision_monitor']['ros__parameters']['FootprintApproach']['action_type'] = 'limit'
+        with tempfile.NamedTemporaryFile('w', suffix='.yaml') as f:
+            yaml.safe_dump(doc, f)
+            f.flush()
+            bad, note = derive.refusals(f.name)
         self.assertIsNone(note)
-        self.assertTrue(any('approach' in line for line in bad), bad)
+        self.assertTrue(any('limit' in line for line in bad), bad)
 
 
 if __name__ == '__main__':
