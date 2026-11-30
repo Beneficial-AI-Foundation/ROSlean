@@ -309,13 +309,16 @@ int main()
     out = junk;
     check(apply_answer(5, half, cmd, out) == Answer::Nothing,
       "kind 5 (processed, velocity withheld): no velocity is published");
+    out = junk;
+    check(apply_answer(6, half, cmd, out) == Answer::Publish && same(out, Vec{-0.0, 0.125, -0.75}),
+      "kind 6 (approach): the three products, as kind 2");
     bool unknown = true;
-    for (int kind = 6; kind <= 255; ++kind) {
+    for (int kind = 7; kind <= 255; ++kind) {
       out = junk;
       unknown = apply_answer(static_cast<uint8_t>(kind), half, cmd, out) ==
         Answer::PublishUnknownKind && same(out, zero) && unknown;
     }
-    check(unknown, "kinds 6 to 255, which the core cannot return: zero is published");
+    check(unknown, "kinds 7 to 255, which the core cannot return: zero is published");
   }
   {
     // T9 (D15): a /clock message is usable iff rclcpp accepts its time.

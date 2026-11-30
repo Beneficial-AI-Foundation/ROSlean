@@ -122,6 +122,12 @@ uint8_t roslean_cm_shape_accepted(lean_object * m);
 /* The state holds, for zone `zone`, the mark of a polygon message with an
  * unusable vertex (ND6). A query. */
 uint8_t roslean_cm_shape_unusable(lean_object * m, uint32_t zone);
+/* The claims of the approach zones for the command that follows (SPEC, T11).
+ * `claims`: 8 bytes per zone in zone order, little-endian: the binary64
+ * pattern of the collision time as a fraction of the horizon, or of 1.0 for
+ * "no collision". Read for approach zones only; used by one command. A zone
+ * the array does not reach has the pattern 0 and demands zero. */
+lean_object * roslean_cm_on_approach(lean_object * m, lean_object * claims);
 /* Which transforms to look up for this command: 0 none, 1 those of the topic
  * zones, 3 the scan's and the zones'. A query. */
 uint8_t roslean_cm_cmd_plan(
@@ -149,12 +155,13 @@ lean_object * roslean_cm_on_cmd_no_clock(
   lean_object * m, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z);
 /* 0 silent (publish nothing at all), 1 pass, 2 slowdown, 3 stop by a zone,
- * 4 stop for an invalid source, 5 processed but the velocity is withheld. */
+ * 4 stop for an invalid source, 5 processed but the velocity is withheld,
+ * 6 approach (scale by the ratio, as 2). */
 uint8_t roslean_cm_out_kind(lean_object * m);
 uint32_t roslean_cm_out_zone(lean_object * m);
 uint64_t roslean_cm_out_ratio(lean_object * m);
-/* 0 no state message, 1 normal, 2 stop, 3 slowdown, 4 invalid source; the
- * zone of 2 and 3 in roslean_cm_out_report_zone. */
+/* 0 no state message, 1 normal, 2 stop, 3 slowdown, 4 invalid source,
+ * 5 approach; the zone of 2, 3 and 5 in roslean_cm_out_report_zone. */
 uint8_t roslean_cm_out_report(lean_object * m);
 uint32_t roslean_cm_out_report_zone(lean_object * m);
 /* The conversions on their own, for tests and log messages. Results are Lean

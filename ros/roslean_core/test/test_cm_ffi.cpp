@@ -333,6 +333,80 @@ int main()
     const auto in_slow = pairs({{0.5, 0.0}, {0.5, 0.1}});
     const auto outside = pairs({{2.0, 0.0}, {2.0, 0.1}});
     {
+      // Approach zones (N38, N39, E10). The claims are the caller's; what
+      // the core does with them is not.
+      // Zone 0: approach circle 0.3 m; zone 1: slowdown circle 0.6 m at 0.5.
+      RawCM::Builder b;
+      b.set_source(true, 100.0, std::nullopt);
+      b.set_stop_pub_timeout(1.0);
+      b.add_circle(0.3, RawCM::ZoneAction::Approach, 0.0, 1, true);
+      b.add_circle(0.6, RawCM::ZoneAction::Slowdown, 0.5, 1, true);
+      auto m = b.build();
+      const auto claims = [&](RawCM & mm, const std::vector<double> & cs) {
+          std::vector<uint8_t> out;
+          for (double c : cs) {
+            put(out, d(c), 8);
+          }
+          mm.on_approach(out.data(), out.size());
+        };
+      check(m.ok(), "a configuration with an approach zone is accepted");
+      claims(m, {0.25, 1.0});
+      m.on_lifecycle(Tr::Configure);
+      m.on_lifecycle(Tr::Activate);
+      scan4(m, 1, {1.0f, 1.0f});
+      auto o = cmd(m, 2, &outside, none);
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+        "claims handed over before activation are not stored: the zone has none and demands zero");
+      claims(m, {1.0, 1.0});
+      o = cmd(m, 3, &outside, none);
+      check(o.kind == Kind::Pass && o.report == Rep::Normal,
+        "no collision claimed and nothing inside: the command passes");
+      claims(m, {0.25, 1.0});
+      o = cmd(m, 4, &outside, none);
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.25) &&
+        o.report == Rep::Approach && o.report_zone == 0,
+        "a claim below 1: approach by that ratio, reported with its zone");
+      o = cmd(m, 5, &outside, none);
+      check(o.kind == Kind::Approach && o.ratio_bits == d(0.0) && o.report == Rep::None,
+        "claims are used once: the next command finds none and the zone demands zero");
+      claims(m, {0.75, 1.0});
+      o = cmd(m, 6, &in_slow, none);
+      check(o.kind == Kind::Slowdown && o.zone == 1 && o.ratio_bits == d(0.5) &&
+        o.report == Rep::Slowdown, "the smaller ratio wins: the slowdown zone's 0.5 against 0.75");
+      claims(m, {0.25, 1.0});
+      o = cmd(m, 7, &in_slow, none);
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.25),
+        "the smaller ratio wins: the approach zone's 0.25 against 0.5");
+      claims(m, {1.0, 1.0});
+      o = cmd(m, 8, &in_stop, none);
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+        "points inside the approach zone's shape: zero, whatever the claim (N38)");
+      claims(m, {0.25, 1.0});
+      o = cmd(m, 9, &outside, none, 0.0);
+      check(o.kind == Kind::Approach && o.report == Rep::Normal,
+        "a zero command in an approach reports no action (N39)");
+      uint64_t t = 10;
+      for (double bad : {5.0, -0.5, -0.0, std::numeric_limits<double>::infinity(),
+          std::numeric_limits<double>::quiet_NaN(), 1.0000000000000002})
+      {
+        claims(m, {bad, 1.0});
+        o = cmd(m, t++, &outside, none);
+        check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+          "a claim that is not a number in [0, 1] counts as zero");
+      }
+      claims(m, {});
+      o = cmd(m, t++, &outside, none);
+      check(o.kind == Kind::Approach && o.ratio_bits == d(0.0),
+        "an empty list of claims: zero");
+      // The definition the theorems are stated on answers the same.
+      claims(m, {0.5, 1.0});
+      const auto ref = m.on_cmd_reference(
+        t++, d(0.5), d(0.0), d(0.0), d(0.0), d(0.0), d(0.0), true, outside.data(),
+        outside.size(), none.data(), none.size());
+      check(ref.kind == Kind::Approach && ref.ratio_bits == d(0.5),
+        "the reference command path reads the claims as the exported one does");
+    }
+    {
       // Lifecycle (E1 to E5, N2 to N8).
       auto m = two_circles(100.0);
       check(m.ok() && m.phase() == Ph::Unconfigured, "a new monitor is unconfigured");

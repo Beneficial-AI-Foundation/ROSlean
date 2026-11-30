@@ -51,7 +51,9 @@ class CollisionMonitor
 {
 public:
   /// What a zone demands when it triggers.
-  enum class ZoneAction : uint8_t { Stop = 0, Slowdown = 1 };
+  /// Approach: scale by the time before a predicted collision, which the
+  /// caller computes and hands over before each command (on_approach).
+  enum class ZoneAction : uint8_t { Stop = 0, Slowdown = 1, Approach = 2 };
 
   /// What to do in answer to a command.
   enum class OutputKind : uint8_t
@@ -61,7 +63,8 @@ public:
     Slowdown = 2,    ///< publish the command scaled by `ratio_bits`
     StopZone = 3,    ///< publish zero: stop zone `zone` triggered
     StopSource = 4,  ///< publish zero: the scan source has no usable data
-    Withheld = 5     ///< processed, but the (zero) velocity is not published (R15)
+    Withheld = 5,    ///< processed, but the (zero) velocity is not published (R15)
+    Approach = 6     ///< publish the command scaled by `ratio_bits`: approach zone `zone`
   };
 
   /// The state message to publish with the answer to a command (N13).
@@ -71,7 +74,8 @@ public:
     Normal = 1,    ///< ("", DO_NOTHING)
     Stop = 2,      ///< (name of zone `report_zone`, STOP)
     Slowdown = 3,  ///< (name of zone `report_zone`, SLOWDOWN)
-    Source = 4     ///< ("invalid source", STOP)
+    Source = 4,    ///< ("invalid source", STOP)
+    Approach = 5   ///< (name of zone `report_zone`, APPROACH)
   };
 
   /// A lifecycle transition (E1 to E5).
@@ -345,6 +349,19 @@ private:
     roslean_core_inc(obj_);
     return static_cast<Plan>(
       roslean_cm_cmd_plan(obj_, now_ns, lin_x, lin_y, lin_z, ang_x, ang_y, ang_z));
+  }
+
+  /// The claims of the approach zones for the command that follows: for
+  /// each zone in order the binary64 pattern of the predicted collision time
+  /// as a fraction of the horizon, or of 1.0 for "no collision". Read for
+  /// approach zones only, used by the next command and then discarded. A
+  /// pattern that is not that of a number in [0, 1] counts as 0, and so does
+  /// a missing one: the zone then demands zero velocity.
+  /// @param claims `size` bytes, 8 per zone, little-endian.
+  void on_approach(const uint8_t * claims, size_t size)
+  {
+    require_valid();
+    obj_ = roslean_cm_on_approach(obj_, roslean_core_byte_array(claims, size));
   }
 
   /// A velocity command arrived at node-clock time `now_ns`; the six
