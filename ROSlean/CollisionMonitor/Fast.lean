@@ -276,13 +276,17 @@ theorem firstStopFast_eq (cfg : Config) (pts : Array Point) :
     firstStopFast cfg pts = firstStop cfg pts.toList := by
   simp only [firstStopFast, firstStop, triggeredFast_eq]
 
+theorem demandFast_eq (z : Zone) (pts : Array Point) :
+    z.demandFast pts = z.demand pts.toList := by
+  unfold Zone.demandFast Zone.demand
+  cases z.action <;> simp only [triggeredFast_eq]
+
 theorem slowdownStepFast_eq (pts : Array Point) :
     slowdownStepFast pts = slowdownStep pts.toList := by
   funext best zi
   unfold slowdownStepFast slowdownStep
-  cases zi.1.action with
-  | stop => rfl
-  | slowdown r => simp only [triggeredFast_eq]
+  rw [demandFast_eq]
+  cases zi.1.demand pts.toList <;> rfl
 
 theorem bestSlowdownFast_eq (cfg : Config) (pts : Array Point) :
     bestSlowdownFast cfg pts = bestSlowdown cfg pts.toList := by
@@ -501,6 +505,7 @@ def Call.execFast (m : Monitor) : Call → Monitor
   | .shape zone foreign hasVerts verts => cmOnShape m zone foreign hasVerts verts
   | .cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts
+  | .approach claims => cmOnApproach m claims
 
 /-- **What C calls is what the theorems are about.** Each exported call
 returns the monitor that the definition the theorems are stated on returns
@@ -513,6 +518,7 @@ theorem execFast_eq_exec : Call.execFast = Call.exec := by
   | shape zone foreign hasVerts verts => rfl
   | cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     exact cmOnCmdFast_eq m now lx ly lz ax ay az hasPoints points zoneVerts
+  | approach claims => rfl
 
 theorem execFast_eq (m : Monitor) (cs : List Call) :
     cs.foldl Call.execFast m = cs.foldl Call.exec m := by

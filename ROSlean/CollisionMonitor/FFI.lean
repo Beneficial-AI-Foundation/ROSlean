@@ -110,9 +110,13 @@ theorem builderSetStopPubTimeout_cfg (b : Builder) (timeout : UInt64) (t : Nat)
 /-- Action code 1 is `slowdown` with the ratio pattern as given. -/
 theorem actionOfRaw_one (r : UInt64) : actionOfRaw 1 r = .slowdown r.toNat := rfl
 
+/-- Action code 2 is `approach`, without a claim. -/
+theorem actionOfRaw_two (r : UInt64) : actionOfRaw 2 r = .approach 0 := rfl
+
 /-- Every other action code is `stop`. -/
-theorem actionOfRaw_of_ne_one (a : UInt8) (r : UInt64) (h : a ≠ 1) : actionOfRaw a r = .stop := by
-  simp [actionOfRaw, h]
+theorem actionOfRaw_of_ne_one (a : UInt8) (r : UInt64) (h : a ≠ 1) (h2 : a ≠ 2) :
+    actionOfRaw a r = .stop := by
+  simp [actionOfRaw, h, h2]
 
 /-- The fields of a zone built from raw values, when `min_points` is
 accepted. -/
@@ -1342,6 +1346,7 @@ inductive Call where
   | shape (zone : UInt32) (foreign hasVerts : UInt8) (verts : ByteArray)
   | cmd (now linX linY linZ angX angY angZ : UInt64) (hasPoints : UInt8)
       (points zoneVerts : ByteArray)
+  | approach (claims : ByteArray)
 
 /-- Performs the call. -/
 def Call.exec (m : Monitor) : Call → Monitor
@@ -1350,6 +1355,7 @@ def Call.exec (m : Monitor) : Call → Monitor
   | .shape zone foreign hasVerts verts => cmOnShape m zone foreign hasVerts verts
   | .cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts
+  | .approach claims => cmOnApproach m claims
 
 /-- The events of the model that a call delivers: one, or none for a
 lifecycle call with an unknown code. Everything an event carries is an
@@ -1361,6 +1367,7 @@ def Call.events : Call → List Event
   | .shape zone foreign hasVerts verts => [shapeEvent zone foreign hasVerts verts]
   | .cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     [cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts]
+  | .approach claims => [.approach (decodeClaims claims)]
 
 /-- The events a sequence of calls delivers. -/
 def events (cs : List Call) : List Event := cs.flatMap Call.events
@@ -1379,6 +1386,7 @@ theorem exec_cfg (m : Monitor) (c : Call) : (c.exec m).cfg = m.cfg ∧ (c.exec m
       (apply_cfg m (shapeEvent zone foreign hasVerts verts)).2.1⟩
   | cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     exact ⟨(apply_cfg m _).1, (apply_cfg m _).2.1⟩
+  | approach claims => exact ⟨(apply_cfg m _).1, (apply_cfg m _).2.1⟩
 
 /-- Every call takes an ok monitor to the state `run` reaches on the events
 it delivers. -/
@@ -1401,6 +1409,9 @@ theorem exec_st (m : Monitor) (c : Call) (h : m.ok = true) :
   | cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
     simp only [Call.events, run_cons, run_nil]
     exact (apply_of_ok m _ h).1
+  | approach claims =>
+    simp only [Call.events, run_cons, run_nil]
+    exact (apply_of_ok m _ h).1
 
 theorem foldl_exec_cfg (m : Monitor) (cs : List Call) :
     (cs.foldl Call.exec m).cfg = m.cfg ∧ (cs.foldl Call.exec m).ok = m.ok := by
@@ -1411,7 +1422,7 @@ theorem foldl_exec_cfg (m : Monitor) (cs : List Call) :
     exact ⟨rfl, rfl⟩
 
 /-- **Any sequence of calls is the sequence of its events.** After any
-sequence of lifecycle, scan, shape and command calls, with no condition on
+sequence of lifecycle, scan, shape, approach and command calls, with no condition on
 them, an ok monitor has the same configuration and the state `run` reaches
 on the events the calls deliver. -/
 theorem foldl_exec_run (m : Monitor) (cs : List Call) (h : m.ok = true) :
@@ -1450,6 +1461,7 @@ def actionOfCodes (kind : UInt8) (zone ratio : Nat) : Option Action :=
   else if kind = 2 then some (.slowdown zone ratio)
   else if kind = 3 then some (.stopZone zone)
   else if kind = 4 then some .stopSource
+  else if kind = 6 then some (.approach zone ratio)
   else none
 
 /-- The report denoted by the numbers the node reads; `none` for code 0 and
@@ -1459,6 +1471,7 @@ def reportOfCodes (report : UInt8) (zone : Nat) : Option Report :=
   else if report = 2 then some (.stop zone)
   else if report = 3 then some (.slowdown zone)
   else if report = 4 then some .source
+  else if report = 5 then some (.approach zone)
   else none
 
 /-- The output denoted by the five numbers the node reads: kind 0 is
@@ -1513,14 +1526,23 @@ theorem step_publish_slowdown (cfg : Config) (st : State) (e : Event) (k r : Nat
   obtain ⟨now, v, scanPts, zoneVerts, -, -, -, ha⟩ := step_velocity cfg st e _ h
   exact evaluate_slowdown cfg st now scanPts zoneVerts k r ha.symm
 
+/-- A published approach names a configured approach zone and carries a
+ratio below the pattern of 1.0. -/
+theorem step_publish_approach (cfg : Config) (st : State) (e : Event) (k r : Nat)
+    (h : (step cfg st e).2.velocity = some (.approach k r)) :
+    r < F64.one ∧ ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
+  obtain ⟨now, v, scanPts, zoneVerts, -, -, -, ha⟩ := step_velocity cfg st e _ h
+  exact evaluate_approach cfg st now scanPts zoneVerts k r ha.symm
+
 /-- A report names a configured zone. -/
 theorem step_report_zone (cfg : Config) (st : State) (e : Event) (k : Nat)
     (h : (step cfg st e).2.report = some (.stop k) ∨
-      (step cfg st e).2.report = some (.slowdown k)) : k < cfg.zones.length := by
+      (step cfg st e).2.report = some (.slowdown k) ∨
+      (step cfg st e).2.report = some (.approach k)) : k < cfg.zones.length := by
   cases e with
   | cmd now v scanPts zoneVerts =>
     have key : ∀ r, (step cfg st (.cmd now v scanPts zoneVerts)).2.report = some r →
-        (r = .stop k ∨ r = .slowdown k) → k < cfg.zones.length := by
+        (r = .stop k ∨ r = .slowdown k ∨ r = .approach k) → k < cfg.zones.length := by
       intro r hr hk
       obtain ⟨-, -, he, -⟩ := (report_eq_some_iff cfg st now v scanPts zoneVerts r).mp hr
       cases ha : evaluate cfg st now scanPts zoneVerts with
@@ -1545,9 +1567,20 @@ theorem step_report_zone (cfg : Config) (st : State) (e : Event) (k : Nat)
           have hkk : k' = k := by simpa using hk
           subst hkk
           exact (List.getElem?_eq_some_iff.mp hz).1
-    rcases h with h | h
+      | approach k' r' =>
+        rw [ha] at he
+        simp only [Action.report] at he
+        obtain ⟨-, z, hz, -⟩ := evaluate_approach cfg st now scanPts zoneVerts k' r' ha
+        split at he
+        · subst he; simp at hk
+        · subst he
+          have hkk : k' = k := by simpa using hk
+          subst hkk
+          exact (List.getElem?_eq_some_iff.mp hz).1
+    rcases h with h | h | h
     · exact key _ h (Or.inl rfl)
-    · exact key _ h (Or.inr rfl)
+    · exact key _ h (Or.inr (Or.inl rfl))
+    · exact key _ h (Or.inr (Or.inr rfl))
   | shape k' verts foreign =>
     simp only [step] at h
     split at h <;> simp [Output.report] at h
@@ -1575,6 +1608,10 @@ theorem readBack_eq (m : Monitor) (e : Event) (hok : m.ok = true)
         obtain ⟨-, z, hk, -⟩ := step_publish_slowdown _ _ _ _ _ ho
         have := (List.getElem?_eq_some_iff.mp hk).1
         simp only; omega
+      | approach k r =>
+        obtain ⟨-, z, hk, -⟩ := step_publish_approach _ _ _ _ _ ho
+        have := (List.getElem?_eq_some_iff.mp hk).1
+        simp only; omega
   have hratio : ratioOf (step m.cfg m.st e).2 < 2 ^ 64 := by
     unfold ratioOf
     rcases ho : (step m.cfg m.st e).2.velocity with _ | a
@@ -1587,6 +1624,10 @@ theorem readBack_eq (m : Monitor) (e : Event) (hok : m.ok = true)
         obtain ⟨hlt, -⟩ := step_publish_slowdown _ _ _ _ _ ho
         have h1 : F64.one < 2 ^ 64 := by unfold F64.one; norm_num
         simp only; omega
+      | approach k r =>
+        obtain ⟨hlt, -⟩ := step_publish_approach _ _ _ _ _ ho
+        have h1 : F64.one < 2 ^ 64 := by unfold F64.one; norm_num
+        simp only; omega
   have hrz : reportZoneOf (step m.cfg m.st e).2 < 2 ^ 32 := by
     unfold reportZoneOf
     rcases ho : (step m.cfg m.st e).2.report with _ | r
@@ -1595,7 +1636,10 @@ theorem readBack_eq (m : Monitor) (e : Event) (hok : m.ok = true)
       | normal => simp
       | source => simp
       | stop k => have := step_report_zone m.cfg m.st e k (Or.inl ho); simp only; omega
-      | slowdown k => have := step_report_zone m.cfg m.st e k (Or.inr ho); simp only; omega
+      | slowdown k =>
+        have := step_report_zone m.cfg m.st e k (Or.inr (Or.inl ho)); simp only; omega
+      | approach k =>
+        have := step_report_zone m.cfg m.st e k (Or.inr (Or.inr ho)); simp only; omega
   simp only [cmOutKind, cmOutZone, cmOutRatio, cmOutReport, cmOutReportZone, (apply_of_ok m e hok).2]
   have e1 : (zoneOf (step m.cfg m.st e).2).toUInt32.toNat = zoneOf (step m.cfg m.st e).2 := by
     simp only [Nat.toUInt32, UInt32.toNat_ofNat']; omega
