@@ -1145,3 +1145,156 @@ node stops (SPEC.md, ND6); confirmed by the user on 2026-11-25.
    the Lean runtime into Nav2's container turns out not to work?
 8. **Which form of the Nav2 edit to document** (8.6): the fixed polygon
    (recommended here), the two-line change of Nav2's zone, or both.
+
+## 14. The `approach` action
+
+A specification. Nothing in this section is built. Upstream's rules are from
+the source of Nav2 1.3.12 [S] (`src/collision_monitor_node.cpp`,
+`src/polygon.cpp`, `src/kinematics.cpp`,
+`include/nav2_collision_monitor/types.hpp`,
+`nav2_costmap_2d/src/footprint_subscriber.cpp`), read on 2026-11-30. **None
+has been observed on the binary yet**: the probes of 14.5 come before any
+definition is fixed.
+
+### 14.1 Upstream's rules
+
+- **N37. Parameters** (`Polygon::getCommonParameters`). A zone with
+  `action_type: approach` reads `time_before_collision` (default 2.0) and
+  `simulation_time_step` (default 0.1), both in seconds, neither
+  range-checked. Its shape is `points` if given; otherwise it comes from
+  `footprint_topic` (default `local_costmap/published_footprint`), and
+  `polygon_sub_topic` is not read. A circle can be an approach zone.
+- **N38. The collision time** (`Polygon::getCollisionTime`). Let *P* be the
+  points of the zone's sources in the base frame, and the command
+  `(vx, vy, w)`.
+  1. If at least `min_points` of *P* are inside the shape, the time is 0.
+  2. Otherwise, with a pose `(0, 0, 0)` and a velocity equal to the command,
+     for `time = 0.0; time <= time_before_collision; time +=
+     simulation_time_step` (accumulated in `double`):
+     - `projectState`: `theta = w * step`; the pose advances by
+       `(vx * step, vy * step, theta)`; then the velocity is rotated by
+       `theta` (`cos`, `sin` of `theta`).
+     - `transformPoints`: every point of *P* becomes
+       `(dx * c + dy * s, −dx * s + dy * c)` with `(dx, dy)` the point minus
+       the pose's position and `c`, `s` the `cos` and `sin` of the pose's
+       angle.
+     - If at least `min_points` transformed points are inside the shape, the
+       time is `time`: the value **at the start of the step**, although the
+       pose is the one at its end. A collision found in the first step has
+       time 0.
+  3. Otherwise there is no collision (−1).
+- **N39. The proposal** (`CollisionMonitor::processApproach`). A zone
+  without a shape proposes nothing (as N32). With a collision time `t ≥ 0`
+  the zone proposes `command × (t / time_before_collision)`, each component
+  multiplied in `double`. The proposal replaces the current one iff its
+  squared norm is strictly smaller (R13), and the action is then APPROACH
+  (3) with the zone's name. Consequences:
+  - `t = 0` gives a zero velocity **reported as APPROACH, not STOP**. The
+    zone loop does not end (it ends on STOP only, R12), and a triggered stop
+    zone later in the list still takes the action, unconditionally.
+  - A zero command is never changed by an approach zone, points inside or
+    not (as N14).
+  - A ratio of exactly 1 changes nothing.
+  - With `time_before_collision = 0` the ratio is `0 / 0`: NaN, never
+    smaller, so the zone never acts, **also with points inside the shape**.
+    With `simulation_time_step ≤ 0` and a positive horizon the loop does not
+    end.
+- **N40. The footprint** (`Polygon::updatePolygon`,
+  `FootprintSubscriber::getFootprintInRobotFrame`). At each command, for
+  each zone the loop reaches, the newest footprint message is taken and the
+  robot's pose in the message's frame at the message's stamp is looked up;
+  the vertices are shifted by minus the position and then rotated by minus
+  the yaw. The result replaces the zone's shape **whatever the outcome**:
+  - no message yet: the shape is empty, and the zone proposes nothing;
+  - the pose lookup fails: the shape is the message's vertices **as they
+    are, in the message's frame** (the function has filled the vector before
+    it fails, and its return value is not read).
+
+### 14.2 Where it is computed
+
+The simulation of N38 (2) is done by the shim in `double`, statement for
+statement as upstream, on the base-frame points it already computes (option
+A), and handed to the core with the command as one value per approach zone:
+the bit pattern of `t / time_before_collision`, or "no collision". The core
+does N38 (1) itself, on integer millimetres, and decides.
+
+Not chosen: the simulation in the core in exact arithmetic with `cos` and
+`sin` in rational enclosures. Section 12 estimates it at half of the work so
+far; the transform done that way cost about 20 times upstream's time
+(PLAN.md); and it could not agree with upstream's `double`s. The interface
+below does not exclude it later: a core that computes an enclosure can check
+the shim's value or ignore it.
+
+What this costs: the trusted floating-point code in the decision path grows
+from one multiplication (T1) to the simulation, with `cos`, `sin` and a
+division (T11 below). That the robot slows *early enough* is then a property
+of trusted code compared with upstream's binary, not a theorem.
+
+### 14.3 The model
+
+- `ZoneAction.approach`; `Action.approach (zone ratio : Nat)`;
+  `Report.approach (zone : Nat)`.
+- `Event.cmd` gains `approach : List (Option Nat)`, one entry per zone.
+- The ratio an enabled approach zone with a shape demands, given the points:
+  - the pattern of 0.0 if the zone is triggered (`Zone.triggered`, as for a
+    stop zone);
+  - otherwise, from the shim's entry: nothing for `none` and for a pattern
+    equal to `F64.one`; the pattern itself if its sign bit is clear and it
+    is below `F64.one`; the pattern of 0.0 for anything else (negative, NaN,
+    infinite, above 1, or a missing entry).
+- `zonesAction`: the first triggered stop zone, if any (R12). Otherwise the
+  smallest demanded ratio below 1 over slowdown and approach zones alike,
+  the earlier zone on ties (R13, N39).
+- `Action.yieldsZero` and `Action.report` treat `approach` as `slowdown`:
+  R15 applies to a zero ratio; a zero command is reported as normal (N39).
+
+### 14.4 Properties to prove
+
+1. *Static stop.* Source valid, an enabled approach zone with a shape
+   triggered: the action yields zero, whatever the `approach` list.
+2. *No amplification.* A published `approach k r` has `r < F64.one`, sign
+   bit clear, whatever the `approach` list.
+3. *Fail-safe.* An unusable entry for an untriggered approach zone demands
+   zero.
+4. *Monotone.* Lowering one entry of the list does not raise the published
+   ratio.
+5. *Conservative extension.* For a configuration without approach zones,
+   `step` does not depend on the `approach` list.
+6. The if-and-only-if theorems of section 4, restated; one for `approach`;
+   `stepCmdFast_eq`.
+
+Not proved: that an entry is the collision time of N38 over the horizon.
+
+### 14.5 Differences, trust, probes
+
+| | Upstream | This node | Why |
+| --- | --- | --- | --- |
+| ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
+| ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration |
+| ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | **Open, question 9** | |
+| ND17 | The footprint is shifted, then rotated by the yaw (N40) | To be decided after the probe: the topic-zone path of N29–N35 (a full transform, ND13), or upstream's two steps | One path for shapes from topics, if the results agree to the millimetre |
+
+T11 (to be added to SPEC.md): *the simulation.* For each approach zone the
+shim hands over the pattern of upstream's `t / time_before_collision` for
+this command, these points and this shape, or "no collision". Tested beside
+upstream's binary; not covered by a theorem. T1 covers the multiplication,
+as for a slowdown.
+
+Probes to add to `nav2_probe.py` before the definitions: a collision in the
+first step (zero, reported as APPROACH); an approach zone at ratio 0
+followed by a triggered stop zone (STOP, the stop zone's name); a zero
+command with points inside; the last step of the horizon (ratio just below
+1) and no collision; no footprint yet; a footprint in `odom` with and
+without the transform.
+
+### 14.6 Questions for the user
+
+9. **A footprint whose pose is not available** (N40, ND16). Upstream uses
+   the vertices in the wrong frame. Alternatives: the zone keeps its last
+   shape (as ND13); or it demands zero until a footprint can be placed (as
+   ND6). Recommended: keep the last shape, and demand zero if there has
+   never been one that could be placed.
+10. **Before the first footprint** (N40, question 1 of section 13): as
+    upstream, the zone proposes nothing. With `approach` as the only zone,
+    the monitor passes every command until the local costmap has published.
+    Recommended: as upstream, since Nav2 cannot drive before that.
