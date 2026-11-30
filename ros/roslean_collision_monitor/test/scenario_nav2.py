@@ -45,7 +45,8 @@ import tempfile
 import rclpy
 
 from cm_harness import (
-    DO_NOTHING, HERE, SLOWDOWN, STOP, UPSTREAM, Driver, Side, f32, f32_next, resolve, s, xf)
+    APPROACH, DO_NOTHING, HERE, SLOWDOWN, STOP, UPSTREAM, Driver, Side, f32, f32_next, resolve, s,
+    xf)
 from scenario import INVALID, NORMAL, P, check_answer, clock, cmd, describe, late, quiet, ray, scan
 
 PI = math.pi
@@ -890,6 +891,80 @@ FOOTPRINT_SUB_TOPIC = [
     cmd(V, ZERO, 'a footprint message at the new position: stop', state=FA),
 ]
 
+# ---- the approach action (N37 to N40; SPEC_NAV2 section 14) ------------------
+
+# ApproachBox: a square of 0.4 m around the base, horizon 1.2 s, step 0.1 s.
+# At 0.5 m/s the base advances 0.05 m per step. A point 0.52 m ahead is inside
+# the square (front edge at 0.2 m) once the base has moved more than 0.32 m:
+# after the 7th step. The collision time is the clock of the simulation at the
+# start of that step, six steps added up, and the command is scaled by it over
+# the horizon (N38, N39).
+AB = ('ApproachBox', APPROACH)
+FWD = (0.5, 0.0, 0.0)
+BACK = (-0.5, 0.0, 0.0)
+SIX_STEPS = 0.0
+for _ in range(6):
+    SIX_STEPS += 0.1
+APPROACHED = (0.5 * (SIX_STEPS / 1.2), 0.0 * (SIX_STEPS / 1.2), 0.0 * (SIX_STEPS / 1.2))
+MINUS_ZERO = (-0.0, 0.0, 0.0)
+AHEAD = ray(0.52)
+TOUCHING = ray(0.22)
+WITHIN = ray(0.125)
+APPROACH_FIXED = [
+    clock(T), scan(FAR),
+    cmd(FWD, FWD, 'nothing within the horizon: the command passes, no state message'),
+    scan(AHEAD),
+    cmd(FWD, APPROACHED, 'a point 0.52 m ahead: scaled by the collision time over the horizon',
+        state=AB),
+    cmd(FWD, APPROACHED, 'the same again: no state message'),
+    cmd(BACK, BACK, 'driving away from the point: passes', state=NORMAL),
+    cmd(ZERO, ZERO, 'a zero command: unchanged, no state message'),
+    scan(TOUCHING),
+    cmd(FWD, ZERO, 'a point the first step reaches: collision time 0, zero, reported as APPROACH',
+        state=AB),
+    scan(WITHIN),
+    cmd(FWD, ZERO, 'a point inside the square: zero'),
+    cmd(BACK, MINUS_ZERO, 'a point inside the square, driving away: zero all the same'),
+    cmd(ZERO, ZERO, 'a zero command with a point inside: no action', state=NORMAL),
+    scan(FAR),
+    cmd(FWD, FWD, 'clear again: passes'),
+]
+
+# An approach zone at ratio 0 does not end the zone loop: a triggered stop
+# zone after it takes the action (N39, R12).
+APPROACH_THEN_STOP = [
+    clock(T), scan(AHEAD),
+    cmd(FWD, APPROACHED, 'a point ahead of the square and outside the circle of 0.5 m: approach',
+        state=AB),
+    scan(WITHIN),
+    cmd(FWD, ZERO, 'a point inside both: the stop zone, later in the list, is named', state=SC),
+]
+
+# ApproachFoot: the same square from `footprint_topic`, given in odom while
+# the base is at (5, 3). The footprint is placed with the pose of the base at
+# the message's stamp (N40): when the base has moved on, the footprint is
+# still around the base, unlike a zone fed by polygon_sub_topic (N34).
+AF = ('ApproachFoot', APPROACH)
+FOOT_SQUARE = [(5.2, 3.2), (5.2, 2.8), (4.8, 2.8), (4.8, 3.2)]
+APPROACH_FOOTPRINT = [
+    qos('the footprint subscription is best effort and volatile', 'sub', 'foot',
+        'BEST_EFFORT', 'VOLATILE'),
+    clock(T),
+    tf(odom(T, x=5.0, y=3.0), odom(T + s(1), x=5.0, y=3.0)),
+    scan(AHEAD),
+    cmd(FWD, FWD, 'no footprint message yet: the zone has no shape and the command passes'),
+    shape(FOOT_SQUARE, frame='odom', topic='foot'),
+    cmd(FWD, APPROACHED, 'footprint received, a square around the base given in odom: approach',
+        state=AF),
+    tf(odom(T + s(2), x=6.0, y=3.0), odom(T + s(3), x=6.0, y=3.0)),
+    clock(T + s(2)),
+    scan(AHEAD),
+    cmd(FWD, APPROACHED, 'the base has moved 1 m and no new footprint has come: the footprint '
+        'is still placed with the pose at its stamp, around the base'),
+    scan(WITHIN),
+    cmd(FWD, ZERO, 'a point inside the footprint: zero'),
+]
+
 # The same zone with slowdown: slowdown_ratio takes its default, 0.5.
 FOOTPRINT_SUB_TOPIC_SLOW = [
     clock(T),
@@ -1028,6 +1103,11 @@ SCENARIOS = {
                                     steps=FOOTPRINT_EDIT, start='unconfigured'),
     'footprint-edit-example-file': dict(family='footprint', file=example_params, params=[IN],
                                         steps=FOOTPRINT_EDIT, start='unconfigured'),
+    'approach-fixed': dict(family='approach', params=[P('ApproachBox')], steps=APPROACH_FIXED),
+    'approach-then-stop': dict(family='approach', params=[P('ApproachBox', 'StopCircle')],
+                               steps=APPROACH_THEN_STOP),
+    'approach-footprint': dict(family='approach', params=[P('ApproachFoot')],
+                               steps=APPROACH_FOOTPRINT),
     'footprint-approach-unchanged': dict(family='footprint', file=nav2_params('approach'),
                                          params=[IN], steps=FOOTPRINT_UNCHANGED,
                                          start='unconfigured'),

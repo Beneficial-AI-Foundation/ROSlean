@@ -68,8 +68,6 @@ EXPECT = {
                'from an invalid source')},
     'shift-interpolation': {'skip': (
         'ND1', 'points exactly on a zone boundary: the two nodes are not expected to agree')},
-    'footprint-approach-unchanged': {'skip': (
-        'D1', 'action_type approach is outside the subset; the node refuses it')},
     'footprint-edit-stop': {'log': ('ND11', ND11, ['polygon_sub_topic'])},
     'footprint-edit-slowdown': {'log': ('ND11', ND11, ['polygon_sub_topic'])},
     'footprint-edit-example-file': {'log': ('ND11', ND11, ['polygon_sub_topic'])},

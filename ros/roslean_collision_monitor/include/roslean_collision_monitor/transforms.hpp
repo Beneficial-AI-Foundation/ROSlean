@@ -174,6 +174,11 @@ struct Request
   std::string fixed;        ///< the odom frame (N24 only)
   int64_t target_ns{0};     ///< the node clock at the command (N24 only)
   int64_t source_ns{0};     ///< the stamp of the scan (N24 only)
+  /// N40: the transform at one time, that of a footprint message's stamp
+  /// (a stamp of 0 is the newest transform, as in tf2). Not with
+  /// `through_fixed`.
+  bool at_stamp{false};
+  int64_t stamp_ns{0};      ///< the stamp of the footprint message (N40 only)
 };
 
 /// T6 (b). The transform for a scan (Source::getTransform). Without base
@@ -211,6 +216,22 @@ inline Request shape_request(const std::string & base_frame, const std::string &
   return r;
 }
 
+/// T6 (b). The transform for a footprint message (N40): the identity if its
+/// frame is the base frame by name, else the transform at the message's
+/// stamp. Upstream looks up the robot's pose in the message's frame at that
+/// stamp and takes the vertices back by it, position and yaw; this is the
+/// same transform asked for in the other direction (ND17).
+inline Request footprint_request(
+  const std::string & base_frame, const std::string & frame, int64_t stamp_ns)
+{
+  Request r = shape_request(base_frame, frame);
+  if (!r.identity) {
+    r.at_stamp = true;
+    r.stamp_ns = stamp_ns;
+  }
+  return r;
+}
+
 /// T6 (b). One attempt at the lookup, without waiting. Nothing if tf2
 /// refuses (unknown frame, no connection, extrapolation, an empty name), or
 /// if the transform it returns is not usable (ND7); `why` then holds the
@@ -227,6 +248,9 @@ inline std::optional<tf2::Transform> try_lookup(
       t = buffer.lookupTransform(
         r.target, tf2::TimePoint(std::chrono::nanoseconds(r.target_ns)), r.source,
         tf2::TimePoint(std::chrono::nanoseconds(r.source_ns)), r.fixed);
+    } else if (r.at_stamp) {
+      t = buffer.lookupTransform(
+        r.target, r.source, tf2::TimePoint(std::chrono::nanoseconds(r.stamp_ns)));
     } else {
       t = buffer.lookupTransform(r.target, r.source, tf2::TimePointZero);
     }

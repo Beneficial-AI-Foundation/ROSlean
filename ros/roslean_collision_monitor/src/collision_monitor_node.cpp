@@ -60,6 +60,7 @@
 #include "rcl_interfaces/msg/set_parameters_result.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/lifecycle_publisher.hpp"
+#include "roslean_collision_monitor/approach.hpp"
 #include "roslean_collision_monitor/conversions.hpp"
 #include "roslean_collision_monitor/transforms.hpp"
 #include "roslean_core/collision_monitor.hpp"
@@ -84,6 +85,18 @@ struct ZoneParams
   std::string name;
   bool circle{false};
   bool slowdown{false};
+  /// N37 to N40: the zone scales the command by the time before a predicted
+  /// collision; the prediction is approach.hpp's (trusted, T11).
+  bool approach{false};
+  double time_before_collision{2.0};
+  double simulation_time_step{0.1};
+  /// The shape of an approach zone arrives on `footprint_topic` (N40): the
+  /// message is placed with the transform at its stamp, not the newest one.
+  bool footprint{false};
+  /// The zone's polygon in the base frame as the simulation uses it: the
+  /// `points` parameter, or the vertices of the last message the core took,
+  /// under the transform of the last command that could place them.
+  std::vector<ApproachPoint> live;
   bool enabled{true};
   double radius{0.0};
   double ratio{0.0};
@@ -388,6 +401,7 @@ private:
     pub_stamped_.reset();
     state_pub_.reset();
     zones_.clear();
+    has_approach_ = false;
     tf_listener_.reset();
     tf_buffer_.reset();
     scan_.reset();
@@ -573,7 +587,7 @@ private:
       return;
     }
     const auto & points = msg->polygon.points;
-    const Request request = shape_request(base_frame_id_, msg->header.frame_id);
+    const Request request = zone_request(zones_[k], *msg);
     std::optional<tf2::Transform> tf = identity_transform();
     callback_clock_ns_.reset();
     if (points.size() >= 3) {
@@ -587,11 +601,13 @@ private:
       case CollisionMonitor::ShapeResult::Shape:
         zones_[k].shape = msg;
         zones_[k].display = *msg;
+        zones_[k].live = decode_vertices(verts);
         break;
       case CollisionMonitor::ShapeResult::Unusable:
         // Nothing to look up for later commands and nothing to display: an
         // empty polygon in the base frame, as before the first message.
         zones_[k].shape.reset();
+        zones_[k].live.clear();
         zones_[k].display = geometry_msgs::msg::PolygonStamped();
         zones_[k].display.header.frame_id = base_frame_id_;
         RCLCPP_ERROR_THROTTLE(
@@ -610,6 +626,90 @@ private:
           base_frame_id_.c_str());
         break;
     }
+  }
+
+  /// T6 (b): which transform a polygon message of this zone is placed with.
+  Request zone_request(
+    const ZoneParams & zone, const geometry_msgs::msg::PolygonStamped & msg) const
+  {
+    if (zone.footprint) {
+      return footprint_request(
+        base_frame_id_, msg.header.frame_id,
+        static_cast<int64_t>(msg.header.stamp.sec) * 1000000000 + msg.header.stamp.nanosec);
+    }
+    return shape_request(base_frame_id_, msg.header.frame_id);
+  }
+
+  /// The pairs of a vertex array (polygon_vertices) as numbers.
+  static std::vector<ApproachPoint> decode_vertices(const std::vector<uint8_t> & bytes)
+  {
+    std::vector<ApproachPoint> out(bytes.size() / kPairSize);
+    for (size_t i = 0; i < out.size(); ++i) {
+      std::memcpy(&out[i].x, bytes.data() + kPairSize * i, 8);
+      std::memcpy(&out[i].y, bytes.data() + kPairSize * i + 8, 8);
+    }
+    return out;
+  }
+
+  /// Whether the core takes these vertices in a refresh (`placeVerts`: all
+  /// finite and within the coordinate limit of 999.997 m). Used only to keep
+  /// the simulation's copy of a shape in step with the core's; the core
+  /// decides for itself.
+  static bool vertices_placeable(const std::vector<ApproachPoint> & vs)
+  {
+    for (const auto & v : vs) {
+      if (!(std::fabs(v.x) < 999.997) || !(std::fabs(v.y) < 999.997)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  double zone_horizon(uint32_t k) const
+  {
+    return k < zones_.size() ? zones_[k].time_before_collision : 0.0;
+  }
+
+  /// T11 (approach.hpp). For each zone in order, 8 bytes: the claim of an
+  /// enabled approach zone that has a shape, for this command and the points
+  /// of the scan's valid readings under the transform looked up for it; 1.0
+  /// ("no collision") for every other zone. `points` is what the command
+  /// hands the core: none if the scan is not used.
+  std::vector<uint8_t> approach_claims(
+    const geometry_msgs::msg::Twist & cmd,
+    const std::optional<std::vector<uint8_t>> & points) const
+  {
+    std::vector<ApproachPoint> pts;
+    if (points && scan_) {
+      // R4: the readings upstream's Scan::getData takes.
+      const size_t n = std::min(scan_->ranges.size(), points->size() / kPairSize);
+      for (size_t i = 0; i < n; ++i) {
+        const float r = scan_->ranges[i];
+        if (r >= scan_->range_min && r <= scan_->range_max) {
+          ApproachPoint p;
+          std::memcpy(&p.x, points->data() + kPairSize * i, 8);
+          std::memcpy(&p.y, points->data() + kPairSize * i + 8, 8);
+          pts.push_back(p);
+        }
+      }
+    }
+    const ApproachVelocity velocity{cmd.linear.x, cmd.linear.y, cmd.angular.z};
+    std::vector<uint8_t> out(8 * zones_.size());
+    for (size_t k = 0; k < zones_.size(); ++k) {
+      const auto & zone = zones_[k];
+      double claim = 1.0;
+      if (zone.approach && zone.enabled && (zone.circle || !zone.live.empty())) {
+        ApproachShape shape;
+        shape.circle = zone.circle;
+        shape.radius = zone.radius;
+        shape.poly = zone.live;
+        claim = approach_claim(
+          shape, pts, velocity, static_cast<int>(zone.min_points), zone.time_before_collision,
+          zone.simulation_time_step);
+      }
+      put_le(out.data() + 8 * k, bits_of(claim), 8);
+    }
+    return out;
   }
 
   struct Published
@@ -655,6 +755,12 @@ private:
       }
       if (zones) {
         zone_verts = zone_vertices(static_cast<int64_t>(t));
+        if (has_approach_) {
+          // E10, T11: the claims of the approach zones for this command,
+          // handed over immediately before it. The core uses them once.
+          const auto claims = approach_claims(cmd, points);
+          monitor_->on_approach(claims.data(), claims.size());
+        }
       }
     }
     // D15: without a valid clock reading (also if the clock stopped being
@@ -676,7 +782,8 @@ private:
       static_cast<uint8_t>(CollisionMonitor::OutputKind::Slowdown) == 2 &&
       static_cast<uint8_t>(CollisionMonitor::OutputKind::StopZone) == 3 &&
       static_cast<uint8_t>(CollisionMonitor::OutputKind::StopSource) == 4 &&
-      static_cast<uint8_t>(CollisionMonitor::OutputKind::Withheld) == 5,
+      static_cast<uint8_t>(CollisionMonitor::OutputKind::Withheld) == 5 &&
+      static_cast<uint8_t>(CollisionMonitor::OutputKind::Approach) == 6,
       "OutputKind must have the codes of roslean_cm_out_kind");
     const bool processed = decision.kind != CollisionMonitor::OutputKind::Silent;
     std::array<double, 3> planar{};
@@ -717,13 +824,13 @@ private:
   {
     std::vector<uint8_t> out;
     size_t used = 0;
-    for (const auto & zone : zones_) {
+    for (auto & zone : zones_) {
       const size_t at = out.size();
       out.resize(at + 4, 0xFF);
       if (!zone.topic || !zone.enabled || !zone.shape) {
         continue;
       }
-      const Request request = shape_request(base_frame_id_, zone.shape->header.frame_id);
+      const Request request = zone_request(zone, *zone.shape);
       if (request.identity) {
         continue;
       }
@@ -732,6 +839,12 @@ private:
         continue;
       }
       const auto verts = polygon_vertices(*tf, zone.shape->polygon.points);
+      // The simulation's copy follows the core's rule for a refresh (N34,
+      // ND13): vertices the core cannot place leave the shape as it was.
+      const auto live = decode_vertices(verts);
+      if (vertices_placeable(live)) {
+        zone.live = live;
+      }
       put_le(out.data() + at, zone.shape->polygon.points.size(), 4);
       out.insert(out.end(), verts.begin(), verts.end());
       used = out.size();
@@ -767,8 +880,12 @@ private:
         state.action_type = nav2_msgs::msg::CollisionMonitorState::STOP;
         state.polygon_name = "invalid source";
         break;
+      case CollisionMonitor::Report::Approach:
+        state.action_type = nav2_msgs::msg::CollisionMonitorState::APPROACH;
+        state.polygon_name = zone_name(d.report_zone);
+        break;
       default:
-        // Unreachable (`reportOf` has the values 0 to 4). An unknown report
+        // Unreachable (`reportOf` has the values 0 to 5). An unknown report
         // is not published as something it is not.
         RCLCPP_ERROR_THROTTLE(
           get_logger(), *get_clock(), 5000, "unknown report %u from the core: no state message",
@@ -835,6 +952,13 @@ private:
         break;
       case CollisionMonitor::OutputKind::StopZone:
         RCLCPP_INFO(get_logger(), "Robot to stop due to %s polygon", zone_name(d.zone).c_str());
+        break;
+      case CollisionMonitor::OutputKind::Approach:
+        // Upstream words this with the collision time; the core returns the
+        // ratio, which is that time over the zone's horizon.
+        RCLCPP_INFO(
+          get_logger(), "Robot to approach for %f seconds away from collision",
+          double_of_bits(d.ratio_bits) * zone_horizon(d.zone));
         break;
       case CollisionMonitor::OutputKind::StopSource:
         RCLCPP_WARN(
@@ -1047,13 +1171,12 @@ private:
     }
     const auto action_type = get_opt<std::string>(z + ".action_type");
     if (!action_type.has_value()) {
-      refuse(z + ".action_type", "required ('stop' or 'slowdown')");
+      refuse(z + ".action_type", "required ('stop', 'slowdown' or 'approach')");
       complete = false;
-    } else if (*action_type != "stop" && *action_type != "slowdown") {
+    } else if (*action_type != "stop" && *action_type != "slowdown" && *action_type != "approach") {
       refuse(
-        z + ".action_type", "only 'stop' and 'slowdown' are supported; got '" + *action_type +
-        "'. (To use Nav2's footprint zone, give it 'points', or 'action_type: stop' together "
-        "with 'polygon_sub_topic'; 'footprint_topic' is read for 'approach' only.)");
+        z + ".action_type", "only 'stop', 'slowdown' and 'approach' are supported; got '" +
+        *action_type + "'");
       complete = false;
     }
     if (is_set(z + ".max_points")) {
@@ -1068,14 +1191,31 @@ private:
     zone.min_points = get_or<int64_t>(z + ".min_points", 4);
     zone.enabled = get_or<bool>(z + ".enabled", true);
     zone.slowdown = action_type.has_value() && *action_type == "slowdown";
+    zone.approach = action_type.has_value() && *action_type == "approach";
+    if (zone.approach) {
+      // N37, with upstream's defaults. ND15: upstream takes any value; a
+      // horizon that is not positive switches the zone off without a word,
+      // and a step that is not positive never lets the callback return.
+      zone.time_before_collision = get_or<double>(z + ".time_before_collision", 2.0);
+      zone.simulation_time_step = get_or<double>(z + ".simulation_time_step", 0.1);
+      if (!approach_times_usable(
+          zone.time_before_collision, zone.simulation_time_step, kMaxApproachSteps))
+      {
+        refuse(
+          z + ".time_before_collision", "and 'simulation_time_step' must both be finite and "
+          "positive, with at most " + std::to_string(static_cast<int>(kMaxApproachSteps)) +
+          " steps to the horizon (ND15)");
+        complete = false;
+      }
+    }
     // Read for a slowdown zone only, as upstream: on a stop zone the
     // parameter may hold anything (review CM5, finding 3c).
     zone.ratio = zone.slowdown ? get_or<double>(z + ".slowdown_ratio", 0.5) : 0.5;
     zone.visualize = get_or<bool>(z + ".visualize", false);
     zone.pub_topic = get_or<std::string>(z + ".polygon_pub_topic", z);
     zone.display.header.frame_id = base_frame_id_;
-    const auto action = zone.slowdown ?
-      CollisionMonitor::ZoneAction::Slowdown : CollisionMonitor::ZoneAction::Stop;
+    const auto action = zone.approach ? CollisionMonitor::ZoneAction::Approach :
+      zone.slowdown ? CollisionMonitor::ZoneAction::Slowdown : CollisionMonitor::ZoneAction::Stop;
 
     if (type.has_value() && *type == "circle") {
       const auto radius = get_opt<double>(z + ".radius");
@@ -1109,8 +1249,14 @@ private:
       bool fixed = points.has_value() && parse_points(*points, zone.vertices, error) &&
         fixed_points_usable(zone.vertices);
       // Read only when the shape does not come from `points`, as upstream.
+      // N37: an approach zone reads `footprint_topic`, with upstream's
+      // default, and not `polygon_sub_topic`.
       std::optional<std::string> sub_topic;
-      if (!fixed) {
+      if (!fixed && zone.approach) {
+        sub_topic = get_or<std::string>(
+          z + ".footprint_topic", "local_costmap/published_footprint");
+        zone.footprint = true;
+      } else if (!fixed) {
         sub_topic = get_opt<std::string>(z + ".polygon_sub_topic");
       }
       if (points.has_value() && !fixed) {
@@ -1135,6 +1281,7 @@ private:
         }
         builder.add_polygon(action, zone.ratio, zone.min_points, zone.enabled);
         for (const auto & v : zone.vertices) {
+          zone.live.push_back({static_cast<double>(v[0]), static_cast<double>(v[1])});
           builder.add_vertex(v[0], v[1]);
           geometry_msgs::msg::Point32 p;
           p.x = v[0];
@@ -1151,9 +1298,8 @@ private:
             "is not initialized, and the zone has no 'points': static points and sub topic both "
             "not defined";
           if (is_set(z + ".footprint_topic")) {
-            why += ". 'footprint_topic' is read for 'action_type: approach' only, which this node "
-              "does not provide; give the zone 'points' (recommended), or set "
-              "'polygon_sub_topic' to the topic the footprint is published on";
+            why += ". 'footprint_topic' is read for 'action_type: approach' only; give the zone "
+              "'points', or set 'polygon_sub_topic' to the topic the footprint is published on";
           }
           refuse(z + ".polygon_sub_topic", why);
           return;
@@ -1166,12 +1312,16 @@ private:
         // warn_about_what_protects_nothing says so.
         zone.topic = true;
         zone.sub_topic = *sub_topic;
-        zone.transient_local = get_or<bool>(z + ".polygon_subscribe_transient_local", false);
+        // N40: upstream's footprint subscriber has the system default QoS
+        // whatever this parameter says.
+        zone.transient_local = !zone.footprint &&
+          get_or<bool>(z + ".polygon_subscribe_transient_local", false);
         builder.add_topic_polygon(action, zone.ratio, zone.min_points, zone.enabled);
       }
     } else {
       return;
     }
+    has_approach_ = has_approach_ || zone.approach;
     zones_.push_back(zone);
   }
 
@@ -1314,6 +1464,11 @@ private:
   // The answer logged last (log_change). Not read by anything else.
   bool logged_{false};
   CollisionMonitor::OutputKind logged_kind_{CollisionMonitor::OutputKind::Silent};
+  /// A zone of the configuration is an approach zone: claims are computed.
+  bool has_approach_{false};
+  /// ND15: the most simulation steps to the horizon a zone may ask for.
+  /// Nav2's parameters ask for 12, the defaults for 20.
+  static constexpr double kMaxApproachSteps = 1000.0;
   uint32_t logged_zone_{0};
   uint64_t logged_ratio_bits_{0};
   size_t cost_warned_readings_{0};  // the largest scan the cost warning was given for
