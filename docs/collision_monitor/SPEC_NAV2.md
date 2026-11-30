@@ -1270,8 +1270,8 @@ Not proved: that an entry is the collision time of N38 over the horizon.
 | | Upstream | This node | Why |
 | --- | --- | --- | --- |
 | ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
-| ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration |
-| ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | **Open, question 9** | |
+| ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration. Decided 2026-11-30 (`findings/approach_degenerate_parameters.md`) |
+| ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | The zone keeps its last shape that could be placed, and demands zero if there has never been one | Decided 2026-11-30, to be discussed further (`findings/approach_footprint_pose_lookup.md`) |
 | ND17 | The footprint is shifted, then rotated by the yaw (N40) | To be decided after the probe: the topic-zone path of N29–N35 (a full transform, ND13), or upstream's two steps | One path for shapes from topics, if the results agree to the millimetre |
 
 T11 (to be added to SPEC.md): *the simulation.* For each approach zone the
@@ -1287,14 +1287,17 @@ command with points inside; the last step of the horizon (ratio just below
 1) and no collision; no footprint yet; a footprint in `odom` with and
 without the transform.
 
-### 14.6 Questions for the user
+### 14.6 Decisions
 
-9. **A footprint whose pose is not available** (N40, ND16). Upstream uses
-   the vertices in the wrong frame. Alternatives: the zone keeps its last
-   shape (as ND13); or it demands zero until a footprint can be placed (as
-   ND6). Recommended: keep the last shape, and demand zero if there has
-   never been one that could be placed.
-10. **Before the first footprint** (N40, question 1 of section 13): as
-    upstream, the zone proposes nothing. With `approach` as the only zone,
-    the monitor passes every command until the local costmap has published.
-    Recommended: as upstream, since Nav2 cannot drive before that.
+Taken by the user on 2026-11-30.
+
+9. **A footprint whose pose is not available** (N40, ND16): the zone keeps
+   its last shape that could be placed, and demands zero if there has never
+   been one. Recorded as a finding; to be discussed again.
+10. **Before the first footprint** (N40): as upstream, the zone proposes
+    nothing.
+11. **Degenerate parameters** (ND15): refused at configuration. Recorded as
+    a finding.
+12. The simulation is done by the shim (14.2). Whether it could be done in
+    the core within the cost budget is to be measured separately
+    (`issues/approach-exact-cost.md`); that does not block this work.
