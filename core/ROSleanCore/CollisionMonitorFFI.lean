@@ -159,9 +159,11 @@ def builderSetStopPubTimeout (b : Builder) (timeout : UInt64) : Builder :=
     stopPubBad := b.stopPubBad || (timeoutNs timeout.toNat).isNone }
 
 /-- The zone action from its code: 1 is `slowdown` with the given ratio
-pattern; 0 and every other value is `stop`, and the ratio is ignored. -/
+pattern; 2 is `approach`, without a claim (the pattern 0), and the ratio is
+ignored; 0 and every other value is `stop`, and the ratio is ignored. -/
 def actionOfRaw (action : UInt8) (ratioBits : UInt64) : ZoneAction :=
-  if action == 1 then .slowdown ratioBits.toNat else .stop
+  if action == 1 then .slowdown ratioBits.toNat
+  else if action == 2 then .approach 0 else .stop
 
 /-- A zone from a shape and the raw argument values, with the code of a
 refused `min_points` (4) if it is outside the 32-bit range. -/
@@ -348,7 +350,7 @@ def Monitor.apply (m : Monitor) (e : Event) : Monitor :=
     match e with
     | .cmd _ _ _ _ =>
       { m with out := if m.st.phase = .active then .answer (some .stopSource) none else .silent }
-    | .scan _ _ | .shape _ _ _ => { m with out := .silent }
+    | .scan _ _ | .shape _ _ _ | .approach _ => { m with out := .silent }
     | .configure | .activate | .deactivate | .cleanup | .shutdown =>
       { m with st := (step m.cfg m.st e).1, out := .silent }
 
@@ -476,6 +478,20 @@ def cmOnCmd (m : Monitor) (nowNs : UInt64) (linX linY linZ angX angY angZ : UInt
     (hasPoints : UInt8) (points zoneVerts : ByteArray) : Monitor :=
   m.apply (cmdEvent nowNs linX linY linZ angX angY angZ hasPoints points zoneVerts)
 
+/-- The claims of an approach call: one binary64 pattern per zone, 8 bytes
+each, little-endian, in zone order. Bytes after the last whole pattern are
+ignored; a zone the array does not reach has no claim (`Config.withClaims`:
+the pattern 0). -/
+def decodeClaims (a : ByteArray) : List Nat :=
+  (List.range (a.size / 8)).map (fun i => u64At a (8 * i))
+
+/-- E10: the shim's claims for the command that follows, one per zone (T11):
+the pattern of the collision time as a fraction of the horizon, or of 1.0 for
+"no collision". Read for approach zones only. -/
+@[export roslean_cm_on_approach]
+def cmOnApproach (m : Monitor) (claims : ByteArray) : Monitor :=
+  m.apply (.approach (decodeClaims claims))
+
 /-! ## The command call as exported -/
 
 /-- The binary64 pattern stored little-endian at offset `o`, as a machine
@@ -568,7 +584,7 @@ def cmOnCmdNoClock (m : Monitor) (linX linY linZ angX angY angZ : UInt64) : Moni
 
 /-- The code of an output's kind: 0 `silent` (nothing is published, on any
 topic); 1 `pass`, 2 `slowdown …`, 3 `stopZone …`, 4 `stopSource`; 5 a
-processed command whose velocity is withheld (R15). -/
+processed command whose velocity is withheld (R15); 6 `approach …`. -/
 def kindOf : Output → UInt8
   | .silent => 0
   | .answer none _ => 5
@@ -576,18 +592,21 @@ def kindOf : Output → UInt8
   | .answer (some (.slowdown _ _)) _ => 2
   | .answer (some (.stopZone _)) _ => 3
   | .answer (some .stopSource) _ => 4
+  | .answer (some (.approach _ _)) _ => 6
 
-/-- The zone index of an output of kind 2 or 3; 0 otherwise. -/
+/-- The zone index of an output of kind 2, 3 or 6; 0 otherwise. -/
 def zoneOf (o : Output) : Nat :=
   match o.velocity with
   | some (.slowdown k _) => k
   | some (.stopZone k) => k
+  | some (.approach k _) => k
   | _ => 0
 
-/-- The ratio pattern of an output of kind 2; 0 otherwise. -/
+/-- The ratio pattern of an output of kind 2 or 6; 0 otherwise. -/
 def ratioOf (o : Output) : Nat :=
   match o.velocity with
   | some (.slowdown _ r) => r
+  | some (.approach _ r) => r
   | _ => 0
 
 /-- The kind of the most recent event's output. -/
@@ -603,7 +622,7 @@ def cmOutZone (m : Monitor) : UInt32 := (zoneOf m.out).toUInt32
 def cmOutRatio (m : Monitor) : UInt64 := (ratioOf m.out).toUInt64
 
 /-- The code of an output's report: 0 none; 1 `normal`; 2 `stop`; 3
-`slowdown`; 4 `source` (N13). -/
+`slowdown`; 4 `source`; 5 `approach` (N13, N39). -/
 def reportOf (o : Output) : UInt8 :=
   match o.report with
   | none => 0
@@ -611,12 +630,14 @@ def reportOf (o : Output) : UInt8 :=
   | some (.stop _) => 2
   | some (.slowdown _) => 3
   | some .source => 4
+  | some (.approach _) => 5
 
-/-- The zone index of a report of code 2 or 3; 0 otherwise. -/
+/-- The zone index of a report of code 2, 3 or 5; 0 otherwise. -/
 def reportZoneOf (o : Output) : Nat :=
   match o.report with
   | some (.stop k) => k
   | some (.slowdown k) => k
+  | some (.approach k) => k
   | _ => 0
 
 /-- The report of the most recent event's output. -/

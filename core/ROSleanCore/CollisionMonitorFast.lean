@@ -127,12 +127,21 @@ def Zone.triggeredFast (z : Zone) (pts : Array Point) : Bool :=
 def firstStopFast (cfg : Config) (pts : Array Point) : Option Nat :=
   (cfg.zones.zipIdx.find? (fun zi => zi.1.isStop && zi.1.triggeredFast pts)).map (·.2)
 
+/-- `Zone.demand` on an array of points. -/
+def Zone.demandFast (z : Zone) (pts : Array Point) : Option Nat :=
+  match z.action with
+  | .stop => none
+  | .slowdown r => if z.triggeredFast pts then some r else none
+  | .approach c =>
+    if z.enabled && z.shape.isSet then some (if z.triggeredFast pts then 0 else claimRatio c)
+    else none
+
 /-- `slowdownStep` on an array of points. -/
 def slowdownStepFast (pts : Array Point) (best : Nat × Option Nat) (zi : Zone × Nat) :
     Nat × Option Nat :=
-  match zi.1.action with
-  | .stop => best
-  | .slowdown r => if zi.1.triggeredFast pts && decide (r < best.1) then (r, some zi.2) else best
+  match zi.1.demandFast pts with
+  | some r => if r < best.1 then (r, some zi.2) else best
+  | none => best
 
 /-- `bestSlowdown` on an array of points. -/
 def bestSlowdownFast (cfg : Config) (pts : Array Point) : Nat × Option Nat :=
@@ -144,7 +153,7 @@ def zonesActionFast (cfg : Config) (pts : Array Point) : Action :=
   | some k => .stopZone k
   | none =>
     match bestSlowdownFast cfg pts with
-    | (r, some k) => .slowdown k r
+    | (r, some k) => if cfg.approachAt k then .approach k r else .slowdown k r
     | (_, none) => .pass
 
 /-! ## A command -/
@@ -164,7 +173,7 @@ def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option 
     let a :=
       match src with
       | none => Action.stopSource
-      | some pts => zonesActionFast (cfg.withShapes sh) pts
+      | some pts => zonesActionFast ((cfg.withShapes sh).withClaims st.claims) pts
     let zero := a.yieldsZero v
     let r := a.report v
     ({ st with
@@ -173,7 +182,8 @@ def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option 
           | some _ => sh)
         prevZero := zero
         stopStamp := if zero && !st.prevZero then now else st.stopStamp
-        prevReport := r },
+        prevReport := r
+        claims := [] },
       .answer
         (if zero && st.prevZero && decide (st.stopStamp + cfg.stopPubTimeout < now) then none
           else some a)
