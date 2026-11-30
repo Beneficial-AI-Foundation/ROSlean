@@ -206,6 +206,28 @@ theorem liveConfig_action (cfg : Config) (st : State) (zoneVerts : List (Option 
       refine ⟨(isApproach_iff z0).mpr ⟨c, by rw [← ha]; exact hc⟩, ?_⟩
       rw [withClaim_of_approach _ _ _ hc]
 
+/-- A zone of the zones in force is the configured zone with its shape
+(`Config.withShapes`, refreshed) and then its claim. -/
+theorem liveConfig_getElem? (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (k : Nat) :
+    (liveConfig cfg st zoneVerts).zones[k]? =
+      (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]?.map
+        (fun z => z.withClaim (st.claims.getD k 0)) := by
+  unfold liveConfig
+  rw [withClaims_getElem?]
+
+/-- The same, for one zone. -/
+theorem liveConfig_zone (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (k : Nat) (z : Zone) (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) :
+    ∃ z1, (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]? = some z1 ∧
+      z = z1.withClaim (st.claims.getD k 0) := by
+  rw [liveConfig_getElem?] at h
+  cases h1 : (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]? with
+  | none => simp [h1] at h
+  | some z1 =>
+    simp only [h1, Option.map_some, Option.some.injEq] at h
+    exact ⟨z1, rfl, h.symm⟩
+
 /-- A stop zone or a slowdown zone of the zones in force has the configured
 action. -/
 theorem liveConfig_action_of_not_approach (cfg : Config) (st : State)

@@ -366,20 +366,21 @@ the command `(now, v, scanPts, zoneVerts)` arrives next. `phaseAfter
 scan in force. By `run_concat` the command's output is the last element of
 `(run cfg (State.init cfg) (es ++ [.cmd now v scanPts zoneVerts])).2`.
 
-A zone named in a hypothesis is a zone with a fixed shape: such a zone is in
-force in every state (`liveConfig_of_fixed`). For topic zones the
+A zone named in a hypothesis is a stop or slowdown zone with a fixed shape:
+such a zone is in force in every state (`liveConfig_of_fixed`). For topic zones the
 single-step theorems apply at every point of a run, with the shape the state
 holds. -/
 
-/-- A zone with a fixed shape stands in the zones in force as it is
-configured, in every state. -/
+/-- A stop or slowdown zone with a fixed shape stands in the zones in force
+as it is configured, in every state. (An approach zone stands there with the
+claim the state holds for it.) -/
 theorem liveConfig_of_fixed (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
     (k : Nat)
-    (z : Zone) (s : Shape) (hz : cfg.zones[k]? = some z) (hs : z.shape = .fixed s) :
+    (z : Zone) (s : Shape) (hz : cfg.zones[k]? = some z) (hs : z.shape = .fixed s)
+    (hna : z.isApproach = false) :
     (liveConfig cfg st zoneVerts).zones[k]? = some z := by
-  unfold liveConfig
-  rw [withShapes_getElem?, hz]
-  simp [withShape_of_fixed z _ s hs]
+  rw [liveConfig_getElem?, withShapes_getElem?, hz]
+  simp [withShape_of_fixed z _ s hs, withClaim_of_not_approach z _ hna]
 
 /-- **Stop, over a run.** After any events since start-up that leave the node
 active: if the source is enabled, the scan in force is not too old, the
@@ -407,7 +408,8 @@ theorem run_stop (cfg : Config) (es : List Event) (now : Nat) (v : Twist) (c : L
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩))
   have hp : (run cfg (State.init cfg) es).1.phase = .active := by rw [run_phase]; exact hact
   obtain ⟨k, hk, -, hout⟩ := stop cfg _ now v (some c) zoneVerts (s.points c) z hp hf hpts
-    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix)) hs ht
+    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix
+      (by simp [Zone.isApproach, hs]))) hs ht
   exact ⟨k, hk, hout⟩
 
 /-- **Stale data, over a run.** After any events since start-up that leave
@@ -461,14 +463,17 @@ theorem run_cmd_of_not_finite (cfg : Config) (st : State) (es es' : List Event) 
   rw [run_append, run_cons, step_cmd_of_not_finite _ _ _ _ _ _ h, run_append]
 
 /-- **No amplification, over a run.** Every velocity action published
-anywhere in any run, from any state, is `pass`, a stop, or a slowdown whose
+anywhere in any run, from any state, is `pass`, a stop, a slowdown whose
 ratio pattern is below `F64.one` and is the configured ratio of the zone it
-names. -/
+names, or an approach whose ratio pattern is below `F64.one` and whose zone
+is an approach zone, whatever claims the run contains (E10). -/
 theorem run_no_amplification (cfg : Config) (st : State) (es : List Event) (o : Output)
     (a : Action) (h : o ∈ (run cfg st es).2) (ha : o.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
-      ∃ k r, a = .slowdown k r ∧ r < F64.one ∧
-        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r := by
+      (∃ k r, a = .slowdown k r ∧ r < F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
+      ∃ k r, a = .approach k r ∧ r < F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
   obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp h
   rw [run_getElem?] at hn
   cases he : es[n]? with
@@ -483,8 +488,8 @@ theorem run_no_amplification (cfg : Config) (st : State) (es : List Event) (o : 
 source is enabled, the scan in force is not too old, the command carries a
 coordinates `c` that fit it, and the scan's points under `c` trigger a slowdown
 zone with a fixed shape and ratio pattern `rz` below that of 1.0, then the
-action demanded for the next command is a stop by a zone or a slowdown with
-ratio pattern at most `rz`. -/
+action demanded for the next command is a stop by a zone, or a slowdown or an
+approach with ratio pattern at most `rz`. -/
 theorem run_slowdown_bound (cfg : Config) (es : List Event) (now : Nat) (c : List Coords)
     (zoneVerts : List (Option (List Coords))) (s : Scan) (j : Nat) (z : Zone) (sh : Shape)
     (rz : Nat)
@@ -493,20 +498,26 @@ theorem run_slowdown_bound (cfg : Config) (es : List Event) (now : Nat) (c : Lis
     (hu : s.fits c = true) (hz : cfg.zones[j]? = some z) (hfix : z.shape = .fixed sh)
     (ha : z.action = .slowdown rz) (ht : z.triggered (s.points c) = true) (hlt : rz < F64.one) :
     (∃ k, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .stopZone k) ∨
-      ∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .slowdown k r ∧
+      (∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .slowdown k r ∧
         r ≤ rz ∧
         IsBestSlowdown (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones
+          (s.points c) k r) ∨
+      ∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .approach k r ∧
+        r ≤ rz ∧
+        IsBestApproach (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones
           (s.points c) k r :=
   slowdown_bound cfg _ now (some c) zoneVerts (s.points c) z rz
     ((run_sourcePoints_eq_some_iff cfg es now _ _).mpr
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩)))
-    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix)) ha ht hlt
+    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix
+      (by simp [Zone.isApproach, ha]))) ha ht hlt
 
 /-- **Pass-through, over a run.** After any events since start-up that leave
 the node active: if the scan in force is not too old, the command carries a
 coordinates `c` that fit it, and the scan's points under `c` trigger none of the
-zones in force, a finite command that is not zero in the published
-components is published unchanged. -/
+zones in force, and every approach zone in force carries the claim "no
+collision", a finite command that is not zero in the published components
+is published unchanged. -/
 theorem run_pass_through (cfg : Config) (es : List Event) (now : Nat) (v : Twist) (c : List Coords)
     (zoneVerts : List (Option (List Coords))) (s : Scan)
     (hact : phaseAfter .unconfigured es = .active)
@@ -515,14 +526,16 @@ theorem run_pass_through (cfg : Config) (es : List Event) (now : Nat) (v : Twist
     (hfresh : ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now))
     (hu : s.fits c = true)
     (hno : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones,
-      z.triggered (s.points c) = false) :
+      z.triggered (s.points c) = false)
+    (hcl : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones,
+      ∀ c', z.action = .approach c' → c' = F64.one) :
     (step cfg (run cfg (State.init cfg) es).1 (.cmd now v (some c) zoneVerts)).2.velocity =
       some .pass :=
   pass_through_of_nonzero cfg _ now v (some c) zoneVerts (s.points c)
     (by rw [run_phase]; exact hact) hf hnz
     ((run_sourcePoints_eq_some_iff cfg es now _ _).mpr
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩)))
-    hno
+    hno hcl
 
 /-! ## No shape, over a run (N32) -/
 
@@ -558,6 +571,7 @@ theorem step_no_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
     · simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
       cases st.shapes[k]? <;> rfl
     · exact hn
+  | approach cs => rw [step_approach]; split <;> exact hn
   | configure => rw [step_configure]; split <;> exact hn
   | activate => rw [step_activate]; split <;> exact hn
   | deactivate => rw [step_deactivate]; split <;> exact hn
@@ -713,6 +727,7 @@ theorem step_zero_record (cfg : Config) (st : State) (e : Event)
   | activate => rw [step_activate]; split <;> exact ⟨rfl, rfl⟩
   | cleanup => rw [step_cleanup]; split <;> exact ⟨rfl, rfl⟩
   | scan now s => rw [step_scan]; split <;> exact ⟨rfl, rfl⟩
+  | approach cs => rw [step_approach]; split <;> exact ⟨rfl, rfl⟩
 
 /-- R15: during a period of zero the record does not move. If the previous
 demanded velocity was zero, no `deactivate` occurs in `mid`, and every
