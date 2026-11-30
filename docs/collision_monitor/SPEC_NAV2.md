@@ -1148,13 +1148,27 @@ node stops (SPEC.md, ND6); confirmed by the user on 2026-11-25.
 
 ## 14. The `approach` action
 
-A specification. Nothing in this section is built. Upstream's rules are from
-the source of Nav2 1.3.12 [S] (`src/collision_monitor_node.cpp`,
-`src/polygon.cpp`, `src/kinematics.cpp`,
+**Status on 2026-11-30.** Built: the model and its theorems (14.3, 14.4),
+the C interface, the simulation in the shim (`approach.hpp`), and the node's
+parameters, footprint subscription, claims and state message. Not built:
+decision 9's second half (14.6), the Python reference model and the random
+comparison for approach zones, the playground, the tour measurement, and the
+rest of the documents and the site, which still describe `approach` as
+missing.
+
+Upstream's rules are from the source of Nav2 1.3.12 [S]
+(`src/collision_monitor_node.cpp`, `src/polygon.cpp`, `src/kinematics.cpp`,
 `include/nav2_collision_monitor/types.hpp`,
-`nav2_costmap_2d/src/footprint_subscriber.cpp`), read on 2026-11-30. **None
-has been observed on the binary yet**: the probes of 14.5 come before any
-definition is fixed.
+`nav2_costmap_2d/src/footprint_subscriber.cpp`), read on 2026-11-30. Seen on
+the binary [B] since then, in the scenarios `approach-fixed`,
+`approach-then-stop` and `approach-footprint` of `scenario_nav2.py` (17
+checks, the same answers from both nodes): the scaling by the collision time
+over the horizon; zero for a collision found in the first step and for
+points inside, reported as APPROACH; a zero command left alone; a stop zone
+later in the list named instead; no action before the first footprint; the
+footprint placed with the pose at its stamp after the base has moved. Not
+yet seen on the binary: a ratio of exactly 1, the last step of the horizon,
+a footprint whose pose lookup fails, the degenerate parameters.
 
 ### 14.1 Upstream's rules
 
@@ -1313,7 +1327,8 @@ Not proved: that a claim is the collision time of N38 over the horizon.
 | ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
 | ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration. Decided 2026-11-30 (`findings/approach_degenerate_parameters.md`) |
 | ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | The zone keeps its last shape that could be placed, and demands zero if there has never been one | Decided 2026-11-30, to be discussed further (`findings/approach_footprint_pose_lookup.md`) |
-| ND17 | The footprint is shifted, then rotated by the yaw (N40) | To be decided after the probe: the topic-zone path of N29–N35 (a full transform, ND13), or upstream's two steps | One path for shapes from topics, if the results agree to the millimetre |
+| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp (`footprint_request`), through the path of the topic zones; the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | One path for shapes from topics. The two agree in `approach-footprint`; a tilted base, where a full transform and a yaw differ, has not been compared |
+| ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33); the zone keeps what it had | The topic-zone path. Messages arrive at the costmap's rate, so the next one is tried soon |
 
 T11 (to be added to SPEC.md): *the simulation.* For each approach zone the
 shim hands over the pattern of upstream's `t / time_before_collision` for
@@ -1321,7 +1336,25 @@ this command, these points and this shape, or "no collision". Tested beside
 upstream's binary; not covered by a theorem. T1 covers the multiplication,
 as for a slowdown.
 
-Probes to add to `nav2_probe.py` before the definitions: a collision in the
+Cost of the simulation alone (`approach.hpp`, one run on an Apple M5 Pro,
+`-O2 -ffp-contract=off`, no collision so that every step runs, min_points 6),
+in microseconds per command, **on top of** the core's command:
+
+| Readings | Vertices | Horizon 1.2 s | Horizon 2.0 s |
+| ---: | ---: | ---: | ---: |
+| 360 | 4 | 17 | 19 |
+| 360 | 16 | 31 | 45 |
+| 1080 | 4 | 31 | 46 |
+| 1080 | 16 | 90 | 134 |
+
+Nav2's default robot is a circle, published by the costmap as a 16-vertex
+footprint. With 1080 readings the simulation then takes about 90 µs, which
+with the core's own cost is beyond the budget of 150 µs per command
+(`roslean_cmd_cost` measures the core without the simulation). Not measured:
+the whole command with an approach zone, and upstream's `getCollisionTime`
+beside it. The budget is for the user to confirm or change.
+
+Probes still to add (the others are scenarios now): a collision in the
 first step (zero, reported as APPROACH); an approach zone at ratio 0
 followed by a triggered stop zone (STOP, the stop zone's name); a zero
 command with points inside; the last step of the horizon (ratio just below
