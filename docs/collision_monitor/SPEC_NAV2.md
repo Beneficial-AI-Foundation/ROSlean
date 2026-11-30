@@ -1232,38 +1232,79 @@ of trusted code compared with upstream's binary, not a theorem.
 
 ### 14.3 The model
 
-- `ZoneAction.approach`; `Action.approach (zone ratio : Nat)`;
+Built (`core/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
+
+- `ZoneAction.approach (claim : Nat)`; `Action.approach (zone ratio : Nat)`;
   `Report.approach (zone : Nat)`.
-- `Event.cmd` gains `approach : List (Option Nat)`, one entry per zone.
-- The ratio an enabled approach zone with a shape demands, given the points:
-  - the pattern of 0.0 if the zone is triggered (`Zone.triggered`, as for a
-    stop zone);
-  - otherwise, from the shim's entry: nothing for `none` and for a pattern
-    equal to `F64.one`; the pattern itself if its sign bit is clear and it
-    is below `F64.one`; the pattern of 0.0 for anything else (negative, NaN,
-    infinite, above 1, or a missing entry).
+- **E10, a new event** `Event.approach (claims : List Nat)`: entry `k` is
+  the claim of zone `k`, the binary64 pattern of `t / time_before_collision`,
+  with the pattern of 1.0 for "no collision". In the active phase it
+  replaces `State.claims`; in any other phase it is ignored. It publishes
+  nothing. The shim delivers it immediately before each command.
+- The command event is unchanged. A processed command reads the claims of
+  the state (`liveConfig`: the zones with their shapes and then their
+  claims, `Config.withClaims`) and then discards them (`claims := []`). A
+  zone without an entry has the pattern 0.
+
+  This is not what the plan said (a field of the command event). The claims
+  are a separate event so that `Event.cmd`, `evaluate` and every statement
+  about them stand as they were; the cost is that a claim belongs to "the
+  next command" by position and not by construction. Used once, and zero
+  when missing, are what keep a stale or absent claim from relaxing
+  anything.
+- The ratio a zone demands for given points (`Zone.demand`):
+  - a stop zone: none;
+  - a triggered slowdown zone: its configured ratio;
+  - an enabled approach zone with a shape: the pattern of 0.0 if it is
+    triggered (`Zone.triggered`, as for a stop zone); otherwise
+    `claimRatio claim`: the claim itself if its pattern is at most that of
+    1.0, and the pattern of 0.0 for anything else (above 1, negative,
+    `-0.0`, infinite, NaN);
+  - an approach zone that is disabled or has no shape: none (N39, N40).
 - `zonesAction`: the first triggered stop zone, if any (R12). Otherwise the
-  smallest demanded ratio below 1 over slowdown and approach zones alike,
-  the earlier zone on ties (R13, N39).
+  zone that demands the smallest ratio below 1, the earlier zone on ties
+  (R13, N39); the action is `approach` if that zone is an approach zone and
+  `slowdown` otherwise. A claim of exactly 1.0 demands 1.0 and is never
+  selected.
 - `Action.yieldsZero` and `Action.report` treat `approach` as `slowdown`:
   R15 applies to a zero ratio; a zero command is reported as normal (N39).
+- C interface: action code 2 for the builder; `roslean_cm_on_approach(m,
+  claims)` with 8 bytes per zone; output kind 6; report code 5.
 
-### 14.4 Properties to prove
+Not built yet: decision 9 (a footprint that could never be placed demands
+zero). The core has no event for "a footprint arrived and could not be
+placed"; `Event.shape` with no vertices is ignored, as for every topic zone.
 
-1. *Static stop.* Source valid, an enabled approach zone with a shape
-   triggered: the action yields zero, whatever the `approach` list.
-2. *No amplification.* A published `approach k r` has `r < F64.one`, sign
-   bit clear, whatever the `approach` list.
-3. *Fail-safe.* An unusable entry for an untriggered approach zone demands
-   zero.
-4. *Monotone.* Lowering one entry of the list does not raise the published
-   ratio.
-5. *Conservative extension.* For a configuration without approach zones,
-   `step` does not depend on the `approach` list.
-6. The if-and-only-if theorems of section 4, restated; one for `approach`;
-   `stepCmdFast_eq`.
+### 14.4 Properties
 
-Not proved: that an entry is the collision time of N38 over the horizon.
+Proved (`ROSlean/CollisionMonitor/`; no `sorry`, axioms `propext`,
+`Classical.choice`, `Quot.sound`):
+
+| | Theorem | File |
+| --- | --- | --- |
+| Static stop: an approach zone triggered by the points yields zero, whatever the claims | `approach_static_stop` | `Properties.lean` |
+| No amplification: a published approach has a ratio below 1.0 and names an approach zone, whatever the claims, over any run | `no_amplification`, `published_approach_ratio_in_unit_interval`, `run_no_amplification` | `Properties.lean`, `Trace.lean` |
+| Fail-safe: a claim that is not a number in [0, 1], or the pattern 0 of a missing claim, yields zero | `approach_bad_claim_stop` | `Properties.lean` |
+| A claim below 1 bounds the ratio | `approach_claim_bound`, `demand_bound`, `evaluate_approach_le` | `Properties.lean` |
+| Monotone in the claims | `zonesAction_ratio_claims_mono` | `Approach.lean` |
+| Monotone in the points | `zonesAction_ratio_mono`, `zonesAction_approach_mono` | `Properties.lean` |
+| Conservative extension: without approach zones no output depends on the claims | `step_claims_irrelevant` | `Approach.lean` |
+| Claims are used once; the event publishes nothing and changes nothing else | `step_cmd_claims`, `step_approach_silent`, `step_approach_keeps` | `Approach.lean` |
+| When an approach is demanded, if and only if | `evaluate_eq_approach_iff`, `zonesAction_eq_approach_iff` | `Properties.lean`, `Basic.lean` |
+| No shape, no approach (before the first footprint) | `evaluate_approach_of_no_shape` | `Lifecycle.lean` |
+| The exported command call equals the definition; the node reads back kind 6 and report 5 exactly | `stepCmdFast_eq`, `cm_readBack_after_fast` | `Fast.lean`, `FFI.lean` |
+
+Restated because approach zones exist:
+
+- `pass_through`, `pass_through_of_nonzero`, `run_pass_through` need one
+  more hypothesis: every approach zone in force carries the claim 1.0.
+- `slowdown_bound`, `run_slowdown_bound`, `zonesAction_slowdown_mono`
+  conclude "a stop, or a slowdown or an approach with a ratio at most …".
+- `IsBestSlowdown` and `NoSlowdown` range over every zone that demands a
+  ratio, not over slowdown zones only.
+- `liveConfig_of_fixed` holds for stop and slowdown zones.
+
+Not proved: that a claim is the collision time of N38 over the horizon.
 
 ### 14.5 Differences, trust, probes
 
