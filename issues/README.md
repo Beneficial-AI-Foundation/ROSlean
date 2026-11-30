@@ -13,3 +13,4 @@ issues. Paste each as an issue; the first line is the title.
 | [binary-packages.md](binary-packages.md) | None; a proposal for installing the nodes without Lean and without a build |
 | [nav2-bringup-zones.md](nav2-bringup-zones.md) | The bring-up package defaults to stop + slowdown zones |
 | [velocity-polygons.md](velocity-polygons.md) | None; a proposal for a way out of a stop zone |
+| [approach-exact-cost.md](approach-exact-cost.md) | None; a measurement to check the cost argument for simulating `approach` in the shim (2026-11-30; not to start until asked) |
