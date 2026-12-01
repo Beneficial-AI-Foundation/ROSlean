@@ -122,12 +122,6 @@ uint8_t roslean_cm_shape_accepted(lean_object * m);
 /* The state holds, for zone `zone`, the mark of a polygon message with an
  * unusable vertex (ND6). A query. */
 uint8_t roslean_cm_shape_unusable(lean_object * m, uint32_t zone);
-/* The claims of the approach zones for the command that follows (SPEC, T11).
- * `claims`: 8 bytes per zone in zone order, little-endian: the binary64
- * pattern of the collision time as a fraction of the horizon, or of 1.0 for
- * "no collision". Read for approach zones only; used by one command. A zone
- * the array does not reach has the pattern 0 and demands zero. */
-lean_object * roslean_cm_on_approach(lean_object * m, lean_object * claims);
 /* Which transforms to look up for this command: 0 none, 1 those of the topic
  * zones, 3 the scan's and the zones'. A query. */
 uint8_t roslean_cm_cmd_plan(
@@ -137,18 +131,22 @@ uint8_t roslean_cm_cmd_plan(
  * of x and y in the base frame, little-endian; looked at only if
  * `has_points` is not 0. `zone_verts`: for each zone in order a 4-byte
  * little-endian count n and 16 n bytes of vertices, n = 0xFFFFFFFF for
- * "none". */
+ * "none". `claims` (SPEC, T11): 8 bytes per zone in zone order,
+ * little-endian: the binary64 pattern of the predicted collision time as a
+ * fraction of the horizon, or of 1.0 for "no collision". Read for approach
+ * zones only. A zone the array does not reach has the pattern 0 and demands
+ * zero. */
 lean_object * roslean_cm_on_cmd(
   lean_object * m, uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, uint8_t has_points, lean_object * points,
-  lean_object * zone_verts);
+  lean_object * zone_verts, lean_object * claims);
 /* The definition the theorems are stated on; `roslean_cm_on_cmd` is proved to
  * return the same monitor (ROSlean/CollisionMonitor/Fast.lean). Slow. For
  * tests only. */
 lean_object * roslean_cm_on_cmd_reference(
   lean_object * m, uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, uint8_t has_points, lean_object * points,
-  lean_object * zone_verts);
+  lean_object * zone_verts, lean_object * claims);
 /* A command that arrives while the node has no valid clock reading (SPEC,
  * D15): there is no time argument. Answered with kind 4 when processed. */
 lean_object * roslean_cm_on_cmd_no_clock(

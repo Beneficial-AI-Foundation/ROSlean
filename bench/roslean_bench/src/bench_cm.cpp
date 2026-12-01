@@ -21,7 +21,7 @@
 // stop4 | stop16 (a stop zone) and approach4 | approach16 (an approach zone,
 // --horizon 1.2 --step 0.1 as in Nav2's parameters). For an approach zone
 // the Lean side runs the simulation of approach.hpp and hands the claim to
-// the core before the command, as the node does. Scan `mid` puts readings
+// the core with the command, as the node does. Scan `mid` puts readings
 // 0.6 m ahead, so that the simulation ends early; `clear` runs every step.
 //   bench_cm --which lean --iters 1000000 --soak 50000    memory every 50,000 iterations
 
@@ -199,6 +199,7 @@ public:
         points = scan_points(*tf, scan_.angle_min, scan_.angle_increment, scan_.ranges);
       }
     }
+    std::vector<uint8_t> claims;
     if (approach_) {
       // collision_monitor_node.cpp, approach_claims: the points of the valid
       // readings, the simulation, one claim per zone.
@@ -217,13 +218,12 @@ public:
       }
       const double claim = approach_claim(
         shape_, pts, {c.linear.x, c.linear.y, c.angular.z}, 6, horizon_, step_);
-      std::vector<uint8_t> claims(8);
+      claims.resize(8);
       put_le(claims.data(), bits_of(claim), 8);
-      monitor_->on_approach(claims.data(), claims.size());
     }
     const auto d = monitor_->on_cmd(
       t, lx, ly, lz, ax, ay, az, points.has_value(), points ? points->data() : nullptr,
-      points ? points->size() : 0, nullptr, 0);
+      points ? points->size() : 0, nullptr, 0, claims.data(), claims.size());
     ratio_ = double_of_bits(d.ratio_bits);
     geometry_msgs::msg::Twist out;
     last_ = static_cast<int>(d.kind);

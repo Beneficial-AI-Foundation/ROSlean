@@ -1250,22 +1250,17 @@ Built (`core/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
 
 - `ZoneAction.approach (claim : Nat)`; `Action.approach (zone ratio : Nat)`;
   `Report.approach (zone : Nat)`.
-- **E10, a new event** `Event.approach (claims : List Nat)`: entry `k` is
-  the claim of zone `k`, the binary64 pattern of `t / time_before_collision`,
-  with the pattern of 1.0 for "no collision". In the active phase it
-  replaces `State.claims`; in any other phase it is ignored. It publishes
-  nothing. The shim delivers it immediately before each command.
-- The command event is unchanged. A processed command reads the claims of
-  the state (`liveConfig`: the zones with their shapes and then their
-  claims, `Config.withClaims`) and then discards them (`claims := []`). A
-  zone without an entry has the pattern 0.
-
-  This is not what the plan said (a field of the command event). The claims
-  are a separate event so that `Event.cmd`, `evaluate` and every statement
-  about them stand as they were; the cost is that a claim belongs to "the
-  next command" by position and not by construction. Used once, and zero
-  when missing, are what keep a stale or absent claim from relaxing
-  anything.
+- **The command event carries the claims:** `Event.cmd now v scanPts
+  zoneVerts claims`, with `claims : List Nat`. Entry `k` is the claim of
+  zone `k`: the binary64 pattern of `t / time_before_collision`, with the
+  pattern of 1.0 for "no collision". It is read for approach zones only. A
+  zone without an entry has the pattern 0 and demands zero. The zones a
+  command is tested against are the configured zones with their shapes and
+  then their claims (`liveConfig cfg st zoneVerts claims`,
+  `Config.withClaims`); `evaluate` takes the claims as its last argument.
+  The state holds no claims: a claim belongs to its command by
+  construction. (First built, on 2026-11-30, as an event of its own that
+  preceded the command; changed on 2026-12-01 by the user's decision.)
 - The ratio a zone demands for given points (`Zone.demand`):
   - a stop zone: none;
   - a triggered slowdown zone: its configured ratio;
@@ -1282,8 +1277,11 @@ Built (`core/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
   selected.
 - `Action.yieldsZero` and `Action.report` treat `approach` as `slowdown`:
   R15 applies to a zero ratio; a zero command is reported as normal (N39).
-- C interface: action code 2 for the builder; `roslean_cm_on_approach(m,
-  claims)` with 8 bytes per zone; output kind 6; report code 5.
+- C interface: action code 2 for the builder; `roslean_cm_on_cmd` and
+  `roslean_cm_on_cmd_reference` take the claims as their last argument, 8
+  bytes per zone; output kind 6; report code 5. The shim hands over no
+  claims for a command whose answer cannot depend on them (plan 0, or the
+  scan's transform missing; `step_cmd_of_plan_zero`).
 
 Not built yet: decision 9 (a footprint that could never be placed demands
 zero). The core has no event for "a footprint arrived and could not be
@@ -1302,11 +1300,12 @@ Proved (`ROSlean/CollisionMonitor/`; no `sorry`, axioms `propext`,
 | A claim below 1 bounds the ratio | `approach_claim_bound`, `demand_bound`, `evaluate_approach_le` | `Properties.lean` |
 | Monotone in the claims | `zonesAction_ratio_claims_mono` | `Approach.lean` |
 | Monotone in the points | `zonesAction_ratio_mono`, `zonesAction_approach_mono` | `Properties.lean` |
-| Conservative extension: without approach zones no output depends on the claims | `step_claims_irrelevant` | `Approach.lean` |
-| Claims are used once; the event publishes nothing and changes nothing else | `step_cmd_claims`, `step_approach_silent`, `step_approach_keeps` | `Approach.lean` |
+| Conservative extension: without approach zones a command is answered alike, and leaves the same state, whatever claims it carries | `step_claims_irrelevant`, `evaluate_of_no_approach` | `Approach.lean` |
+| A command whose plan is 0 is answered alike whatever claims it carries (the shim need not run the simulation) | `step_cmd_of_plan_zero` | `FFI.lean` |
 | When an approach is demanded, if and only if | `evaluate_eq_approach_iff`, `zonesAction_eq_approach_iff` | `Properties.lean`, `Basic.lean` |
 | No shape, no approach (before the first footprint) | `evaluate_approach_of_no_shape` | `Lifecycle.lean` |
 | The exported command call equals the definition; the node reads back kind 6 and report 5 exactly | `stepCmdFast_eq`, `cm_readBack_after_fast` | `Fast.lean`, `FFI.lean` |
+| Worked examples, checked by the kernel | `approachVel` | `Examples.lean` |
 
 Restated because approach zones exist:
 
@@ -1317,6 +1316,9 @@ Restated because approach zones exist:
 - `IsBestSlowdown` and `NoSlowdown` range over every zone that demands a
   ratio, not over slowdown zones only.
 - `liveConfig_of_fixed` holds for stop and slowdown zones.
+- Every statement about a command, `evaluate` or `liveConfig` has the claims
+  as one more argument; `evaluate_congr` and the theorems on
+  `stepNoClock` are otherwise as before.
 
 Not proved: that a claim is the collision time of N38 over the horizon.
 

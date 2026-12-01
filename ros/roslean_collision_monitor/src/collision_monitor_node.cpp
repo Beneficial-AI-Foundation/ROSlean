@@ -733,6 +733,11 @@ private:
     callback_clock_ns_.reset();
     std::optional<std::vector<uint8_t>> points;
     std::vector<uint8_t> zone_verts;
+    // The claims of the approach zones (T11). None for a command the core
+    // answers without looking at the zones (plan 0, or the scan's transform
+    // missing): its answer does not depend on them
+    // (ROSlean/CollisionMonitor/FFI.lean, step_cmd_of_plan_zero).
+    std::vector<uint8_t> claims;
     if (clock_valid_) {
       // Which transforms upstream would look up for this command is the
       // core's answer (N22, N34): the shim neither waits where upstream
@@ -756,10 +761,7 @@ private:
       if (zones) {
         zone_verts = zone_vertices(static_cast<int64_t>(t));
         if (has_approach_) {
-          // E10, T11: the claims of the approach zones for this command,
-          // handed over immediately before it. The core uses them once.
-          const auto claims = approach_claims(cmd, points);
-          monitor_->on_approach(claims.data(), claims.size());
+          claims = approach_claims(cmd, points);
         }
       }
     }
@@ -769,7 +771,8 @@ private:
     const auto decision = clock_valid_ ?
       monitor_->on_cmd(
       t, lx, ly, lz, ax, ay, az, points.has_value(), points ? points->data() : nullptr,
-      points ? points->size() : 0, zone_verts.data(), zone_verts.size()) :
+      points ? points->size() : 0, zone_verts.data(), zone_verts.size(), claims.data(),
+      claims.size()) :
       monitor_->on_cmd_no_clock(lx, ly, lz, ax, ay, az);
     log_change(decision);
     // N13: the state message, before the velocity.
@@ -972,16 +975,21 @@ private:
   }
 
   /// COMPARISON.md, defect 2: a command tests every stored reading against
-  /// every zone, in exact integer arithmetic, and takes time in proportion.
-  /// The budget is 150 us per command at 1080 readings; what a command is
-  /// estimated to cost with the configured zones and a scan of this size is
-  /// said once (and again if a larger scan arrives) when it exceeds
-  /// `kCostWarnNs`. The estimate is the measured cost on one machine, back
-  /// to back (Apple M5: 25 ns per reading, plus 1.5 ns per reading and circle
-  /// and 2 ns per reading and polygon vertex), doubled; an idle or slower
-  /// processor takes several times as long. It changes nothing the node
-  /// does.
-  static constexpr double kCostWarnNs = 1.0e6;  // 1 ms: 5 % of a 20 ms command period
+  /// every zone, in exact integer arithmetic, and takes time in proportion;
+  /// for an approach zone the shim also runs the simulation (approach.hpp):
+  /// every reading against the shape once per simulation step. What a
+  /// command is estimated to cost with the configured zones and a scan of
+  /// this size is said once (and again if a larger scan arrives) when it
+  /// exceeds `kCostWarnNs`. The estimate is the measured cost on one machine,
+  /// back to back (Apple M5: 25 ns per reading, plus 1.5 ns per reading and
+  /// circle and 2 ns per reading and polygon vertex; Apple M5 Pro, for the
+  /// simulation: 1 ns per reading and step plus 0.33 ns per vertex, which is
+  /// 31 us at 13 steps, 1080 readings and 4 vertices and 90 us at 16
+  /// vertices), doubled; an idle or slower processor takes several times as
+  /// long. It changes nothing the node does.
+  // 2 ms: 10 % of a 20 ms command period: the budget the user set on
+  // 2026-12-01, to be confirmed on robot hardware.
+  static constexpr double kCostWarnNs = 2.0e6;
 
   double estimated_cmd_cost_ns(size_t readings) const
   {
@@ -989,8 +997,16 @@ private:
     for (const auto & zone : zones_) {
       if (zone.enabled) {
         // A topic zone has no vertices yet: counted as a square.
-        per_reading += zone.circle ? 1.5 :
-          2.0 * static_cast<double>(zone.topic ? 4 : zone.vertices.size());
+        const double vertices =
+          static_cast<double>(zone.topic ? (zone.live.empty() ? 4 : zone.live.size()) :
+          zone.vertices.size());
+        per_reading += zone.circle ? 1.5 : 2.0 * vertices;
+        if (zone.approach) {
+          // Upstream's loop: time = 0, step, ... while time <= the horizon.
+          const double steps =
+            std::floor(zone.time_before_collision / zone.simulation_time_step) + 1.0;
+          per_reading += steps * (1.0 + 0.33 * (zone.circle ? 1.0 : vertices));
+        }
       }
     }
     return 2.0 * per_reading * static_cast<double>(readings);
@@ -1006,7 +1022,7 @@ private:
       cost_warned_readings_ = readings;
       RCLCPP_WARN(
         get_logger(), "A scan of %zu readings with the %zu configured zone(s): each command is "
-        "estimated to take about %.1f ms in the core, more than %.1f ms. Commands are answered "
+        "estimated to take about %.1f ms, more than %.1f ms. Commands are answered "
         "late, and scans and commands can queue behind them. The answers are not affected. "
         "Fewer readings or zones make it faster (docs/collision_monitor/COMPARISON.md, "
         "\"Cost of a command\").",

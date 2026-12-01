@@ -32,7 +32,14 @@
 // power management; on the Apple M5 it is four to five times the figure
 // back to back).
 //
-// Exit code 0 iff every configuration is within the budget.
+// The figures above are a regression guard on the development machine, not
+// the budget. The budget (set by the user on 2026-12-01, to be confirmed on
+// robot hardware) is that a command, in the worst case, at the rate commands
+// really arrive, on the robot's computer, takes at most 10 % of the command
+// period: 2 ms at 50 Hz. Nothing here measures that. This program does not
+// time the simulation of an approach zone either (bench_cm does).
+//
+// Exit code 0 iff every configuration is within the figures above.
 
 #include <algorithm>
 #include <chrono>

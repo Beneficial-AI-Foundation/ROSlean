@@ -52,7 +52,7 @@ class CollisionMonitor
 public:
   /// What a zone demands when it triggers.
   /// Approach: scale by the time before a predicted collision, which the
-  /// caller computes and hands over before each command (on_approach).
+  /// caller computes and hands over with each command (`claims` of on_cmd).
   enum class ZoneAction : uint8_t { Stop = 0, Slowdown = 1, Approach = 2 };
 
   /// What to do in answer to a command.
@@ -351,19 +351,6 @@ private:
       roslean_cm_cmd_plan(obj_, now_ns, lin_x, lin_y, lin_z, ang_x, ang_y, ang_z));
   }
 
-  /// The claims of the approach zones for the command that follows: for
-  /// each zone in order the binary64 pattern of the predicted collision time
-  /// as a fraction of the horizon, or of 1.0 for "no collision". Read for
-  /// approach zones only, used by the next command and then discarded. A
-  /// pattern that is not that of a number in [0, 1] counts as 0, and so does
-  /// a missing one: the zone then demands zero velocity.
-  /// @param claims `size` bytes, 8 per zone, little-endian.
-  void on_approach(const uint8_t * claims, size_t size)
-  {
-    require_valid();
-    obj_ = roslean_cm_on_approach(obj_, roslean_core_byte_array(claims, size));
-  }
-
   /// A velocity command arrived at node-clock time `now_ns`; the six
   /// components are binary64 bit patterns.
   /// @param has_points false if the scan's transform was not looked up or
@@ -372,18 +359,26 @@ private:
   ///   scan order: the binary64 patterns of x and y in the base frame.
   /// @param zone_verts for each zone in order a 4-byte count n and 16 n bytes
   ///   of vertices in the base frame; n = 0xFFFFFFFF for "none".
+  /// @param claims the claims of the approach zones for this command, 8
+  ///   bytes per zone in zone order, little-endian: the binary64 pattern of
+  ///   the predicted collision time as a fraction of the horizon, or of 1.0
+  ///   for "no collision". Read for approach zones only. A pattern that is
+  ///   not that of a number in [0, 1] counts as 0, and so does a missing
+  ///   one: the zone then demands zero velocity. None are needed for a
+  ///   configuration without approach zones.
   /// @return what to publish.
   Output on_cmd(
     uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
     uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, bool has_points,
     const uint8_t * points, size_t points_size, const uint8_t * zone_verts,
-    size_t zone_verts_size)
+    size_t zone_verts_size, const uint8_t * claims = nullptr, size_t claims_size = 0)
   {
     require_valid();
     obj_ = roslean_cm_on_cmd(
       obj_, now_ns, lin_x, lin_y, lin_z, ang_x, ang_y, ang_z, has_points ? 1 : 0,
       roslean_core_byte_array(points, has_points ? points_size : 0),
-      roslean_core_byte_array(zone_verts, zone_verts_size));
+      roslean_core_byte_array(zone_verts, zone_verts_size),
+      roslean_core_byte_array(claims, claims_size));
     return read_output();
   }
 
@@ -394,13 +389,14 @@ private:
     uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
     uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, bool has_points,
     const uint8_t * points, size_t points_size, const uint8_t * zone_verts,
-    size_t zone_verts_size)
+    size_t zone_verts_size, const uint8_t * claims = nullptr, size_t claims_size = 0)
   {
     require_valid();
     obj_ = roslean_cm_on_cmd_reference(
       obj_, now_ns, lin_x, lin_y, lin_z, ang_x, ang_y, ang_z, has_points ? 1 : 0,
       roslean_core_byte_array(points, has_points ? points_size : 0),
-      roslean_core_byte_array(zone_verts, zone_verts_size));
+      roslean_core_byte_array(zone_verts, zone_verts_size),
+      roslean_core_byte_array(claims, claims_size));
     return read_output();
   }
 
