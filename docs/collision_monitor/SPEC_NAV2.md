@@ -1375,11 +1375,6 @@ What the figures say:
   same code and costs the same; the core's own part is not changed by it.
 - So the factor against upstream falls from 6 to 7 for a stop zone to 1.4 to
   2.6 for an approach zone: the simulation dominates both nodes.
-- Against the budget of 150 µs per command at 1080 readings: within it for 4
-  vertices; at it for 16 vertices with Nav2's horizon (145 µs, 155 µs with
-  the scan callback; the 99th percentile is 171 µs); beyond it for 16
-  vertices with the default horizon of 2.0 s (189 µs). Nav2's default robot
-  is a circle that the costmap publishes with 16 vertices.
 - Where the time goes at 1080 readings, 16 vertices, Nav2's horizon: about
   90 µs in the simulation (13 steps, each a transform of every point and a
   test against every edge with a division), about 45 µs in the core's exact
@@ -1399,6 +1394,18 @@ even number of them (`crossings_even_of_not_has`, `containsEdges_eq`). At
 | approach, 4 | 1.2 | 68.2 | 62.4 | 32.6 | 1.9 |
 | approach, 16 | 1.2 | 144.8 | 124.2 | 93.1 | 1.3 |
 | approach, 16 | 2.0 | 189.2 | 170.3 | 138.9 | 1.2 |
+
+**Read as a ratio** (decided by the user on 2026-12-01: the cost of the
+Lean node is stated against upstream's on the same messages, not against a
+fixed budget). After the bounding-box test the Lean command costs upstream's
+command plus an amount that depends on the number of readings and on nothing
+else that was varied: 7.5 to 10.3 µs at 360 readings and 22 to 32 µs at
+1080, about 28 ns per reading, for a stop zone and for an approach zone, 4
+or 16 vertices, either horizon, clear or not. The ratio is therefore
+1 + (28 ns × readings) / upstream's time: 3.2 to 5.9 where upstream is
+cheap (stop zones), 1.2 to 2.3 where upstream runs the simulation. A lower
+ratio for approach zones says that upstream does more work there, not that
+the Lean side does less.
 
 The core's part no longer depends on the number of vertices when nothing is
 near. What is left of it at 1080 readings, from one profile of the 16-vertex
