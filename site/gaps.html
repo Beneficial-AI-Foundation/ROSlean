@@ -47,12 +47,12 @@
     <div class="hero">
       <p class="eyebrow"><a href="./#packages">Packages</a> / <a href="collision_monitor.html">Collision monitor</a> / what is missing</p>
       <h1>Collision monitor compatibility and limits</h1>
-      <p class="lede">The ROSlean collision monitor is a gate for velocity commands with stop and slowdown zones. Its decision for each command is a Lean function with machine-checked theorems, and Nav2's lifecycle manager can launch it in place of <code>nav2_collision_monitor</code>. It is not a drop-in replacement for Nav2's default configuration, whose only zone uses the <code>approach</code> action, which this node refuses.</p>
+      <p class="lede">The ROSlean collision monitor is a gate for velocity commands with stop, slowdown and approach zones. Its decision for each command is a Lean function with machine-checked theorems, and Nav2's lifecycle manager can launch it in place of <code>nav2_collision_monitor</code>. Since 2026-12-01 it accepts Nav2's default configuration, whose only zone uses the <code>approach</code> action. For that action the prediction of a collision is computed in C++ and trusted; it is <a href="#approach">not proved</a>, and the node has not yet been run with it in a simulator.</p>
     </div>
 
     <section id="what">
       <h2>Scope</h2>
-      <p>"Upstream" is <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> of ROS 2 Jazzy, read at commit <code>c704655</code> (version 1.3.14) and run as binaries 1.3.12 (macOS, RoboStack) and 1.3.14 (Linux, apt). The Lean node covers one laser scan source, circle and polygon zones, and the actions <code>stop</code> and <code>slowdown</code>, as a lifecycle node with a bond, a state topic, transforms from TF with base shift correction, and polygon zones whose shape arrives on a topic. The specification is <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>; rule numbers (R, N), differences (D, ND), trusted parts (T) and assumptions (A) below are its.</p>
+      <p>"Upstream" is <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> of ROS 2 Jazzy, read at commit <code>c704655</code> (version 1.3.14) and run as binaries 1.3.12 (macOS, RoboStack) and 1.3.14 (Linux, apt). The Lean node covers one laser scan source, circle and polygon zones, and the actions <code>stop</code>, <code>slowdown</code> and <code>approach</code>, as a lifecycle node with a bond, a state topic, transforms from TF with base shift correction, and polygon zones whose shape arrives on a topic. The specification is <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>; rule numbers (R, N), differences (D, ND), trusted parts (T) and assumptions (A) below are its.</p>
       <p>The claim is about commands, not physics. The theorems say which velocity the node publishes for the messages it received. They do not say that a robot does not collide: that also depends on the sensor, the zone sizes, the base and the transforms.</p>
       <p>Every statement on this page is one of three kinds:</p>
       <div class="table">
@@ -61,7 +61,7 @@
           <tbody>
             <tr><td><span class="kind proved">Proved</span></td><td>A Lean theorem, named here. No <code>sorry</code>, no <code>native_decide</code>, only Lean's three standard axioms.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/THEOREMS.md">THEOREMS.md</a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/ROSlean/CollisionMonitor"><code>ROSlean/CollisionMonitor/</code></a></td></tr>
             <tr><td><span class="kind">Tested</span></td><td>Observed on running binaries, with the test and its counts named.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/COMPARISON.md">COMPARISON.md</a></td></tr>
-            <tr><td><span class="kind">Trusted</span></td><td>Neither proved nor fully tested. Each item is one of the numbered trusted parts of <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, T1 to T10.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, "Where the velocity is computed"</td></tr>
+            <tr><td><span class="kind">Trusted</span></td><td>Neither proved nor fully tested. Each item is one of the numbered trusted parts of <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, T1 to T11.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, "Where the velocity is computed"</td></tr>
           </tbody>
         </table>
       </div>
@@ -75,13 +75,13 @@
           <thead><tr><th>The node fits if</th><th>It does not fit if</th></tr></thead>
           <tbody>
             <tr><td>One <code>sensor_msgs/LaserScan</code> source is enough.</td><td>You need a point cloud, a range sensor, a polygon source, or more than one source.</td></tr>
-            <tr><td>Zones that stop the robot or scale its command by a fixed ratio are enough.</td><td>You need <code>approach</code> (Nav2's default) or <code>limit</code>, or velocity polygons.</td></tr>
+            <tr><td>Zones that stop the robot, scale its command by a fixed ratio, or scale it by the time before a predicted collision (<code>approach</code>, Nav2's default) are enough, and for <code>approach</code> it is acceptable that the prediction is trusted C++ and not proved (<a href="#approach">below</a>).</td><td>You need <code>limit</code> or velocity polygons, or a proof that an approach zone slows the robot early enough: there is none.</td></tr>
             <tr><td>Nothing has to move the robot while an obstacle is in a stop zone.</td><td>A planner must be able to turn or back the robot out, as Nav2's recovery behaviours do: a stop zone zeroes those commands too. In simulation, Nav2's tour ended with the robot standing for good in three runs of six (<a href="#nav2">under Nav2</a>).</td></tr>
             <tr><td>Zone shapes are fixed circles or polygons, or polygons published on a topic.</td><td>A circle's radius must arrive on a topic.</td></tr>
             <tr><td>Parameters are set at start-up.</td><td>You use the <code>~/toggle</code> service or change <code>enabled</code> while the node runs.</td></tr>
             <tr><td>Your base stops by itself when commands cease, or holds its last command and takes commands from nowhere else (assumption A3).</td><td>Your base needs fresh zero commands to stay stopped. Upstream has the same limit: see <a href="#stop-pub-timeout">the stop that is not published</a>.</td></tr>
             <tr><td>You can run the stand-alone executable.</td><td>You must load the monitor as a component and need it to survive a <code>/clock</code> message with a negative time. The component works but lacks that protection (D15).</td></tr>
-            <tr><td>6 to 9 times upstream's processor time per command is acceptable: 49 µs against 7 µs for 1080 readings and two polygon zones, in process, on the Mac.</td><td>You run on x86-64 or a robot computer and need a tested result: there is none.</td></tr>
+            <tr><td>6 to 9 times upstream's processor time per command is acceptable for stop and slowdown zones: 49 µs against 7 µs for 1080 readings and two polygon zones, in process, on the Mac. With an approach zone both nodes run the same simulation: 124 µs against 93 µs for Nav2's default (<a href="#cost">cost</a>).</td><td>You run on x86-64 or a robot computer and need a tested result: there is none.</td></tr>
           </tbody>
         </table>
       </div>
@@ -89,7 +89,7 @@
 
     <section id="nav2">
       <h2>Under Nav2: what has to be edited</h2>
-      <p><code>nav2_bringup</code>'s <code>nav2_params.yaml</code> configures the monitor with one zone, <code>FootprintApproach</code>, with <code>action_type: approach</code> (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>, N21). The Lean node refuses that zone. The documented edit replaces it by the footprint as a fixed stop polygon (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC_NAV2.md">SPEC_NAV2.md</a>, section 8.6):</p>
+      <p><code>nav2_bringup</code>'s <code>nav2_params.yaml</code> configures the monitor with one zone, <code>FootprintApproach</code>, with <code>action_type: approach</code> (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>, N21). Until 2026-12-01 the Lean node refused that zone; it now configures with the file as it is (<span class="kind">Tested</span> scenario <code>footprint-approach-unchanged</code>). What still has to be changed is the package name in the launch file, as described below. <strong>Not done:</strong> a run of Nav2 in a simulator with the Lean node and the <code>approach</code> zone. Every simulator result in this section was obtained with stop and slowdown zones in its place, which is what the rest of the section describes: the footprint as a fixed stop polygon (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC_NAV2.md">SPEC_NAV2.md</a>, section 8.6):</p>
 <pre class="plain"><code>polygons: ["FootprintStop"]
 FootprintStop:
   type: "polygon"
@@ -100,8 +100,8 @@ FootprintStop:
       <p>Changing only <code>action_type</code> of Nav2's zone to <code>stop</code> does not configure, on upstream either: a stop zone does not read <code>footprint_topic</code>, so it has no shape and no topic. Seen on upstream's binary (UPSTREAM_BEHAVIOUR.md, finding 35; scenarios <code>footprint-edit-stop</code>, <code>footprint-edit-slowdown</code>). Adding <code>polygon_sub_topic: "/local_costmap/published_footprint"</code> makes it configure on both nodes, with two limits listed under <a href="#shapes">zone shapes that change</a>.</p>
       <p><span class="kind">Tested</span> Nav2's own <code>navigation_launch.py</code> with the package name changed and <code>nav2_params.yaml</code> with the edit above: Nav2's lifecycle manager configured, activated and bonded the node, as a stand-alone process and as a component in <code>component_container_isolated</code>; a command passed, became zero with twenty readings at 0.15 m, and passed again (macOS; static transforms and a scripted scan, no simulator, no localisation, no goal).</p>
       <p><span class="kind">Tested</span> With a simulated robot (Gazebo, TurtleBot3, macOS, without windows; <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL_COLLISION_MONITOR.md">collision monitor tutorial</a>, section 7): Nav2's whole bring-up with <code>use_composition:=False</code> started the Lean executable as its collision monitor, with a fixed stop polygon and a fixed slowdown polygon in place of <code>FootprintApproach</code>. A script drove on the controller's topic and a box was dropped in the robot's path; the automated check (<code>pixi run cm-check --nav2</code>) passed in 10 runs of 10 with the Lean node and in 4 of 4 with upstream's node on the same parameters, the robot at rest 0.269 to 0.275 m and 0.267 to 0.270 m from the box. One further start, the first in a freshly installed environment, failed before the monitor was activated: Nav2's lifecycle manager stopped at <code>Configuring behavior_server</code>. The failure did not recur in 27 further starts.</p>
-      <p>The robot then behaves differently from stock Nav2: it stops when the zone is occupied, where stock Nav2 slows down in proportion to the time before a predicted collision. In a stop zone every command becomes zero, including backing up and turning, as with upstream's <code>stop</code> action. Nav2's recovery behaviours (spin, back up) go through the monitor and are zeroed too.</p>
-      <p><span class="kind">Tested</span> <strong>With the stop zone, Nav2's tour ended with the robot standing for good in three runs of six.</strong> Nav2 planning and driving a tour of the apartment for 300 simulated seconds: the Lean node reached 1, 1 and 8 places and stood at the end of two runs; upstream's node on the same zones reached 8, 2 and 5 places and stood at the end of one; stock Nav2 (upstream's node with <code>FootprintApproach</code>) reached 11 places in its one run and never stood. The monitor also blocked reverse and turn commands while the stop zone was occupied.</p>
+      <p>With the stop polygon the robot behaves differently from stock Nav2: it stops when the zone is occupied, where stock Nav2 slows down in proportion to the time before a predicted collision. In a stop zone every command becomes zero, including backing up and turning, as with upstream's <code>stop</code> action. Nav2's recovery behaviours (spin, back up) go through the monitor and are zeroed too.</p>
+      <p><span class="kind">Tested</span> <strong>With the stop zone, Nav2's tour ended with the robot standing for good in three runs of six.</strong> Nav2 planning and driving a tour of the apartment for 300 simulated seconds: the Lean node reached 1, 1 and 8 places and stood at the end of two runs; upstream's node on the same zones reached 8, 2 and 5 places and stood at the end of one; stock Nav2 (upstream's node with <code>FootprintApproach</code>) reached 11 places in its one run and never stood. The monitor also blocked reverse and turn commands while the stop zone was occupied. The tour has not been repeated with <code>approach</code> in the Lean node, and the package <code>roslean_nav2_bringup</code> still starts Nav2 with the stop and slowdown zones.</p>
     </section>
 
     <section id="actions">
@@ -113,9 +113,11 @@ FootprintStop:
         <dl>
           <dt>Upstream</dt><dd><code>CollisionMonitor::processApproach</code> in <a href="https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_collision_monitor/src/collision_monitor_node.cpp"><code>src/collision_monitor_node.cpp</code></a>, <code>Polygon::getCollisionTime</code> in <code>src/polygon.cpp</code>, <code>src/kinematics.cpp</code>. The robot's motion is simulated in steps of <code>simulation_time_step</code> up to <code>time_before_collision</code>, with <code>cos</code> and <code>sin</code> of the turned angle; at each step the points inside the footprint are counted; the command is scaled by <code>collision_time / time_before_collision</code>. The footprint comes through <code>nav2_costmap_2d::FootprintSubscriber</code>.</dd>
           <dt>Nav2's default</dt><dd>Yes. It is the only zone of <code>nav2_params.yaml</code>. The package's own example file defines such a zone but does not list it.</dd>
-          <dt>This node</dt><dd>Refuses. The <code>configure</code> transition fails, the node stays unconfigured, the process stays up. With Nav2's unchanged <code>nav2_params.yaml</code> the log says:
-            <blockquote class="msg">2 parameters refused: parameter 'FootprintApproach.action_type': only 'stop' and 'slowdown' are supported; got 'approach'. (To use Nav2's footprint zone, give it 'points', or 'action_type: stop' together with 'polygon_sub_topic'; 'footprint_topic' is read for 'approach' only.); parameter 'FootprintApproach.polygon_sub_topic': is not initialized, and the zone has no 'points': static points and sub topic both not defined. 'footprint_topic' is read for 'action_type: approach' only, which this node does not provide; give the zone 'points' (recommended), or set 'polygon_sub_topic' to the topic the footprint is published on</blockquote>
-            For an <code>approach</code> zone that has <code>points</code> it is the first of the two alone, as <code>1 parameter refused: …</code>.</dd>
+          <dt>This node</dt><dd>Built on 2026-12-01; the lookahead is trusted, not proved. The node accepts <code>action_type: approach</code> with <code>time_before_collision</code>, <code>simulation_time_step</code> and, for a zone without <code>points</code>, <code>footprint_topic</code>. The simulation runs in the C++ shim (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ros/roslean_collision_monitor/include/roslean_collision_monitor/approach.hpp"><code>approach.hpp</code></a>: upstream's functions of Nav2 1.3.12, statement for statement). Its result for each approach zone, the collision time as a fraction of the horizon, is handed to the Lean core as part of the command; the core tests the points against the zone's shape itself, checks the number, and decides (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC_NAV2.md">SPEC_NAV2.md</a>, section 14).</dd>
+          <dt>Proved</dt><dd>What the core does with that number, whatever it is. If at least <code>min_points</code> points are inside the zone's shape, the velocity is zero (<code>approach_static_stop</code>): an approach zone is never less protective than a stop zone of the same shape. The ratio applied is in [0, 1) (<code>no_amplification</code>, <code>published_approach_ratio_in_unit_interval</code>). A number that is not in [0, 1], or a missing one, gives zero (<code>approach_bad_claim_stop</code>). A number below 1 bounds the ratio from above (<code>approach_claim_bound</code>), and claiming an earlier collision never gives a larger ratio (<code>zonesAction_ratio_claims_mono</code>). When an approach is demanded, if and only if: <code>evaluate_eq_approach_iff</code>.</dd>
+          <dt>Trusted (T11)</dt><dd>That the number is the time before a collision as upstream computes it: the simulation, with <code>cos</code>, <code>sin</code> and a division. <strong>No theorem says that an approach zone slows the robot early enough, or at all, before the points are inside its shape.</strong> A simulation that always answered "no collision" would leave a stop zone of the footprint, and nothing less.</dd>
+          <dt>Tested</dt><dd>Three scenarios beside upstream's binary (<code>approach-fixed</code>, <code>approach-then-stop</code>, <code>approach-footprint</code>): 17 checks, the same answers from both nodes, among them a command scaled by the collision time, zero for points inside reported as APPROACH, a stop zone later in the list named instead, no action before the first footprint, and the footprint kept around the base after the base has moved. The full scenario suite of the Nav2 extension passed on the Lean node (308 checks). Not done: the random comparison for approach zones, the long test suite, any run in a simulator, the tour of <a href="#nav2">Under Nav2</a>.</dd>
+          <dt>Differs from upstream</dt><dd>ND14 to ND18 (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC_NAV2.md">SPEC_NAV2.md</a>, 14.5). The test for points inside is made in millimetres on the slightly grown zone, so it can only stop more. A horizon or a step that is not finite and positive, or more than 1000 steps to the horizon, is refused at configuration; upstream accepts them, and by its source a horizon of 0 switches the zone off and a step of 0 never lets the callback return (read in the source, not tried). The footprint is placed with the full transform at the message's stamp where upstream uses position and yaw; a footprint message whose pose cannot be looked up on arrival is ignored, where upstream by its source uses the vertices in the message's frame. Open: a zone that has never had a footprint it could place takes no action; it is decided that it should demand zero, and that is not built.</dd>
         </dl>
       </article>
 
@@ -125,7 +127,7 @@ FootprintStop:
         <dl>
           <dt>Upstream</dt><dd><code>processStopSlowdownLimit</code> in <code>src/collision_monitor_node.cpp</code>: <code>ratio = min(1, linear_limit / hypot(vx, vy), angular_limit / |w|)</code>, clamped to [0, 1], applied to all three components.</dd>
           <dt>Nav2's default</dt><dd>No. The package's example file defines <code>PolygonLimit</code> but does not list it.</dd>
-          <dt>This node</dt><dd>Refuses, with the first part of the message above and <code>got 'limit'</code>.</dd>
+          <dt>This node</dt><dd>Refuses. The <code>configure</code> transition fails, the node stays unconfigured, the process stays up, and the log names the parameter: <code>only 'stop', 'slowdown' and 'approach' are supported; got 'limit'</code>.</dd>
         </dl>
       </article>
 
@@ -260,7 +262,7 @@ FootprintStop:
 
     <section id="proofs">
       <h2>What is not proved</h2>
-      <p>What is proved is listed on the <a href="details.html#cm-theorems">details page</a>. This section lists what the theorems rest on without proving it. T1 to T10 are the numbered trusted parts of <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>.</p>
+      <p>What is proved is listed on the <a href="details.html#cm-theorems">details page</a>. This section lists what the theorems rest on without proving it. T1 to T11 are the numbered trusted parts of <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>.</p>
 
       <article class="gap" id="proof-polygon">
         <h3>The topological half of the polygon margin argument</h3>
@@ -278,6 +280,16 @@ FootprintStop:
         <dl>
           <dt>Proved</dt><dd>A published slowdown carries the configured ratio of the zone named, with its sign bit clear and a value in [0, 1) (<code>no_amplification</code>, <code>published_ratio_in_unit_interval</code>, <code>lt_one_iff</code>), and that ratio is at most that of every triggered slowdown zone (<code>slowdown_bound</code>).</dd>
           <dt>Trusted</dt><dd>That the IEEE-754 product of a finite double with a double in [0, 1) has the same sign or is zero, has magnitude at most the original, and does not grow when the ratio shrinks. "The published speed is at most the commanded one" is therefore a Lean theorem plus T1. The core has no multiplication on bit patterns and no theorem about the product.</dd>
+        </dl>
+      </article>
+
+      <article class="gap" id="proof-approach">
+        <h3>The simulation behind <code>approach</code> (trusted part T11)</h3>
+        <p>For an approach zone, C++ simulates the robot's motion and hands Lean the predicted collision time as a fraction of the horizon, with the command.</p>
+        <dl>
+          <dt>Proved</dt><dd>See <a href="#approach"><code>approach</code></a>: zero for points inside the shape, a ratio in [0, 1), zero for a number that is not in [0, 1], whatever the simulation returned.</dd>
+          <dt>Trusted</dt><dd>That the number is upstream's collision time over the horizon: <code>approach.hpp</code>, with <code>cos</code>, <code>sin</code> and one division; which readings it takes as valid; that it simulates with the shape the core holds. The published speed is then that number times the command, by T1.</dd>
+          <dt>Tested instead</dt><dd><code>smoke_approach</code> (the rules read in upstream's source, on the header alone) and three scenarios beside upstream's binary. No random comparison yet.</dd>
         </dl>
       </article>
 
@@ -307,7 +319,7 @@ FootprintStop:
         <table>
           <thead><tr><th>What</th><th>What stands in its place</th></tr></thead>
           <tbody>
-            <tr><td>That the model equals upstream</td><td>The rules were read from the source and tested against the binary; the known differences are D1 to D15 and ND1 to ND13. Counts under <a href="#direction">stricter or looser</a>.</td></tr>
+            <tr><td>That the model equals upstream</td><td>The rules were read from the source and tested against the binary; the known differences are D1 to D15 and ND1 to ND18. Counts under <a href="#direction">stricter or looser</a>.</td></tr>
             <tr><td>That an accepted timeout is upstream's nanosecond count</td><td>Proved: which timeouts are refused (<code>timeoutNs_isSome</code>). Tested: equal to <code>rclcpp::Duration</code> and to the hardware on 530,000 values (trusted part T3).</td></tr>
             <tr><td>Runs that contain a command without a clock reading, on the exported C functions</td><td>Proved on the model's states (<code>mixed_from_init</code>). After the first such command no theorem stated from start-up applies as it stands (<code>noClock_unreachable</code>); the statement is not lifted to the C interface.</td></tr>
             <tr><td>The C++ shim (trusted parts T2, T3, T5, T8, T9)</td><td>One event per message in order, values passed unaltered, publishing what the output says, the parsing of <code>points</code>, zone names, when the clock is valid. Tested by <code>smoke_conversions</code>, <code>smoke_node</code>, <code>test_cm_ffi</code>.</td></tr>
@@ -408,10 +420,10 @@ FootprintStop:
 
     <section id="cost">
       <h2>Cost</h2>
-      <p>The measured command times were within the project’s budget.</p>
+      <p>The budget, set on 2026-12-01: the worst-case time for one command, with commands arriving at their real rate, on the robot's own computer, is to stay below 10&nbsp;% of the command period (2 ms at 50 Hz). <strong>It has not been measured:</strong> nothing here was timed on a robot computer, and every figure below is a median of commands sent back to back on one development machine. The column "Guard" is what the test <code>roslean_cmd_cost</code> asserts on that machine against regressions; it is not the budget.</p>
       <div class="table">
         <table>
-          <thead><tr><th class="n">Stored readings</th><th class="n">Two circles: Lean / upstream, µs</th><th class="n">Two polygons: Lean / upstream, µs</th><th class="n">Budget, µs</th></tr></thead>
+          <thead><tr><th class="n">Stored readings</th><th class="n">Two circles: Lean / upstream, µs</th><th class="n">Two polygons: Lean / upstream, µs</th><th class="n">Guard, µs</th></tr></thead>
           <tbody>
             <tr><td class="n">360</td><td class="n">10.3 / 1.7</td><td class="n">16.5 / 2.8</td><td class="n">50</td></tr>
             <tr><td class="n">1080</td><td class="n">30.0 / 4.1</td><td class="n">48.9 / 7.2</td><td class="n">150</td></tr>
@@ -419,7 +431,21 @@ FootprintStop:
           </tbody>
         </table>
       </div>
-      <p class="note">Median per command, the callback bodies of both nodes in one process on the same messages, nothing in a zone, the identity as the transform and no TF buffer; one Apple M5 Pro, macOS arm64, 2026-11-24. That is 6 to 9 times upstream's. In the Linux arm64 container an earlier version of the command path measured 4.2 to 6.4 times upstream's; the node described here was not timed there. The budget is this project's own figure (150 µs is 0.75 % of the 20 ms between two commands at 50 Hz), not upstream's speed; the test <code>roslean_cmd_cost</code> asserts it for the Lean core alone.</p>
+      <p class="note">Median per command, the callback bodies of both nodes in one process on the same messages, nothing in a zone, the identity as the transform and no TF buffer; one Apple M5 Pro, macOS arm64, 2026-11-24. That is 6 to 9 times upstream's. In the Linux arm64 container an earlier version of the command path measured 4.2 to 6.4 times upstream's; the node described here was not timed there. The guard is this project's own figure, not upstream's speed; the test <code>roslean_cmd_cost</code> asserts it for the Lean core alone.</p>
+      <p><span class="kind">Tested</span> With an approach zone (2026-12-01, the same machine and method, 1080 readings, nothing within 3 m so that every simulation step runs; one zone, the robot's outline at 0.22 m, <code>min_points: 6</code>, step 0.1 s):</p>
+      <div class="table">
+        <table>
+          <thead><tr><th>Zone</th><th class="n">Horizon, s</th><th class="n">Lean, µs</th><th class="n">Upstream, µs</th></tr></thead>
+          <tbody>
+            <tr><td>stop, 4 vertices</td><td class="n">–</td><td class="n">31.0</td><td class="n">5.2</td></tr>
+            <tr><td>stop, 16 vertices</td><td class="n">–</td><td class="n">31.8</td><td class="n">9.3</td></tr>
+            <tr><td>approach, 4 vertices</td><td class="n">1.2</td><td class="n">62.4</td><td class="n">32.6</td></tr>
+            <tr><td>approach, 16 vertices (Nav2's default: a circular robot's footprint)</td><td class="n">1.2</td><td class="n">124.2</td><td class="n">93.1</td></tr>
+            <tr><td>approach, 16 vertices</td><td class="n">2.0</td><td class="n">170.3</td><td class="n">138.9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Over the cases measured the Lean command costs upstream's command plus about 28 ns per reading, for a stop zone and for an approach zone alike: both nodes run the same simulation, and it dominates. The ratio to upstream is therefore lower for an approach zone (1.2 to 1.9 here) than for a stop zone (3.4 to 5.9), because upstream does more work there, not because this node does less; it is reported, but it is not the measure. All figures: <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC_NAV2.md">SPEC_NAV2.md</a>, 14.5.</p>
       <p>Not measured: a transform from the TF buffer in the loop, base shift correction, topic zones, any x86-64 machine. Through the two node binaries over topics at 50 commands a second, both answered every command; the median latency, most of it the measuring program's and the middleware's, was 5.8, 6.7 and 7.5 ms for the Lean node and 6.3, 6.6 and 6.4 ms for upstream at 360, 1080 and 10,000 readings (macOS).</p>
       <p>The scan callback costs about 10 ns per reading, where upstream stores a pointer.</p>
     </section>

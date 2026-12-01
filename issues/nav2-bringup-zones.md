@@ -55,3 +55,9 @@ A smaller step that may help the stop zone: Nav2's recovery behaviours publish o
 
 - The table above has the runs of item 1 with closeness for every row, and the default is confirmed or changed on that basis; or
 - the node has `approach` and the bring-up package uses Nav2's parameters unchanged.
+
+## Note of 2026-12-01
+
+The node has `approach` now (`docs/collision_monitor/SPEC_NAV2.md`, section 14): Nav2's `nav2_params.yaml` configures unedited, and three scenarios beside upstream's binary give the same answers from both nodes. The simulation of the robot's motion runs in the C++ shim and is trusted, not proved; Lean proves what the node does with its result.
+
+The second item of "Done when" is therefore half met: the node has `approach`, and the bring-up package still uses the stop and slowdown zones. Nothing in the table above has been measured with `approach` in the Lean node, and the node has not been run with it in the simulator at all. What is left of this issue: the tour of "What would settle the default", item 1, with the Lean node and Nav2's own zone beside stock Nav2 and the two zone sets, and then the decision on the package's default.

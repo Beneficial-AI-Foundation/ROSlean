@@ -5,7 +5,7 @@ Lean checks the rules for selecting or changing velocity commands. ROS,
 the C++ integration, and the robot hardware are outside those proofs.
 
 - **`roslean_twist_mux`** selects a velocity source by priority, timeout, and locks. It accepts the upstream YAML format and uses the same command topics. See the [compatibility differences](docs/SPEC.md#deliberate-differences-in-roslean).
-- **`roslean_collision_monitor`** supports one lidar, circle and polygon zones, and the `stop` and `slowdown` actions. To use it with Nav2, [edit the launch file and replace the default `approach` zone](#under-nav2).
+- **`roslean_collision_monitor`** supports one lidar, circle and polygon zones, and the `stop`, `slowdown` and `approach` actions. For `approach` the motion simulation runs in C++ and is trusted, not proved; what Lean proves about it is [listed below](#what-is-proved). To use it with Nav2, [change the package name in the launch file](#under-nav2).
 
 **IMPORTANT** This repo is in an exploratory, still very unstable phase.
 
@@ -16,7 +16,7 @@ the C++ integration, and the robot hardware are outside those proofs.
 | Read the proofs | [Theorems](docs/THEOREMS.md) | [Theorems](docs/collision_monitor/THEOREMS.md) |
 | Replace the upstream node | [Drop-in guide](docs/DROP_IN_TWIST_MUX.md), [the same for a coding agent](docs/DROP_IN_TWIST_MUX_AGENTS.md) | |
 | Compare with upstream | [Benchmarks](docs/BENCHMARK.md) | [Tests and benchmarks](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
-| Use it in place of upstream | | [What to change, how to check, how to go back](docs/DROP_IN_COLLISION_MONITOR.md); [the same as steps for a coding agent](docs/DROP_IN_COLLISION_MONITOR_AGENTS.md). Only for `stop` and `slowdown` zones on one laser scan: Nav2's default configuration is refused |
+| Use it in place of upstream | | [What to change, how to check, how to go back](docs/DROP_IN_COLLISION_MONITOR.md); [the same as steps for a coding agent](docs/DROP_IN_COLLISION_MONITOR_AGENTS.md). For `stop`, `slowdown` and `approach` zones on one laser scan. The two guides were written before the node had `approach` and still describe the replacement of Nav2's zone; each says so at its top |
 
 See the [project site](https://beneficial-ai-foundation.github.io/ROSlean/),
 [development plan](docs/PLAN.md), and [review findings](docs/REVIEWS.md).
@@ -32,7 +32,7 @@ site or its workflow.
 | `ros/roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs with it; C++ wrappers, FFI tests. |
 | `ros/roslean_twist_mux` | The mux node. A C++ shim with no arbitration logic: it reads parameters, subscribes, reads the clock and publishes. |
 | `ros/roslean_collision_monitor` | The collision monitor node, as an executable and as a component. A C++ shim: lifecycle, subscriptions, TF lookups and the transform of scan points (`include/…/transforms.hpp`), publishing. `test/` holds the harness that runs it beside upstream. |
-| `ros/roslean_nav2_bringup` | Launch files and parameter files that start Nav2 with the collision monitor above: `nav2_bringup`'s `navigation_launch.py` and `bringup_launch.py`, derived from the installed files when they are launched, and Nav2's `nav2_params.yaml` with a `stop` and a `slowdown` zone (or, selectable, the `slowdown` zone alone) in the place of `approach`. No node. [docs/DROP_IN_COLLISION_MONITOR.md, option C](docs/DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package). |
+| `ros/roslean_nav2_bringup` | Launch files and parameter files that start Nav2 with the collision monitor above: `nav2_bringup`'s `navigation_launch.py` and `bringup_launch.py`, derived from the installed files when they are launched, and Nav2's `nav2_params.yaml` with a `stop` and a `slowdown` zone (or, selectable, the `slowdown` zone alone) in the place of `approach`. These files date from before the node had `approach`; whether the package goes over to Nav2's parameters unchanged waits for a measurement that has not been made. No node. [docs/DROP_IN_COLLISION_MONITOR.md, option C](docs/DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package). |
 | `ros/roslean_demos` | Every demo, and every simulator dependency: `turtlesim/` (the mux in turtlesim), `gazebo/mux/` (the mux on a TurtleBot3 in an apartment: world, map, patrol, base watchdog), `gazebo/monitor/` (the collision monitor behind the mux and in Nav2's bring-up: box scenario, `check_demo.py`, `nav2_observe.py`). No node. The node packages do not depend on it. |
 | `overlay/twist_mux` | The same node as a package named `twist_mux`, which shadows upstream's in a workspace: same executable, launch file and config file names. Not under `ros/`, and not part of `pixi run build`, because the tests compare with upstream's package of that name (`pixi run build-overlay`). |
 | `overlay/opt_in/nav2_collision_monitor` | The same collision monitor as a package named `nav2_collision_monitor`, which shadows upstream's in a workspace, so that Nav2's unedited launch files start it: same executable, component, launch file and params file names. Not under `ros/`, not part of `pixi run build` (`pixi run build-overlay`), and skipped by colcon unless its directory is named. Read [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md) first. |
@@ -111,14 +111,18 @@ upstream's names and with the same arguments
 `nav2_collision_monitor` in an existing workspace, with or without editing
 launch files, see
 [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md). It
-starts with what the node refuses, which includes Nav2's default
-configuration.
+starts with what the node refuses. (It was written before the node had
+`approach`, and says so at its top: Nav2's default configuration is no
+longer among the things refused.)
 
 To start Nav2 as a whole with this node by one command there is the package
 `roslean_nav2_bringup`:
 `ros2 launch roslean_nav2_bringup bringup_launch.py map:=MAP.yaml`. It is
-Nav2's bring-up with this collision monitor and with zones the monitor
-accepts, not stock Nav2's behaviour: there is no `approach` zone. The
+Nav2's bring-up with this collision monitor and with a stop and a slowdown
+zone, not stock Nav2's behaviour: its parameter files have no `approach`
+zone. They were written before the node had `approach` (2026-12-01), and
+whether the package goes over to Nav2's own zone waits for a repeat of the
+tour measurement with it. The
 default zones are a stop zone inside a slowdown zone, which under a planner
 can hold the robot for good; `zones:=slowdown` selects the slowdown zone
 alone, with which the monitor never stops the robot
@@ -275,9 +279,20 @@ Two things the theorems make precise that are easy to get wrong:
 
 `roslean_collision_monitor` covers this much of `nav2_collision_monitor`
 (Jazzy): one laser scan source; circle and polygon zones with fixed shapes,
-and polygon zones whose shape arrives on a topic; the actions `stop` and
-`slowdown`; as a lifecycle node with a bond, the state topic and the zone
-polygons, with transforms from TF and base shift correction. Configuring `approach`, `limit`, velocity polygons, non-scan sources, or several sources fails the `configure` transition. The error lists the refused parameters.
+and polygon zones whose shape arrives on a topic; the actions `stop`,
+`slowdown` and `approach` (with `footprint_topic` for an approach zone
+without `points`); as a lifecycle node with a bond, the state topic and the zone
+polygons, with transforms from TF and base shift correction. Configuring `limit`, velocity polygons, non-scan sources, or several sources fails the `configure` transition. The error lists the refused parameters.
+
+`approach` scales the command by the time before a predicted collision of
+the zone's shape with the scan points, as a fraction of
+`time_before_collision`. The prediction is a simulation of the robot's
+motion with `cos` and `sin`. It runs in the C++ shim
+(`ros/roslean_collision_monitor/include/roslean_collision_monitor/approach.hpp`,
+upstream's code of Nav2 1.3.12 statement for statement) and is **trusted,
+not proved** (T11). Its result for each approach zone, the *claim*, is handed
+to the Lean core as part of the command. The core tests the points against
+the zone's shape itself, checks the claim, and decides.
 
 The proofs cover velocity decisions. Obstacle avoidance also depends on
 the sensor, zone sizes, transforms, and base controller.
@@ -292,14 +307,16 @@ assumes, is [docs/collision_monitor/THEOREMS.md](docs/collision_monitor/THEOREMS
 | Property | Theorem | Statement |
 | --- | --- | --- |
 | What is answered | `processed_iff` | The model processes only finite commands received while active. A processed command can still produce no ROS messages. |
-| Decision | `evaluate_eq_stopSource_iff`, `evaluate_eq_stopZone_iff`, `evaluate_eq_slowdown_iff`, `evaluate_eq_pass_iff` | Four if-and-only-if statements, one per action: Stop for an invalid source or the first triggered stop zone. Otherwise apply the smallest triggered slowdown ratio below 1, breaking ties by zone order, or pass. |
+| Decision | `evaluate_eq_stopSource_iff`, `evaluate_eq_stopZone_iff`, `evaluate_eq_slowdown_iff`, `evaluate_eq_approach_iff`, `evaluate_eq_pass_iff` | Five if-and-only-if statements, one per action: Stop for an invalid source or the first triggered stop zone. Otherwise apply the smallest ratio below 1 that a zone demands (a triggered slowdown zone its configured ratio; an approach zone the ratio of its claim, or zero if points are inside its shape), breaking ties by zone order, or pass. |
 | What is published | `velocity_eq_some_iff` | For a processed command, withhold velocity after `stop_pub_timeout` if the demanded velocity stays zero. State and visualization have separate rules. |
 | Stop | `stop`, `run_stop` | For an active monitor and a finite command, a triggered stop zone yields zero or withheld velocity. The trace theorem covers fixed zones with an enabled source, a current scan, and matching coordinates. |
 | Stale data, no transform | `stale`, `no_transform`, `run_stale`, `run_no_transform` | With the source enabled and a non-zero `source_timeout`: no scan, a scan older than the timeout, or no usable transform for it gives the stop for an invalid source. |
-| No amplification | `no_amplification`, `run_no_amplification`, `published_ratio_in_unit_interval` | Every published action is pass, a stop, or a slowdown whose ratio is the configured one of the zone named, with a value in [0, 1). |
-| Slowdown bound | `slowdown_bound` | The ratio applied is at most that of every triggered slowdown zone. |
-| Pass-through | `pass_through`, `run_pass_through` | With an active monitor, a valid source, and no triggered zone, a finite command with nonzero planar velocity keeps its planar components. |
-| Monotonicity | `zonesAction_stop_mono`, `evaluate_isStop_mono` | Adding points never lifts a stop. |
+| No amplification | `no_amplification`, `run_no_amplification`, `published_ratio_in_unit_interval`, `published_approach_ratio_in_unit_interval` | Every published action is pass, a stop, a slowdown whose ratio is the configured one of the zone named, or an approach by an approach zone, with a ratio in [0, 1) **whatever claim the shim handed over**. |
+| Approach: points inside | `approach_static_stop` | If the points trigger an approach zone (at least `min_points` inside its shape), the velocity demanded is zero, whatever the claim. The core makes this test itself, in millimetres. An approach zone is never less protective than a stop zone of the same shape. |
+| Approach: a bad claim | `approach_bad_claim_stop`, `approach_claim_bound` | A claim that is not a number in [0, 1], or a missing one, gives zero. A claim below 1 bounds the ratio applied from above. |
+| Slowdown bound | `slowdown_bound`, `demand_bound` | The ratio applied is at most the ratio every zone demands, in particular that of every triggered slowdown zone. |
+| Pass-through | `pass_through`, `run_pass_through` | With an active monitor, a valid source, no triggered zone, and the claim "no collision" for every approach zone, a finite command with nonzero planar velocity keeps its planar components. |
+| Monotonicity | `zonesAction_stop_mono`, `evaluate_isStop_mono`, `zonesAction_ratio_mono`, `zonesAction_ratio_claims_mono` | Adding points never lifts a stop and never raises the ratio; a claim of an earlier collision never raises it either. |
 | Bad data | `output_filter_validBeam`, `step_cmd_of_not_finite` | Readings that are NaN or outside the range limits never change a decision; a non-finite command is ignored and leaves the state unchanged. |
 | Lifecycle | `output_of_not_active`, `run_silent_before_activate`, `run_silent_after_shutdown` | Nothing is published while the node is not active, nor after a shutdown. |
 | After the zero period | `run_withheld_last_published_zero` | In any run from start-up, when a velocity is withheld, the last velocity this node published was a zero. |
@@ -310,8 +327,17 @@ assumes, is [docs/collision_monitor/THEOREMS.md](docs/collision_monitor/THEOREMS
 
 ### What is not proved, and is trusted or only tested
 
-The trusted parts are numbered T1 to T10 in
+The trusted parts are numbered T1 to T11 in
 [SPEC.md](docs/collision_monitor/SPEC.md), "Where the velocity is computed".
+
+- **The approach simulation** (T11). That a claim is the time before a
+  collision, as upstream computes it, over the horizon: the simulation with
+  its `cos`, `sin` and one division is C++ (`approach.hpp`). No theorem says
+  that an approach zone slows the robot early enough. Tested beside
+  upstream's binary in three scenarios (`approach-fixed`,
+  `approach-then-stop`, `approach-footprint`: 17 checks, the same answers
+  from both nodes). Not done: the random comparison for approach zones, any
+  run in a simulator with `approach` in the Lean node.
 
 - **When a stop is withheld.** After `stop_pub_timeout` of zero demand,
   the monitor stops publishing velocity. Its last published velocity was
@@ -327,7 +353,7 @@ The trusted parts are numbered T1 to T10 in
   16,797 commands, no disagreement. In the Linux arm64 container: the 289
   checks and 20 random cases. Details and the earlier, larger runs:
   [COMPARISON.md](docs/collision_monitor/COMPARISON.md).
-- **The slowdown multiplication** (T1). The core returns the ratio's bit
+- **The slowdown and approach multiplication** (T1). The core returns the ratio's bit
   pattern; the shim multiplies in `double`. Lean proves the ratio bound. The shim relies on IEEE-754 for the product.
 - **The points of a scan** (T2, T6, T7). The shim computes each scan point,
   looks the transform up in TF and applies it in `double`
@@ -368,16 +394,23 @@ vertices are out of range. See [the difference table](docs/collision_monitor/SPE
 ### Under Nav2
 
 `nav2_bringup`'s `nav2_params.yaml` gives the monitor one zone,
-`FootprintApproach`, with `action_type: approach`. The Lean node refuses it:
+`FootprintApproach`, with `action_type: approach` and `footprint_topic`.
+Since 2026-12-01 the Lean node configures with that file as it is (scenario
+`footprint-approach-unchanged`; before, it refused the file). **Not yet
+done:** a run of Nav2 in a simulator with the Lean node and this zone;
+everything below about a simulated robot was measured with a stop and a
+slowdown zone in its place.
 
-```
-2 parameters refused: parameter 'FootprintApproach.action_type': only 'stop' and 'slowdown' are supported; got 'approach'. (…); parameter 'FootprintApproach.polygon_sub_topic': is not initialized, and the zone has no 'points': (…)
-```
+What is still needed is the package name: in a copy of Nav2's
+`navigation_launch.py`,
+`package='roslean_collision_monitor'` in place of
+`package='nav2_collision_monitor'` (the executable is `collision_monitor`
+in both).
 
-Changing only `action_type` to `stop` does not configure either, on
-upstream as on this node: a stop zone does not read `footprint_topic`. The
-documented edit is the footprint as a fixed stop polygon (the coordinates
-are an example; choose them for your robot):
+To use a stop zone instead: changing only `action_type` to `stop` does not
+configure, on upstream as on this node, because a stop zone does not read
+`footprint_topic`. The footprint as a fixed stop polygon does (the
+coordinates are an example; choose them for your robot):
 
 ```yaml
 polygons: ["FootprintStop"]
@@ -387,18 +420,13 @@ FootprintStop:
   action_type: "stop"
   min_points: 6
 ```
-
-and, in a copy of Nav2's `navigation_launch.py`,
-`package='roslean_collision_monitor'` in place of
-`package='nav2_collision_monitor'` (the executable is `collision_monitor`
-in both). Start Nav2 with `use_composition:=False`, or see
+ Start Nav2 with `use_composition:=False`, or see
 [SPEC_NAV2.md, section 8.6](docs/collision_monitor/SPEC_NAV2.md) for the
 component and for the second form of the edit (`polygon_sub_topic`).
 Without a copy of the launch file: the package `nav2_collision_monitor` in
 `overlay/opt_in/` shadows upstream's package, and Nav2's unedited
 `navigation_launch.py` then starts the Lean node, as an executable or as a
 component ([docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md)).
-The edit of the parameters is needed either way.
 
 The stand-alone executable is the supported form. The component
 (`roslean_collision_monitor::CollisionMonitorNode`) loads and runs in the
@@ -406,7 +434,7 @@ three container kinds of `rclcpp_components`, but lacks the protection
 against a `/clock` message with a negative time (D15), which lives in the
 executable's `main`.
 
-With this edit Nav2's lifecycle manager configured, activated and bonded
+With the stop polygon Nav2's lifecycle manager configured, activated and bonded
 the node, and it stopped and released a command (review CM5; macOS,
 scripted scan, no simulator).
 
@@ -431,13 +459,30 @@ reached) and in one of three with upstream's node on the same zones (8, 2
 and 5 places). Stock Nav2 with `approach` reached 11 places in its one run
 and did not stand. Three runs each do not compare the two nodes; the
 standing is what a `stop` zone does under a planner, with either node.
+The tour has not been repeated with `approach` in the Lean node.
 
 ### Cost and platforms
 
 In process, on one Apple M5 Pro (macOS arm64), a command costs 6 to 9 times
 upstream's: 48.9 µs against 7.2 µs with 1080 stored readings and two polygon
 zones. In the Linux arm64 container an earlier version of the command path
-measured 4.2 to 6.4 times upstream's. Both are inside the budget set in
-this project (50, 150 and 1500 µs at 360, 1080 and 10,000 readings), which
-the test `roslean_cmd_cost` asserts for the Lean core. Nothing was timed on
-x86-64, on Linux on its own hardware, or on a robot computer.
+measured 4.2 to 6.4 times upstream's. Both are inside the figures the test
+`roslean_cmd_cost` asserts for the Lean core (50, 150 and 1500 µs at 360,
+1080 and 10,000 readings), which are a regression guard on the development
+machine.
+
+With an approach zone both nodes run the same simulation, and it dominates.
+On the same machine on 2026-12-01, back to back, medians, 1080 readings,
+nothing within 3 m (every simulation step runs): for Nav2's default (a
+16-vertex footprint, a horizon of 1.2 s) 124 µs against upstream's 93 µs.
+Over the cases measured the Lean command costs upstream's command plus
+about 28 ns per reading, for a stop zone and for an approach zone alike; the
+ratio is lower for approach only because upstream does more work there
+([SPEC_NAV2.md, 14.5](docs/collision_monitor/SPEC_NAV2.md)).
+
+**The budget** (set on 2026-12-01): the worst-case time for one command,
+with commands arriving at their real rate, on the robot's own computer, is
+to stay below 10 % of the command period (2 ms at 50 Hz). **It has not been
+measured**: nothing was timed on x86-64, on Linux on its own hardware, or on
+a robot computer, and every figure above is a median of commands sent back
+to back.

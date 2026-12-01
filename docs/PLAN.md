@@ -89,8 +89,12 @@ Goal: a Lean replacement for the core of Nav2's `nav2_collision_monitor`
 that Nav2 can launch and manage in place of its own monitor, for `stop` and
 `slowdown` zones, with proved decision logic, tested against the upstream
 binary, and a precise public statement of what is still missing
-([`site/gaps.html`](../site/gaps.html)). It is not a drop-in replacement for
-Nav2's default configuration, which uses the `approach` action.
+([`site/gaps.html`](../site/gaps.html)). As first written it was not a
+drop-in replacement for Nav2's default configuration, which uses the
+`approach` action. **Since 2026-12-01 the node has `approach`** ("The
+`approach` action" below): Nav2's parameter file configures unedited, with
+the prediction of a collision computed by trusted C++ and not proved, and
+with the work listed there still open.
 
 The decisions, with who took each and which are defaults that the user has
 not confirmed, are in [`tasks/PLAN.md`](../tasks/PLAN.md), "Decisions". The
@@ -135,10 +139,47 @@ an arm64 container in Docker on the same machine unless said otherwise.
 
 What the node does not do, by feature, with what closing each gap would
 take, is on [`site/gaps.html`](../site/gaps.html) and in SPEC_NAV2.md,
-section 12: `approach` (Nav2's default; about half of the work so far),
-`limit`, velocity polygons, a circle's radius on a topic, point cloud, range
+section 12: `limit`, velocity polygons, a circle's radius on a topic, point cloud, range
 and polygon sources, several sources, `~/toggle` and run-time parameters,
-point markers. What follows is the rest.
+point markers. (`approach` was on this list, estimated at about half of
+the work so far if done in Lean with the trigonometry proved; it was built
+on 2026-11-30 and 2026-12-01 with the simulation in the shim instead: next
+section.) What follows is the rest.
+
+### The `approach` action (2026-11-30 to 2026-12-01)
+
+Specification, decisions, theorems, differences and cost: SPEC_NAV2.md,
+section 14.
+
+- **Built.** The model with approach zones and its theorems, with no
+  `sorry` and the three standard axioms; the C interface; the simulation in
+  the shim (`approach.hpp`, upstream's code of Nav2 1.3.12 statement for
+  statement, trusted item T11); the node's parameters, the footprint
+  subscription, the APPROACH state message. The result of the simulation
+  for each zone is handed to the core as part of the command.
+- **Decided by the user.** The simulation stays in the shim; whether it
+  could run in the Lean core within the budget is a separate measurement
+  (issue 20, `issues/approach-exact-cost.md`), not started. A footprint
+  whose pose lookup fails keeps the zone's last shape, and a zone that never
+  had one it could place is to demand zero (the second half is not built
+  and is to be discussed again). Degenerate times are refused at
+  configuration. The budget for the cost of a command is 10 % of the
+  command period, worst case, at the real command rate, on the robot's own
+  computer; measuring it on robot hardware is deferred. The simulation
+  header stays a verbatim port for now, so that "the same code as upstream"
+  holds; the optimisation went into the core instead (the bounding-box test
+  of the fast path, proved equal).
+- **Tested.** Three scenarios beside upstream's binary, the same answers
+  from both nodes (17 checks); the scenario suite of the Nav2 extension on
+  the Lean node (308 checks); the quick test suite.
+- **Not done.** The Python reference model and the random comparison for
+  approach zones; the probes of what was only read in upstream's source (a
+  ratio of exactly 1, the last step of the horizon, a footprint whose pose
+  lookup fails, a tilted base, a horizon of 0); the long test suite; the
+  playground, which does not know `approach`; any run in Gazebo with
+  `approach` in the Lean node; the tour measurement, on which it depends
+  whether `roslean_nav2_bringup` goes over to Nav2's parameters unchanged;
+  the cost on robot hardware; the line numbers in THEOREMS.md.
 
 - **The build on Linux through pixi.** `pixi run build` fails on a plain
   Ubuntu 24.04 (arm64 container): no `strip` is found for
@@ -198,10 +239,13 @@ point markers. What follows is the rest.
   edge, seen in 7 of 10 runs of the Nav2 variant (3 of 4 with upstream's
   node); the one failed start of Nav2 in 28.
 - **The component in the simulator**, and how close `approach` lets the
-  robot come: not run, not measured (T10).
+  robot come: not run, not measured (T10), with upstream's node or, since
+  2026-12-01, with the Lean one.
 - **Decided by the user on 2026-11-25** (tasks/PLAN.md, "Decisions"): ND6
   confirmed; a marked slowdown zone slows; ND13 stays as built; the cost
-  budget is accepted; a run on Linux hardware does not block the write-up.
+  budget is accepted (replaced on 2026-12-01 by the budget stated in the
+  section on `approach` above; the figures of `roslean_cmd_cost` stay as a
+  regression guard); a run on Linux hardware does not block the write-up.
   Three issue drafts follow from it, in `issues/`. Still open: whether the
   documented Nav2 edit stays a stop polygon (T10).
 - **CI.** As for twist_mux: nothing in CI builds the ROS packages or runs

@@ -4,7 +4,9 @@
 # (params/collision_monitor_params.yaml) restricted to what this node provides:
 # one laser scan source; `circle` and `polygon` zones with fixed shapes, and
 # `polygon` zones whose shape arrives on a topic; the actions `stop` and
-# `slowdown`. Anything else fails the `configure` transition with one message
+# `slowdown`, which this file uses, and since 2026-12-01 `approach` (the
+# prediction of a collision is computed in C++ and trusted, not proved;
+# SPEC_NAV2.md, section 14). Anything else fails the `configure` transition with one message
 # that names every refused parameter (docs/collision_monitor/SPEC.md,
 # "Excluded features"; SPEC_NAV2.md, section 6).
 #

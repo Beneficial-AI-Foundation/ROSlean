@@ -6,6 +6,20 @@ in `site/` true of the repository? Made on 2026-11-24 on the branch
 `collision-monitor` at commit `6dbc5a0`, by a session that wrote none of
 the code or the text.
 
+**Note of 2026-12-01.** This is the record of an audit made on 2026-11-24
+and is left as it was. Since then the node has the `approach` action
+(SPEC_NAV2.md, section 14), so these observations of the audit are no
+longer what the node does or what the pages say: that Nav2's unchanged
+`nav2_params.yaml` is refused, with the messages quoted in the tables
+below (it configures now; the message for a zone that has `footprint_topic`
+and an action other than `approach` has also lost its clause "which this
+node does not provide"); the scenario `footprint-approach-unchanged` as "not
+run" on the Lean node (it runs and passes); the counts of scenario checks
+(289 in 44 runs then; 308 in 48 runs on 2026-11-30, with three approach
+scenarios added); "T1–T10" and "ND1–ND13" (now T1–T11 and ND1–ND18); the
+count of theorems. None of the pages' new statements about `approach` has
+been audited.
+
 "Observed" means seen in a run made for this audit. "Read" means compared
 with a file of the repository and not run. Where a claim was checked
 against a document and not against a run, the document is named.

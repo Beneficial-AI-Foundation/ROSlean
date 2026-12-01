@@ -21,6 +21,11 @@ coordinates using TF and floating-point arithmetic.
 | [`FFI.lean`](../../ROSlean/CollisionMonitor/FFI.lean) | C interface equivalence and the active-phase fallback for a refused configuration |
 | [`NoClock.lean`](../../ROSlean/CollisionMonitor/NoClock.lean) | Invalid clock: zero for finite commands received while active (D15) |
 | [`Fast.lean`](../../ROSlean/CollisionMonitor/Fast.lean) | The command path that C calls computes the same function as `step` |
+| [`Approach.lean`](../../ROSlean/CollisionMonitor/Approach.lean) | The claims of approach zones: without approach zones nothing depends on them; a claim of an earlier collision never gives a larger ratio |
+
+Approach zones were added on 2026-12-01 ("Approach zones" below). The line
+numbers in the links of this document were taken before that and before the
+bounding-box test of the fast path; they are to be regenerated.
 
 ## What the theorems are about
 
@@ -32,17 +37,18 @@ and, for bit patterns, points and the two conversions the model applies,
 | Name | Meaning |
 | --- | --- |
 | [`step`](../../core/ROSleanCore/CollisionMonitor.lean#L649) | Processes one event. Returns the new state and the output. Total. |
-| [`Event`](../../core/ROSleanCore/CollisionMonitor.lean#L229) | `configure`, `activate`, `deactivate`, `cleanup`, `shutdown` (E1–E5); `scan now s` (E6); `shape k verts foreign`, a polygon message for zone `k` with its vertices in the base frame, or `none` if its transform was not found (E7); `cmd now v scanPts zoneVerts`, a velocity command with the base-frame coordinates of the readings of the stored scan as the shim computed them for this command (or `none`: no transform), and for each zone the base-frame vertices of its stored message (or `none`) (E8). A missing transform is not an event. Coordinates are pairs of binary64 patterns ([`Coords`](../../core/ROSleanCore/CollisionMonitor.lean#L190)). |
+| [`Event`](../../core/ROSleanCore/CollisionMonitor.lean#L229) | `configure`, `activate`, `deactivate`, `cleanup`, `shutdown` (E1–E5); `scan now s` (E6); `shape k verts foreign`, a polygon message for zone `k` with its vertices in the base frame, or `none` if its transform was not found (E7); `cmd now v scanPts zoneVerts claims`, a velocity command with the base-frame coordinates of the readings of the stored scan as the shim computed them for this command (or `none`: no transform), for each zone the base-frame vertices of its stored message (or `none`), and for each zone a *claim*, a binary64 pattern read for approach zones only: the time before a predicted collision as a fraction of the horizon, as the shim computed it, or the pattern of 1.0 for "no collision" (E8; SPEC, T11). A missing transform is not an event. Coordinates are pairs of binary64 patterns ([`Coords`](../../core/ROSleanCore/CollisionMonitor.lean#L190)). |
 | [`run`](../../core/ROSleanCore/CollisionMonitor.lean#L715) | `step` over a list of events. |
 | [`State.init`](../../core/ROSleanCore/CollisionMonitor.lean#L279) | The state at start-up, for a configuration: unconfigured, no scan, no shape. |
 | [`Phase`](../../core/ROSleanCore/CollisionMonitor.lean#L211) | `unconfigured`, `inactive`, `active`, `finalized`. |
 | [`Output`](../../core/ROSleanCore/CollisionMonitor.lean#L591) | `silent` (nothing is published, on any topic), or `answer velocity report` for a processed command: `velocity` is the action to publish or `none` if it is withheld (R15); `report` is the state message or `none`. `answer none none` differs from `silent`: the zone polygons are published (N16). [`Output.velocity`](../../core/ROSleanCore/CollisionMonitor.lean#L604) and [`Output.report`](../../core/ROSleanCore/CollisionMonitor.lean#L609) read the two parts and are `none` for `silent`. |
-| [`Action`](../../core/ROSleanCore/CollisionMonitor.lean#L477) | `pass` (preserve the planar velocity), `slowdown k r` (multiply by the double with bit pattern `r`; zone `k`), `stopZone k` (zero; zone `k`), `stopSource` (zero; the source is invalid). |
-| [`Report`](../../core/ROSleanCore/CollisionMonitor.lean#L220) | `normal`, `stop k`, `slowdown k`, `source`: what a state message says (N13). [`Action.report`](../../core/ROSleanCore/CollisionMonitor.lean#L583): what an action reports for a command. |
+| [`Action`](../../core/ROSleanCore/CollisionMonitor.lean#L477) | `pass` (preserve the planar velocity), `slowdown k r` (multiply by the double with bit pattern `r`; zone `k`), `stopZone k` (zero; zone `k`), `stopSource` (zero; the source is invalid), `approach k r` (multiply by the double with bit pattern `r`; approach zone `k`). |
+| [`Report`](../../core/ROSleanCore/CollisionMonitor.lean#L220) | `normal`, `stop k`, `slowdown k`, `source`, `approach k`: what a state message says (N13). [`Action.report`](../../core/ROSleanCore/CollisionMonitor.lean#L583): what an action reports for a command. |
 | [`evaluate`](../../core/ROSleanCore/CollisionMonitor.lean#L559) | The action demanded at a given time with given coordinates. It does not depend on the command's velocity. |
 | [`sourcePoints`](../../core/ROSleanCore/CollisionMonitor.lean#L506) | The points the zones are tested against, or `none` if the source is invalid. |
 | [`Scan.points`](../../core/ROSleanCore/CollisionMonitor.lean#L301), [`Scan.fits`](../../core/ROSleanCore/CollisionMonitor.lean#L293) | `s.points c`: the points of the scan's valid readings, given one coordinate pair per reading: reading `i` is paired with pair `i`, pairs of readings that are not valid (R4) are dropped, the others converted to millimetres. `s.fits c`: there is exactly one pair per reading. |
-| [`liveConfig`](../../core/ROSleanCore/CollisionMonitor.lean#L553) | The zones as they are tested for a command: the configured zones, each topic zone with the shape the state holds for it, refreshed with the command's zone vertices (N34). |
+| [`liveConfig`](../../core/ROSleanCore/CollisionMonitor.lean#L553) | The zones as they are tested for a command: the configured zones, each topic zone with the shape the state holds for it, refreshed with the command's zone vertices (N34), and each approach zone with the claim the command carries for it, or the pattern 0 if it carries none. |
+| `Zone.demand`, `claimRatio` | The ratio a zone demands for given points, if any: a stop zone none (its stop is `firstStop`); a triggered slowdown zone its configured ratio; an enabled approach zone that has a shape the pattern of 0.0 if it is triggered, and otherwise `claimRatio` of its claim: the claim itself if its pattern is at most that of 1.0, the pattern of 0.0 for any other (a number above 1, a negative number, `-0.0`, infinity, NaN). |
 | [`Zone.triggered`](../../core/ROSleanCore/CollisionMonitor.lean#L376) | The zone is enabled, has a shape, and at least `minPoints` points are inside it. |
 | [`scanPointMm`](../../core/ROSleanCore/CollisionMonitorPoint.lean#L149), [`vertexPointMm`](../../core/ROSleanCore/CollisionMonitorPoint.lean#L155) | A scan point from its base-frame coordinates: each truncated toward zero to whole millimetres and saturated at ±1,000,000 ([`coordMm`](../../core/ROSleanCore/CollisionMonitorPoint.lean#L120)). A vertex of a topic zone: each coordinate rounded to the nearest millimetre ([`vertexCoordMm`](../../core/ROSleanCore/CollisionMonitorPoint.lean#L139)). Integer arithmetic on the bit patterns. |
 | [`Action.yieldsZero`](../../core/ROSleanCore/CollisionMonitor.lean#L575) | The velocity the action yields for a command is zero: a stop, or a zero command, or a ratio of zero. |
@@ -59,8 +65,11 @@ Two predicates name the zone that wins:
 and
 [`IsBestSlowdown`](../../ROSlean/CollisionMonitor/Basic.lean#L261) `zones pts k r`
 (zone `k` is a triggered slowdown zone with ratio pattern `r` below that of
-1.0, no triggered slowdown zone has a smaller ratio pattern, and none before
-`k` has the same). Each holds for at most one `k`
+1.0, **no zone demands a smaller ratio pattern**, and none before
+`k` demands the same; "demands" is `Zone.demand`, so approach zones count).
+`IsBestApproach zones pts k r` is the same for an approach zone `k` that
+demands `r`, and `IsBest` is either of the two (`isBest_iff`);
+`NoSlowdown zones pts` says that no zone demands a ratio below 1. Each holds for at most one `k`
 ([`IsFirstStop.unique`](../../ROSlean/CollisionMonitor/Basic.lean#L190), [`IsBestSlowdown.unique`](../../ROSlean/CollisionMonitor/Basic.lean#L270)),
 which is the answer to "which zone is named when several trigger". The zones
 are always those in force, `(liveConfig cfg st zoneVerts).zones`.
@@ -82,14 +91,15 @@ list that does not have one pair per reading of the stored scan).
 | Report | [`report_eq_some_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L390), [`report_cmd`](../../ROSlean/CollisionMonitor/Properties.lean#L302), [`step_cmd_prevReport`](../../ROSlean/CollisionMonitor/Properties.lean#L252) | The output carries the report `r` **iff** the command is processed, `r` is what the demanded action reports for it, and `r` differs from the previous report. The new previous report is what the action reports, in both cases. Whether the velocity is published or withheld does not enter: a report is made also when the velocity is withheld. |
 | Whole | [`step_cmd`](../../ROSlean/CollisionMonitor/Properties.lean#L195), [`output_cmd`](../../ROSlean/CollisionMonitor/Properties.lean#L313) | The new state and the output of a processed command, in one equation. |
 
-**Which action is demanded.** Four if-and-only-if statements, one per action:
+**Which action is demanded.** Five if-and-only-if statements, one per action:
 
 | Action | Demanded iff | Theorem |
 | --- | --- | --- |
 | `stopSource` | the source is invalid (`SourceInvalid`) | [`evaluate_eq_stopSource_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L77) |
 | `stopZone k` | the source is valid and `k` is the first stop zone triggered by its points | [`evaluate_eq_stopZone_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L88) |
-| `slowdown k r` | the source is valid, **no stop zone is triggered**, and `k` is the first triggered slowdown zone with the smallest ratio pattern, `r`, which is below the pattern of 1.0 | [`evaluate_eq_slowdown_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L103) |
-| `pass` | the source is valid, no stop zone is triggered, and no slowdown zone with ratio below 1 is triggered | [`evaluate_eq_pass_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L118) |
+| `slowdown k r` | the source is valid, **no stop zone is triggered**, and `k` is a triggered slowdown zone and the first zone that demands the smallest ratio pattern, `r`, which is below the pattern of 1.0 | [`evaluate_eq_slowdown_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L103) |
+| `approach k r` | the source is valid, no stop zone is triggered, and `k` is an approach zone and the first zone that demands the smallest ratio pattern, `r`, which is below the pattern of 1.0 | [`evaluate_eq_approach_iff`](../../ROSlean/CollisionMonitor/Properties.lean) |
+| `pass` | the source is valid, no stop zone is triggered, and no zone demands a ratio below 1: no slowdown zone with ratio below 1 is triggered, and no enabled approach zone that has a shape is triggered or carries a claim other than 1.0 | [`evaluate_eq_pass_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L118) |
 
 "The source is valid, with points `pts`" is
 [`sourcePoints_eq_some_iff`](../../ROSlean/CollisionMonitor/Basic.lean#L136):
@@ -140,18 +150,20 @@ the velocity of the output; a withheld velocity is `answer none _`, not
 | … how many there are | [`points_length`](../../ROSlean/CollisionMonitor/Properties.lean#L798), [`points_length_le`](../../ROSlean/CollisionMonitor/Properties.lean#L805), [`points_eq_nil_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L899) | **The number of points is decided by the stored scan**: if the coordinates fit, there are exactly as many points as valid readings, whatever the coordinates are; never more, also if they do not fit; none iff no reading is valid. The shim cannot add a point or drop one. Which readings count (R4) stays a function of the stored ranges. |
 | Bad data (b) | [`step_cmd_of_not_finite`](../../ROSlean/CollisionMonitor/Properties.lean#L187) | A command with an infinite or NaN component: output `silent`, state unchanged. |
 | Bad data (c), Totality | by definition | `step`, `run`, `scanPointMm` and `vertexPointMm` are total functions; Lean accepts them without `partial` or `unsafe`. |
-| No amplification | [`no_amplification`](../../ROSlean/CollisionMonitor/Properties.lean#L941) | Whatever velocity is published, for whatever event, is `pass`, a stop, or `slowdown k r` where `r` is below the pattern of 1.0 and is the configured ratio of zone `k`. Holds for every configuration and every state. |
-| … as a number | [`published_ratio_in_unit_interval`](../../ROSlean/CollisionMonitor/Properties.lean#L957), [`lt_one_iff`](../../ROSlean/CollisionMonitor/Bits.lean#L239) | Such an `r` has its sign bit clear and denotes a number in `[0, 1)`. |
-| Slowdown bound | [`slowdown_bound`](../../ROSlean/CollisionMonitor/Properties.lean#L968), [`evaluate_slowdown_le`](../../ROSlean/CollisionMonitor/Properties.lean#L995) | If a slowdown zone in force with ratio pattern `rz` below 1.0 is triggered, the action is a stop by a zone or a slowdown with ratio pattern at most `rz`; a demanded ratio is at most that of *every* triggered slowdown zone. |
-| Pass-through | [`pass_through`](../../ROSlean/CollisionMonitor/Properties.lean#L1014), [`pass_through_of_nonzero`](../../ROSlean/CollisionMonitor/Properties.lean#L1036) | Node active, command finite, source valid, no zone triggered: the action is `pass`; it is published, except that a zero command is withheld under R15. A non-zero command is always published unchanged. ("Source valid" includes, when a scan is stored and the timeout is not 0, coordinates that fit it.) |
-| Monotonicity | [`zonesAction_stop_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1057), [`zonesAction_slowdown_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1073), [`evaluate_isStop_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1105) | Adding points never lifts a stop (the zone named stays or moves earlier), and never turns a slowdown into `pass` or into a larger ratio. Adding readings to the stored scan, each with its coordinates, never lifts a stop, for the same clock and the same zone vertices (both coordinate lists must fit their scan). |
+| No amplification | [`no_amplification`](../../ROSlean/CollisionMonitor/Properties.lean#L941) | Whatever velocity is published, for whatever event, is `pass`, a stop, `slowdown k r` where `r` is below the pattern of 1.0 and is the configured ratio of zone `k`, or `approach k r` where `r` is below the pattern of 1.0 and zone `k` is an approach zone. Holds for every configuration, every state, and **every claim the command carries**. |
+| … as a number | [`published_ratio_in_unit_interval`](../../ROSlean/CollisionMonitor/Properties.lean#L957), [`published_approach_ratio_in_unit_interval`](../../ROSlean/CollisionMonitor/Properties.lean), [`lt_one_iff`](../../ROSlean/CollisionMonitor/Bits.lean#L239) | Such an `r` has its sign bit clear and denotes a number in `[0, 1)`. |
+| Slowdown bound | [`slowdown_bound`](../../ROSlean/CollisionMonitor/Properties.lean#L968), [`evaluate_slowdown_le`](../../ROSlean/CollisionMonitor/Properties.lean#L995) | If a slowdown zone in force with ratio pattern `rz` below 1.0 is triggered, the action is a stop by a zone, or a slowdown or an approach with ratio pattern at most `rz`; a demanded ratio is at most the ratio *every* zone demands ([`demand_bound`](../../ROSlean/CollisionMonitor/Properties.lean)). |
+| Pass-through | [`pass_through`](../../ROSlean/CollisionMonitor/Properties.lean#L1014), [`pass_through_of_nonzero`](../../ROSlean/CollisionMonitor/Properties.lean#L1036) | Node active, command finite, source valid, no zone triggered, **and every approach zone in force carries the claim 1.0 ("no collision")**: the action is `pass`; it is published, except that a zero command is withheld under R15. A non-zero command is always published unchanged. ("Source valid" includes, when a scan is stored and the timeout is not 0, coordinates that fit it.) The hypothesis on the claims was added with approach zones: an approach zone that is not triggered still slows the command if the shim claims a collision. |
+| Monotonicity | [`zonesAction_stop_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1057), [`zonesAction_slowdown_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1073), [`evaluate_isStop_mono`](../../ROSlean/CollisionMonitor/Properties.lean#L1105) | Adding points never lifts a stop (the zone named stays or moves earlier), and never turns a slowdown or an approach into `pass` or into a larger ratio ([`zonesAction_ratio_mono`](../../ROSlean/CollisionMonitor/Properties.lean): for the same claims). Adding readings to the stored scan, each with its coordinates, never lifts a stop, for the same clock and the same zone vertices (both coordinate lists must fit their scan). |
 | State | [`step_cmd_scan`](../../ROSlean/CollisionMonitor/Properties.lean#L216), [`step_cmd_prevZero`](../../ROSlean/CollisionMonitor/Properties.lean#L229), [`step_cmd_stopStamp`](../../ROSlean/CollisionMonitor/Properties.lean#L239), [`step_cmd_shapes`](../../ROSlean/CollisionMonitor/Properties.lean#L262) | A command never changes the scan or the phase. After a processed command `prevZero` is "the demanded velocity was zero" (published or not), `stopStamp` is `now` if it was zero and the previous one was not, else unchanged, and the shapes are the refreshed ones, or unchanged if the source was invalid. |
 | R15, simple cases | [`velocity_of_not_yieldsZero`](../../ROSlean/CollisionMonitor/Properties.lean#L423), [`velocity_of_not_prevZero`](../../ROSlean/CollisionMonitor/Properties.lean#L433), [`velocity_of_within_stopPubTimeout`](../../ROSlean/CollisionMonitor/Properties.lean#L444) | A processed command gets a velocity if the demanded velocity is not zero, or the previous one was not zero, or `now` is at most `stopStamp + stop_pub_timeout`. |
 
 ### What the two velocity properties do and do not say
 
-The core never multiplies. For a slowdown it hands the shim the ratio's bit
-pattern, and the shim computes `command × ratio` in floating point.
+The core never multiplies. For a slowdown and for an approach it hands the
+shim the ratio's bit pattern, and the shim computes `command × ratio` in
+floating point. For an approach the ratio is not a configured one: see
+"Approach zones".
 
 - **Proved in Lean:** a published slowdown carries a pattern `r` with
   `r < F64.one`; this is equivalent to "sign bit clear, and the number
@@ -166,6 +178,54 @@ pattern, and the shim computes `command × ratio` in floating point.
   published magnitude is at most the commanded one" and "at most that of
   `command × rz`" are therefore the Lean theorems *plus* T1, not Lean
   theorems.
+
+## Approach zones
+
+Added on 2026-12-01 (SPEC_NAV2.md, section 14). An approach zone scales the
+command by the time before a predicted collision of its shape with the
+points, over the zone's horizon. The prediction is a simulation with `cos`
+and `sin` that the C++ shim runs (SPEC, T11); the core is handed its result
+for each zone, the *claim*, as part of the command, and no theorem says that
+a claim is that time. What is proved is what the core does with a claim,
+whatever it is:
+
+| Property | Theorem | Statement |
+| --- | --- | --- |
+| Points inside: zero | [`approach_static_stop`](../../ROSlean/CollisionMonitor/Properties.lean) | Source valid, an approach zone in force triggered by the points (enabled, with a shape, at least `min_points` inside): the velocity demanded is zero, **whatever the claims**. The test of the points against the shape is the core's own, in integer millimetres on the grown zone (D3, D4; ND14). An approach zone is never less protective than a stop zone of the same shape. |
+| No amplification | [`no_amplification`](../../ROSlean/CollisionMonitor/Properties.lean#L941), [`run_no_amplification`](../../ROSlean/CollisionMonitor/Trace.lean), [`published_approach_ratio_in_unit_interval`](../../ROSlean/CollisionMonitor/Properties.lean) | A published `approach k r` has `r` below the pattern of 1.0, sign bit clear, and names an approach zone, for every claim, in every run. |
+| A bad claim: zero | [`approach_bad_claim_stop`](../../ROSlean/CollisionMonitor/Properties.lean) | Source valid, an enabled approach zone that has a shape, and a claim whose pattern is above that of 1.0 (a number above 1, a negative number, `-0.0`, infinity, NaN) or is the pattern 0, which is also what a missing claim counts as: the velocity demanded is zero. |
+| A claim bounds the ratio | [`approach_claim_bound`](../../ROSlean/CollisionMonitor/Properties.lean), [`demand_bound`](../../ROSlean/CollisionMonitor/Properties.lean) | With a claim `c` below the pattern of 1.0 on such a zone, the action is a stop by a zone, or a slowdown or an approach with ratio pattern at most `c`. More generally the ratio applied is at most what every zone demands. |
+| Monotone in the claims | [`zonesAction_ratio_claims_mono`](../../ROSlean/CollisionMonitor/Approach.lean) | For the same zones, shapes and points: if every claim of a second list counts for no more than the first list's claim for the same zone (`claimRatio`), the ratio of the action under the second list is at most that under the first. A shim that claims an earlier collision never makes the robot faster. |
+| Monotone in the points | [`zonesAction_ratio_mono`](../../ROSlean/CollisionMonitor/Properties.lean) | For the same claims, more points never raise the ratio: a slowdown zone stays triggered, an approach zone that becomes triggered demands zero. |
+| When (iff) | [`evaluate_eq_approach_iff`](../../ROSlean/CollisionMonitor/Properties.lean) | The row of "Which action is demanded" above. |
+| No shape: no approach | [`evaluate_approach_of_no_shape`](../../ROSlean/CollisionMonitor/Lifecycle.lean) | If the zone is fed by a topic (for an approach zone: `footprint_topic`) and the state holds no shape for it, no command is answered with an approach by that zone, whatever its claim. Before the first footprint the zone takes no action: upstream's behaviour (N40), and fail-open like "No shape" below. |
+| Stop wins | [`evaluate_eq_stopZone_iff`](../../ROSlean/CollisionMonitor/Properties.lean#L88) | Unchanged: the first triggered stop zone is named, wherever approach zones stand in the list and whatever they demand (N39: an approach by 0 does not end upstream's zone loop). |
+| The fast path | [`crossings_even_of_not_has`](../../ROSlean/CollisionMonitor/Fast.lean), `containsEdges_eq`, `stepCmdFast_eq` | The command path that C calls counts crossings only for a point in the polygon's bounding box; a point outside it has an even number of them, so the path still computes `step`. |
+
+TODO(task A): the claims were first built as an event of their own and are
+being moved into the command; to be re-checked against the Lean files once
+that is done: the statement and the name of the theorem that says "for a
+configuration without approach zones the output does not depend on the
+claims" (`step_claims_irrelevant` in `Approach.lean` before the change);
+the names `evaluate_approach`, `evaluate_approach_le`,
+`zonesAction_eq_approach_iff`, `zonesAction_approach_mono`, `demand_mono`,
+`actionRatio_zonesAction_mono`, `liveConfig_action`,
+`liveConfig_of_no_approach`, which this document does not rely on; the
+argument lists of `evaluate` and `liveConfig` written above; and every line
+number in a link.
+
+What this does **not** say: that a claim is the collision time upstream
+would compute; that the robot is slowed early enough, or at all, before the
+points are inside the shape; anything about `cos` and `sin`. That part is
+`approach.hpp`, trusted (T11) and tested beside upstream's binary.
+
+Statements that changed because approach zones exist: Pass-through has one
+more hypothesis (above); Slowdown bound and the monotonicity of a slowdown
+conclude "a stop, or a slowdown or an approach with a ratio at most …";
+`IsBestSlowdown` and `NoSlowdown` range over every zone that demands a
+ratio; `liveConfig_of_fixed` (a zone with a fixed shape stands in the zones
+in force as configured) holds for stop and slowdown zones, since an
+approach zone stands there with its claim.
 
 ## The Nav2 extension
 
@@ -639,8 +699,13 @@ Two limits of these theorems:
 
 - **That the model equals upstream `nav2_collision_monitor`.** The rules were
   read from the source and tested by the reviewer; the known differences are
-  D1–D15 and ND1–ND13 of the SPEC.
-- **The slowdown multiplication** (T1), as said above. No theorem speaks
+  D1–D15 and ND1–ND18 of the SPEC.
+- **That the claim of an approach zone is the time before a collision**
+  (T11): the simulation of the robot's motion is C++ (`approach.hpp`), with
+  `cos`, `sin` and a division. No theorem says that an approach zone slows
+  the robot before the points are inside its shape. See "Approach zones"
+  for what is proved whatever the claim is.
+- **The slowdown multiplication** (T1), also applied for an approach, as said above. No theorem speaks
   about a published velocity value other than "unchanged" and "zero", and
   those two only through the shim's contract.
 - **That the points a command carries are the right ones** (T2, T6): tf2's

@@ -28,12 +28,12 @@
   <div class="wrap hero">
     <p class="eyebrow"><a href="./#packages">Packages</a> / Collision monitor</p>
     <h1>Collision monitor</h1>
-    <p class="lede">The collision monitor uses one laser scan source and circle or polygon zones. It can pass a velocity command, scale it down, demand zero, or withhold it. Nav2’s lifecycle manager can start and activate it with an edited configuration.</p>
+    <p class="lede">The collision monitor uses one laser scan source and circle or polygon zones. It can pass a velocity command, scale it down, demand zero, or withhold it. Nav2’s lifecycle manager can start and activate it; since 2026-12-01 it accepts Nav2’s default configuration, whose zone uses the <code>approach</code> action.</p>
   </div>
 
   <div class="wrap">
     <section id="about">
-      <p class="note">Nav2’s default <code>approach</code> zone must be replaced with a supported zone. In simulation, stop zones blocked Nav2 recovery commands and left the robot stopped in three of six tours. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
+      <p class="note">For Nav2’s default <code>approach</code> zone the prediction of a collision runs in C++ and is trusted, not proved; Lean proves what the monitor does with the result (<a href="gaps.html#approach">what is and is not proved</a>). The monitor has not yet been run in a simulator with that zone. The simulator results on this page were obtained with stop and slowdown zones in its place: there, stop zones blocked Nav2 recovery commands and left the robot stopped in three of six tours. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
 
       <h3 id="cm-where">Where it sits</h3>
       <figure class="flow">
@@ -143,14 +143,16 @@
       sourcePoints cfg st now scanPts = none ∨
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
         ∃ z ∈ (liveConfig cfg st zoneVerts).zones, z.action = .stop ∧ z.triggered pts = true</code></pre>
-      <p>If the model returns a velocity action, it is pass, stop, or slowdown with a configured ratio in [0, 1). Pass preserves the three planar components.</p>
+      <p>If the model returns a velocity action, it is pass, stop, slowdown with a configured ratio in [0, 1), or approach with a ratio in [0, 1) whatever the C++ simulation handed over. Pass preserves the three planar components.</p>
 <pre><code><span class="k">theorem</span> no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
-      ∃ k r, a = .slowdown k r ∧ r &lt; F64.one ∧
-        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r</code></pre>
+      (∃ k r, a = .slowdown k r ∧ r &lt; F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
+      ∃ k r, a = .approach k r ∧ r &lt; F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true</code></pre>
       <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L707"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 707 and 940. Checked by Lean with no <code>sorry</code> and only Lean's three standard axioms.</p>
-      <p>While the demanded velocity stays zero, the monitor withholds velocity after <code>stop_pub_timeout</code>. The trace theorem proves that the last velocity it published was zero. The C++ integration applies slowdown in floating point. Stopping distance also depends on the sensors, transforms, zones, and base.</p>
+      <p>While the demanded velocity stays zero, the monitor withholds velocity after <code>stop_pub_timeout</code>. The trace theorem proves that the last velocity it published was zero. The C++ integration applies slowdown and approach in floating point, and for approach it also computes the predicted collision time that the ratio comes from. Stopping distance also depends on the sensors, transforms, zones, and base.</p>
 
       <h3>Tested beside the original</h3>
       <p>The fixed suites ran 318 core checks and 289 Nav2 checks. In 300 randomized zone cases, all 586 differences in demanded velocity were within the stated bounds and ROSlean was stricter in each. Both nodes matched the reference model in 300 randomized Nav2 cases. With 1,080 readings and two polygons, the median command time was 48.9 µs for ROSlean and 7.2 µs upstream. <a href="details.html#cm-correspondence">Test details</a>.</p>

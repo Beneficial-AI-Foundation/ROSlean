@@ -27,8 +27,11 @@ Arguments:
                            with the same parameters: for comparison
   zones:=slowdown          the slowdown zone of nav2_monitor.yaml alone, no
                            stop zone (the default zones:=stop has both)
-  zones:=approach          with upstream's node only: Nav2's own zone
-                           (`FootprintApproach`), nothing edited at all
+  zones:=approach          Nav2's own zone (`FootprintApproach`), the
+                           parameters not edited at all. With upstream's
+                           node this is stock Nav2. With the Lean node,
+                           which has `approach` since 2026-12-01, it is
+                           allowed but HAS NOT BEEN RUN yet
   bringup:=roslean_nav2_bringup
                            Nav2 is started by bringup_launch.py of the package
                            roslean_nav2_bringup (docs/DROP_IN_COLLISION_MONITOR.md,
@@ -123,10 +126,9 @@ def nav2(context):
     if package == 'roslean_collision_monitor':
         navigation = edited_navigation_launch(navigation)
     if zones == 'approach':
-        if package != 'nav2_collision_monitor':
-            raise RuntimeError("zones:=approach needs monitor_package:=nav2_collision_monitor: "
-                               "the Lean node does not provide the 'approach' action")
-        # Nav2's own zone. Only the output topic is put back to Nav2's
+        # Nav2's own zone, with either node (the Lean node provides the
+        # 'approach' action since 2026-12-01; this combination has not been
+        # run in the simulator yet). Only the output topic is put back to Nav2's
         # (`cmd_vel`; the twist_mux demo sends it to the mux instead).
         with open(os.path.join(mux_gz, 'nav2_params.yaml')) as f:
             text = f.read()

@@ -73,8 +73,8 @@
             <span class="tag ok">Ported in part</span>
             <button class="info" type="button" aria-label="What ported means here" aria-expanded="false" aria-controls="cm-ported">i</button>
             <div class="pop" id="cm-ported" role="note">
-              <p><b>Ported</b>One laser scan source, circle and polygon zones, the actions <code>stop</code> and <code>slowdown</code>, the lifecycle interface, the state topic, transforms, and zones fed by a topic.</p>
-              <p><b>Not ported</b>The actions <code>approach</code> and <code>limit</code>, point clouds and other sources, several sources, velocity polygons. Nav2's default configuration uses <code>approach</code>. <a href="gaps.html">Full account</a></p>
+              <p><b>Ported</b>One laser scan source, circle and polygon zones, the actions <code>stop</code>, <code>slowdown</code> and <code>approach</code>, the lifecycle interface, the state topic, transforms, and zones fed by a topic. For <code>approach</code>, which Nav2's default configuration uses, the prediction of a collision is C++ and trusted, not proved.</p>
+              <p><b>Not ported</b>The action <code>limit</code>, point clouds and other sources, several sources, velocity polygons. <a href="gaps.html">Full account</a></p>
             </div>
           </div>
           <div class="status">

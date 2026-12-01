@@ -863,6 +863,7 @@ command. The core does not compute the output velocity in integers.
 | `pass` | `linear.x`, `linear.y`, `angular.z` copied from the command, bit for bit |
 | `stopZone k`, `stopSource` | 0.0 in all components |
 | `slowdown k r` | each of the three components multiplied by the double whose bit pattern is `r` |
+| `approach k r` | the same multiplication (SPEC_NAV2.md, section 14) |
 
 In every case `linear.z`, `angular.x`, `angular.y` are 0.0 as upstream (R16),
 and the header is copied if messages are stamped.
@@ -875,10 +876,16 @@ Reasons:
 2. The core still sees the command, as six bit patterns, and itself decides
    what upstream decides from its value: whether it is finite (R2) and
    whether it is zero (R15). The shim performs no floating-point test.
-3. The only floating-point operations left on the command path are the three
-   multiplications of a slowdown. The ratio is handed back by the core as the
-   same bit pattern it was configured with, so the shim holds no table of
-   ratios and cannot pick the wrong one.
+3. For `stop` and `slowdown` zones the only floating-point operations left
+   on the command path are the three multiplications of a slowdown. The
+   ratio is handed back by the core as the same bit pattern it was
+   configured with, so the shim holds no table of ratios and cannot pick the
+   wrong one. An `approach` zone is different, and is the one place where
+   the shim computes something the decision depends on: the ratio comes
+   from a simulation of the robot's motion that the shim runs (T11). The
+   core is handed the result with the command, as one bit pattern per zone
+   (the *claim*), and decides what to do with it (SPEC_NAV2.md, 14.2 and
+   14.3).
 4. With velocities converted to integers the theorems would be about integer
    values on both sides of two rounding steps, the published value would
    differ from upstream's in the last digits, and pass-through would need a
@@ -886,12 +893,14 @@ Reasons:
 
 What remains trusted, i.e. is not covered by a theorem about `step`:
 
-- T1. *The slowdown multiplication.* For a finite double `x` and a double
+- T1. *The slowdown multiplication* (also applied for `approach`). For a finite double `x` and a double
   `r` with `0 ≤ r < 1`, the IEEE-754 product `x * r` rounded to nearest has
   the sign of `x` or is zero, its magnitude is at most `|x|` and within
   half a unit in the last place of `r·|x|`, and it does not grow when `r`
   is made smaller (the last is what "Slowdown bound" needs). The core guarantees the premise:
-  a `slowdown` action always carries a pattern below `F64.one`.
+  a `slowdown` action and an `approach` action always carry a pattern below
+  `F64.one`, the latter whatever claim the shim handed over
+  (`no_amplification`).
 - T2. *The scan's points in the base frame.* (a) The computation of R3 in
   `float`: the angle accumulation, `cos`, `sin`, the product, widened to
   `double`, including which library entry the compiler calls for `cos` and
@@ -1003,6 +1012,32 @@ What remains trusted, i.e. is not covered by a theorem about `step`:
   two threads at once. The node guarantees it by running every callback
   that reaches the core in one mutually exclusive callback group.
 
+- T11. *The simulation behind `approach`* (added 2026-12-01; SPEC_NAV2.md,
+  section 14). For each enabled approach zone that has a shape the shim
+  computes upstream's collision time for this command, the points of the
+  scan's valid readings and the zone's shape, and hands the core the bit
+  pattern of that time over `time_before_collision`, or of 1.0 if no
+  collision is predicted: the zone's *claim*
+  (`include/roslean_collision_monitor/approach.hpp`: `project_state`,
+  `transform_points`, `point_inside_polygon`, `collision_time`,
+  `approach_claim`, upstream's functions of Nav2 1.3.12 statement for
+  statement, with `cos`, `sin` and one division; test `smoke_approach`).
+  Trusted: that the claim is that number; which readings the shim takes as
+  valid for the simulation (the comparison of R4, repeated in C++ for this
+  purpose only; the core's own count of points still uses its own); that the
+  shape it simulates with is the shape the core holds for the zone. **Not
+  covered by any theorem: that an approach zone slows the robot early
+  enough, or at all, before the points are inside its shape.** What the
+  theorems do say about a claim, whatever it is: points inside the shape
+  give zero (`approach_static_stop`; the core's own test, in millimetres);
+  the ratio applied is below 1 (`no_amplification`); a claim that is not
+  the pattern of a number in [0, 1], or a missing one, gives zero
+  (`approach_bad_claim_stop`); a claim below 1 bounds the ratio from above
+  (`approach_claim_bound`); a claim of an earlier collision never gives a
+  larger ratio (`zonesAction_ratio_claims_mono`). A shim that always
+  claimed "no collision" would turn an approach zone into a stop zone of
+  the same shape, and could not make it less than that.
+
 What the theorems say: for every sequence of lifecycle transitions, scans,
 shape messages and commands, with whatever coordinates the shim handed over
 or failed to hand over, which velocity action and which report the node
@@ -1016,7 +1051,8 @@ What they do not say: that a coordinate pair is the image of its reading
 right one (T2); anything about time spent waiting, about the order in which
 the middleware delivers messages, about the bond or the lifecycle manager;
 that a topic zone has a shape, or a current one (N32, N34); that the base
-stops when the node is silent (A3).
+stops when the node is silent (A3); that the claim of an approach zone is
+the time before a collision (T11).
 
 T1 could be removed later by multiplying in the core on bit patterns (a
 correctly rounded binary64 product in integer arithmetic, about fifty lines)
@@ -1033,8 +1069,9 @@ section 3; where a name or a detail differs from the proposal there, it is
 said here and corrected there.
 
 - `Config`: `zones : List Zone`, `sourceEnabled`, `sourceTimeout`,
-  `stopPubTimeout`. `Zone`: `shape`, `action` (`stop` or `slowdown ratio`),
-  `minPoints`, `enabled`. A zone's `shape` is a `ZoneShape`: `fixed s` with
+  `stopPubTimeout`. `Zone`: `shape`, `action` (`stop`, `slowdown ratio` or
+  `approach claim`; the claim in a configuration is not used, each command
+  brings its own), `minPoints`, `enabled`. A zone's `shape` is a `ZoneShape`: `fixed s` with
   `s : Shape` (`circle radius` or `polygon vertices`), or `topic`: the shape
   arrives in polygon messages and is held in the state.
 - `Coords`: a pair of binary64 patterns, the `x` and `y` in metres of a
@@ -1050,7 +1087,8 @@ said here and corrected there.
   vertices and demands its action (ND6; `TopicShape.unusableMark` is
   `foreign := false`, `current := []`, `unusable := true`).
 - `Phase`: `unconfigured`, `inactive`, `active`, `finalized`.
-  `Report`: `normal`, `stop zone`, `slowdown zone`, `source`.
+  `Report`: `normal`, `stop zone`, `slowdown zone`, `source`,
+  `approach zone`.
 - `State`: `phase`, `scan : Option Scan` (R5), `shapes : List (Option
   TopicShape)` with one entry per zone, `prevZero : Bool`, `stopStamp : Nat`
   (R15), `prevReport : Report` (N13). `State.init cfg` is unconfigured, no
@@ -1060,16 +1098,20 @@ said here and corrected there.
 - `Event`: `configure`, `activate`, `deactivate`, `cleanup`, `shutdown`
   (E1–E5); `scan now s` (E6); `shape k verts foreign` with `verts : Option
   (List Coords)` the message's vertices in the base frame, `none` if its
-  transform was not found (E7); `cmd now v scanPts zoneVerts` with `scanPts
-  : Option (List Coords)`, one pair per reading of the stored scan, and
-  `zoneVerts : List (Option (List Coords))`, one entry per zone (E8). A
+  transform was not found (E7); `cmd now v scanPts zoneVerts claims` with
+  `scanPts : Option (List Coords)`, one pair per reading of the stored scan,
+  `zoneVerts : List (Option (List Coords))`, one entry per zone, and
+  `claims : List Nat`, one binary64 pattern per zone, read for approach
+  zones only (E8; T11; a zone the list does not reach has the pattern 0,
+  which demands zero). A
   missing transform is not an event: it is `scanPts = none`. The event
   `scanUnusable` of the node before the extension is gone: a scan is not
   usable or unusable when it arrives; whether it can be placed is decided
   at each command, by what the command carries.
 - `Output`: `silent`, or `answer velocity report` with `velocity : Option
   Action` and `report : Option Report`. An `Action` is one of `pass`,
-  `slowdown zone ratio`, `stopZone zone`, `stopSource`. `answer none _` is a
+  `slowdown zone ratio`, `stopZone zone`, `stopSource`, `approach zone
+  ratio`. `answer none _` is a
   processed command whose velocity is withheld (R15); it differs from
   `silent`, for which nothing at all is published (N16). `Output.velocity`
   and `Output.report` read the two parts (`none` for `silent`).
@@ -1109,13 +1151,14 @@ can be stated on each:
 | `Scan.fits s c`, `Scan.points s c` | `c` has one pair per reading of `s`; the points of the valid readings: reading `i` with pair `i`, the pairs of readings that are not valid dropped | R4, N25 |
 | `sourcePoints cfg st now scanPts` | `some pts`: the points to test; `none`: invalid source. Coordinates that do not fit the stored scan count as none | R5–R8, N22, N27 |
 | `refreshShapes cfg shapes zoneVerts`, `TopicShape.refresh` | every enabled topic zone's shape, if it is in another frame, takes the vertices the command carries for it, when they are as many as it has and all within the limit | N34, ND3 |
-| `liveConfig cfg st zoneVerts` | the zones as tested: the configuration with each topic zone given its refreshed shape as a polygon, or left without shape; a topic zone whose entry is the mark of an unusable message is tested with the threshold 0, so that it is triggered whenever it is enabled (`Zone.withShape`) | N32, N34, ND6 |
+| `liveConfig …` | the zones as tested: the configuration with each topic zone given its refreshed shape as a polygon, or left without shape; a topic zone whose entry is the mark of an unusable message is tested with the threshold 0, so that it is triggered whenever it is enabled (`Zone.withShape`); and each approach zone given the claim the command carries for it, or the pattern 0 (`Config.withClaims`) | N32, N34, ND6, N39 |
 | `Shape.contains`, `Zone.count`, `Zone.triggered` | zone tests; a zone without shape is never triggered | R9–R11, D3, D4, N32 |
-| `firstStop`, `bestSlowdown`, `zonesAction cfg pts` | action for given points | R12–R14 |
-| `evaluate cfg st now scanPts zoneVerts` | action for a command; independent of its velocity: `stopSource` if the source is invalid, else `zonesAction (liveConfig …) pts` | R8, R12–R14 |
+| `claimRatio`, `Zone.demand z pts` | the ratio a zone demands for the points, if any: a stop zone none; a triggered slowdown zone its configured ratio; an enabled approach zone that has a shape the pattern of 0.0 if it is triggered, else its claim if that is at most the pattern of 1.0, else the pattern of 0.0 | R13, N38, N39 |
+| `firstStop`, `bestSlowdown`, `zonesAction cfg pts` | action for given points: the first triggered stop zone; else the zone that demands the smallest ratio below 1, the earlier one on ties, as `approach` if it is an approach zone and as `slowdown` otherwise; else `pass` | R12–R14, N39 |
+| `evaluate …` | action for a command; it reads the command's velocity not at all and its claims only through `liveConfig`: `stopSource` if the source is invalid, else `zonesAction (liveConfig …) pts` | R8, R12–R14 |
 | `shapesAfter …` | the shapes after the command: refreshed, or unchanged if the source is invalid | N34 |
 | `Action.yieldsZero a v` | the velocity to publish is zero | R15, D6 |
-| `Action.report a v` | `source` for `stopSource`, `stop k` for `stopZone k`, for `slowdown k _` `slowdown k` unless `v` is zero in the three published components, then `normal`; `normal` for `pass` | N13, N14 |
+| `Action.report a v` | `source` for `stopSource`, `stop k` for `stopZone k`, for `slowdown k _` `slowdown k` unless `v` is zero in the three published components, then `normal`; the same for `approach k _` with `approach k`; `normal` for `pass` | N13, N14, N39 |
 | `Config.ok` | the configuration is accepted; a topic zone needs only an accepted action | D5, D12, R10 |
 
 For a processed command: `a := evaluate …`; the velocity of the output is
@@ -1124,6 +1167,12 @@ stopPubTimeout < now`, else `some a`; the report of the output is `some r`
 with `r := a.report v` if `r ≠ st.prevReport`, else `none`; the new state has
 the shapes of `shapesAfter`, `prevZero := a.yieldsZero v`, `stopStamp := now`
 if that is true and `st.prevZero` was not, and `prevReport := r`.
+
+Approach zones were added on 2026-12-01. Their rules as read from upstream
+(N37 to N40), the reasons for the division of work between the shim and the
+core, the theorems and the differences ND14 to ND18 are in SPEC_NAV2.md,
+section 14; the sections of this document written before that date speak of
+`stop` and `slowdown` where they give examples.
 
 ## Properties
 
@@ -1686,38 +1735,55 @@ The sequence for one command is SPEC_NAV2.md, 8.3, as implemented:
   side (9,600 commands with scan coordinates, and 3,000 with random
   coordinates, shape messages and zone vertices, well formed and not; none
   differs); the node does not call it.
-- **Cost of a command, and the budget.** Per command, back to back, two
-  zones of either kind: at most 50 µs with 360 stored readings, 150 µs with
-  1080 and 1.5 ms with 10,000 (about 140 ns per reading). The test
-  `roslean_cmd_cost` asserts it; the measurements are in
-  [COMPARISON.md](COMPARISON.md), "Cost of a command". When a scan arrives
-  whose size, with the configured zones, makes the estimated cost of a
-  command exceed 1 ms, the node warns once (again for a larger scan). The
-  warning changes nothing the node does.
+- **Cost of a command, and the budget.** The budget, set by the user on
+  2026-12-01: the worst-case time for one command, with commands arriving
+  at their real rate, on the robot's own computer, is to stay below 10 % of
+  the command period (2 ms at 50 Hz). **It has not been measured on robot
+  hardware; that is deferred.** What is measured is on the development
+  machine, back to back, as medians: SPEC_NAV2.md, 14.5 (with an approach
+  zone, beside upstream) and [COMPARISON.md](COMPARISON.md), "Cost of a
+  command". The ratio to upstream's time is reported there but is not the
+  measure: with an approach zone both nodes run the same simulation, and
+  the ratio falls because upstream does more, not because this node does
+  less. The test `roslean_cmd_cost` asserts, per command, back to back, for
+  two `stop`/`slowdown` zones of either kind, at most 50 µs with 360 stored
+  readings, 150 µs with 1080 and 1.5 ms with 10,000 (about 140 ns per
+  reading): a regression guard on the development machine, not the budget.
+  When a scan arrives whose size, with the configured zones, makes the
+  estimated cost of a command exceed the node's warning threshold (1 ms
+  before 2026-12-01; being changed to 2 ms, the budget at 50 Hz, with the
+  simulation of the approach zones counted), the node warns once (again for
+  a larger scan). The warning changes nothing the node does.
 - The six `uint64` are the bytes of the six `double` components of the twist
   (`memcpy`). The shim does not test them.
 - `out_kind`: 0 `silent` (not a processed command: nothing is published, on
   any topic); 1 `pass`, 2 `slowdown zone ratio`, 3 `stopZone zone`,
-  4 `stopSource` (`answer (some a) _`); 5 a processed command whose velocity
+  4 `stopSource`, 6 `approach zone ratio` (`answer (some a) _`); 5 a
+  processed command whose velocity
   is withheld (`answer none _`, R15). `out_zone` is the zone index for kinds
-  2 and 3 and 0 otherwise; `out_ratio` is the ratio pattern for kind 2 and 0
+  2, 3 and 6 and 0 otherwise; `out_ratio` is the ratio pattern for kinds 2
+  and 6 and 0
   otherwise. `out_report`: 0 no state message; 1 `normal`; 2 `stop`;
-  3 `slowdown`; 4 `source`; the zone index in `out_report_zone` for 2 and 3.
+  3 `slowdown`; 4 `source`; 5 `approach`; the zone index in
+  `out_report_zone` for 2, 3 and 5.
 - The shim then: publishes the state message if `out_report` is not 0 and
   `state_topic` is set (1 → `("", 0)`; 2 → `(<name>, 1)`; 3 → `(<name>, 2)`;
-  4 → `("invalid source", 1)`), **before** the velocity (N13); publishes the
+  4 → `("invalid source", 1)`; 5 → `(<name>, 3)`), **before** the velocity
+  (N13); publishes the
   velocity as the table in "Where the velocity is computed" says: none for
-  kinds 0 and 5; for kind 2 it copies `out_ratio` into a `double` and
+  kinds 0 and 5; for kinds 2 and 6 it copies `out_ratio` into a `double` and
   multiplies (`apply_answer` in `conversions.hpp`); and publishes the
-  visualised polygons for kinds 1 to 5 (N16). A kind outside 0 to 5 cannot
+  visualised polygons for kinds 1 to 6 (N16). A kind outside 0 to 6 cannot
   be returned (`kindOf`); were it, the shim publishes zero and logs an
-  error, not silence. `smoke_conversions` checks this for every value from 6
+  error, not silence. `smoke_conversions` checks this for every value from 7
   to 255. The shim keeps no flag "active" of its own: that nothing is
   published while the node is not active is kind 0.
 - Logging. Each *change* of the answer is logged once, as upstream logs each
   change of its action and in upstream's words: "Robot to continue normal
   operation", "Robot to slowdown for … percents due to <zone> polygon",
-  "Robot to stop due to <zone> polygon" (INFO), "Robot to stop due to
+  "Robot to stop due to <zone> polygon", "Robot to approach for … seconds
+  away from collision" (INFO; the seconds are the ratio the core returned
+  times the zone's horizon), "Robot to stop due to
   invalid source" (WARN). The text is built from the three numbers Lean
   returned, and "change" is an integer comparison of those numbers with the
   ones logged last. A command that gets no answer (kind 0) is logged at
@@ -1759,11 +1825,12 @@ created; the node stays unconfigured and the process stays up (N3).
 | Several sources, or none | `observation_sources` with other than one name | Refused |
 | Point cloud, range, polygon sources | `<source>.type` other than `scan` | Refused |
 | Costmap source | not in Jazzy | — |
-| `approach`, `limit` actions | `<zone>.action_type` | Refused |
+| `limit` action | `<zone>.action_type` | Refused |
+| `approach` action | `<zone>.action_type` | **Provided since 2026-12-01** (SPEC_NAV2.md, section 14), with `time_before_collision`, `simulation_time_step` and `footprint_topic`. The simulation is the shim's and is trusted (T11). Refused: values of the two times that are not finite and positive, or more than 1000 steps to the horizon (ND15) |
 | Zone that does nothing | `action_type: none` | Refused |
 | Velocity polygons | `<zone>.type: velocity_polygon` | Refused |
 | Dynamic radius | `radius` absent on a circle (upstream then needs `polygon_sub_topic`, N36) | Refused (ND12). A polygon without `points` is fed by `polygon_sub_topic` (N31), as upstream; without that parameter it is refused, as upstream, with the message of ND11. `polygon_sub_topic` next to `points` is ignored, as upstream |
-| Footprint subscription | only with `approach` | Refused with it |
+| Footprint subscription | `footprint_topic` on an `approach` zone without `points` | Provided since 2026-12-01, through the path of the topic zones and not through `nav2_costmap_2d`'s subscriber (ND17, ND18) |
 | Zone bound to a subset of sources | `<zone>.sources_names` other than the one source | Refused |
 | Deprecated `max_points` | `<zone>.max_points` set | Refused (D10) |
 | Component | loading the node into a component container | Provided as `roslean_collision_monitor::CollisionMonitorNode` (library `collision_monitor_component`; tests `smoke_component`, `smoke_component_single`, `smoke_component_mt`), without the handling of D15, which lives in the stand-alone executable's `main` (ND10) |
@@ -1810,6 +1877,21 @@ created; the node stays unconfigured and the process stays up (N3).
 ND1 to ND13 are the differences of the Nav2 extension (written by T04 as
 section 6 of SPEC_NAV2.md; ND3, ND6, ND10 and ND11 amended and ND13 added by
 T09 after the review CM5).
+
+ND14 to ND18 are the differences of the `approach` action (2026-12-01). The
+table that states them, with what was seen on upstream's binary and what
+was only read in its source, is SPEC_NAV2.md, 14.5; in short:
+
+| # | Upstream | ROSlean | Why |
+| --- | --- | --- | --- |
+| ND14 | Whether points are inside an approach zone's shape now is tested in `double` (N38) | In millimetres on the grown zone (D3, D4), by the core | The zero is proved (`approach_static_stop`). The zone can only grow |
+| ND15 | `time_before_collision` and `simulation_time_step` are not range-checked: a horizon that is not positive makes the zone never act, a step that is not positive never lets the callback return (N39; read in the source, not tried on the binary) | Refused at configuration unless both are finite and positive with at most 1000 steps to the horizon | Neither is a usable configuration (`findings/approach_degenerate_parameters.md`) |
+| ND16 | A footprint whose pose lookup fails is used in the message's frame (N40; read in the source) | The zone keeps the last shape that could be placed. **Not built:** that a zone which never had a footprint it could place demands zero (decided by the user, to be discussed again; SPEC_NAV2.md, 14.6) | `findings/approach_footprint_pose_lookup.md` |
+| ND17 | The footprint is shifted and then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp | One path for shapes from topics. The two agree in the scenario `approach-footprint`; a tilted base has not been compared |
+| ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33) | The path of the topic zones |
+
+ND11's message for a zone with `footprint_topic` and an action other than
+`approach` no longer says that the node does not provide `approach`.
 
 Everything else is reproduced, including R1 (no output without commands),
 R4 (an invalid scan is free space), R7 (age by header stamp), R8 with
@@ -1903,6 +1985,20 @@ For the user. Each is implemented as upstream does it until decided.
    a warning at start-up). Refusing it at start-up is the alternative.
 10. *Closed by the Nav2 extension (task T06).* `state_topic` and
     `visualize` are provided.
+11. **A footprint that could never be placed** (ND16; SPEC_NAV2.md, 14.6,
+    decision 9). Decided on 2026-11-30: the approach zone keeps its last
+    shape that could be placed, and demands zero if there has never been
+    one. The first half is built; the second is not, and the user wants to
+    discuss it again. Until then such a zone has no shape and takes no
+    action, as before the first footprint message (N40).
+12. **The budget on robot hardware.** 10 % of the command period, worst
+    case, at the real command rate, on the robot's own computer ("Cost of a
+    command, and the budget"). Not measured; which computer counts as
+    typical has not been named.
+13. **The zones of the bring-up package.** `roslean_nav2_bringup` still
+    replaces Nav2's `approach` zone by a stop and a slowdown zone. Whether
+    it goes over to Nav2's parameters unchanged waits for the tour
+    measurement with `approach` in the Lean node, which has not been made.
 
 ## Note on testing against upstream
 

@@ -8,13 +8,16 @@
 # the lists would make the node refuse the file when it is configured:
 #
 #   PolygonLimit          action_type "limit"
-#   FootprintApproach     action_type "approach"
 #   VelocityPolygonStop   type "velocity_polygon"
 #   pointcloud            a second source, of type "pointcloud"
 #
 # What the node accepts: one source of type "scan"; zones of type "polygon"
 # (with `points`, or fed by `polygon_sub_topic`) and "circle" (with `radius`);
-# the actions "stop" and "slowdown". See docs/DROP_IN_COLLISION_MONITOR.md
+# the actions "stop", "slowdown" and, since 2026-12-01, "approach" (with
+# `time_before_collision`, `simulation_time_step` and, for a zone without
+# `points`, `footprint_topic`; the prediction of a collision is computed in
+# C++ and trusted, not proved). Upstream's example zone `FootprintApproach`
+# is still left out of this file. See docs/DROP_IN_COLLISION_MONITOR.md
 # and docs/collision_monitor/SPEC.md, "Excluded features".
 collision_monitor:
   ros__parameters:

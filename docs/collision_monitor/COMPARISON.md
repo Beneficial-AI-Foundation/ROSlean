@@ -1349,7 +1349,16 @@ These limits apply to the original comparison. The final comparison above covers
 - **The features outside the subset** (lifecycle management, `toggle`,
   run-time `enabled`, base-shift correction, several sources, point clouds,
   `approach` and `limit`, velocity polygons, the state topic): refusals are
-  checked, behaviour is not comparable.
+  checked, behaviour is not comparable. (As of the comparison this section
+  records. The lifecycle, base shift correction and the state topic came
+  with the Nav2 extension; `approach` came on 2026-12-01 and is compared
+  with upstream in three scenarios only, `approach-fixed`,
+  `approach-then-stop` and `approach-footprint`, 17 checks with the same
+  answers from both nodes; the random comparison does not generate approach
+  zones yet. Its cost beside upstream's: SPEC_NAV2.md, 14.5. The rows of
+  the tables above that list `footprint-approach-unchanged` as not run on
+  the Lean node are as they were when those runs were made; it runs and
+  passes now.)
 - **A sensor pose against a transform that changes**, or with roll and
   pitch. Fixed poses with yaw 0, π and six other angles were compared.
 - **Ratios one rounding apart** (D6) and commands at exactly the under- and
