@@ -1386,6 +1386,29 @@ What the figures say:
   test of the points against the shape, about 10 µs in handing the points
   over.
 
+**After the bounding-box test** (same day, same method; raw figures in
+`macos_m5pro_2026-12-01_bbox.jsonl`). The fast path now counts crossings
+only for a point in the polygon's bounding box; a point outside it has an
+even number of them (`crossings_even_of_not_has`, `containsEdges_eq`). At
+1080 readings, clear scan, Lean before → after, upstream beside it:
+
+| Zone | Horizon | Lean before | Lean after | Upstream | After / upstream |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| stop, 4 vertices | – | 36.8 | 31.0 | 5.2 | 5.9 |
+| stop, 16 | – | 54.5 | 31.8 | 9.3 | 3.4 |
+| approach, 4 | 1.2 | 68.2 | 62.4 | 32.6 | 1.9 |
+| approach, 16 | 1.2 | 144.8 | 124.2 | 93.1 | 1.3 |
+| approach, 16 | 2.0 | 189.2 | 170.3 | 138.9 | 1.2 |
+
+The core's part no longer depends on the number of vertices when nothing is
+near. What is left of it at 1080 readings, from one profile of the 16-vertex
+stop zone (sampled; about 31 µs in all): reading the two coordinates of each
+reading from the bytes and converting them to millimetres, about 12 µs;
+deciding which readings are valid from the stored ranges, about 6 µs; the
+shim's own conversion of the scan to points, about 5 µs; the zone tests,
+about 5 µs; walking the list of readings twice for its length, about 2.5 µs;
+freeing the points, about 2.5 µs; the call per reading, about 2 µs.
+
 Not measured: a node with one command every 20 ms (for the stop zones that
 was four to five times the figure back to back); Linux and x86-64; a scan
 with many readings near the robot; the simulation done in the core (the
