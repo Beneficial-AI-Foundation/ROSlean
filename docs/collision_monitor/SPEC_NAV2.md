@@ -120,7 +120,8 @@ Each rule names what upstream does (N…) and where the model differs (ND…).
   it is enabled. Upstream's zone with a NaN vertex still catches points;
   ignoring the message could pass where upstream stops. SPEC.md, "The
   model", "Properties" ("Unusable message") and ND6.
-- **E8 `cmd now v scanPts zoneVerts`** (T05b), with `scanPts : Option (List
+- **E8 `cmd now v scanPts zoneVerts`** (T05b; since section 14 the event
+  also carries `claims`, 14.3), with `scanPts : Option (List
   Coords)` (the base-frame coordinates of the readings of the stored scan,
   one pair per reading in scan order, as the shim computed them under the
   transform it looked up for this command; `none` if the lookup failed or
@@ -1166,9 +1167,25 @@ checks, the same answers from both nodes): the scaling by the collision time
 over the horizon; zero for a collision found in the first step and for
 points inside, reported as APPROACH; a zero command left alone; a stop zone
 later in the list named instead; no action before the first footprint; the
-footprint placed with the pose at its stamp after the base has moved. Not
-yet seen on the binary: a ratio of exactly 1, the last step of the horizon,
-a footprint whose pose lookup fails, the degenerate parameters.
+footprint placed with the pose at its stamp after the base has moved. Since
+2026-12-01 the family `approach` has 12 scenarios (48 checks on upstream's
+binary; 45 on the Lean node, which is refused two of the configurations by
+ND15), which add: a collision found in the last step, at the horizon itself
+(ratio 1, nothing changes); a circle; a turn in place that sweeps a long
+shape into a point; a slowdown zone before and after an approach zone (the
+smaller velocity is named, the earlier zone on equal ratios); a horizon of 0
+(a reading inside the robot passes) and a negative one; a footprint whose
+pose lookup fails (used as it is, in the message's frame); a footprint with
+the base tilted (placed by position and yaw only). The random comparison
+(`random_nav2.py`, four zones in ten approach zones) agrees between the
+Python model, upstream's binary and the Lean node on 40 cases with 2096
+commands, 174 of them answered with an approach. Not seen on the binary: a
+step that is not positive (it would hang the node), a NaN horizon.
+
+The number of steps: the simulation's clock is accumulated in `double`, so
+with a horizon of 1.2 s and a step of 0.1 s the loop runs 13 times (the last
+at exactly 1.2), and with upstream's defaults, 2.0 s and 0.1 s, 20 times
+(the sum passes 2.0 after 1.9000000000000006), not 21.
 
 ### 14.1 Upstream's rules
 
@@ -1329,7 +1346,7 @@ Not proved: that a claim is the collision time of N38 over the horizon.
 | ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
 | ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration. Decided 2026-11-30 (`findings/approach_degenerate_parameters.md`) |
 | ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | The zone keeps its last shape that could be placed, and demands zero if there has never been one | Decided 2026-11-30, to be discussed further (`findings/approach_footprint_pose_lookup.md`) |
-| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp (`footprint_request`), through the path of the topic zones; the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | One path for shapes from topics. The two agree in `approach-footprint`; a tilted base, where a full transform and a yaw differ, has not been compared |
+| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp (`footprint_request`), through the path of the topic zones; the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | One path for shapes from topics. The two agree in `approach-footprint`, with the base level. They differ with the base tilted (`approach-footprint-tilted`): pitched by 0.5 rad, upstream's footprint, 0.4 m long, still reaches 0.2 m ahead, and the full transform's reaches 0.176 m, so a reading 0.19 m ahead is inside upstream's shape and outside this node's. **Open (2026-12-01): whether to place by position and yaw as upstream does.** Until decided, this node's footprint on a tilted base is the smaller one |
 | ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33); the zone keeps what it had | The topic-zone path. Messages arrive at the costmap's rate, so the next one is tried soon |
 
 T11 (to be added to SPEC.md): *the simulation.* For each approach zone the

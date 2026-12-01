@@ -1483,7 +1483,8 @@ private:
   /// A zone of the configuration is an approach zone: claims are computed.
   bool has_approach_{false};
   /// ND15: the most simulation steps to the horizon a zone may ask for.
-  /// Nav2's parameters ask for 12, the defaults for 20.
+  /// Nav2's parameters ask for 12 (13 passes of the loop), the defaults for
+  /// 20 (20 passes: the accumulated time passes the horizon before the 21st).
   static constexpr double kMaxApproachSteps = 1000.0;
   uint32_t logged_zone_{0};
   uint64_t logged_ratio_bits_{0};

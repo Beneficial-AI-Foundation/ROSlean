@@ -13,7 +13,7 @@ The plan chose C. One of its two reasons is cost, and that reason is an extrapol
 
 - The scan transform done in the core in exact arithmetic took about 20 times upstream's time per command, and was moved to C++ for that reason (`docs/PLAN.md`).
 - The node already takes 6 to 9 times upstream's time per command, against a budget of 150 µs at 1080 readings (`roslean_cmd_cost`).
-- `approach` tests every point against the footprint once per simulation step: 13 steps with Nav2's parameters (`time_before_collision: 1.2`, `simulation_time_step: 0.1`), 21 with the defaults.
+- `approach` tests every point against the footprint once per simulation step: 13 steps with Nav2's parameters (`time_before_collision: 1.2`, `simulation_time_step: 0.1`), 20 with the defaults.
 
 If option A fits the budget, or comes close enough that the budget is worth revisiting, the argument for trusting the lookahead is much weaker.
 
@@ -21,7 +21,7 @@ If option A fits the budget, or comes close enough that the budget is worth revi
 
 A prototype of the simulation of N38 in the core, without proofs and without the node: enough to time, not to ship.
 
-1. The per-command time of the simulation alone, at 360 and 1080 readings, for a 4-vertex and a 16-vertex footprint, at 13 and 21 steps, with `min_points` 1 and 6. Worst case: no collision, so every step runs.
+1. The per-command time of the simulation alone, at 360 and 1080 readings, for a 4-vertex and a 16-vertex footprint, at 13 and 20 steps (Nav2's parameters and upstream's defaults), with `min_points` 1 and 6. Worst case: no collision, so every step runs.
 2. The same in C++ in `double` (option C), and upstream's `Polygon::getCollisionTime`, on the same machine, back to back.
 3. For option A, at least two representations, since the result depends on them:
    - rationals throughout, with the pose accumulated exactly (denominators grow with every step);
