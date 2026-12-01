@@ -1,0 +1,48 @@
+started 2026-12-01 20:14:03, load { 4.12 4.07 3.92 }
+tour: monitor nav2_collision_monitor, zones approach, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 14.33 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    Nav2's log has 'Failed to make progress' 4 time(s)
+    Nav2's log has 'Goal succeeded' 2 time(s)
+    Nav2's log has 'Goal failed' 10 time(s)
+    Nav2's log has 'Aborting' 143 time(s)
+    Nav2's log has 'Running spin' 19 time(s)
+    Nav2's log has 'Running backup' 9 time(s)
+state topic: {}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 324, scaled down: 20, zero or nothing: 3, no command: 266
+longest time the monitor answered non-zero commands with zero or nothing: 0.5 s
+in the last 30 s the robot moved 0.68 m
+at the end the robot was at (0.00, 2.74), heading -157 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 0 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.173 m, at (0.37, 2.92), 107 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2885) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.270 m, 107 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 2 (longest run: 1 s)
+exit 0; ended 2026-12-01 20:19:20, load { 4.62 4.57 4.19 }

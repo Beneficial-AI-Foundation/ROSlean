@@ -61,3 +61,23 @@ A smaller step that may help the stop zone: Nav2's recovery behaviours publish o
 The node has `approach` now (`docs/collision_monitor/SPEC_NAV2.md`, section 14): Nav2's `nav2_params.yaml` configures unedited, and three scenarios beside upstream's binary give the same answers from both nodes. The simulation of the robot's motion runs in the C++ shim and is trusted, not proved; Lean proves what the node does with its result.
 
 The second item of "Done when" is therefore half met: the node has `approach`, and the bring-up package still uses the stop and slowdown zones. Nothing in the table above has been measured with `approach` in the Lean node, and the node has not been run with it in the simulator at all. What is left of this issue: the tour of "What would settle the default", item 1, with the Lean node and Nav2's own zone beside stock Nav2 and the two zone sets, and then the decision on the package's default.
+
+## Measured on 2026-12-01: the tour with `approach` in the Lean node
+
+The tour of "What would settle the default", item 1, in rounds of three runs one after the other (stock Nav2, the Lean node with Nav2's `approach` zone, the Lean node with stop + slowdown), 300 simulated seconds each, 16:24 to 20:50 on one Apple M5 Pro kept awake, with other work on the machine (load average 1.6 to 5.9 at the starts). Every run came up and ran its full time. The summaries of all 49 runs, the runner and the script that made this table are in `bench/results/cm_tour/`.
+
+| Node, zones | Runs | Places reached: least, median, most | Distance: least, median, most | Longest hold of non-zero commands: median, most | Moved under 0.5 m in the last 30 s | Runs with the outline over map-occupied cells |
+| --- | ---: | --- | --- | --- | ---: | ---: |
+| upstream's node, `approach` (stock Nav2) | 17 | 2, 9, 11 | 14.3, 45.3, 48.0 m | 0.5, 0.5 s | 0 | 1 (41.5 s) |
+| Lean node, `approach` | 16 | 5, 8.5, 11 | 33.6, 42.6, 47.4 m | 0.5, 0.5 s | 0 | 2 (83.1 s, 65.4 s) |
+| Lean node, stop + slowdown | 16 | 1, 6, 11 | 9.4, 31.8, 46.8 m | 0.5, 61.5 s | 7 | 0 |
+
+What the numbers say:
+
+- With `approach` the Lean node never held the robot for longer than half a second and no run ended standing, as with stock Nav2. Places reached and distance driven are in the same range as stock Nav2's; the medians are slightly lower (8.5 against 9 places, 42.6 against 45.3 m), which 16 and 17 runs with this spread do not separate.
+- With stop + slowdown 7 runs of 16 ended with the robot standing (under 0.5 m in the last 30 s), four of them held by the monitor for 28 s or longer. This repeats the earlier finding with more runs.
+- Closeness: the smallest distance between the outline and an occupied map cell had a median of 0.244 m (stock), 0.172 m (Lean `approach`) and 0.229 m (Lean stop + slowdown). In three `approach` runs the outline, at the true pose, lay over map-occupied cells for 40 s or longer: one with upstream's node, two with the Lean node. Why is not established (the map marks the footprints of low furniture and what the lidar saw when the map was made; the simulation has no contact sensor). No stop + slowdown run showed it.
+
+Not known after this: the cause of the three runs over occupied cells and whether the Lean node comes closer to obstacles than upstream's under `approach` (the medians differ, the ranges overlap); anything on another robot, other zones or another machine. The state topic recorded nothing in the `approach` runs with either node, so which zone was named is not in these summaries.
+
+The default of `roslean_nav2_bringup` is not changed by this note; that decision is open.

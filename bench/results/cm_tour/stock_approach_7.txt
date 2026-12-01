@@ -1,0 +1,40 @@
+started 2026-12-01 18:03:45, load { 2.80 3.75 3.95 }
+tour: monitor nav2_collision_monitor, zones approach, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 46.66 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: reached sofa
+    tour: next stop: bedroom door (2.0, -0.3)
+    tour: reached bedroom door
+    tour: next stop: bookshelf (-3.4, -0.6)
+    tour: reached bookshelf
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: reached sofa
+    tour: next stop: bedroom door (2.0, -0.3)
+    tour: reached bedroom door
+    tour: next stop: bookshelf (-3.4, -0.6)
+    tour: reached bookshelf
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    Nav2's log has 'Goal succeeded' 11 time(s)
+state topic: {}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 505, scaled down: 42, zero or nothing: 0, no command: 66
+longest time the monitor answered non-zero commands with zero or nothing: 0.0 s
+in the last 30 s the robot moved 4.26 m
+at the end the robot was at (-2.23, -2.18), heading -9 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 0 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.245 m, at (-2.68, -1.85), 300 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2894) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.400 m, 202 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 18:09:00, load { 3.75 3.79 3.93 }
