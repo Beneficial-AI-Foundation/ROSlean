@@ -32,10 +32,12 @@ The C interface calls `stepCmdFast`. What makes it fast:
   pattern (`ROSleanCore.CollisionMonitorFFI.pointAt`);
 * the points are produced once, in one pass, into an array, and only if the
   command is processed and the scan is used;
-* for a polygon the edges are computed once per zone and command, and the
-  test of the band around the boundary (D4) is made only for a point within
-  2 mm of the polygon's bounding box: no other point can be within √5 mm of
-  an edge (`nearEdges_eq_false_of_not_near`).
+* for a polygon the edges are computed once per zone and command; the
+  crossings are counted only for a point in the polygon's bounding box (a
+  point outside it has an even number of them,
+  `crossings_even_of_not_has`), and the test of the band around the boundary
+  (D4) is made only for a point within 2 mm of the box: no other point can
+  be within √5 mm of an edge.
 
 No Mathlib here.
 -/
@@ -96,10 +98,21 @@ def Box.near (b : Box) (p : Point) : Bool :=
   decide (b.minX - 2 ≤ p.x) && decide (p.x ≤ b.maxX + 2) &&
     decide (b.minY - 2 ≤ p.y) && decide (p.y ≤ b.maxY + 2)
 
+/-- The point is in the box, borders included. A point that is not has an
+even number of crossings with the edges of a polygon whose vertices the box
+holds (`ROSlean.CollisionMonitor.crossings_even_of_not_has`): none, or, to
+the left of the box, one for every edge that passes its height, and those
+come in pairs. -/
+def Box.has (b : Box) (p : Point) : Bool :=
+  decide (b.minX ≤ p.x) && decide (p.x ≤ b.maxX) &&
+    decide (b.minY ≤ p.y) && decide (p.y ≤ b.maxY)
+
 /-- `Shape.contains` for a polygon whose edges `es` and bounding box `bb`
-have been computed. -/
+have been computed. The crossings are counted only for a point in the box,
+and the band around the boundary (D4) is tested only for a point within 2 mm
+of it. -/
 def containsEdges (es : List (Point × Point)) (bb : Box) (p : Point) : Bool :=
-  (es.countP (fun e => crosses p e.1 e.2) % 2 == 1) ||
+  (bb.has p && es.countP (fun e => crosses p e.1 e.2) % 2 == 1) ||
     (bb.near p && es.any (fun e => nearSegment p e.1 e.2))
 
 /-- The number of the given points inside the shape. What depends on the
