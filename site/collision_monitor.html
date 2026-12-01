@@ -138,11 +138,13 @@
       <h3 id="cm-theorem">Two of the theorems</h3>
       <p>The model demands a stop if the scan source is invalid or a stop zone triggers. A missing scan, stale scan, or missing transform makes the source invalid only if it is enabled and its timeout is positive.</p>
 <pre><code><span class="k">theorem</span> evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (evaluate cfg st now scanPts zoneVerts).isStop = true ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) :
+    (evaluate cfg st now scanPts zoneVerts claims).isStop = true ↔
       sourcePoints cfg st now scanPts = none ∨
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        ∃ z ∈ (liveConfig cfg st zoneVerts).zones, z.action = .stop ∧ z.triggered pts = true</code></pre>
+        ∃ z ∈ (liveConfig cfg st zoneVerts claims).zones,
+          z.action = .stop ∧ z.triggered pts = true</code></pre>
       <p>If the model returns a velocity action, it is pass, stop, slowdown with a configured ratio in [0, 1), or approach with a ratio in [0, 1) whatever the C++ simulation handed over. Pass preserves the three planar components.</p>
 <pre><code><span class="k">theorem</span> no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
@@ -151,7 +153,7 @@
         ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
       ∃ k r, a = .approach k r ∧ r &lt; F64.one ∧
         ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true</code></pre>
-      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L707"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 707 and 940. Checked by Lean with no <code>sorry</code> and only Lean's three standard axioms.</p>
+      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L807"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 807 and 1072. Checked by Lean with no <code>sorry</code> and only Lean's three standard axioms.</p>
       <p>While the demanded velocity stays zero, the monitor withholds velocity after <code>stop_pub_timeout</code>. The trace theorem proves that the last velocity it published was zero. The C++ integration applies slowdown and approach in floating point, and for approach it also computes the predicted collision time that the ratio comes from. Stopping distance also depends on the sensors, transforms, zones, and base.</p>
 
       <h3>Tested beside the original</h3>

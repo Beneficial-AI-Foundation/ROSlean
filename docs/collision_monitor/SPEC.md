@@ -1151,11 +1151,11 @@ can be stated on each:
 | `Scan.fits s c`, `Scan.points s c` | `c` has one pair per reading of `s`; the points of the valid readings: reading `i` with pair `i`, the pairs of readings that are not valid dropped | R4, N25 |
 | `sourcePoints cfg st now scanPts` | `some pts`: the points to test; `none`: invalid source. Coordinates that do not fit the stored scan count as none | R5–R8, N22, N27 |
 | `refreshShapes cfg shapes zoneVerts`, `TopicShape.refresh` | every enabled topic zone's shape, if it is in another frame, takes the vertices the command carries for it, when they are as many as it has and all within the limit | N34, ND3 |
-| `liveConfig …` | the zones as tested: the configuration with each topic zone given its refreshed shape as a polygon, or left without shape; a topic zone whose entry is the mark of an unusable message is tested with the threshold 0, so that it is triggered whenever it is enabled (`Zone.withShape`); and each approach zone given the claim the command carries for it, or the pattern 0 (`Config.withClaims`) | N32, N34, ND6, N39 |
+| `liveConfig cfg st zoneVerts claims` | the zones as tested: the configuration with each topic zone given its refreshed shape as a polygon, or left without shape; a topic zone whose entry is the mark of an unusable message is tested with the threshold 0, so that it is triggered whenever it is enabled (`Zone.withShape`); and each approach zone given the claim the command carries for it, or the pattern 0 (`Config.withClaims`) | N32, N34, ND6, N39 |
 | `Shape.contains`, `Zone.count`, `Zone.triggered` | zone tests; a zone without shape is never triggered | R9–R11, D3, D4, N32 |
 | `claimRatio`, `Zone.demand z pts` | the ratio a zone demands for the points, if any: a stop zone none; a triggered slowdown zone its configured ratio; an enabled approach zone that has a shape the pattern of 0.0 if it is triggered, else its claim if that is at most the pattern of 1.0, else the pattern of 0.0 | R13, N38, N39 |
 | `firstStop`, `bestSlowdown`, `zonesAction cfg pts` | action for given points: the first triggered stop zone; else the zone that demands the smallest ratio below 1, the earlier one on ties, as `approach` if it is an approach zone and as `slowdown` otherwise; else `pass` | R12–R14, N39 |
-| `evaluate …` | action for a command; it reads the command's velocity not at all and its claims only through `liveConfig`: `stopSource` if the source is invalid, else `zonesAction (liveConfig …) pts` | R8, R12–R14 |
+| `evaluate cfg st now scanPts zoneVerts claims` | action for a command; it reads the command's velocity not at all and its claims only through `liveConfig`: `stopSource` if the source is invalid, else `zonesAction (liveConfig …) pts` | R8, R12–R14 |
 | `shapesAfter …` | the shapes after the command: refreshed, or unchanged if the source is invalid | N34 |
 | `Action.yieldsZero a v` | the velocity to publish is zero | R15, D6 |
 | `Action.report a v` | `source` for `stopSource`, `stop k` for `stopZone k`, for `slowdown k _` `slowdown k` unless `v` is zero in the three published components, then `normal`; the same for `approach k _` with `approach k`; `normal` for `pass` | N13, N14, N39 |
@@ -1180,10 +1180,10 @@ Proved about `step` and lifted to `run` in `ROSlean/CollisionMonitor/`; the
 theorem for each is named in [THEOREMS.md](THEOREMS.md). `cfg`, `st`, `now`,
 `v`, the coordinates are arbitrary unless restricted; no property needs
 `Config.ok` unless it says so. "The output of the command" is
-`(step cfg st (.cmd now v scanPts zoneVerts)).2`; its *velocity* and its
+`(step cfg st (.cmd now v scanPts zoneVerts claims)).2`; its *velocity* and its
 *report* are the two parts, both `none` for `silent`. A zone *is triggered
 by `pts`* means `z.triggered pts = true`, for `z` one of the zones in force,
-`(liveConfig cfg st zoneVerts).zones`. *The source is invalid* means:
+`(liveConfig cfg st zoneVerts claims).zones`. *The source is invalid* means:
 `cfg.sourceEnabled`, `0 < cfg.sourceTimeout`, and either `st.scan = none`,
 or `st.scan = some s` with `s.stamp + cfg.sourceTimeout < now`, or
 `scanPts` is `none` or is not one pair per reading of the stored scan.
@@ -1750,10 +1750,10 @@ The sequence for one command is SPEC_NAV2.md, 8.3, as implemented:
   readings, 150 µs with 1080 and 1.5 ms with 10,000 (about 140 ns per
   reading): a regression guard on the development machine, not the budget.
   When a scan arrives whose size, with the configured zones, makes the
-  estimated cost of a command exceed the node's warning threshold (1 ms
-  before 2026-12-01; being changed to 2 ms, the budget at 50 Hz, with the
-  simulation of the approach zones counted), the node warns once (again for
-  a larger scan). The warning changes nothing the node does.
+  estimated cost of a command exceed the node's warning threshold (2 ms,
+  the budget at 50 Hz, since 2026-12-01; 1 ms before; the estimate counts
+  the simulation of the approach zones), the node warns once (again for a
+  larger scan). The warning changes nothing the node does.
 - The six `uint64` are the bytes of the six `double` components of the twist
   (`memcpy`). The shim does not test them.
 - `out_kind`: 0 `silent` (not a processed command: nothing is published, on
