@@ -81,7 +81,8 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       print('plan ' + M._roslean_cm_cmd_plan(cm, B(a[1]), B(a[2]), B(a[3]), B(a[4]), B(a[5]), B(a[6]), B(a[7]))); break;
     case 'cm_cmd': case 'cm_cmd_ref': {
       const pts = byteArray(bytes(a[9], true)), vs = byteArray(bytes(a[10], false));
-      const args = [B(a[1]), B(a[2]), B(a[3]), B(a[4]), B(a[5]), B(a[6]), B(a[7]), u8(a[8]), pts, vs];
+      const cl = byteArray(bytes(a[11], false));
+      const args = [B(a[1]), B(a[2]), B(a[3]), B(a[4]), B(a[5]), B(a[6]), B(a[7]), u8(a[8]), pts, vs, cl];
       if (a[0] === 'cm_cmd') { cm = M._roslean_cm_on_cmd(cm, ...args); printOut(cm); }
       else { M._roslean_core_inc(cm); const r = M._roslean_cm_on_cmd_reference(cm, ...args); printOut(r); M._roslean_core_dec(r); }
       break;

@@ -126,6 +126,29 @@ try {
   }
   await evaluate(`document.querySelector('input[name="wiring"][value="monitor-last"]').click()`);
 
+  // --- the other zones: one approach zone -----------------------------------
+  {
+    await evaluate(`(() => { document.querySelector('input[name="zones"][value="approach"]').click(); __pg.setPaused(true); })()`);
+    let d = await run(4);
+    check('[approach] pass', d.word === 'pass' && d.who === 'planner', d); await shot('e1-approach-pass');
+    await evaluate('document.getElementById("g-box").click(); __pg.setPaused(true)');
+    for (let i = 0; i < 80 && d.word !== 'approach'; i++) d = await run(0.1);
+    check('[approach] approach, with its ratio and the state topic naming the zone',
+      d.word === 'approach' && /^APPROACH ×0\.\d\d$/.test(d.mon) && d.state === 'Footprint: approach', d);
+    await shot('e2-approach');
+    for (let i = 0; i < 100 && d.word !== 'silent'; i++) d = await run(0.2);
+    d = await run(1);
+    check('[approach] at the box: silent, the watchdog holds the robot',
+      d.word === 'silent' && d.dog === 'holding the robot' && d.bump === 'none', d);
+    await shot('e3-approach-silent');
+    // Away from the box: the joystick's command passes.
+    await evaluate('__pg.world.holdJoystick([-0.15, 0], 2)');
+    d = await run(1.5);
+    check('[approach] backing away passes', d.word === 'pass' && d.who === 'joystick', d);
+    await shot('e4-approach-backing-away');
+    await evaluate(`document.querySelector('input[name="zones"][value="stop-slowdown"]').click()`);
+  }
+
   // --- keyboard: arrows drive only when the floor has focus ------------------
   await evaluate('__pg.setPaused(false); document.activeElement.blur(); window.scrollTo(0, 0)');
   await key('rawKeyDown', 'ArrowDown'); await sleep(400); await key('keyUp', 'ArrowDown');

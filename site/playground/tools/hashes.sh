@@ -24,7 +24,9 @@ hash_glue() {
       site/playground/tools/build.sh site/playground/tools/cc1.sh \
       site/playground/tools/regen1.sh site/playground/tools/hashes.sh \
       site/playground/tools/wasm_shim/uv_stubs.c \
-      site/playground/tools/wasm_shim/linux/fs.h) | hash_list
+      site/playground/tools/wasm_shim/linux/fs.h \
+      site/playground/tools/approach_entry.cpp \
+      ros/roslean_collision_monitor/include/roslean_collision_monitor/approach.hpp) | hash_list
 }
 
 # The C that Lean generated for the core (after `lake build`).

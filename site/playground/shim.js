@@ -11,7 +11,17 @@
 // What is computed here, in floating point, as in the C++ shim
 // (docs/collision_monitor/SPEC.md, "Shim boundary" and "Where the velocity
 // is computed"): the points of a scan in the base frame, and the three
-// multiplications of a slowdown.
+// multiplications of a slowdown or an approach.
+//
+// For an approach zone the shim also hands the core a claim with each
+// command: the time before a predicted collision over the zone's horizon
+// (docs/collision_monitor/SPEC_NAV2.md, 14; trusted item T11). The claim is
+// not computed in JavaScript: it is the node's own header, approach.hpp,
+// compiled into the .wasm behind `roslean_pg_approach_claim`
+// (tools/approach_entry.cpp). It is C++, not Lean, and not verified. What
+// the Lean core proves about a claim does not depend on it: points inside
+// the zone's shape give zero whatever the claim, and no claim gives a ratio
+// above 1.
 
 import createRosleanCore from './roslean_core.js';
 
@@ -72,8 +82,21 @@ export class Mux {
 }
 
 /** The codes of roslean_cm_out_kind and roslean_cm_out_report (ffi.h). */
-export const Kind = { Silent: 0, Pass: 1, Slowdown: 2, StopZone: 3, StopSource: 4, Withheld: 5 };
-export const Report = { None: 0, Normal: 1, Stop: 2, Slowdown: 3, Source: 4 };
+export const Kind = { Silent: 0, Pass: 1, Slowdown: 2, StopZone: 3, StopSource: 4, Withheld: 5, Approach: 6 };
+export const Report = { None: 0, Normal: 1, Stop: 2, Slowdown: 3, Source: 4, Approach: 5 };
+/** The action codes of the builder calls (ffi.h, `actionOfRaw`). */
+const ACTION = { stop: 0, slowdown: 1, approach: 2 };
+/** ND15: the most simulation steps to the horizon, as in the node (kMaxApproachSteps). */
+const MAX_APPROACH_STEPS = 1000;
+
+/** `count` doubles copied into the wasm heap; the caller frees the pointer. 0 for none. */
+function doubles(M, values) {
+  if (values.length === 0) return 0;
+  const bytes = new Uint8Array(values.buffer, values.byteOffset, 8 * values.length);
+  const p = M._malloc(bytes.length);
+  M.HEAPU8.set(bytes, p);
+  return p;
+}
 
 /**
  * The points of a scan in the base frame, 16 bytes per reading: the order of
@@ -104,10 +127,14 @@ export function scanPoints(angleMin, angleIncrement, ranges, tx, ty) {
  */
 export class Monitor {
   /**
-   * @param cfg {sourceTimeout, stopPubTimeout, zones: [{name, action: 'stop'|'slowdown',
-   *   slowdownRatio, minPoints, enabled, points: [[x, y], ...]}], sensor: [tx, ty]}
-   *   with the values of the parameter file. Every number goes to the core as
-   *   read; the core converts and refuses.
+   * @param cfg {sourceTimeout, stopPubTimeout, zones: [{name,
+   *   action: 'stop'|'slowdown'|'approach', slowdownRatio, minPoints, enabled,
+   *   points: [[x, y], ...], timeBeforeCollision, simulationTimeStep}],
+   *   sensor: [tx, ty]} with the values of the parameter file. Every number
+   *   goes to the core as read; the core converts and refuses. The two times
+   *   of an approach zone (upstream's defaults: 2.0 and 0.1) are the shim's:
+   *   the core never sees them, and the shim refuses unusable ones as the
+   *   node does (ND15).
    */
   constructor(M, cfg) {
     this.M = M;
@@ -115,9 +142,20 @@ export class Monitor {
     let b = M._roslean_cm_builder_new(M._roslean_core_unit());
     b = M._roslean_cm_builder_set_source(b, 1, bitsOfDouble(cfg.sourceTimeout), 0, 0n);
     b = M._roslean_cm_builder_set_stop_pub_timeout(b, bitsOfDouble(cfg.stopPubTimeout));
+    this.hasApproach = false;
     for (const z of cfg.zones) {
+      if (!(z.action in ACTION)) throw new Error(`zone ${z.name}: unknown action ${z.action}`);
+      if (z.action === 'approach') {
+        const horizon = z.timeBeforeCollision === undefined ? 2.0 : z.timeBeforeCollision;
+        const step = z.simulationTimeStep === undefined ? 0.1 : z.simulationTimeStep;
+        if (M._roslean_pg_approach_times_usable(horizon, step, MAX_APPROACH_STEPS) === 0) {
+          M._roslean_core_dec(b);
+          throw new Error(`zone ${z.name}: time_before_collision and simulation_time_step must both be finite and positive, with at most ${MAX_APPROACH_STEPS} steps to the horizon (ND15)`);
+        }
+        this.hasApproach = true;
+      }
       b = M._roslean_cm_builder_add_polygon(
-        b, z.action === 'slowdown' ? 1 : 0, bitsOfDouble(z.slowdownRatio === undefined ? 0.5 /* upstream's default */ : z.slowdownRatio),
+        b, ACTION[z.action], bitsOfDouble(z.slowdownRatio === undefined ? 0.5 /* upstream's default */ : z.slowdownRatio),
         BigInt.asUintN(64, BigInt(z.minPoints)), z.enabled ? 1 : 0);
       for (const p of z.points) b = M._roslean_cm_builder_add_vertex(b, bitsOfFloat(p[0]), bitsOfFloat(p[1]));
     }
@@ -168,10 +206,61 @@ export class Monitor {
       has = 1;
       this.points = pts;                       // for drawing only
     }
+    // The claims of the approach zones, as the node hands them over: with
+    // the command, when the core asked for lookups (a plan other than 0),
+    // with the scan's points or without; none otherwise.
+    let claims = new Uint8Array(0);
+    if (plan !== 0 && this.hasApproach) {
+      const c = this.approachClaims(cmd, has ? this.points : null);
+      claims = new Uint8Array(c.buffer);
+      this.claims = c;                         // for the tests and the panel only
+    }
     this.obj = M._roslean_cm_on_cmd(
-      this.obj, t, lx, ly, z, z, z, az, has, byteArray(M, points), byteArray(M, new Uint8Array(0)));
+      this.obj, t, lx, ly, z, z, z, az, has, byteArray(M, points), byteArray(M, new Uint8Array(0)),
+      byteArray(M, claims));
     const out = this.readOutput();
     out.publish = applyAnswer(out.kind, out.ratioBits, cmd);
+    return out;
+  }
+
+  /**
+   * One claim per zone, as doubles: for an enabled approach zone, what
+   * `roslean_pg_approach_claim` (approach.hpp, compiled into the .wasm)
+   * returns for this command and the points of the scan's valid readings
+   * (R4: range_min <= range <= range_max, in single precision as upstream
+   * compares them); 1.0, "no collision", for every other zone. The
+   * counterpart of `approach_claims` in collision_monitor_node.cpp. The
+   * polygon is the `points` parameter as the floats upstream parses.
+   * @param pts the base-frame points of all readings (scanPoints), or null
+   */
+  approachClaims(cmd, pts) {
+    const M = this.M, s = this.scan, zones = this.cfg.zones;
+    let valid = new Float64Array(0);
+    if (pts && s) {
+      const n = Math.min(s.ranges.length, pts.length >> 1);
+      const lo = Math.fround(s.rangeMin), hi = Math.fround(s.rangeMax);
+      const v = new Float64Array(2 * n);
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        const r = s.ranges[i];
+        if (r >= lo && r <= hi) { v[k++] = pts[2 * i]; v[k++] = pts[2 * i + 1]; }
+      }
+      valid = v.subarray(0, k);
+    }
+    const out = new Float64Array(zones.length).fill(1.0);
+    const pp = doubles(M, valid);
+    zones.forEach((z, k) => {
+      if (z.action !== 'approach' || !z.enabled || z.points.length === 0) return;
+      const verts = new Float64Array(2 * z.points.length);
+      z.points.forEach((p, i) => { verts[2 * i] = Math.fround(p[0]); verts[2 * i + 1] = Math.fround(p[1]); });
+      const vp = doubles(M, verts);
+      out[k] = M._roslean_pg_approach_claim(
+        0, 0.0, vp, z.points.length, pp, valid.length >> 1, cmd[0], cmd[1], cmd[2], z.minPoints | 0,
+        z.timeBeforeCollision === undefined ? 2.0 : z.timeBeforeCollision,
+        z.simulationTimeStep === undefined ? 0.1 : z.simulationTimeStep);
+      if (vp) M._free(vp);
+    });
+    if (pp) M._free(pp);
     return out;
   }
 
@@ -182,7 +271,7 @@ export class Monitor {
     M._roslean_core_inc(this.obj); o.ratioBits = M._roslean_cm_out_ratio(this.obj);
     M._roslean_core_inc(this.obj); o.report = M._roslean_cm_out_report(this.obj);
     M._roslean_core_inc(this.obj); o.reportZone = M._roslean_cm_out_report_zone(this.obj);
-    o.ratio = o.kind === Kind.Slowdown ? doubleOfBits(o.ratioBits) : null;
+    o.ratio = o.kind === Kind.Slowdown || o.kind === Kind.Approach ? doubleOfBits(o.ratioBits) : null;
     return o;
   }
 
@@ -191,14 +280,14 @@ export class Monitor {
 
 /**
  * What is published for the core's answer: `apply_answer` of the C++ shim.
- * Pass: the command. Slowdown: each component times the ratio, in double.
- * Stop: zero. Silent and withheld: nothing. An unknown kind: zero.
+ * Pass: the command. Slowdown and approach: each component times the ratio,
+ * in double. Stop: zero. Silent and withheld: nothing. An unknown kind: zero.
  */
 export function applyAnswer(kind, ratioBits, cmd) {
   switch (kind) {
     case Kind.Silent: case Kind.Withheld: return null;
     case Kind.Pass: return [cmd[0], cmd[1], cmd[2]];
-    case Kind.Slowdown: { const r = doubleOfBits(ratioBits); return [cmd[0] * r, cmd[1] * r, cmd[2] * r]; }
+    case Kind.Slowdown: case Kind.Approach: { const r = doubleOfBits(ratioBits); return [cmd[0] * r, cmd[1] * r, cmd[2] * r]; }
     default: return [0, 0, 0];
   }
 }

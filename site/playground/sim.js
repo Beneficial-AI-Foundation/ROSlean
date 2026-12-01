@@ -34,6 +34,18 @@ export const PARAMS = {
     // burger's base_scan frame). A translation is the only transform here.
     sensor: [-0.032, 0],
   },
+  // The other choice of zones: one zone, the robot's outline, with Nav2's
+  // default action `approach` and the two times of nav2_bringup's
+  // nav2_params.yaml (time_before_collision 1.2 s, simulation_time_step
+  // 0.1 s). The outline is not a parameter of any file of the project: it is
+  // the rear and the sides of the demo's stop zone, closed 0.14 m ahead of
+  // the centre, a square around the toy robot of radius 0.105 m. min_points
+  // as the demo's zones.
+  approachZones: [
+    { name: 'Footprint', action: 'approach', minPoints: 4, enabled: true,
+      timeBeforeCollision: 1.2, simulationTimeStep: 0.1,
+      points: [[0.14, 0.14], [0.14, -0.14], [-0.14, -0.14], [-0.14, 0.14]] },
+  ],
   watchdog: 0.3,              // s; ros/roslean_demos/gazebo/mux/base_watchdog.py
 };
 
@@ -46,6 +58,8 @@ const PATROL_R = 1.45, PATROL_V = 0.18;
 const ROBOT_R = 0.105;
 export const WORLD = { xMin: -3.0, xMax: 3.0, yMin: -2.1, yMax: 2.1, patrolRadius: PATROL_R, robotRadius: ROBOT_R };
 export const WIRINGS = ['monitor-last', 'joystick-bypass'];
+/** Which zones the monitor is configured with: the demo's two, or one approach zone. */
+export const ZONE_SETS = ['stop-slowdown', 'approach'];
 const NS = 1e9;
 
 export class World {
@@ -53,15 +67,19 @@ export class World {
   constructor(M) {
     this.M = M;
     this.wiring = 'monitor-last';
+    this.zoneSet = 'stop-slowdown';
     this.reset();
   }
+
+  /** The zones the monitor is configured with now. */
+  zones() { return this.zoneSet === 'approach' ? PARAMS.approachZones : PARAMS.monitor.zones; }
 
   /** Everything back to the start, the two nodes included; the wiring is kept. */
   reset() {
     if (this.mux) this.mux.free();
     if (this.monitor) this.monitor.free();
     this.mux = new Mux(this.M, PARAMS.mux.inputs, PARAMS.mux.locks);
-    this.monitor = new Monitor(this.M, PARAMS.monitor);
+    this.monitor = new Monitor(this.M, { ...PARAMS.monitor, zones: this.zones() });
     // The node clock starts at 1 s: the mux's inputs start with a stamp of
     // 0, so in the first half second after 0 the joystick would count as
     // live and mask the planner.
@@ -86,6 +104,13 @@ export class World {
   setWiring(w) {
     if (!WIRINGS.includes(w)) throw new Error('unknown wiring ' + w);
     this.wiring = w;
+    this.reset();
+  }
+
+  /** Reconfigures the monitor with the other zones; everything restarts. */
+  setZones(z) {
+    if (!ZONE_SETS.includes(z)) throw new Error('unknown zones ' + z);
+    this.zoneSet = z;
     this.reset();
   }
 
@@ -219,13 +244,18 @@ export class World {
   /** Who the base last heard from, if its watchdog has not expired. */
   driver() { return this.base.from; }
 
-  /** The monitor's last answer as one word, or 'none' if no command reached it lately. */
+  /**
+   * The monitor's last answer as one word, or 'none' if no command reached
+   * it lately. 'approach' also when its ratio is 0 and the velocity
+   * published is zero: the word is the core's kind, as on the state topic.
+   */
   monitorWord() {
     const m = this.last.monitor;
     if (!m || this.tNs - m.tNs > PARAMS.watchdog * NS) return 'none';
     switch (m.kind) {
       case Kind.Pass: return 'pass';
       case Kind.Slowdown: return 'slowdown';
+      case Kind.Approach: return 'approach';
       case Kind.StopZone: case Kind.StopSource: return 'stop';
       case Kind.Withheld: return 'silent';
       default: return 'none';
@@ -235,7 +265,8 @@ export class World {
   /** The zone the last state message named, or -1. For drawing. */
   litZone() {
     if (this.monitorWord() === 'none') return -1;
-    return this.last.state === Report.Stop || this.last.state === Report.Slowdown ? this.last.stateZone : -1;
+    const s = this.last.state;
+    return s === Report.Stop || s === Report.Slowdown || s === Report.Approach ? this.last.stateZone : -1;
   }
 
   sample() { return { driver: this.driver(), monitor: this.monitorWord(), lock: this.lock }; }

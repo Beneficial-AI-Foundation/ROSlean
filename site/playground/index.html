@@ -51,7 +51,7 @@
       <div class="stage-grid">
         <div>
           <div class="stage" id="stage" tabindex="0" role="group" aria-label="The floor, seen from above. When this has focus the arrow keys drive the robot." aria-describedby="live">
-            <canvas id="floor" width="900" height="640">A top view: the robot with its stop and slowdown zones, lidar points, and three boxes that can be dragged.</canvas>
+            <canvas id="floor" width="900" height="640">A top view: the robot with its zones (a stop and a slowdown zone, or one approach zone), lidar points, and three boxes that can be dragged.</canvas>
             <p class="hint" id="hint">click here, then arrow keys drive; or use the pad below</p>
             <p class="loading" id="loading">Loading the Lean core…</p>
           </div>
@@ -71,6 +71,7 @@
               <span>bottom row, monitor:
                 <span class="key"><i class="k-pass"></i>pass</span>
                 <span class="key"><i class="k-slowdown"></i>slowdown</span>
+                <span class="key"><i class="k-approach"></i>approach</span>
                 <span class="key"><i class="k-stop"></i>stop</span>
                 <span class="key"><i class="k-silent"></i>silent</span></span>
             </figcaption>
@@ -110,6 +111,23 @@
       <p class="visually-hidden" id="live" aria-live="polite"></p>
 
       <p class="note" style="margin-top:1rem"><strong>Silent.</strong> When the command it would publish has been zero for <code>stop_pub_timeout</code> (1 s), the monitor publishes nothing at all. The base's own watchdog then holds the robot. This is <a href="../gaps.html#stop-pub-timeout">Nav2's documented behaviour</a>, kept as upstream's.</p>
+    </section>
+
+    <section id="zones">
+      <fieldset class="wiring-choice">
+        <legend>Which zones the monitor has</legend>
+        <label>
+          <input type="radio" name="zones" value="stop-slowdown" checked>
+          <b>A stop zone and a slowdown zone (as in this project's demo)</b>
+          <span>Points in the outer zone scale the command by 0.4; points in the inner zone make it zero.</span>
+        </label>
+        <label>
+          <input type="radio" name="zones" value="approach">
+          <b>One approach zone (the action of Nav2's default configuration)</b>
+          <span>The zone is the robot's outline. The command is scaled by the time before the outline, moved along the command, would hold the points, over a horizon of 1.2 s. A command that leads away from the box passes.</span>
+        </label>
+        <p class="note" style="margin:0">Changing this restarts the simulation. For an approach zone the prediction is not Lean: it is the C++ of the ROS node's shim, compiled into the same WebAssembly file, and it is trusted, not proved. What Lean decides, and proves, is what happens with its result: points inside the outline give zero whatever the prediction says, and no prediction can make the robot faster than the command. <a href="../gaps.html#approach">What is proved about <code>approach</code> and what is not.</a></p>
+      </fieldset>
     </section>
 
     <section id="wiring">

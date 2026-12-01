@@ -9,11 +9,14 @@
 // out of range), clock readings that move forwards and backwards and also
 // lie above 2^31, 2^32, 2^53 and 2^63.
 // Monitor: the shape of the demo's configuration (one scan source, polygon
-// zones with stop and slowdown, min_points, ratio, the two timeouts) with
-// random values, circles and topic zones besides, and values the core must
-// refuse; then lifecycle transitions, scans and commands. Points are either
-// what the page's shim computes from the scan or arbitrary doubles (NaN,
-// infinities, huge values, values next to a zone's edge).
+// zones with stop, slowdown and approach, min_points, ratio, the two
+// timeouts) with random values, circles and topic zones besides, and values
+// the core must refuse; then lifecycle transitions, scans and commands.
+// Points are either what the page's shim computes from the scan or arbitrary
+// doubles (NaN, infinities, huge values, values next to a zone's edge). The
+// claims a command carries for approach zones are random patterns, not the
+// simulation's: the check is of the core's two builds, and the core takes
+// any claim.
 
 import { scanPoints } from '../../shim.js';
 
@@ -136,7 +139,8 @@ for (let c = 0; c < nCm; c++) {
   out('cm_stop_pub', timeoutBits());
   if (odd(0.01)) out('cm_vertex', vertexBits(), vertexBits());        // a vertex that belongs to nothing
   for (let k = 0; k < nz; k++) {
-    const action = odd(0.03) ? int(2, 255) : int(0, 1), enabled = odd(0.1) ? 0 : 1;
+    // 0 stop, 1 slowdown, 2 approach; any other code is a stop for the core.
+    const action = odd(0.03) ? int(3, 255) : int(0, 2), enabled = odd(0.1) ? 0 : 1;
     const kind = clean ? pick(['polygon', 'polygon', 'circle']) : pick(['polygon', 'polygon', 'polygon', 'circle', 'topic']);
     if (kind === 'circle') {
       const radius = odd(0.06) ? oddDouble() : rnd() * pick([0.3, 0.6, 1.2]);
@@ -236,10 +240,28 @@ for (let c = 0; c < nCm; c++) {
         if (chance(0.1) && all.length) all = all.subarray(0, all.length - int(1, Math.min(5, all.length)));
         zv = all.length ? all.toString('hex') : '-';
       }
+      // Claims (read for approach zones only): none; or one binary64 pattern
+      // per zone, one zone more or fewer at times: "no collision" (1.0), a
+      // number in [0, 1], and what the core must count as zero (above 1,
+      // negative, -0.0, NaN, infinite, any 64 bits); at times cut short.
+      let cl = '-';
+      if (!odd(0.1)) {
+        const m = Math.max(0, nz + (odd(0.1) ? int(-1, 1) : 0));
+        const a = new BigUint64Array(m);
+        for (let k = 0; k < m; k++) {
+          const w = rnd();
+          a[k] = w < 0.35 ? dbits(1.0) : w < 0.8 ? dbits(pick([rnd(), rnd(), 0.5, 0, 0.9999999999999999]))
+            : w < 0.86 ? dbits(1 + rnd() * pick([1e-15, 1e-3, 5])) : w < 0.9 ? dbits(-rnd())
+            : w < 0.96 ? dbits(oddDouble()) : r64();
+        }
+        let b = Buffer.from(a.buffer);
+        if (odd(0.05) && b.length) b = b.subarray(0, b.length - int(1, 7));
+        cl = b.length ? b.toString('hex') : '-';
+      }
       // The reference definition is slow: for small scans only.
       let again = false;
-      if (n <= 24 && chance(0.25)) { out('cm_cmd_ref', t, ...v, has, pts, zv); again = pts !== '-'; }
-      out('cm_cmd', t, ...v, has, again ? '=' : pts, zv);
+      if (n <= 24 && chance(0.25)) { out('cm_cmd_ref', t, ...v, has, pts, zv, cl); again = pts !== '-'; }
+      out('cm_cmd', t, ...v, has, again ? '=' : pts, zv, cl);
     }
   }
 }
