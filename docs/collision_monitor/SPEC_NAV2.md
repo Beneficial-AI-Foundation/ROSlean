@@ -1336,23 +1336,60 @@ this command, these points and this shape, or "no collision". Tested beside
 upstream's binary; not covered by a theorem. T1 covers the multiplication,
 as for a slowdown.
 
-Cost of the simulation alone (`approach.hpp`, one run on an Apple M5 Pro,
-`-O2 -ffp-contract=off`, no collision so that every step runs, min_points 6),
-in microseconds per command, **on top of** the core's command:
+**Cost of a whole command, beside upstream** (measured 2026-12-01; Apple M5
+Pro, macOS, load average about 1.5; `bench_cm`, both nodes' command
+callbacks in one process, back to back, the same messages; one zone, the
+robot's outline at 0.22 m with 4 or 16 vertices, `min_points: 6`, step
+0.1 s; median in microseconds, the lowest of three runs of 4000 commands;
+raw figures in `bench/results/cm_approach/`, runner
+`bench/roslean_bench/scripts/run_cm_approach_bench.py`). "Clear": nothing
+within 3 m, so every simulation step runs. "Mid": readings 0.6 m ahead, the
+simulation ends at 0.7 s (both nodes answer APPROACH with the ratio 0.583).
 
-| Readings | Vertices | Horizon 1.2 s | Horizon 2.0 s |
-| ---: | ---: | ---: | ---: |
-| 360 | 4 | 17 | 19 |
-| 360 | 16 | 31 | 45 |
-| 1080 | 4 | 31 | 46 |
-| 1080 | 16 | 90 | 134 |
+| Readings | Zone | Scan | Horizon | Lean | Upstream | Lean / upstream |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 360 | stop, 4 vertices | clear | – | 12.8 | 2.1 | 6.1 |
+| 360 | approach, 4 | clear | 1.2 | 23.8 | 11.6 | 2.0 |
+| 360 | approach, 4 | mid | 1.2 | 20.2 | 8.2 | 2.5 |
+| 360 | stop, 16 | clear | – | 18.7 | 3.4 | 5.5 |
+| 360 | approach, 16 | clear | 1.2 | 48.2 | 30.5 | 1.6 |
+| 360 | approach, 16 | mid | 1.2 | 38.4 | 20.8 | 1.8 |
+| 360 | approach, 16 | clear | 2.0 | 62.6 | 45.0 | 1.4 |
+| 1080 | stop, 4 | clear | – | 36.8 | 5.2 | 7.1 |
+| 1080 | approach, 4 | clear | 1.2 | 68.2 | 32.5 | 2.1 |
+| 1080 | approach, 4 | mid | 1.2 | 57.8 | 22.5 | 2.6 |
+| 1080 | approach, 4 | clear | 2.0 | 83.2 | 46.8 | 1.8 |
+| 1080 | stop, 16 | clear | – | 54.5 | 9.3 | 5.9 |
+| 1080 | approach, 16 | clear | 1.2 | 144.8 | 90.3 | 1.6 |
+| 1080 | approach, 16 | mid | 1.2 | 113.6 | 60.7 | 1.9 |
+| 1080 | approach, 16 | clear | 2.0 | 189.2 | 133.7 | 1.4 |
 
-Nav2's default robot is a circle, published by the costmap as a 16-vertex
-footprint. With 1080 readings the simulation then takes about 90 µs, which
-with the core's own cost is beyond the budget of 150 µs per command
-(`roslean_cmd_cost` measures the core without the simulation). Not measured:
-the whole command with an approach zone, and upstream's `getCollisionTime`
-beside it. The budget is for the user to confirm or change.
+The Lean node's scan callback adds 3.5 µs at 360 readings and 10 µs at 1080;
+upstream's is below 0.1 µs (it converts at the command).
+
+What the figures say:
+
+- The Lean command with an approach zone is the Lean command with a stop
+  zone of the same shape plus upstream's whole command: 68.2 − 36.8 = 31.4
+  against 32.5, and 144.8 − 54.5 = 90.3 against 90.3. The simulation is the
+  same code and costs the same; the core's own part is not changed by it.
+- So the factor against upstream falls from 6 to 7 for a stop zone to 1.4 to
+  2.6 for an approach zone: the simulation dominates both nodes.
+- Against the budget of 150 µs per command at 1080 readings: within it for 4
+  vertices; at it for 16 vertices with Nav2's horizon (145 µs, 155 µs with
+  the scan callback; the 99th percentile is 171 µs); beyond it for 16
+  vertices with the default horizon of 2.0 s (189 µs). Nav2's default robot
+  is a circle that the costmap publishes with 16 vertices.
+- Where the time goes at 1080 readings, 16 vertices, Nav2's horizon: about
+  90 µs in the simulation (13 steps, each a transform of every point and a
+  test against every edge with a division), about 45 µs in the core's exact
+  test of the points against the shape, about 10 µs in handing the points
+  over.
+
+Not measured: a node with one command every 20 ms (for the stop zones that
+was four to five times the figure back to back); Linux and x86-64; a scan
+with many readings near the robot; the simulation done in the core (the
+issue draft `issues/approach-exact-cost.md`).
 
 Probes still to add (the others are scenarios now): a collision in the
 first step (zero, reported as APPROACH); an approach zone at ratio 0
