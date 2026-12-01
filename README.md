@@ -334,10 +334,14 @@ The trusted parts are numbered T1 to T11 in
   collision, as upstream computes it, over the horizon: the simulation with
   its `cos`, `sin` and one division is C++ (`approach.hpp`). No theorem says
   that an approach zone slows the robot early enough. Tested beside
-  upstream's binary in three scenarios (`approach-fixed`,
-  `approach-then-stop`, `approach-footprint`: 17 checks, the same answers
-  from both nodes). Not done: the random comparison for approach zones, any
-  run in a simulator with `approach` in the Lean node.
+  upstream's binary in twelve scenarios (48 checks on upstream, 45 on the
+  Lean node, which refuses two of the configurations; seven answers differ,
+  each by a numbered decision: ND15, ND16, ND17) and in 40 random cases
+  with 2,096 commands, 174 of them answered with an approach, on which a
+  Python model written from upstream's source, upstream's binary and the
+  Lean node agree. One difference found that way is open: with the base
+  tilted, upstream's footprint is the larger one (ND17). Not done: any run
+  in a simulator with `approach` in the Lean node.
 
 - **When a stop is withheld.** After `stop_pub_timeout` of zero demand,
   the monitor stops publishing velocity. Its last published velocity was
@@ -346,7 +350,8 @@ The trusted parts are numbered T1 to T11 in
   [Example and proof](findings/stop_pub_timeout_theorem.md).
 - **That the model matches upstream.** Read from the source and tested
   against the binary. On the final node on macOS: 318 checks in 73 scenario
-  runs and 289 checks in 44 runs of the Nav2 extension, 0 failures, every
+  runs and 336 checks in 57 runs of the Nav2 extension (2026-12-01, with
+  the approach scenarios; 289 in 44 before), 0 failures, every
   difference a numbered one; 300 random cases with 26,951 commands, none
   outside the stated bounds, the Lean node the more restrictive one in each
   of the 586 commands that differed in demanded velocity; 300 random cases of the extension with

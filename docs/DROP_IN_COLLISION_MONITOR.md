@@ -18,10 +18,14 @@
 >   [0, 1] ([collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
 >   section 14; [site/gaps.html](../site/gaps.html#approach)).
 > - **What has not been done.** No run of Nav2 in a simulator with this
->   node and the `approach` zone; no random comparison with upstream for
->   approach zones; the tour of section "Which zones, and what was measured"
->   has not been repeated. The three scenarios that were run beside
->   upstream's binary gave the same answers (17 checks).
+>   node and the `approach` zone; the tour of section "Which zones, and
+>   what was measured" has not been repeated. What was done: twelve
+>   scenarios beside upstream's binary (48 checks there, 45 on this node;
+>   seven answers differ, each by a numbered decision: ND15, ND16, ND17)
+>   and 40 random cases with 2,096 commands on which a model of upstream,
+>   upstream's binary and this node agree. One of the differences matters
+>   on a slope: with the base tilted, upstream's footprint is the larger
+>   one (ND17, open).
 > - **Still as written below:** the bring-up package (option C) starts Nav2
 >   with a stop and a slowdown zone, not with Nav2's zone; whether it
 >   changes waits for the tour measurement. Sections that describe a refusal

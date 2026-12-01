@@ -157,7 +157,7 @@
       <p>While the demanded velocity stays zero, the monitor withholds velocity after <code>stop_pub_timeout</code>. The trace theorem proves that the last velocity it published was zero. The C++ integration applies slowdown and approach in floating point, and for approach it also computes the predicted collision time that the ratio comes from. Stopping distance also depends on the sensors, transforms, zones, and base.</p>
 
       <h3>Tested beside the original</h3>
-      <p>The fixed suites ran 318 core checks and 289 Nav2 checks. In 300 randomized zone cases, all 586 differences in demanded velocity were within the stated bounds and ROSlean was stricter in each. Both nodes matched the reference model in 300 randomized Nav2 cases. With 1,080 readings and two polygons, the median command time was 48.9 µs for ROSlean and 7.2 µs upstream. <a href="details.html#cm-correspondence">Test details</a>.</p>
+      <p>The fixed suites ran 318 core checks and 336 Nav2 checks. In 300 randomized zone cases, all 586 differences in demanded velocity were within the stated bounds and ROSlean was stricter in each. Both nodes matched the reference model in 300 randomized Nav2 cases. With 1,080 readings and two polygons, the median command time was 48.9 µs for ROSlean and 7.2 µs upstream. <a href="details.html#cm-correspondence">Test details</a>.</p>
       <p class="note">Run on macOS arm64 and, in part, in a Linux arm64 container on the same machine. Not run on x86-64, on Linux on its own hardware, or on a robot.</p>
 
       <h3 id="cm-demo">The demo</h3>

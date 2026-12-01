@@ -169,17 +169,48 @@ section 14.
   header stays a verbatim port for now, so that "the same code as upstream"
   holds; the optimisation went into the core instead (the bounding-box test
   of the fast path, proved equal).
-- **Tested.** Three scenarios beside upstream's binary, the same answers
-  from both nodes (17 checks); the scenario suite of the Nav2 extension on
-  the Lean node (308 checks); the quick test suite.
-- **Not done.** The Python reference model and the random comparison for
-  approach zones; the probes of what was only read in upstream's source (a
-  ratio of exactly 1, the last step of the horizon, a footprint whose pose
-  lookup fails, a tilted base, a horizon of 0); the long test suite; the
-  playground, which does not know `approach`; any run in Gazebo with
-  `approach` in the Lean node; the tour measurement, on which it depends
-  whether `roslean_nav2_bringup` goes over to Nav2's parameters unchanged;
-  the cost on robot hardware; the line numbers in THEOREMS.md.
+- **Tested** (2026-12-01, macOS arm64, upstream 1.3.12).
+  - Twelve scenarios beside upstream's binary: 48 checks on upstream, 45 on
+    the Lean node (it refuses the two with a horizon of 0 and a negative
+    one, ND15). What was only read in upstream's source is now seen on the
+    binary: a collision found in the last step gives the ratio 1 and
+    changes nothing; with a horizon of 0 a reading inside the robot passes;
+    a footprint whose pose lookup fails is used in the message's frame;
+    upstream places the footprint by position and yaw only.
+  - The scenario suite of the Nav2 extension: upstream 347 checks in 58
+    runs, the Lean node 336 in 57 runs, 1 not run (`shift-interpolation`),
+    0 failures; differences that occurred: ND4 2, ND5 1, ND6 4, ND11 3,
+    ND15 2, ND16 3, ND17 2.
+  - Random cases with approach zones (`random_nav2.py`; the Python model
+    was written from upstream's source, not from `approach.hpp`): the Lean
+    node and upstream side by side against the model, seeds 0 to 39, 0 of
+    40 cases disagree, 2,096 commands, 174 answered with an approach (63
+    with a ratio between 0 and 1, 111 with zero). Upstream alone with
+    `--raw-footprints`, seeds 0 to 83, about 4,600 commands: agreement;
+    seed 46 leaves commands unanswered within the harness's 0.05 s on the
+    first try and agrees on the retry with 0.3 s, every time; the cause was
+    not established (suspected: upstream waiting for a transform in its
+    callback). `random_diff.py`, the random test of the stop and slowdown
+    subset, still generates no approach zones.
+  - `pixi run test` (32 tests): every test has passed, three of them only
+    on a second run. In the first run `roslean_nav2_scenario` and
+    `roslean_nav2_bond` timed out while the machine went to sleep (power
+    log: 13:40 and 13:56), and `roslean_fault_injection` had one failed
+    check in `dropped-scans`, at 13:10, in which upstream gave no answer to
+    the first command and the Lean node gave the expected one. Re-run with
+    the machine kept awake, the three passed.
+  - The playground was rebuilt with an approach zone: the wasm and the
+    native core gave identical answers to 520,878 commands (24,467 of them
+    approach); 20,000 claims were identical between the wasm and the host
+    build of `approach.hpp`; 35 scenario checks under node and the checks
+    in headless Chrome passed.
+- **Not done.** Any run in Gazebo with `approach` in the Lean node; the
+  tour measurement, on which it depends whether `roslean_nav2_bringup` goes
+  over to Nav2's parameters unchanged; the cost on robot hardware; decision
+  9's second half (a footprint that could never be placed demands zero);
+  the decision on ND17 (on a tilted base upstream's footprint, placed by
+  position and yaw, reaches 0.2 m ahead where this node's reaches 0.176 m
+  at a pitch of 0.5 rad).
 
 - **The build on Linux through pixi.** `pixi run build` fails on a plain
   Ubuntu 24.04 (arm64 container): no `strip` is found for

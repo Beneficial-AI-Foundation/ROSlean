@@ -942,8 +942,10 @@ refused Nav2's parameter file at three places. The first three are done
 - **Its `approach` is new and has not been run here.** Nav2's parameter
   file configures the monitor with exactly one zone, and that zone is
   `approach`. Until 2026-12-01 the Lean node refused it; it now accepts it,
-  with the prediction of a collision computed by trusted C++ (7.6). Nav2
-  has not been driven with the Lean node and that zone. It does not have
+  with the prediction of a collision computed by trusted C++ (7.6). Beside
+  upstream's binary it answers as upstream does in twelve scenarios and 40
+  random cases, apart from numbered differences (SPEC_NAV2.md, section 14).
+  Nav2 has not been driven with the Lean node and that zone. It does not have
   `limit`.
 - **There is no way out of a stop zone** (steps 4 and 7.6): the demo's
   zones are `stop` and `slowdown`. That holds for upstream with the same

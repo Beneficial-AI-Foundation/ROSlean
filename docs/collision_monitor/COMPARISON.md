@@ -1352,10 +1352,23 @@ These limits apply to the original comparison. The final comparison above covers
   checked, behaviour is not comparable. (As of the comparison this section
   records. The lifecycle, base shift correction and the state topic came
   with the Nav2 extension; `approach` came on 2026-12-01 and is compared
-  with upstream in three scenarios only, `approach-fixed`,
-  `approach-then-stop` and `approach-footprint`, 17 checks with the same
-  answers from both nodes; the random comparison does not generate approach
-  zones yet. Its cost beside upstream's: SPEC_NAV2.md, 14.5. The rows of
+  with upstream in twelve scenarios of `scenario_nav2.py` (48 checks on
+  upstream, 45 on the Lean node; seven answers differ, by ND15, ND16 and
+  ND17) and in the random cases of `random_nav2.py`: the Lean node and
+  upstream beside the Python model, seeds 0 to 39, 0 of 40 cases disagree,
+  2,096 commands, 174 answered with an approach. With these the scenarios
+  of the extension are 347 checks in 58 runs on upstream and 336 in 57 on
+  the Lean node, 1 not run (`shift-interpolation`), 0 failures; ND4 2, ND5
+  1, ND6 4, ND11 3, ND15 2, ND16 3, ND17 2. `random_diff.py`, the random
+  comparison of this document, does not generate approach zones. On
+  upstream alone the model agrees on about 4,600 further commands (seeds 0
+  to 83 with `--raw-footprints`); seed 46 leaves commands unanswered within
+  0.05 s on the first try and agrees with 0.3 s, every time, cause not
+  established. `pixi run test` on that day: every test passed, three only
+  on a second run (two timed out while the machine slept; in
+  `roslean_fault_injection`, case `dropped-scans`, upstream gave no answer
+  to the first command once). Its cost beside upstream's: SPEC_NAV2.md,
+  14.5. The rows of
   the tables above that list `footprint-approach-unchanged` as not run on
   the Lean node are as they were when those runs were made; it runs and
   passes now.)

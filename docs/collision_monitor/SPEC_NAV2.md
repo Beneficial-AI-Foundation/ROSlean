@@ -1149,13 +1149,15 @@ node stops (SPEC.md, ND6); confirmed by the user on 2026-11-25.
 
 ## 14. The `approach` action
 
-**Status on 2026-11-30.** Built: the model and its theorems (14.3, 14.4),
-the C interface, the simulation in the shim (`approach.hpp`), and the node's
-parameters, footprint subscription, claims and state message. Not built:
-decision 9's second half (14.6), the Python reference model and the random
-comparison for approach zones, the playground, the tour measurement, and the
-rest of the documents and the site, which still describe `approach` as
-missing.
+**Status on 2026-12-01.** Built: the model and its theorems (14.3, 14.4),
+the C interface, the simulation in the shim (`approach.hpp`), the node's
+parameters, footprint subscription, claims and state message, the Python
+reference model and the random comparison for approach zones
+(`cm_model.py`, `random_nav2.py`), and the playground's approach zone; the
+other documents and the site describe `approach` as built. Not built:
+decision 9's second half (14.6). Not done: any run in Gazebo with
+`approach` in the Lean node, the tour measurement, the cost on robot
+hardware, the decision on ND17.
 
 Upstream's rules are from the source of Nav2 1.3.12 [S]
 (`src/collision_monitor_node.cpp`, `src/polygon.cpp`, `src/kinematics.cpp`,
