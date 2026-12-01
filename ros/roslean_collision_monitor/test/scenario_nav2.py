@@ -965,6 +965,152 @@ APPROACH_FOOTPRINT = [
     cmd(FWD, ZERO, 'a point inside the footprint: zero'),
 ]
 
+# ApproachQuarter: the square with a horizon of 1.0 s in steps of 0.25 s, so
+# that the simulation's clock is exact: 0, 0.25, 0.5, 0.75, 1.0. At 0.5 m/s
+# the base advances 0.125 m per step; a point d ahead is inside after step k
+# (from 0) once 0.125 (k + 1) > d - 0.2, and the time is 0.25 k.
+AQ = ('ApproachQuarter', APPROACH)
+QUARTER = (0.125, 0.0, 0.0)
+THREE_QUARTERS = (0.375, 0.0, 0.0)
+AT_025 = ray(0.4)       # found in step 1: time 0.25
+AT_050 = ray(0.5)       # step 2: 0.5
+AT_075 = ray(0.64)      # step 3: 0.75
+AT_100 = ray(0.76)      # step 4, the last: 1.0, the horizon itself
+BEYOND = ray(0.9)
+APPROACH_HORIZON = [
+    clock(T), scan(AT_075),
+    cmd(FWD, THREE_QUARTERS, 'a collision 0.75 s ahead of a horizon of 1.0 s: scaled by 0.75',
+        state=AQ),
+    scan(AT_100),
+    cmd(FWD, FWD, 'a collision found in the last step, at the horizon itself: the ratio is 1 '
+        'and nothing changes', state=NORMAL),
+    scan(BEYOND),
+    cmd(FWD, FWD, 'no collision within the horizon: passes'),
+    scan(AT_025),
+    cmd(FWD, QUARTER, 'a collision 0.25 s ahead: scaled by 0.25', state=AQ),
+]
+
+# ApproachCircle: radius 0.25, the same times. A point d ahead is inside after
+# step k once 0.125 (k + 1) > d - 0.25.
+AC = ('ApproachCircle', APPROACH)
+LEFT = (0.0, 0.5, 0.0)
+APPROACH_CIRCLE = [
+    clock(T), scan(ray(0.64)),
+    cmd(FWD, THREE_QUARTERS, 'a circle: a point 0.64 m ahead is reached in step 3: scaled by 0.75',
+        state=AC),
+    cmd(LEFT, LEFT, 'moving sideways, the point never comes within the radius: passes',
+        state=NORMAL),
+    scan(ray(0.125)),
+    cmd(LEFT, ZERO, 'a point within the radius: zero, reported as APPROACH', state=AC),
+    scan(FAR),
+    cmd(FWD, FWD, 'clear: passes', state=NORMAL),
+]
+
+# ApproachBar: 0.8 m long, 0.2 m wide. A point 0.3 m to the left is outside it.
+# Turning in place at 1.5 rad/s the bar has turned 0.375 (k + 1) rad after
+# step k; the point is inside once the cosine of that angle is below 1/3,
+# which is after step 3 (1.5 rad): time 0.75.
+ABAR = ('ApproachBar', APPROACH)
+TURN = (0.0, 0.0, 1.5)
+TURN_BACK = (0.0, 0.0, -1.5)
+APPROACH_ROTATION = [
+    clock(T), scan(ray(0.3, HALF_PI)),
+    cmd(ZERO, ZERO, 'a point beside the bar, at rest: nothing'),
+    cmd(FWD, FWD, 'driving straight past it: passes'),
+    cmd(TURN, (0.0, 0.0, 1.125), 'turning in place sweeps the bar into the point after 0.75 s: '
+        'scaled by 0.75', state=ABAR),
+    cmd(TURN_BACK, (0.0, 0.0, -1.125), 'turning the other way: the same'),
+    cmd((0.0, 0.0, 0.5), (0.0, 0.0, 0.5), 'turning slowly, 0.5 rad in the horizon: passes',
+        state=NORMAL),
+]
+
+# A slowdown zone (ratio 0.5, a circle of 1 m) with the approach zone: the
+# smaller velocity wins, and of two equal ones the zone that comes first
+# (R13, N39).
+SLOWC = ('SlowCircle', SLOWDOWN)
+HALF_FWD = (0.25, 0.0, 0.0)
+APPROACH_BEFORE_SLOWDOWN = [
+    clock(T), scan(AT_075),
+    cmd(FWD, HALF_FWD, 'approach by 0.75, slowdown by 0.5: the slowdown is named', state=SLOWC),
+    scan(AT_025),
+    cmd(FWD, QUARTER, 'approach by 0.25, slowdown by 0.5: the approach is named', state=AQ),
+    scan(AT_050),
+    cmd(FWD, HALF_FWD, 'both by 0.5: the approach zone, first in the list, stays named'),
+]
+SLOWDOWN_BEFORE_APPROACH = [
+    clock(T), scan(AT_075),
+    cmd(FWD, HALF_FWD, 'slowdown by 0.5, approach by 0.75: the slowdown is named', state=SLOWC),
+    scan(AT_025),
+    cmd(FWD, QUARTER, 'slowdown by 0.5, approach by 0.25: the approach is named', state=AQ),
+    scan(AT_050),
+    cmd(FWD, HALF_FWD, 'both by 0.5: the slowdown zone, first in the list, is named',
+        state=SLOWC),
+]
+
+# time_before_collision 0 (findings/approach_degenerate_parameters.md): the
+# ratio is 0 / 0, a NaN, and a NaN velocity is never smaller than the command.
+APPROACH_ZERO_HORIZON = [
+    clock(T), scan(WITHIN),
+    cmd(FWD, FWD, 'horizon 0, a point INSIDE the square: the command PASSES'),
+    scan(TOUCHING),
+    cmd(FWD, FWD, 'horizon 0, a point the one step reaches: PASSES'),
+    scan(FAR),
+    cmd(FWD, FWD, 'horizon 0, clear: passes'),
+]
+# A negative horizon: the static case gives 0 / negative, a negative zero; the
+# loop does not run, so nothing is predicted.
+MINUS_ZEROS = (-0.0, -0.0, -0.0)
+APPROACH_NEGATIVE_HORIZON = [
+    clock(T), scan(WITHIN),
+    cmd(FWD, MINUS_ZEROS, 'horizon -1, a point inside the square: zero (negative zeros)',
+        state=AB),
+    scan(TOUCHING),
+    cmd(FWD, FWD, 'horizon -1, a point 2 cm ahead of the square: nothing is simulated, PASSES',
+        state=NORMAL),
+]
+
+# A footprint whose pose cannot be looked up
+# (findings/approach_footprint_pose_lookup.md). transform_tolerance is 0 here,
+# so that no command waits. The base is at (5, 3) in odom.
+SMALL_SQUARE = [(0.2, 0.2), (0.2, -0.2), (-0.2, -0.2), (-0.2, 0.2)]
+APPROACH_FOOTPRINT_NO_POSE = [
+    clock(T),
+    tf(odom(T, x=5.0, y=3.0), odom(T + s(1), x=5.0, y=3.0)),
+    scan(WITHIN),
+    shape(FOOT_SQUARE, frame='odom', topic='foot'),
+    cmd(FWD, ZERO, 'footprint around the base, given in odom, pose known: a point inside, zero',
+        state=AF),
+    shape(FOOT_SQUARE, frame='nowhere', topic='foot'),
+    cmd(FWD, FWD, 'the same vertices in a frame without transform: taken as base-frame '
+        'coordinates, 5 m away, and the point inside the robot PASSES', state=NORMAL),
+    shape(SMALL_SQUARE, frame='nowhere', topic='foot'),
+    cmd(FWD, ZERO, 'a square around the origin in a frame without transform: taken as it is, '
+        'zero', state=AF),
+    shape(FOOT_SQUARE, frame='odom', topic='foot'),
+    cmd(FWD, ZERO, 'the footprint in odom again, pose known: zero'),
+    clock(T + s(4)),
+    scan(WITHIN),
+    shape(FOOT_SQUARE, frame='odom', topic='foot'),
+    cmd(FWD, FWD, 'a footprint stamped 3 s after the newest odom sample: no pose, the vertices '
+        'are taken as they are and the point inside the robot PASSES', state=NORMAL),
+]
+
+# A tilted base: upstream places the footprint with the yaw of the base alone
+# (N40). Pitched by 0.5 rad about y, the yaw is 0 and the square stays 0.4 m
+# long; a full transform would shorten it to 0.4 cos 0.5 = 0.351 m, front
+# edge at 0.176 m.
+PITCH = (0.0, math.sin(0.25), 0.0, math.cos(0.25))
+APPROACH_FOOTPRINT_TILTED = [
+    clock(T),
+    tf(odom(T, x=5.0, y=3.0, q=PITCH), odom(T + s(1), x=5.0, y=3.0, q=PITCH)),
+    shape(FOOT_SQUARE, frame='odom', topic='foot'),
+    scan(ray(0.19)),
+    cmd(BACK, MINUS_ZERO, 'base pitched by 0.5 rad, a point 0.19 m ahead, driving away: inside '
+        'the footprint placed by yaw alone, zero', state=AF),
+    scan(ray(0.25)),
+    cmd(BACK, BACK, 'a point 0.25 m ahead, driving away: outside, passes', state=NORMAL),
+]
+
 # The same zone with slowdown: slowdown_ratio takes its default, 0.5.
 FOOTPRINT_SUB_TOPIC_SLOW = [
     clock(T),
@@ -1108,6 +1254,29 @@ SCENARIOS = {
                                steps=APPROACH_THEN_STOP),
     'approach-footprint': dict(family='approach', params=[P('ApproachFoot')],
                                steps=APPROACH_FOOTPRINT),
+    'approach-horizon': dict(family='approach', params=[P('ApproachQuarter')],
+                             steps=APPROACH_HORIZON),
+    'approach-circle': dict(family='approach', params=[P('ApproachCircle')],
+                            steps=APPROACH_CIRCLE),
+    'approach-rotation': dict(family='approach', params=[P('ApproachBar')],
+                              steps=APPROACH_ROTATION),
+    'approach-before-slowdown': dict(family='approach',
+                                     params=[P('ApproachQuarter', 'SlowCircle')],
+                                     steps=APPROACH_BEFORE_SLOWDOWN),
+    'slowdown-before-approach': dict(family='approach',
+                                     params=[P('SlowCircle', 'ApproachQuarter')],
+                                     steps=SLOWDOWN_BEFORE_APPROACH),
+    'approach-zero-horizon': dict(
+        family='approach', params=[P('ApproachBox'), 'ApproachBox.time_before_collision:=0.0'],
+        steps=APPROACH_ZERO_HORIZON),
+    'approach-negative-horizon': dict(
+        family='approach', params=[P('ApproachBox'), 'ApproachBox.time_before_collision:=-1.0'],
+        steps=APPROACH_NEGATIVE_HORIZON),
+    'approach-footprint-no-pose': dict(
+        family='approach', params=[P('ApproachFoot'), 'transform_tolerance:=0.0'],
+        steps=APPROACH_FOOTPRINT_NO_POSE),
+    'approach-footprint-tilted': dict(family='approach', params=[P('ApproachFoot')],
+                                      steps=APPROACH_FOOTPRINT_TILTED),
     'footprint-approach-unchanged': dict(family='footprint', file=nav2_params('approach'),
                                          params=[IN], steps=FOOTPRINT_UNCHANGED,
                                          start='unconfigured'),

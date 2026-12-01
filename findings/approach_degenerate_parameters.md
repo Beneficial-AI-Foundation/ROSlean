@@ -2,7 +2,7 @@
 
 A note on a hardening opportunity in `nav2_collision_monitor`. It needs a mistake in the parameter file: Nav2's own parameters (`time_before_collision: 1.2`, `simulation_time_step: 0.1`) and the defaults (2.0, 0.1) do not trigger it.
 
-**Status: read in the source, not yet seen on the binary.** Read at tag `1.3.12` (`6be3614`, Jazzy) on 2026-11-30. The second case cannot be probed without hanging the node.
+**Status: the horizon cases read in the source and seen on the binary; the step case read in the source only.** Read at tag `1.3.12` (`6be3614`, Jazzy) on 2026-11-30; observed on `nav2_collision_monitor` 1.3.12 (Jazzy, RoboStack, macOS arm64) on 2026-12-01. The step case cannot be probed without hanging the node and was not tried.
 
 ## What happens
 
@@ -15,6 +15,22 @@ A negative horizon: the static case gives `0.0 / negative`, which is `-0.0`, and
 **A step of zero or less.** The loop is `for (double time = 0.0; time <= time_before_collision_; time += simulation_time_step_)` ([`polygon.cpp` L283](https://github.com/ros-navigation/navigation2/blob/6be3614013ec586051b86c97b919b293281490fe/nav2_collision_monitor/src/polygon.cpp#L283)). With a step of 0, or a negative one, `time` never passes a positive horizon. Unless a collision is found, the velocity callback does not return: no further command is answered and none is published. (With a negative step and a command that moves, the simulated robot moves backwards for ever.)
 
 A very small positive step has the same effect in practice.
+
+## Seen on the binary
+
+One approach zone, a square of 0.4 m around the base given by `points`, `min_points: 1`, `simulation_time_step: 0.1`, one reading per scan, command 0.5 m/s forward.
+
+| `time_before_collision` | Reading | `cmd_vel_out` | State |
+| ---: | --- | --- | --- |
+| 0.0 | 0.125 m ahead, inside the square | 0.5 | none |
+| 0.0 | 0.22 m ahead, reached by the one step that runs | 0.5 | none |
+| 0.0 | 2 m ahead | 0.5 | none |
+| -1.0 | 0.125 m ahead, inside the square | -0.0 in all three components | (zone, APPROACH) |
+| -1.0 | 0.22 m ahead | 0.5 | (`""`, DO_NOTHING) |
+
+With a horizon of 0 the zone never acts, also with a reading inside the robot. With a negative horizon the robot is stopped for a reading inside (the published zeros are negative), and nothing is predicted. With the same zone and a horizon of 1.2 the first two readings give 0.0 (scenario `approach-fixed`).
+
+Scenarios `approach-zero-horizon` and `approach-negative-horizon` in `ros/roslean_collision_monitor/test/scenario_nav2.py`. Not tried: a NaN horizon, and any step that is not positive.
 
 ## Why it is worth handling
 
