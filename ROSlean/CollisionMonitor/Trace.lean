@@ -109,7 +109,7 @@ output other than `silent`, the event there is a finite command and the node
 was active when it arrived. -/
 theorem run_processed (cfg : Config) (st : State) (es : List Event) (n : Nat) (o : Output)
     (h : (run cfg st es).2[n]? = some o) (ho : o ≠ .silent) :
-    ∃ now v scanPts zoneVerts, es[n]? = some (.cmd now v scanPts zoneVerts) ∧
+    ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
       (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true := by
   rw [run_getElem?] at h
   cases he : es[n]? with
@@ -118,8 +118,8 @@ theorem run_processed (cfg : Config) (st : State) (es : List Event) (n : Nat) (o
     rw [he] at h
     simp only [Option.map_some, Option.some.injEq] at h
     subst h
-    obtain ⟨now, v, scanPts, zoneVerts, rfl, hp, hf⟩ := (processed_iff _ _ _).mp ho
-    exact ⟨now, v, scanPts, zoneVerts, rfl, hp, hf⟩
+    obtain ⟨now, v, scanPts, zoneVerts, claims, rfl, hp, hf⟩ := (processed_iff _ _ _).mp ho
+    exact ⟨now, v, scanPts, zoneVerts, claims, rfl, hp, hf⟩
 
 /-! ## The phase, the invariants, the stored scan -/
 
@@ -190,7 +190,8 @@ def lastScan : List Event → Phase → Option Scan → Option Scan
 theorem step_scan_field (cfg : Config) (st : State) (e : Event) :
     (step cfg st e).1.scan = scanAfter st.phase st.scan e := by
   cases e with
-  | cmd now v scanPts zoneVerts => exact (step_cmd_scan cfg st now v scanPts zoneVerts).1
+  | cmd now v scanPts zoneVerts claims => exact (step_cmd_scan cfg st now v scanPts zoneVerts
+      claims).1
   | shape k verts foreign =>
     simp only [step, scanAfter]
     split <;> rfl
@@ -230,8 +231,8 @@ theorem lastScan_append_scan (es : List Event) (now : Nat) (s : Scan) (p : Phase
 /-- Commands and shape messages do not change the scan in force. -/
 theorem lastScan_append_cmd (es : List Event) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (p : Phase) (d : Option Scan) :
-    lastScan (es ++ [.cmd now v scanPts zoneVerts]) p d = lastScan es p d := by
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (p : Phase) (d : Option Scan) :
+    lastScan (es ++ [.cmd now v scanPts zoneVerts claims]) p d = lastScan es p d := by
   rw [lastScan_append]
   rfl
 
@@ -263,7 +264,7 @@ theorem run_silent_of_no_activate (cfg : Config) (st : State) (es : List Event)
   intro o ho
   obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp ho
   by_contra hne
-  obtain ⟨now, v, scanPts, zoneVerts, he, hact, -⟩ := run_processed cfg st es n o hn hne
+  obtain ⟨now, v, scanPts, zoneVerts, claims, he, hact, -⟩ := run_processed cfg st es n o hn hne
   rw [run_phase] at hact
   exact phaseAfter_ne_active _ _ hp
     (fun e' he' => h e' (List.mem_of_mem_take he')) hact
@@ -361,10 +362,10 @@ theorem run_silent_after_deactivate (cfg : Config) (st : State) (es : List Event
 /-! ## The properties of the SPEC, after any events since start-up
 
 In each statement `es` is an arbitrary sequence of events of all kinds, and
-the command `(now, v, scanPts, zoneVerts)` arrives next. `phaseAfter
+the command `(now, v, scanPts, zoneVerts claims)` arrives next. `phaseAfter
 .unconfigured es` is the phase reached, `lastScan es .unconfigured none` the
 scan in force. By `run_concat` the command's output is the last element of
-`(run cfg (State.init cfg) (es ++ [.cmd now v scanPts zoneVerts])).2`.
+`(run cfg (State.init cfg) (es ++ [.cmd now v scanPts zoneVerts claims])).2`.
 
 A zone named in a hypothesis is a stop or slowdown zone with a fixed shape:
 such a zone is in force in every state (`liveConfig_of_fixed`). For topic zones the
@@ -375,10 +376,11 @@ holds. -/
 as it is configured, in every state. (An approach zone stands there with the
 claim the state holds for it.) -/
 theorem liveConfig_of_fixed (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (k : Nat)
     (z : Zone) (s : Shape) (hz : cfg.zones[k]? = some z) (hs : z.shape = .fixed s)
     (hna : z.isApproach = false) :
-    (liveConfig cfg st zoneVerts).zones[k]? = some z := by
+    (liveConfig cfg st zoneVerts claims).zones[k]? = some z := by
   rw [liveConfig_getElem?, withShapes_getElem?, hz]
   simp [withShape_of_fixed z _ s hs, withClaim_of_not_approach z _ hna]
 
@@ -391,15 +393,16 @@ first triggered stop zone, unless zero has already been demanded for more
 than `stop_pub_timeout` (see `run_withheld_last_published_zero` for what was
 published then). -/
 theorem run_stop (cfg : Config) (es : List Event) (now : Nat) (v : Twist) (c : List Coords)
-    (zoneVerts : List (Option (List Coords))) (s : Scan) (j : Nat) (z : Zone) (sh : Shape)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (s : Scan) (j : Nat) (z : Zone) (sh : Shape)
     (hact : phaseAfter .unconfigured es = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (hlast : lastScan es .unconfigured none = some s)
     (hfresh : ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now))
     (hu : s.fits c = true) (hz : cfg.zones[j]? = some z) (hfix : z.shape = .fixed sh)
     (hs : z.action = .stop) (ht : z.triggered (s.points c) = true) :
-    ∃ k, IsFirstStop (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones
+    ∃ k, IsFirstStop (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts claims).zones
         (s.points c) k ∧
-      (step cfg (run cfg (State.init cfg) es).1 (.cmd now v (some c) zoneVerts)).2.velocity =
+      (step cfg (run cfg (State.init cfg) es).1 (.cmd now v (some c) zoneVerts claims)).2.velocity =
         if (run cfg (State.init cfg) es).1.prevZero = true ∧
           (run cfg (State.init cfg) es).1.stopStamp + cfg.stopPubTimeout < now
         then none else some (.stopZone k) := by
@@ -407,8 +410,8 @@ theorem run_stop (cfg : Config) (es : List Event) (now : Nat) (v : Twist) (c : L
     (run_sourcePoints_eq_some_iff cfg es now _ _).mpr
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩))
   have hp : (run cfg (State.init cfg) es).1.phase = .active := by rw [run_phase]; exact hact
-  obtain ⟨k, hk, -, hout⟩ := stop cfg _ now v (some c) zoneVerts (s.points c) z hp hf hpts
-    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix
+  obtain ⟨k, hk, -, hout⟩ := stop cfg _ now v (some c) zoneVerts claims (s.points c) z hp hf hpts
+    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts claims j z sh hz hfix
       (by simp [Zone.isApproach, hs]))) hs ht
   exact ⟨k, hk, hout⟩
 
@@ -420,16 +423,16 @@ published for a finite command is `stopSource`, whatever coordinates the
 command carries, unless zero has already been demanded for more than
 `stop_pub_timeout`. -/
 theorem run_stale (cfg : Config) (es : List Event) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hact : phaseAfter .unconfigured es = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout)
     (hs : lastScan es .unconfigured none = none ∨
       ∃ s, lastScan es .unconfigured none = some s ∧ s.stamp + cfg.sourceTimeout < now) :
-    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v scanPts zoneVerts)).2.velocity =
+    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
       if (run cfg (State.init cfg) es).1.prevZero = true ∧
         (run cfg (State.init cfg) es).1.stopStamp + cfg.stopPubTimeout < now
       then none else some .stopSource := by
-  refine (stale cfg _ now v scanPts zoneVerts (by rw [run_phase]; exact hact) hf he ht ?_).2
+  refine (stale cfg _ now v scanPts zoneVerts claims (by rw [run_phase]; exact hact) hf he ht ?_).2
   rw [run_scan]
   exact hs
 
@@ -441,32 +444,32 @@ the transform lookup failed), the velocity published for a finite command is
 demanded for more than `stop_pub_timeout`. This repeats at every command
 until one carries the scan's points (N22). -/
 theorem run_no_transform (cfg : Config) (es : List Event) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hact : phaseAfter .unconfigured es = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout)
     (hn : NoScanPoints (run cfg (State.init cfg) es).1 scanPts) :
-    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v scanPts zoneVerts)).2.velocity =
+    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
       if (run cfg (State.init cfg) es).1.prevZero = true ∧
         (run cfg (State.init cfg) es).1.stopStamp + cfg.stopPubTimeout < now
       then none else some .stopSource :=
-  (no_transform cfg _ now v scanPts zoneVerts (by rw [run_phase]; exact hact) hf he ht hn).2
+  (no_transform cfg _ now v scanPts zoneVerts claims (by rw [run_phase]; exact hact) hf he ht hn).2
 
 /-- **Bad data (b), over a run.** A command with an infinite or NaN
 component leaves no trace: the run with it is the run without it, with one
 `silent` more. -/
 theorem run_cmd_of_not_finite (cfg : Config) (st : State) (es es' : List Event) (now : Nat)
     (v : Twist) (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
-    (h : v.finite = false) :
-    run cfg st (es ++ .cmd now v scanPts zoneVerts :: es') =
+    (claims : List Nat) (h : v.finite = false) :
+    run cfg st (es ++ .cmd now v scanPts zoneVerts claims :: es') =
       ((run cfg st (es ++ es')).1,
         (run cfg st es).2 ++ .silent :: (run cfg (run cfg st es).1 es').2) := by
-  rw [run_append, run_cons, step_cmd_of_not_finite _ _ _ _ _ _ h, run_append]
+  rw [run_append, run_cons, step_cmd_of_not_finite _ _ _ _ _ _ _ h, run_append]
 
 /-- **No amplification, over a run.** Every velocity action published
 anywhere in any run, from any state, is `pass`, a stop, a slowdown whose
 ratio pattern is below `F64.one` and is the configured ratio of the zone it
 names, or an approach whose ratio pattern is below `F64.one` and whose zone
-is an approach zone, whatever claims the run contains (E10). -/
+is an approach zone, whatever claims the commands of the run carry. -/
 theorem run_no_amplification (cfg : Config) (st : State) (es : List Event) (o : Output)
     (a : Action) (h : o ∈ (run cfg st es).2) (ha : o.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
@@ -491,25 +494,29 @@ zone with a fixed shape and ratio pattern `rz` below that of 1.0, then the
 action demanded for the next command is a stop by a zone, or a slowdown or an
 approach with ratio pattern at most `rz`. -/
 theorem run_slowdown_bound (cfg : Config) (es : List Event) (now : Nat) (c : List Coords)
-    (zoneVerts : List (Option (List Coords))) (s : Scan) (j : Nat) (z : Zone) (sh : Shape)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (s : Scan) (j : Nat) (z : Zone) (sh : Shape)
     (rz : Nat)
     (he : cfg.sourceEnabled = true) (hlast : lastScan es .unconfigured none = some s)
     (hfresh : ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now))
     (hu : s.fits c = true) (hz : cfg.zones[j]? = some z) (hfix : z.shape = .fixed sh)
     (ha : z.action = .slowdown rz) (ht : z.triggered (s.points c) = true) (hlt : rz < F64.one) :
-    (∃ k, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .stopZone k) ∨
-      (∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .slowdown k r ∧
+    (∃ k, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts claims = .stopZone k)
+        ∨
+      (∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts claims =
+          .slowdown k r ∧
         r ≤ rz ∧
-        IsBestSlowdown (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones
+        IsBestSlowdown (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts claims).zones
           (s.points c) k r) ∨
-      ∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts = .approach k r ∧
+      ∃ k r, evaluate cfg (run cfg (State.init cfg) es).1 now (some c) zoneVerts claims = .approach
+          k r ∧
         r ≤ rz ∧
-        IsBestApproach (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones
+        IsBestApproach (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts claims).zones
           (s.points c) k r :=
-  slowdown_bound cfg _ now (some c) zoneVerts (s.points c) z rz
+  slowdown_bound cfg _ now (some c) zoneVerts claims (s.points c) z rz
     ((run_sourcePoints_eq_some_iff cfg es now _ _).mpr
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩)))
-    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts j z sh hz hfix
+    (List.mem_of_getElem? (liveConfig_of_fixed cfg _ zoneVerts claims j z sh hz hfix
       (by simp [Zone.isApproach, ha]))) ha ht hlt
 
 /-- **Pass-through, over a run.** After any events since start-up that leave
@@ -519,19 +526,19 @@ zones in force, and every approach zone in force carries the claim "no
 collision", a finite command that is not zero in the published components
 is published unchanged. -/
 theorem run_pass_through (cfg : Config) (es : List Event) (now : Nat) (v : Twist) (c : List Coords)
-    (zoneVerts : List (Option (List Coords))) (s : Scan)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (s : Scan)
     (hact : phaseAfter .unconfigured es = .active)
     (hf : v.finite = true) (hnz : v.planarZero = false)
     (he : cfg.sourceEnabled = true) (hlast : lastScan es .unconfigured none = some s)
     (hfresh : ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now))
     (hu : s.fits c = true)
-    (hno : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones,
+    (hno : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts claims).zones,
       z.triggered (s.points c) = false)
-    (hcl : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts).zones,
+    (hcl : ∀ z ∈ (liveConfig cfg (run cfg (State.init cfg) es).1 zoneVerts claims).zones,
       ∀ c', z.action = .approach c' → c' = F64.one) :
-    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v (some c) zoneVerts)).2.velocity =
+    (step cfg (run cfg (State.init cfg) es).1 (.cmd now v (some c) zoneVerts claims)).2.velocity =
       some .pass :=
-  pass_through_of_nonzero cfg _ now v (some c) zoneVerts (s.points c)
+  pass_through_of_nonzero cfg _ now v (some c) zoneVerts claims (s.points c)
     (by rw [run_phase]; exact hact) hf hnz
     ((run_sourcePoints_eq_some_iff cfg es now _ _).mpr
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩)))
@@ -545,16 +552,16 @@ theorem step_no_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
     (hn : st.shapes.getD k none = none) (he : ∀ verts foreign, e ≠ .shape k verts foreign) :
     (step cfg st e).1.shapes.getD k none = none := by
   cases e with
-  | cmd now v scanPts zoneVerts =>
+  | cmd now v scanPts zoneVerts claims =>
     by_cases hp : st.phase = .active
     · cases hf : v.finite
-      · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; exact hn
-      · rw [step_cmd_shapes _ _ _ _ _ _ hp hf]
+      · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; exact hn
+      · rw [step_cmd_shapes _ _ _ _ _ _ _ hp hf]
         unfold shapesAfter
         split
         · exact hn
         · exact (refreshShapes_getD_eq_none_iff cfg st.shapes zoneVerts k).mpr hn
-    · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; exact hn
+    · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; exact hn
   | shape j verts foreign =>
     rw [step_shape]
     split
@@ -571,7 +578,6 @@ theorem step_no_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
     · simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
       cases st.shapes[k]? <;> rfl
     · exact hn
-  | approach cs => rw [step_approach]; split <;> exact hn
   | configure => rw [step_configure]; split <;> exact hn
   | activate => rw [step_activate]; split <;> exact hn
   | deactivate => rw [step_deactivate]; split <;> exact hn
@@ -676,21 +682,21 @@ zero and `stop_pub_timeout` had run out before the node was deactivated: a
 stop is never withheld right after an activation. Its report is published
 unless it is `normal`. -/
 theorem run_after_activation (cfg : Config) (es : List Event) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hin : phaseAfter .unconfigured es = .inactive) (hf : v.finite = true) :
     let st := (run cfg (State.init cfg) es).1
     let st' := (run cfg (State.init cfg) (es ++ [.activate])).1
     st'.phase = .active ∧
-      (step cfg st' (.cmd now v scanPts zoneVerts)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts) ∧
-      (step cfg st' (.cmd now v scanPts zoneVerts)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts).report v) := by
+      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st now scanPts zoneVerts claims) ∧
+      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.report =
+        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
+        else some ((evaluate cfg st now scanPts zoneVerts claims).report v) := by
   intro st st'
   have hst' : st' = (step cfg st .activate).1 := by
     simp only [st', st, run_concat]
   rw [hst']
-  exact after_activation_of_inv cfg st now v scanPts zoneVerts (reachable_inv cfg es)
+  exact after_activation_of_inv cfg st now v scanPts zoneVerts claims (reachable_inv cfg es)
     (by simp only [st]; rw [run_phase]; exact hin) hf
 
 /-! ## `stop_pub_timeout`: what the state records, and what silence means -/
@@ -700,26 +706,29 @@ which it was not, starts a period of zero: it is published, and the stop
 stamp becomes its time. -/
 theorem step_zero_start (cfg : Config) (st : State) (t : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hact : st.phase = .active) (hf : v.finite = true)
-    (hp : st.prevZero = false) (hz : (evaluate cfg st t scanPts zoneVerts).yieldsZero v = true) :
-    (step cfg st (.cmd t v scanPts zoneVerts)).2.velocity =
-        some (evaluate cfg st t scanPts zoneVerts) ∧
-      (step cfg st (.cmd t v scanPts zoneVerts)).1.prevZero = true ∧
-      (step cfg st (.cmd t v scanPts zoneVerts)).1.stopStamp = t ∧
-      (step cfg st (.cmd t v scanPts zoneVerts)).1.phase = .active := by
-  refine ⟨velocity_of_not_prevZero cfg st t v scanPts zoneVerts hact hf hp, ?_, ?_, ?_⟩
-  · rw [step_cmd_prevZero _ _ _ _ _ _ hact hf, hz]
-  · rw [step_cmd_stopStamp _ _ _ _ _ _ hact hf]
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hact : st.phase = .active) (hf : v.finite = true)
+    (hp : st.prevZero = false) (hz : (evaluate cfg st t scanPts zoneVerts claims).yieldsZero v =
+        true) :
+    (step cfg st (.cmd t v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st t scanPts zoneVerts claims) ∧
+      (step cfg st (.cmd t v scanPts zoneVerts claims)).1.prevZero = true ∧
+      (step cfg st (.cmd t v scanPts zoneVerts claims)).1.stopStamp = t ∧
+      (step cfg st (.cmd t v scanPts zoneVerts claims)).1.phase = .active := by
+  refine ⟨velocity_of_not_prevZero cfg st t v scanPts zoneVerts claims hact hf hp, ?_, ?_, ?_⟩
+  · rw [step_cmd_prevZero _ _ _ _ _ _ _ hact hf, hz]
+  · rw [step_cmd_stopStamp _ _ _ _ _ _ _ hact hf]
     simp [hz, hp]
-  · rw [(step_cmd_scan _ _ _ _ _ _).2, hact]
+  · rw [(step_cmd_scan _ _ _ _ _ _ _).2, hact]
 
 /-- An event that is neither a command nor a `deactivate` leaves the record
 of zeros (R15) alone. -/
 theorem step_zero_record (cfg : Config) (st : State) (e : Event)
-    (hc : ∀ now v scanPts zoneVerts, e ≠ .cmd now v scanPts zoneVerts) (hd : e ≠ .deactivate) :
+    (hc : ∀ now v scanPts zoneVerts claims, e ≠ .cmd now v scanPts zoneVerts claims) (hd : e ≠
+        .deactivate) :
     (step cfg st e).1.prevZero = st.prevZero ∧ (step cfg st e).1.stopStamp = st.stopStamp := by
   cases e with
-  | cmd now v scanPts zoneVerts => exact absurd rfl (hc now v scanPts zoneVerts)
+  | cmd now v scanPts zoneVerts claims => exact absurd rfl (hc now v scanPts zoneVerts claims)
   | deactivate => exact absurd rfl hd
   | shape k verts foreign => rw [step_shape]; split <;> exact ⟨rfl, rfl⟩
   | shutdown => exact ⟨rfl, rfl⟩
@@ -727,7 +736,6 @@ theorem step_zero_record (cfg : Config) (st : State) (e : Event)
   | activate => rw [step_activate]; split <;> exact ⟨rfl, rfl⟩
   | cleanup => rw [step_cleanup]; split <;> exact ⟨rfl, rfl⟩
   | scan now s => rw [step_scan]; split <;> exact ⟨rfl, rfl⟩
-  | approach cs => rw [step_approach]; split <;> exact ⟨rfl, rfl⟩
 
 /-- R15: during a period of zero the record does not move. If the previous
 demanded velocity was zero, no `deactivate` occurs in `mid`, and every
@@ -738,8 +746,8 @@ commands and commands whose velocity is withheld may occur in `mid`. -/
 theorem run_zero_streak (cfg : Config) (st : State) (mid : List Event)
     (hp : st.prevZero = true) (hd : ∀ e ∈ mid, e ≠ .deactivate)
     (hz : ∀ (j now : Nat) (v : Twist) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords)))
-      (o : Output) (a : Action), mid[j]? = some (.cmd now v scanPts zoneVerts) →
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+      (o : Output) (a : Action), mid[j]? = some (.cmd now v scanPts zoneVerts claims) →
       (run cfg st mid).2[j]? = some o → o.velocity = some a → a.yieldsZero v = true) :
     (run cfg st mid).1.prevZero = true ∧ (run cfg st mid).1.stopStamp = st.stopStamp := by
   induction mid generalizing st with
@@ -747,28 +755,28 @@ theorem run_zero_streak (cfg : Config) (st : State) (mid : List Event)
   | cons e es ih =>
     have hstep : (step cfg st e).1.prevZero = true ∧
         (step cfg st e).1.stopStamp = st.stopStamp := by
-      by_cases hc : ∃ now v scanPts zoneVerts, e = .cmd now v scanPts zoneVerts
-      · obtain ⟨now, v, scanPts, zoneVerts, rfl⟩ := hc
+      by_cases hc : ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims
+      · obtain ⟨now, v, scanPts, zoneVerts, claims, rfl⟩ := hc
         by_cases hact : st.phase = .active
         · cases hf : v.finite
-          · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; exact ⟨hp, rfl⟩
-          · have hyz : (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true := by
-              rcases velocity_eq_none_or cfg st now v scanPts zoneVerts with h | h
+          · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; exact ⟨hp, rfl⟩
+          · have hyz : (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true := by
+              rcases velocity_eq_none_or cfg st now v scanPts zoneVerts claims with h | h
               · rw [velocity_eq_none_iff] at h
                 rcases h with h | h | h
                 · exact absurd hact h
                 · rw [hf] at h; cases h
                 · exact h.1
-              · exact hz 0 now v scanPts zoneVerts _ _ rfl (by rw [run_cons]; rfl) h
-            rw [step_cmd_prevZero _ _ _ _ _ _ hact hf, step_cmd_stopStamp _ _ _ _ _ _ hact hf]
+              · exact hz 0 now v scanPts zoneVerts claims _ _ rfl (by rw [run_cons]; rfl) h
+            rw [step_cmd_prevZero _ _ _ _ _ _ _ hact hf, step_cmd_stopStamp _ _ _ _ _ _ _ hact hf]
             simp [hyz, hp]
-        · rw [step_cmd_of_not_active _ _ _ _ _ _ hact]; exact ⟨hp, rfl⟩
-      · have := step_zero_record cfg st e (fun now v s z he => hc ⟨now, v, s, z, he⟩)
+        · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hact]; exact ⟨hp, rfl⟩
+      · have := step_zero_record cfg st e (fun now v s z c he => hc ⟨now, v, s, z, c, he⟩)
           (hd e List.mem_cons_self)
         exact ⟨by rw [this.1]; exact hp, this.2⟩
     have := ih (step cfg st e).1 hstep.1 (fun e' he' => hd e' (List.mem_cons_of_mem _ he'))
-      (fun j now v scanPts zoneVerts o a hj ho =>
-        hz (j + 1) now v scanPts zoneVerts o a (by simpa using hj)
+      (fun j now v scanPts zoneVerts claims o a hj ho =>
+        hz (j + 1) now v scanPts zoneVerts claims o a (by simpa using hj)
           (by rw [run_cons]; simpa using ho))
     rw [run_cons]
     exact ⟨this.1, this.2.trans hstep.2⟩
@@ -786,36 +794,38 @@ whatever their cause (a stop zone, an invalid source, a zero command, a zero
 ratio), and a non-zero demand is always published. -/
 theorem zero_period (cfg : Config) (st : State) (t : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (mid : List Event) (now' : Nat) (v' : Twist)
-    (scanPts' : Option (List Coords)) (zoneVerts' : List (Option (List Coords)))
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (mid : List Event) (now' : Nat)
+    (v' : Twist) (scanPts' : Option (List Coords)) (zoneVerts' : List (Option (List Coords)))
+    (claims' : List Nat)
     (hact : st.phase = .active) (hf : v.finite = true) (hp : st.prevZero = false)
-    (hz : (evaluate cfg st t scanPts zoneVerts).yieldsZero v = true)
+    (hz : (evaluate cfg st t scanPts zoneVerts claims).yieldsZero v = true)
     (hd : ∀ e ∈ mid, e ≠ .deactivate)
     (hmid : ∀ (j now₁ : Nat) (v₁ : Twist) (s₁ : Option (List Coords))
-      (z₁ : List (Option (List Coords)))
-      (o : Output) (a : Action), mid[j]? = some (.cmd now₁ v₁ s₁ z₁) →
-      (run cfg (step cfg st (.cmd t v scanPts zoneVerts)).1 mid).2[j]? = some o →
+      (z₁ : List (Option (List Coords))) (c₁ : List Nat)
+      (o : Output) (a : Action), mid[j]? = some (.cmd now₁ v₁ s₁ z₁ c₁) →
+      (run cfg (step cfg st (.cmd t v scanPts zoneVerts claims)).1 mid).2[j]? = some o →
         o.velocity = some a → a.yieldsZero v₁ = true)
-    (hact' : (run cfg (step cfg st (.cmd t v scanPts zoneVerts)).1 mid).1.phase = .active)
+    (hact' : (run cfg (step cfg st (.cmd t v scanPts zoneVerts claims)).1 mid).1.phase = .active)
     (hf' : v'.finite = true) :
-    (step cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts)).1 mid).1
-        (.cmd now' v' scanPts' zoneVerts')).2.velocity =
-      if (evaluate cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts)).1 mid).1 now' scanPts'
-          zoneVerts').yieldsZero v' = true ∧ t + cfg.stopPubTimeout < now'
+    (step cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts claims)).1 mid).1
+        (.cmd now' v' scanPts' zoneVerts' claims')).2.velocity =
+      if (evaluate cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts claims)).1 mid).1 now'
+          scanPts' zoneVerts' claims').yieldsZero v' = true ∧ t + cfg.stopPubTimeout < now'
       then none
-      else some (evaluate cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts)).1 mid).1 now'
-        scanPts' zoneVerts') := by
-  obtain ⟨-, hp1, hs1, -⟩ := step_zero_start cfg st t v scanPts zoneVerts hact hf hp hz
+      else some (evaluate cfg (run cfg (step cfg st (.cmd t v scanPts zoneVerts claims)).1 mid).1
+        now' scanPts' zoneVerts' claims') := by
+  obtain ⟨-, hp1, hs1, -⟩ := step_zero_start cfg st t v scanPts zoneVerts claims hact hf hp hz
   obtain ⟨hp2, hs2⟩ := run_zero_streak cfg _ mid hp1 hd hmid
   rw [hs1] at hs2
-  rw [velocity_cmd _ _ _ _ _ _ hact' hf', hp2, hs2]
+  rw [velocity_cmd _ _ _ _ _ _ _ hact' hf', hp2, hs2]
   simp
 
 /-- The velocity published last before position `n` of the run from start-up
 over `es` was a zero: some earlier command got a velocity action that yields
 zero for it, and no velocity was published between it and position `n`. -/
 def ZeroPublishedLast (cfg : Config) (es : List Event) (n : Nat) : Prop :=
-  ∃ m now v scanPts zoneVerts o a, m < n ∧ es[m]? = some (.cmd now v scanPts zoneVerts) ∧
+  ∃ m now v scanPts zoneVerts claims o a, m < n ∧ es[m]? = some (.cmd now v scanPts zoneVerts
+      claims) ∧
     (run cfg (State.init cfg) es).2[m]? = some o ∧ o.velocity = some a ∧
     a.yieldsZero v = true ∧
     ∀ j, m < j → j < n → ∀ o', (run cfg (State.init cfg) es).2[j]? = some o' → o'.velocity = none
@@ -824,8 +834,8 @@ private theorem ZeroPublishedLast.succ {cfg : Config} {es : List Event} {n : Nat
     (h : ZeroPublishedLast cfg es n)
     (hn : ∀ o', (run cfg (State.init cfg) es).2[n]? = some o' → o'.velocity = none) :
     ZeroPublishedLast cfg es (n + 1) := by
-  obtain ⟨m, now, v, scanPts, zoneVerts, o, a, hm, he, ho, hv, hz, hbetween⟩ := h
-  refine ⟨m, now, v, scanPts, zoneVerts, o, a, by omega, he, ho, hv, hz, ?_⟩
+  obtain ⟨m, now, v, scanPts, zoneVerts, claims, o, a, hm, he, ho, hv, hz, hbetween⟩ := h
+  refine ⟨m, now, v, scanPts, zoneVerts, claims, o, a, by omega, he, ho, hv, hz, ?_⟩
   intro j hj hj' o' ho'
   by_cases hjn : j = n
   · subst hjn; exact hn o' ho'
@@ -849,20 +859,20 @@ theorem prevZero_zeroPublishedLast (cfg : Config) (es : List Event) (n : Nat)
     | some e =>
       have hout := run_output cfg (State.init cfg) es n e he
       rw [run_take_succ cfg _ es n e he] at h
-      by_cases hc : ∃ now v scanPts zoneVerts, e = .cmd now v scanPts zoneVerts
-      · obtain ⟨now, v, scanPts, zoneVerts, rfl⟩ := hc
+      by_cases hc : ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims
+      · obtain ⟨now, v, scanPts, zoneVerts, claims, rfl⟩ := hc
         by_cases hact : (run cfg (State.init cfg) (es.take n)).1.phase = .active
         · cases hf : v.finite
-          · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf] at h hout
+          · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf] at h hout
             refine (ih h).succ ?_
             intro o' ho'
             rw [hout] at ho'
             cases ho'
             rfl
-          · rw [step_cmd_prevZero _ _ _ _ _ _ hact hf] at h
+          · rw [step_cmd_prevZero _ _ _ _ _ _ _ hact hf] at h
             rcases velocity_eq_none_or cfg (run cfg (State.init cfg) (es.take n)).1 now v scanPts
-              zoneVerts with hs | hp
-            · have hprev := (velocity_eq_none_iff _ _ _ _ _ _).mp hs
+              zoneVerts claims with hs | hp
+            · have hprev := (velocity_eq_none_iff _ _ _ _ _ _ _).mp hs
               rcases hprev with hprev | hprev | hprev
               · exact absurd hact hprev
               · rw [hf] at hprev; cases hprev
@@ -871,16 +881,17 @@ theorem prevZero_zeroPublishedLast (cfg : Config) (es : List Event) (n : Nat)
                 rw [hout] at ho'
                 cases ho'
                 exact hs
-            · exact ⟨n, now, v, scanPts, zoneVerts, _, _, Nat.lt_succ_self n, he, hout, hp, h,
+            · exact ⟨n, now, v, scanPts, zoneVerts, claims, _, _, Nat.lt_succ_self n, he, hout, hp,
+                h,
                 fun j hj hj' => by omega⟩
-        · rw [step_cmd_of_not_active _ _ _ _ _ _ hact] at h hout
+        · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hact] at h hout
           refine (ih h).succ ?_
           intro o' ho'
           rw [hout] at ho'
           cases ho'
           rfl
       · have hsil : (step cfg (run cfg (State.init cfg) (es.take n)).1 e).2 = .silent :=
-          output_of_not_cmd cfg _ e (fun now v s z he' => hc ⟨now, v, s, z, he'⟩)
+          output_of_not_cmd cfg _ e (fun now v s z c he' => hc ⟨now, v, s, z, c, he'⟩)
         have hprev : (run cfg (State.init cfg) (es.take n)).1.prevZero = true := by
           by_cases hd : e = .deactivate
           · subst hd
@@ -888,7 +899,7 @@ theorem prevZero_zeroPublishedLast (cfg : Config) (es : List Event) (n : Nat)
             split at h
             · simp at h
             · exact h
-          · rw [(step_zero_record cfg _ e (fun now v s z he' => hc ⟨now, v, s, z, he'⟩) hd).1] at h
+          · rw [(step_zero_record cfg _ e (fun now v s z c he' => hc ⟨now, v, s, z, c, he'⟩) hd).1] at h
             exact h
         refine (ih hprev).succ ?_
         intro o' ho'
@@ -914,13 +925,13 @@ needs a fresh zero to stay stopped needs its own watchdog (SPEC, A3). -/
 theorem run_withheld_last_published_zero (cfg : Config) (es : List Event) (n : Nat)
     (rep : Option Report) (hs : (run cfg (State.init cfg) es).2[n]? = some (.answer none rep)) :
     ZeroPublishedLast cfg es n := by
-  obtain ⟨now, v, scanPts, zoneVerts, he, hact, hf⟩ :=
+  obtain ⟨now, v, scanPts, zoneVerts, claims, he, hact, hf⟩ :=
     run_processed cfg _ es n _ hs (by simp)
   rw [run_output _ _ _ _ _ he] at hs
   simp only [Option.some.injEq] at hs
   have hv : (step cfg (run cfg (State.init cfg) (es.take n)).1
-      (.cmd now v scanPts zoneVerts)).2.velocity = none := by rw [hs]; rfl
-  rcases (velocity_eq_none_iff _ _ _ _ _ _).mp hv with h | h | h
+      (.cmd now v scanPts zoneVerts claims)).2.velocity = none := by rw [hs]; rfl
+  rcases (velocity_eq_none_iff _ _ _ _ _ _ _).mp hv with h | h | h
   · exact absurd hact h
   · rw [hf] at h; cases h
   · exact prevZero_zeroPublishedLast cfg es n h.2.1
@@ -930,7 +941,7 @@ processed command after start-up always gets a velocity. -/
 theorem run_withheld_after_published (cfg : Config) (es : List Event) (n : Nat)
     (rep : Option Report) (hs : (run cfg (State.init cfg) es).2[n]? = some (.answer none rep)) :
     ∃ m o a, m < n ∧ (run cfg (State.init cfg) es).2[m]? = some o ∧ o.velocity = some a := by
-  obtain ⟨m, -, -, -, -, o, a, hm, -, ho, hv, -⟩ :=
+  obtain ⟨m, -, -, -, -, -, o, a, hm, -, ho, hv, -⟩ :=
     run_withheld_last_published_zero cfg es n rep hs
   exact ⟨m, o, a, hm, ho, hv⟩
 

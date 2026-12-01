@@ -107,13 +107,6 @@ theorem noClock_keeps (st : State) (v : Twist) :
   · exact ⟨rfl, rfl, rfl, rfl⟩
   · split <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
-/-- The claims are not changed by a command without a clock reading. -/
-theorem noClock_claims (st : State) (v : Twist) : (stepNoClock st v).1.claims = st.claims := by
-  unfold stepNoClock
-  split
-  · rfl
-  · split <;> rfl
-
 /-- **The invariants are kept.** So every theorem with the hypothesis `Inv`
 applies to states reached through commands without a clock reading too. -/
 theorem inv_noClock (cfg : Config) (st : State) (v : Twist) (h : Inv cfg st) :
@@ -128,21 +121,22 @@ theorem inv_noClock (cfg : Config) (st : State) (v : Twist) (h : Inv cfg st) :
 /-- **No later decision changes.** The action demanded for a command with a
 clock reading is the same after a command without one as before it. -/
 theorem evaluate_after_noClock (cfg : Config) (st : State) (v : Twist) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    evaluate cfg (stepNoClock st v).1 now scanPts zoneVerts =
-      evaluate cfg st now scanPts zoneVerts :=
-  evaluate_congr cfg _ st now scanPts zoneVerts (noClock_keeps st v).2.1 (noClock_keeps st v).2.2.1
-    (noClock_claims st v)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    evaluate cfg (stepNoClock st v).1 now scanPts zoneVerts claims =
+      evaluate cfg st now scanPts zoneVerts claims :=
+  evaluate_congr cfg _ st now scanPts zoneVerts claims (noClock_keeps st v).2.1 (noClock_keeps st
+      v).2.2.1
 
 /-- **When the clock is back.** The first command with a clock reading after
 a processed command without one has its velocity published, whatever it is:
 a zero is not withheld, because the period of R15 starts anew. -/
 theorem velocity_after_noClock (cfg : Config) (st : State) (v v' : Twist) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active) (hf : v.finite = true) (hf' : v'.finite = true) :
-    (step cfg (stepNoClock st v).1 (.cmd now v' scanPts zoneVerts)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts) := by
-  rw [velocity_cmd cfg _ now v' scanPts zoneVerts (by rw [(noClock_keeps st v).1]; exact hp) hf',
+    (step cfg (stepNoClock st v).1 (.cmd now v' scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims) := by
+  rw [velocity_cmd cfg _ now v' scanPts zoneVerts claims (by rw [(noClock_keeps st v).1]; exact hp)
+      hf',
     evaluate_after_noClock]
   simp [noClock_state st v hp hf]
 
@@ -166,14 +160,14 @@ theorem source_report_has_zero (cfg : Config) (es : List Event) :
     rw [run_cons]
     apply ih
     cases e with
-    | cmd now v p z =>
+    | cmd now v p z c =>
       simp only [step]
       split
       · exact h
       · split
         · exact h
         · simp only
-          cases evaluate cfg st now p z <;> simp [Action.report, Action.yieldsZero] <;>
+          cases evaluate cfg st now p z c <;> simp [Action.report, Action.yieldsZero] <;>
             split <;> simp
     | shape k verts foreign =>
       simp only [step]
@@ -201,13 +195,13 @@ after no-clock commands, `b` the state `run` reaches on the substituted
 events (`substNoClock`). -/
 def AgreesUpToReport (a b : State) : Prop :=
   a.phase = b.phase ∧ a.scan = b.scan ∧ a.shapes = b.shapes ∧ a.prevZero = b.prevZero ∧
-    a.stopStamp = b.stopStamp ∧ a.claims = b.claims ∧
+    a.stopStamp = b.stopStamp ∧
     (a.prevReport = b.prevReport ∨
       (a.prevReport = .source ∧ b.prevReport = .normal ∧ a.prevZero = false ∧
         (a.phase = .active ∨ a.phase = .finalized)))
 
 theorem agreesUpToReport_refl (a : State) : AgreesUpToReport a a :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inl rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, Or.inl rfl⟩
 
 /-- **One event from two states that agree up to the report.** The states
 after it agree up to the report again; the velocity published is the same,
@@ -220,25 +214,25 @@ theorem agreesUpToReport_step (cfg : Config) (a b : State) (e : Event)
     AgreesUpToReport (step cfg a e).1 (step cfg b e).1 ∧
       (step cfg a e).2.velocity = (step cfg b e).2.velocity ∧
       (step cfg a e).2.processed = (step cfg b e).2.processed := by
-  rcases a with ⟨p, s, sh, z, t, r, cl⟩
-  rcases b with ⟨p', s', sh', z', t', r', cl'⟩
+  rcases a with ⟨p, s, sh, z, t, r⟩
+  rcases b with ⟨p', s', sh', z', t', r'⟩
   simp only [AgreesUpToReport] at h
-  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, h⟩ := h
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, h⟩ := h
   rcases h with rfl | ⟨rfl, rfl, rfl, hp⟩
   · exact ⟨agreesUpToReport_refl _, rfl, rfl⟩
   · cases e with
-    | cmd now v pts zv =>
-      have he : evaluate cfg ⟨p, s, sh, false, t, .source, cl⟩ now pts zv =
-          evaluate cfg ⟨p, s, sh, false, t, .normal, cl⟩ now pts zv :=
-        evaluate_congr cfg _ _ now pts zv rfl rfl rfl
-      have hs : shapesAfter cfg ⟨p, s, sh, false, t, .source, cl⟩ now pts zv =
-          shapesAfter cfg ⟨p, s, sh, false, t, .normal, cl⟩ now pts zv := by
+    | cmd now v pts zv cl =>
+      have he : evaluate cfg ⟨p, s, sh, false, t, .source⟩ now pts zv cl =
+          evaluate cfg ⟨p, s, sh, false, t, .normal⟩ now pts zv cl :=
+        evaluate_congr cfg _ _ now pts zv cl rfl rfl
+      have hs : shapesAfter cfg ⟨p, s, sh, false, t, .source⟩ now pts zv =
+          shapesAfter cfg ⟨p, s, sh, false, t, .normal⟩ now pts zv := by
         simp [shapesAfter, sourcePoints]
       simp only [step]
       split
-      · exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr ⟨rfl, rfl, rfl, hp⟩⟩, rfl, rfl⟩
+      · exact ⟨⟨rfl, rfl, rfl, rfl, rfl, Or.inr ⟨rfl, rfl, rfl, hp⟩⟩, rfl, rfl⟩
       · split
-        · exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, Or.inr ⟨rfl, rfl, rfl, hp⟩⟩, rfl, rfl⟩
+        · exact ⟨⟨rfl, rfl, rfl, rfl, rfl, Or.inr ⟨rfl, rfl, rfl, hp⟩⟩, rfl, rfl⟩
         · rw [he, hs]
           simp [AgreesUpToReport, Output.velocity, Output.processed]
     | shape k verts foreign =>
@@ -298,8 +292,7 @@ theorem agreesUpToReport_mixed (cfg : Config) (l : List MixedEvent) (a b : State
           have hb : b.phase = .active := h.1 ▸ hp
           simp only [hp, true_and, if_true, run_cons, run_nil, step_deactivate, hb,
             step_activate]
-          exact ⟨rfl, h.2.1, h.2.2.1, rfl, h.2.2.2.2.1, h.2.2.2.2.2.1,
-            Or.inr ⟨rfl, rfl, rfl, Or.inl rfl⟩⟩
+          exact ⟨rfl, h.2.1, h.2.2.1, rfl, h.2.2.2.2.1, Or.inr ⟨rfl, rfl, rfl, Or.inl rfl⟩⟩
       · rw [noClock_of_not_active a v hp]
         simpa [hp, run_nil] using h
 
@@ -308,7 +301,7 @@ of events and commands without a clock reading since start-up, the node's
 state agrees, up to the report on record, with the state that `run` reaches
 from `State.init` on the substituted events (`substNoClock`: `deactivate,
 activate` for every processed no-clock command). Phase, stored scan, shapes,
-the record of zeros, the stop stamp and the claims are equal.
+the record of zeros and the stop stamp are equal.
 
 So every theorem stated on `run cfg (State.init cfg) es` that concludes
 something about those five fields, or (with `mixed_next_velocity`) about the

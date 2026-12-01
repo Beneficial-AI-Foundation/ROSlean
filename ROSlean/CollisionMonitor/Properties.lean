@@ -11,10 +11,11 @@ arbitrary state. The lifecycle, shape messages and the invariants of
 reachable states are in `ROSlean.CollisionMonitor.Lifecycle`;
 `ROSlean.CollisionMonitor.Trace` lifts everything to event sequences.
 
-A command event is `.cmd now v scanPts zoneVerts`: the clock, the velocity,
-the base-frame coordinates of the stored scan's readings as the shim computed
-them for this command (or `none`: no transform), and for each zone the
-base-frame vertices of its stored message (or `none`). Its output is `silent`
+A command event is `.cmd now v scanPts zoneVerts claims`: the clock, the
+velocity, the base-frame coordinates of the stored scan's readings as the
+shim computed them for this command (or `none`: no transform), for each zone
+the base-frame vertices of its stored message (or `none`), and for each zone
+the claim of the shim's simulation (read for approach zones only). Its output is `silent`
 or `answer vel rep`
 (`Output.velocity`, `Output.report` read the two parts; both are `none` for
 `silent`).
@@ -58,24 +59,28 @@ open ROSleanCore.CollisionMonitor
 
 theorem evaluate_of_sourcePoints {cfg : Config} {st : State} {now : Nat}
     {scanPts : Option (List Coords)} {pts : List Point} (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (h : sourcePoints cfg st now scanPts = some pts) :
-    evaluate cfg st now scanPts zoneVerts = zonesAction (liveConfig cfg st zoneVerts) pts := by
+    evaluate cfg st now scanPts zoneVerts claims = zonesAction (liveConfig cfg st zoneVerts claims)
+        pts := by
   simp [evaluate, h]
 
-/-- `evaluate` reads the state only through the stored scan, the shapes and
-the claims. -/
+/-- `evaluate` reads the state only through the stored scan and the
+shapes. -/
 theorem evaluate_congr (cfg : Config) (st st' : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (h : st.scan = st'.scan)
-    (hs : st.shapes = st'.shapes) (hc : st.claims = st'.claims) :
-    evaluate cfg st now scanPts zoneVerts = evaluate cfg st' now scanPts zoneVerts := by
-  simp [evaluate, liveConfig, sourcePoints_congr cfg st st' now scanPts h, hs, hc]
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (h : st.scan = st'.scan)
+    (hs : st.shapes = st'.shapes) :
+    evaluate cfg st now scanPts zoneVerts claims = evaluate cfg st' now scanPts zoneVerts claims :=
+        by
+  simp [evaluate, liveConfig, sourcePoints_congr cfg st st' now scanPts h, hs]
 
 /-- **When a stop for an invalid source is demanded (R8, N27).** Iff the
 source is invalid: enabled, with a non-zero timeout, and no scan stored, or
 the stored scan too old, or no usable coordinates for it. -/
 theorem evaluate_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    evaluate cfg st now scanPts zoneVerts = .stopSource ↔ SourceInvalid cfg st now scanPts := by
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    evaluate cfg st now scanPts zoneVerts claims = .stopSource ↔ SourceInvalid cfg st now scanPts
+        := by
   rw [← sourcePoints_eq_none_iff]
   unfold evaluate
   cases h : sourcePoints cfg st now scanPts with
@@ -86,10 +91,10 @@ theorem evaluate_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat)
 and `k` is the first stop zone triggered by the points tested. -/
 theorem evaluate_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k : Nat) :
-    evaluate cfg st now scanPts zoneVerts = .stopZone k ↔
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) :
+    evaluate cfg st now scanPts zoneVerts claims = .stopZone k ↔
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        IsFirstStop (liveConfig cfg st zoneVerts).zones pts k := by
+        IsFirstStop (liveConfig cfg st zoneVerts claims).zones pts k := by
   unfold evaluate
   cases h : sourcePoints cfg st now scanPts with
   | none => simp
@@ -101,11 +106,11 @@ first triggered slowdown zone with the smallest ratio pattern, `r`, which is
 below the pattern of 1.0. -/
 theorem evaluate_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat) :
-    evaluate cfg st now scanPts zoneVerts = .slowdown k r ↔
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat) :
+    evaluate cfg st now scanPts zoneVerts claims = .slowdown k r ↔
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r := by
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r := by
   unfold evaluate
   cases h : sourcePoints cfg st now scanPts with
   | none => simp
@@ -117,11 +122,11 @@ approach zone and the first zone that demands the smallest ratio pattern,
 `r`, which is below the pattern of 1.0. -/
 theorem evaluate_eq_approach_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat) :
-    evaluate cfg st now scanPts zoneVerts = .approach k r ↔
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat) :
+    evaluate cfg st now scanPts zoneVerts claims = .approach k r ↔
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r := by
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r := by
   unfold evaluate
   cases h : sourcePoints cfg st now scanPts with
   | none => simp
@@ -133,11 +138,11 @@ zone with a ratio below 1 is triggered, and no approach zone that is enabled
 and has a shape is triggered or has a claim other than 1.0. -/
 theorem evaluate_eq_pass_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) :
-    evaluate cfg st now scanPts zoneVerts = .pass ↔
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    evaluate cfg st now scanPts zoneVerts claims = .pass ↔
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-        NoSlowdown (liveConfig cfg st zoneVerts).zones pts := by
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        NoSlowdown (liveConfig cfg st zoneVerts claims).zones pts := by
   unfold evaluate
   cases h : sourcePoints cfg st now scanPts with
   | none => simp
@@ -175,16 +180,17 @@ theorem shapeUnusable_refreshShapes (cfg : Config) (shapes : List (Option TopicS
     | some sh => by_cases hr : cfg.refreshes k = true <;> simp [hr, refresh_unusable]
 
 /-- A zone of the zones in force is a configured zone with the same flag and
-the same action, except that an approach zone carries the claim the state
-holds for it (E10), or the pattern 0 if it holds none. Its threshold is the
+the same action, except that an approach zone carries the claim the command
+has for it, or the pattern 0 if it has none. Its threshold is the
 configured one, unless the zone is a topic zone for which the state holds
 the mark of an unusable message (ND6): then it is 0. -/
 theorem liveConfig_action (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (k : Nat)
-    (z : Zone) (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) :
+    (z : Zone) (h : (liveConfig cfg st zoneVerts claims).zones[k]? = some z) :
     ∃ z0, cfg.zones[k]? = some z0 ∧
       (z.action = z0.action ∨
-        (z0.isApproach = true ∧ z.action = .approach (st.claims.getD k 0))) ∧
+        (z0.isApproach = true ∧ z.action = .approach (claims.getD k 0))) ∧
       (z.minPoints = z0.minPoints ∨
         (z0.shape = .topic ∧ shapeUnusable st.shapes k = true ∧ z.minPoints = 0)) ∧
       z.enabled = z0.enabled := by
@@ -197,30 +203,32 @@ theorem liveConfig_action (cfg : Config) (st : State) (zoneVerts : List (Option 
     subst h
     obtain ⟨z0, h0, -, ha, hm, he⟩ := withShapes_action cfg _ k z1 h1
     rw [shapeUnusable_refreshShapes] at hm
-    obtain ⟨-, f2, f3, -, -⟩ := withClaim_fields z1 (st.claims.getD k 0)
+    obtain ⟨-, f2, f3, -, -⟩ := withClaim_fields z1 (claims.getD k 0)
     refine ⟨z0, h0, ?_, by rw [f2]; exact hm, by rw [f3]; exact he⟩
     cases hap : z1.isApproach
     · left; rw [withClaim_action_of_not_approach _ _ hap]; exact ha
     · right
       obtain ⟨c, hc⟩ := (isApproach_iff z1).mp hap
       refine ⟨(isApproach_iff z0).mpr ⟨c, by rw [← ha]; exact hc⟩, ?_⟩
-      rw [withClaim_of_approach _ _ _ hc]
+      rw [withClaim_of_approach z1 (claims.getD k 0) c hc]
 
 /-- A zone of the zones in force is the configured zone with its shape
 (`Config.withShapes`, refreshed) and then its claim. -/
 theorem liveConfig_getElem? (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (k : Nat) :
-    (liveConfig cfg st zoneVerts).zones[k]? =
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
       (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]?.map
-        (fun z => z.withClaim (st.claims.getD k 0)) := by
+        (fun z => z.withClaim (claims.getD k 0)) := by
   unfold liveConfig
   rw [withClaims_getElem?]
 
 /-- The same, for one zone. -/
 theorem liveConfig_zone (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
-    (k : Nat) (z : Zone) (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) :
+    (claims : List Nat)
+    (k : Nat) (z : Zone) (h : (liveConfig cfg st zoneVerts claims).zones[k]? = some z) :
     ∃ z1, (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]? = some z1 ∧
-      z = z1.withClaim (st.claims.getD k 0) := by
+      z = z1.withClaim (claims.getD k 0) := by
   rw [liveConfig_getElem?] at h
   cases h1 : (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).zones[k]? with
   | none => simp [h1] at h
@@ -231,10 +239,10 @@ theorem liveConfig_zone (cfg : Config) (st : State) (zoneVerts : List (Option (L
 /-- A stop zone or a slowdown zone of the zones in force has the configured
 action. -/
 theorem liveConfig_action_of_not_approach (cfg : Config) (st : State)
-    (zoneVerts : List (Option (List Coords))) (k : Nat) (z : Zone)
-    (h : (liveConfig cfg st zoneVerts).zones[k]? = some z) (hna : z.isApproach = false) :
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z : Zone)
+    (h : (liveConfig cfg st zoneVerts claims).zones[k]? = some z) (hna : z.isApproach = false) :
     ∃ z0, cfg.zones[k]? = some z0 ∧ z0.action = z.action := by
-  obtain ⟨z0, h0, h1 | ⟨-, h1⟩, -⟩ := liveConfig_action cfg st zoneVerts k z h
+  obtain ⟨z0, h0, h1 | ⟨-, h1⟩, -⟩ := liveConfig_action cfg st zoneVerts claims k z h
   · exact ⟨z0, h0, h1.symm⟩
   · simp [Zone.isApproach, h1] at hna
 
@@ -243,110 +251,111 @@ theorem liveConfig_action_of_not_approach (cfg : Config) (st : State)
 /-- **Inactive (N4).** A command that arrives while the node is not active
 is dropped: nothing is published and the state is unchanged. -/
 theorem step_cmd_of_not_active (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (h : st.phase ≠ .active) :
-    step cfg st (.cmd now v scanPts zoneVerts) = (st, .silent) := by
+    step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent) := by
   simp [step, h]
 
 /-- **Bad data (b), R2.** A command with an infinite or NaN component is
 ignored: nothing is published and the state is unchanged. -/
 theorem step_cmd_of_not_finite (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (h : v.finite = false) :
-    step cfg st (.cmd now v scanPts zoneVerts) = (st, .silent) := by
+    step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent) := by
   by_cases hp : st.phase = .active <;> simp [step, hp, h]
 
 /-- **A processed command (E8).** In the active phase a finite command
 changes the state and is answered as follows, with `a` the demanded action. -/
 theorem step_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true) :
-    step cfg st (.cmd now v scanPts zoneVerts) =
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true) :
+    step cfg st (.cmd now v scanPts zoneVerts claims) =
       ({ st with
           shapes := shapesAfter cfg st now scanPts zoneVerts
-          prevZero := (evaluate cfg st now scanPts zoneVerts).yieldsZero v
+          prevZero := (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v
           stopStamp :=
-            if (evaluate cfg st now scanPts zoneVerts).yieldsZero v && !st.prevZero then now
+            if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v && !st.prevZero then now
             else st.stopStamp
-          prevReport := (evaluate cfg st now scanPts zoneVerts).report v
-          claims := [] },
+          prevReport := (evaluate cfg st now scanPts zoneVerts claims).report v },
         .answer
-          (if (evaluate cfg st now scanPts zoneVerts).yieldsZero v && st.prevZero &&
+          (if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v && st.prevZero &&
               decide (st.stopStamp + cfg.stopPubTimeout < now) then none
-            else some (evaluate cfg st now scanPts zoneVerts))
-          (if (evaluate cfg st now scanPts zoneVerts).report v = st.prevReport then none
-            else some ((evaluate cfg st now scanPts zoneVerts).report v))) := by
+            else some (evaluate cfg st now scanPts zoneVerts claims))
+          (if (evaluate cfg st now scanPts zoneVerts claims).report v = st.prevReport then none
+            else some ((evaluate cfg st now scanPts zoneVerts claims).report v))) := by
   simp only [step]
   rw [if_neg (by simp [hp]), if_neg (by simp [hf])]
 
 /-- A command never changes the phase or the stored scan. -/
 theorem step_cmd_scan (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.scan = st.scan ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).1.phase = st.phase := by
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1.scan = st.scan ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).1.phase = st.phase := by
   by_cases hp : st.phase = .active
   · cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; exact ⟨rfl, rfl⟩
-    · rw [step_cmd _ _ _ _ _ _ hp hf]; exact ⟨rfl, rfl⟩
-  · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; exact ⟨rfl, rfl⟩
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; exact ⟨rfl, rfl⟩
+    · rw [step_cmd _ _ _ _ _ _ _ hp hf]; exact ⟨rfl, rfl⟩
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; exact ⟨rfl, rfl⟩
 
 /-- R15: after a processed command, `prevZero` says whether the velocity
 demanded for it was zero, published or not. -/
 theorem step_cmd_prevZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.prevZero =
-      (evaluate cfg st now scanPts zoneVerts).yieldsZero v := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1.prevZero =
+      (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v := by
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
 
 /-- R15: after a processed command, the stop stamp is `now` if the demanded
 velocity is zero and the previous one was not; otherwise it is unchanged. -/
 theorem step_cmd_stopStamp (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.stopStamp =
-      if (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true ∧ st.prevZero = false then now
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1.stopStamp =
+      if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true ∧ st.prevZero = false
+          then now
       else st.stopStamp := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
   simp
 
 /-- **Report, the state (N13).** After a processed command the previous
 report is what that command reports, whether a message was published for it
 or not. -/
 theorem step_cmd_prevReport (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.prevReport =
-      (evaluate cfg st now scanPts zoneVerts).report v := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1.prevReport =
+      (evaluate cfg st now scanPts zoneVerts claims).report v := by
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
 
 /-- E8 step 4: after a processed command the shapes are the refreshed ones,
 or unchanged if the source was invalid. -/
 theorem step_cmd_shapes (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.shapes =
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1.shapes =
       shapesAfter cfg st now scanPts zoneVerts := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
 
 /-! ## One command: the output -/
 
 /-- **Processed (iff), for a command.** The output of a command is `silent`
 iff the node is not active (N4) or the command is not finite (R2). -/
 theorem output_eq_silent_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2 = .silent ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2 = .silent ↔
       st.phase ≠ .active ∨ v.finite = false := by
   by_cases hp : st.phase = .active
   · cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; simp
-    · rw [step_cmd _ _ _ _ _ _ hp hf]; simp [hp]
-  · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; simp [hp]
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; simp
+    · rw [step_cmd _ _ _ _ _ _ _ hp hf]; simp [hp]
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [hp]
 
 /-- **Velocity of a processed command (R15).** The demanded action, unless
 the velocity it yields is zero, the velocity demanded for the previous
@@ -354,12 +363,13 @@ command was zero too, and the stop stamp is more than `stop_pub_timeout`
 before `now`: then none. -/
 theorem velocity_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
-      if (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true ∧ st.prevZero = true ∧
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+      if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true ∧ st.prevZero = true ∧
         st.stopStamp + cfg.stopPubTimeout < now then none
-      else some (evaluate cfg st now scanPts zoneVerts) := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+      else some (evaluate cfg st now scanPts zoneVerts claims) := by
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
   simp [Output.velocity, and_assoc]
 
 /-- **Report of a processed command (N13).** What the action reports, unless
@@ -368,22 +378,24 @@ velocity does not enter: a report is made also when the velocity is
 withheld. -/
 theorem report_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.report =
-      if (evaluate cfg st now scanPts zoneVerts).report v = st.prevReport then none
-      else some ((evaluate cfg st now scanPts zoneVerts).report v) := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.report =
+      if (evaluate cfg st now scanPts zoneVerts claims).report v = st.prevReport then none
+      else some ((evaluate cfg st now scanPts zoneVerts claims).report v) := by
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
   rfl
 
 /-- A processed command's output is an `answer` with the two parts of
 `velocity_cmd` and `report_cmd`. -/
 theorem output_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2 =
-      .answer (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity
-        (step cfg st (.cmd now v scanPts zoneVerts)).2.report := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2 =
+      .answer (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity
+        (step cfg st (.cmd now v scanPts zoneVerts claims)).2.report := by
+  rw [step_cmd _ _ _ _ _ _ _ hp hf]
   rfl
 
 /-- **Velocity (iff): when an action is published.** The output of a command
@@ -393,15 +405,16 @@ three hold: the velocity `a` yields is zero, the velocity demanded for the
 previous command was zero, and the stop stamp is more than
 `stop_pub_timeout` before `now` (R15). -/
 theorem velocity_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (a : Action) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some a ↔
-      st.phase = .active ∧ v.finite = true ∧ evaluate cfg st now scanPts zoneVerts = a ∧
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (a : Action) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some a ↔
+      st.phase = .active ∧ v.finite = true ∧ evaluate cfg st now scanPts zoneVerts claims = a ∧
         ¬ (a.yieldsZero v = true ∧ st.prevZero = true ∧
           st.stopStamp + cfg.stopPubTimeout < now) := by
   by_cases hp : st.phase = .active
   · cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; simp [Output.velocity]
-    · rw [velocity_cmd _ _ _ _ _ _ hp hf]
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; simp [Output.velocity]
+    · rw [velocity_cmd _ _ _ _ _ _ _ hp hf]
       split
       · rename_i h
         constructor
@@ -412,7 +425,7 @@ theorem velocity_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
         constructor
         · rintro rfl; exact ⟨rfl, h⟩
         · exact fun h' => h'.1
-  · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; simp [Output.velocity, hp]
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [Output.velocity, hp]
 
 /-- **Velocity (iff): when none is published.** The output of a command
 carries no velocity iff the node is not active, or the command is not finite,
@@ -421,28 +434,28 @@ was zero too, and the stop stamp is more than `stop_pub_timeout` before `now`
 (R15). In the first two cases the output is `silent`; in the third it is
 `answer none _`. -/
 theorem velocity_eq_none_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = none ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = none ↔
       st.phase ≠ .active ∨ v.finite = false ∨
-        ((evaluate cfg st now scanPts zoneVerts).yieldsZero v = true ∧ st.prevZero = true ∧
+        ((evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true ∧ st.prevZero = true ∧
           st.stopStamp + cfg.stopPubTimeout < now) := by
   by_cases hp : st.phase = .active
   · cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; simp [Output.velocity]
-    · rw [velocity_cmd _ _ _ _ _ _ hp hf]
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; simp [Output.velocity]
+    · rw [velocity_cmd _ _ _ _ _ _ _ hp hf]
       split
       · rename_i h; simp [h]
       · rename_i h; simp [hp, h]
-  · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; simp [Output.velocity, hp]
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [Output.velocity, hp]
 
 /-- The velocity of a command is either none or the demanded action; the
 node never publishes anything else. -/
 theorem velocity_eq_none_or (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = none ∨
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts) := by
-  by_cases h : (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = none
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = none ∨
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st now scanPts zoneVerts claims) := by
+  by_cases h : (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = none
   · exact Or.inl h
   · right
     rw [velocity_eq_none_iff] at h
@@ -455,14 +468,15 @@ node is active, the command is finite, `r` is what the demanded action
 reports for it (N13, N14), and `r` differs from the previous report. Whether
 the velocity is published or withheld does not matter. -/
 theorem report_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (r : Report) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.report = some r ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (r : Report) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.report = some r ↔
       st.phase = .active ∧ v.finite = true ∧
-        (evaluate cfg st now scanPts zoneVerts).report v = r ∧ r ≠ st.prevReport := by
+        (evaluate cfg st now scanPts zoneVerts claims).report v = r ∧ r ≠ st.prevReport := by
   by_cases hp : st.phase = .active
   · cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; simp [Output.report]
-    · rw [report_cmd _ _ _ _ _ _ hp hf]
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; simp [Output.report]
+    · rw [report_cmd _ _ _ _ _ _ _ hp hf]
       split
       · rename_i h
         simp only [reduceCtorEq, hp, true_and, false_iff, not_and, ne_eq, not_not]
@@ -473,7 +487,7 @@ theorem report_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
         constructor
         · rintro rfl; exact ⟨rfl, h⟩
         · exact fun h' => h'.1
-  · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; simp [Output.report, hp]
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [Output.report, hp]
 
 /-- What each action reports (N13, N14). -/
 theorem report_eq (a : Action) (v : Twist) :
@@ -489,32 +503,33 @@ theorem report_eq (a : Action) (v : Twist) :
 /-- R15: a processed command for which the demanded velocity is not zero is
 always answered with it. -/
 theorem velocity_of_not_yieldsZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
-    (hf : v.finite = true) (hz : (evaluate cfg st now scanPts zoneVerts).yieldsZero v = false) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts) := by
+    (hf : v.finite = true) (hz : (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v =
+        false) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims) := by
   rw [velocity_eq_some_iff]
   exact ⟨hp, hf, rfl, fun h => by simp [hz] at h⟩
 
 /-- R15: the first zero after a non-zero velocity is always published. -/
 theorem velocity_of_not_prevZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) (hpz : st.prevZero = false) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts) := by
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims) := by
   rw [velocity_eq_some_iff]
   exact ⟨hp, hf, rfl, fun h => by simp [hpz] at h⟩
 
 /-- R15: up to and including `stop_pub_timeout` after the stop stamp, every
 processed command is answered with a velocity. -/
 theorem velocity_of_within_stopPubTimeout (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
     (hf : v.finite = true) (ht : now ≤ st.stopStamp + cfg.stopPubTimeout) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts) := by
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims) := by
   rw [velocity_eq_some_iff]
   exact ⟨hp, hf, rfl, fun h => by omega⟩
 
@@ -524,12 +539,12 @@ theorem velocity_of_within_stopPubTimeout (cfg : Config) (st : State) (now : Nat
 the source is valid, no stop zone and no slowdown zone with a ratio below 1
 is triggered, and the command is not a zero that R15 suppresses. -/
 theorem velocity_eq_pass_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some .pass ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some .pass ↔
       st.phase = .active ∧ v.finite = true ∧
       (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-        NoSlowdown (liveConfig cfg st zoneVerts).zones pts) ∧
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        NoSlowdown (liveConfig cfg st zoneVerts claims).zones pts) ∧
       ¬ (v.planarZero = true ∧ st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now) := by
   rw [velocity_eq_some_iff, evaluate_eq_pass_iff]
   simp [Action.yieldsZero]
@@ -539,12 +554,13 @@ finite, the source is valid, no stop zone is triggered, `k` is the best
 slowdown zone with ratio `r`, and the result is not a zero that R15
 suppresses. -/
 theorem velocity_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (k r : Nat) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some (.slowdown k r) ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k r : Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some (.slowdown k r) ↔
       st.phase = .active ∧ v.finite = true ∧
       (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r) ∧
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r) ∧
       ¬ ((v.planarZero = true ∨ F64.isZero r = true) ∧ st.prevZero = true ∧
         st.stopStamp + cfg.stopPubTimeout < now) := by
   rw [velocity_eq_some_iff, evaluate_eq_slowdown_iff]
@@ -554,11 +570,12 @@ theorem velocity_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat) (v : Tw
 finite, the source is valid, `k` is the first triggered stop zone, and R15
 does not suppress the zero. -/
 theorem velocity_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (k : Nat) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some (.stopZone k) ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k : Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some (.stopZone k) ↔
       st.phase = .active ∧ v.finite = true ∧
       (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        IsFirstStop (liveConfig cfg st zoneVerts).zones pts k) ∧
+        IsFirstStop (liveConfig cfg st zoneVerts claims).zones pts k) ∧
       ¬ (st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now) := by
   rw [velocity_eq_some_iff, evaluate_eq_stopZone_iff]
   simp [Action.yieldsZero]
@@ -566,8 +583,8 @@ theorem velocity_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat) (v : Tw
 /-- **`stopSource` is published** iff the node is active, the command is
 finite, the source is invalid, and R15 does not suppress the zero. -/
 theorem velocity_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some .stopSource ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some .stopSource ↔
       st.phase = .active ∧ v.finite = true ∧ SourceInvalid cfg st now scanPts ∧
       ¬ (st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now) := by
   rw [velocity_eq_some_iff, evaluate_eq_stopSource_iff]
@@ -586,13 +603,13 @@ velocity demanded for the previous command was already zero and the stop
 stamp is more than `stop_pub_timeout` before `now` (R15); then, and only
 then, the velocity is withheld (the output is `answer none _`). -/
 theorem velocity_of_isStop (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
-    (hf : v.finite = true) (h : (evaluate cfg st now scanPts zoneVerts).isStop = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    (hf : v.finite = true) (h : (evaluate cfg st now scanPts zoneVerts claims).isStop = true) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
       if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
-      else some (evaluate cfg st now scanPts zoneVerts) := by
-  rw [velocity_cmd _ _ _ _ _ _ hp hf]
+      else some (evaluate cfg st now scanPts zoneVerts claims) := by
+  rw [velocity_cmd _ _ _ _ _ _ _ hp hf]
   simp [yieldsZero_of_isStop _ v h]
 
 /-- **Stop.** If the node is active, the command is finite, the source is
@@ -604,36 +621,38 @@ zone thereby wins over every slowdown zone, wherever it stands in the
 configuration. The zone is one of the zones in force (`liveConfig`): a fixed
 zone, or a topic zone with the shape it has. -/
 theorem stop (cfg : Config) (st : State) (now : Nat) (v : Twist) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (pts : List Point) (z : Zone)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (pts : List Point) (z : Zone)
     (hp : st.phase = .active)
     (hf : v.finite = true) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (hs : z.action = .stop)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (hs : z.action = .stop)
     (ht : z.triggered pts = true) :
-    ∃ k, IsFirstStop (liveConfig cfg st zoneVerts).zones pts k ∧
-      evaluate cfg st now scanPts zoneVerts = .stopZone k ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    ∃ k, IsFirstStop (liveConfig cfg st zoneVerts claims).zones pts k ∧
+      evaluate cfg st now scanPts zoneVerts claims = .stopZone k ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some (.stopZone k) := by
   obtain ⟨k, hk⟩ := exists_isFirstStop hz hs ht
-  have he : evaluate cfg st now scanPts zoneVerts = .stopZone k :=
-    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts k).mpr ⟨pts, hpts, hk⟩
+  have he : evaluate cfg st now scanPts zoneVerts claims = .stopZone k :=
+    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts claims k).mpr ⟨pts, hpts, hk⟩
   refine ⟨k, hk, he, ?_⟩
-  rw [velocity_of_isStop cfg st now v scanPts zoneVerts hp hf (by rw [he]; rfl), he]
+  rw [velocity_of_isStop cfg st now v scanPts zoneVerts claims hp hf (by rw [he]; rfl), he]
 
 /-- **A stop zone wins over any slowdown zone.** With a triggered stop zone,
 neither `pass` nor a slowdown is ever published. -/
 theorem stop_not_pass_or_slowdown (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (pts : List Point)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (pts : List Point)
     (z : Zone)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (hs : z.action = .stop)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (hs : z.action = .stop)
     (ht : z.triggered pts = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity ≠ some .pass ∧
-      ∀ k r, (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity ≠ some (.slowdown k r) := by
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity ≠ some .pass ∧
+      ∀ k r, (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity ≠ some (.slowdown k r)
+          := by
   obtain ⟨k, hk⟩ := exists_isFirstStop hz hs ht
-  have he : evaluate cfg st now scanPts zoneVerts = .stopZone k :=
-    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts k).mpr ⟨pts, hpts, hk⟩
-  rcases velocity_eq_none_or cfg st now v scanPts zoneVerts with h | h
+  have he : evaluate cfg st now scanPts zoneVerts claims = .stopZone k :=
+    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts claims k).mpr ⟨pts, hpts, hk⟩
+  rcases velocity_eq_none_or cfg st now v scanPts zoneVerts claims with h | h
   · rw [h]; simp
   · rw [h, he]; simp
 
@@ -644,16 +663,17 @@ velocity published, unless zero has already been demanded for more than
 and `no_transform` are its two readings. -/
 theorem source_invalid (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true)
     (hs : SourceInvalid cfg st now scanPts) :
-    evaluate cfg st now scanPts zoneVerts = .stopSource ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    evaluate cfg st now scanPts zoneVerts claims = .stopSource ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some .stopSource := by
-  have h : evaluate cfg st now scanPts zoneVerts = .stopSource :=
-    (evaluate_eq_stopSource_iff cfg st now scanPts zoneVerts).mpr hs
+  have h : evaluate cfg st now scanPts zoneVerts claims = .stopSource :=
+    (evaluate_eq_stopSource_iff cfg st now scanPts zoneVerts claims).mpr hs
   refine ⟨h, ?_⟩
-  rw [velocity_of_isStop cfg st now v scanPts zoneVerts hp hf (by rw [h]; rfl), h]
+  rw [velocity_of_isStop cfg st now v scanPts zoneVerts claims hp hf (by rw [h]; rfl), h]
 
 /-- **Stale data.** If the source is enabled with a non-zero timeout, and no
 scan is stored or the stored scan's stamp is more than the timeout before
@@ -661,14 +681,15 @@ scan is stored or the stored scan's stamp is more than the timeout before
 `stopSource`; an active node publishes it for a finite command, unless zero
 has already been demanded for more than `stop_pub_timeout`. -/
 theorem stale (cfg : Config) (st : State) (now : Nat) (v : Twist) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout)
     (hs : st.scan = none ∨ ∃ s, st.scan = some s ∧ s.stamp + cfg.sourceTimeout < now) :
-    evaluate cfg st now scanPts zoneVerts = .stopSource ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    evaluate cfg st now scanPts zoneVerts claims = .stopSource ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some .stopSource :=
-  source_invalid cfg st now v scanPts zoneVerts hp hf
+  source_invalid cfg st now v scanPts zoneVerts claims hp hf
     ⟨he, ht, hs.elim Or.inl (fun h => Or.inr (Or.inl h))⟩
 
 /-- **No transform (N27).** If the source is enabled with a non-zero timeout
@@ -683,40 +704,42 @@ Both hypotheses on the configuration are needed
 in `Examples.lean`): with timeout 0 a missing transform means "no
 obstacle". -/
 theorem no_transform (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout)
     (hn : NoScanPoints st scanPts) :
-    evaluate cfg st now scanPts zoneVerts = .stopSource ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    evaluate cfg st now scanPts zoneVerts claims = .stopSource ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some .stopSource :=
-  source_invalid cfg st now v scanPts zoneVerts hp hf ⟨he, ht, Or.inr (Or.inr hn)⟩
+  source_invalid cfg st now v scanPts zoneVerts claims hp hf ⟨he, ht, Or.inr (Or.inr hn)⟩
 
 /-- **No transform**, in the form the shim produces it: a command that
 carries no scan coordinates at all. -/
 theorem no_transform_none (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active) (hf : v.finite = true)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active) (hf : v.finite = true)
     (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout) :
-    evaluate cfg st now none zoneVerts = .stopSource ∧
-      (step cfg st (.cmd now v none zoneVerts)).2.velocity =
+    evaluate cfg st now none zoneVerts claims = .stopSource ∧
+      (step cfg st (.cmd now v none zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some .stopSource :=
-  no_transform cfg st now v none zoneVerts hp hf he ht (noScanPoints_none st)
+  no_transform cfg st now v none zoneVerts claims hp hf he ht (noScanPoints_none st)
 
 /-- **Wrong number of points.** Coordinates that are not one pair per reading
 of the stored scan are not used: with an enabled source and a non-zero
 timeout the answer is the stop for an invalid source, as for a missing
 transform. -/
 theorem wrong_count (cfg : Config) (st : State) (now : Nat) (v : Twist) (s : Scan)
-    (c : List Coords) (zoneVerts : List (Option (List Coords))) (hp : st.phase = .active)
+    (c : List Coords) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hp : st.phase = .active)
     (hf : v.finite = true) (he : cfg.sourceEnabled = true) (ht : 0 < cfg.sourceTimeout)
     (hs : st.scan = some s) (hc : c.length ≠ s.beams.length) :
-    evaluate cfg st now (some c) zoneVerts = .stopSource ∧
-      (step cfg st (.cmd now v (some c) zoneVerts)).2.velocity =
+    evaluate cfg st now (some c) zoneVerts claims = .stopSource ∧
+      (step cfg st (.cmd now v (some c) zoneVerts claims)).2.velocity =
         if st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now then none
         else some .stopSource :=
-  no_transform cfg st now v (some c) zoneVerts hp hf he ht
+  no_transform cfg st now v (some c) zoneVerts claims hp hf he ht
     ((noScanPoints_some_iff st s c hs).mpr (by
       cases h : s.fits c
       · rfl
@@ -729,16 +752,16 @@ of the tested points inside that shape, or is a topic zone for which the
 state holds the mark of an unusable message (ND6). -/
 theorem evaluate_stopZone_only_if (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k : Nat)
-    (h : evaluate cfg st now scanPts zoneVerts = .stopZone k) :
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .stopZone k) :
     ∃ pts z z0, sourcePoints cfg st now scanPts = some pts ∧
-      (liveConfig cfg st zoneVerts).zones[k]? = some z ∧ cfg.zones[k]? = some z0 ∧
+      (liveConfig cfg st zoneVerts claims).zones[k]? = some z ∧ cfg.zones[k]? = some z0 ∧
       z0.action = .stop ∧ z0.enabled = true ∧ z.shape.isSet = true ∧
       (z0.minPoints ≤ pts.countP z.shape.contains ∨
         (z0.shape = .topic ∧ shapeUnusable st.shapes k = true)) := by
   obtain ⟨pts, hpts, z, hz, ha, ht, -⟩ :=
-    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts k).mp h
-  obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts k z hz
+    (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts claims k).mp h
+  obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts claims k z hz
   have h1 : z.action = z0.action := by
     rcases h1 with h1 | ⟨-, h1⟩
     · exact h1
@@ -757,17 +780,17 @@ mark of an unusable message (ND6). So a monitor that stops whenever a slowdown z
 triggers is not this one. -/
 theorem evaluate_slowdown_only_if (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat)
-    (h : evaluate cfg st now scanPts zoneVerts = .slowdown k r) :
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .slowdown k r) :
     ∃ pts z z0, sourcePoints cfg st now scanPts = some pts ∧
-      NoStop (liveConfig cfg st zoneVerts).zones pts ∧
-      (liveConfig cfg st zoneVerts).zones[k]? = some z ∧ cfg.zones[k]? = some z0 ∧
+      NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+      (liveConfig cfg st zoneVerts claims).zones[k]? = some z ∧ cfg.zones[k]? = some z0 ∧
       z0.action = .slowdown r ∧ r < F64.one ∧ z0.enabled = true ∧ z.shape.isSet = true ∧
       (z0.minPoints ≤ pts.countP z.shape.contains ∨
         (z0.shape = .topic ∧ shapeUnusable st.shapes k = true)) := by
   obtain ⟨pts, hpts, hns, z, hz, ha, ht, hlt, -⟩ :=
-    (evaluate_eq_slowdown_iff cfg st now scanPts zoneVerts k r).mp h
-  obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts k z hz
+    (evaluate_eq_slowdown_iff cfg st now scanPts zoneVerts claims k r).mp h
+  obtain ⟨z0, h0, h1, h2, h3⟩ := liveConfig_action cfg st zoneVerts claims k z hz
   have h1 : z.action = z0.action := by
     rcases h1 with h1 | ⟨-, h1⟩
     · exact h1
@@ -782,13 +805,14 @@ theorem evaluate_slowdown_only_if (cfg : Config) (st : State) (now : Nat)
 /-- **Only if (stop at all).** Zero is demanded whatever the command only if
 the source is invalid or a stop zone is triggered. -/
 theorem evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) :
-    (evaluate cfg st now scanPts zoneVerts).isStop = true ↔
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (evaluate cfg st now scanPts zoneVerts claims).isStop = true ↔
       sourcePoints cfg st now scanPts = none ∨
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        ∃ z ∈ (liveConfig cfg st zoneVerts).zones, z.action = .stop ∧ z.triggered pts = true := by
+        ∃ z ∈ (liveConfig cfg st zoneVerts claims).zones, z.action = .stop ∧ z.triggered pts = true
+            := by
   unfold evaluate
-  generalize liveConfig cfg st zoneVerts = lc
+  generalize liveConfig cfg st zoneVerts claims = lc
   cases hsp : sourcePoints cfg st now scanPts with
   | none => simp [Action.isStop]
   | some pts =>
@@ -822,9 +846,9 @@ theorem evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat) (scanPts : O
 needed: with timeout 0 or a disabled source, the source is never invalid
 (R6, R8, N27), whatever is stored and whatever the command carries. -/
 theorem evaluate_ne_stopSource_of_off (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (h : cfg.sourceEnabled = false ∨ cfg.sourceTimeout = 0) :
-    evaluate cfg st now scanPts zoneVerts ≠ .stopSource := by
+    evaluate cfg st now scanPts zoneVerts claims ≠ .stopSource := by
   rw [Ne, evaluate_eq_stopSource_iff]
   rintro ⟨h1, h2, -⟩
   rcases h with h | h
@@ -906,28 +930,31 @@ theorem points_length_le (s : Scan) (c : List Coords) :
 through the phase, the record of R15, the previous report and `evaluate`. -/
 theorem output_congr_evaluate (cfg : Config) (st st' : State) (now : Nat) (v : Twist)
     (scanPts scanPts' : Option (List Coords)) (zoneVerts zoneVerts' : List (Option (List Coords)))
+    (claims claims' : List Nat)
     (hp : st.phase = st'.phase) (hz : st.prevZero = st'.prevZero)
     (hs : st.stopStamp = st'.stopStamp) (hr : st.prevReport = st'.prevReport)
-    (he : evaluate cfg st now scanPts zoneVerts = evaluate cfg st' now scanPts' zoneVerts') :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2 =
-      (step cfg st' (.cmd now v scanPts' zoneVerts')).2 := by
+    (he : evaluate cfg st now scanPts zoneVerts claims = evaluate cfg st' now scanPts' zoneVerts'
+        claims') :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2 =
+      (step cfg st' (.cmd now v scanPts' zoneVerts' claims')).2 := by
   by_cases hpa : st.phase = .active
   · have hpa' : st'.phase = .active := by rw [← hp]; exact hpa
     cases hf : v.finite
-    · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf, step_cmd_of_not_finite _ _ _ _ _ _ hf]
-    · rw [step_cmd _ _ _ _ _ _ hpa hf, step_cmd _ _ _ _ _ _ hpa' hf, he, hz, hs, hr]
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf, step_cmd_of_not_finite _ _ _ _ _ _ _ hf]
+    · rw [step_cmd _ _ _ _ _ _ _ hpa hf, step_cmd _ _ _ _ _ _ _ hpa' hf, he, hz, hs, hr]
   · have hpa' : st'.phase ≠ .active := by rw [← hp]; exact hpa
-    rw [step_cmd_of_not_active _ _ _ _ _ _ hpa, step_cmd_of_not_active _ _ _ _ _ _ hpa']
+    rw [step_cmd_of_not_active _ _ _ _ _ _ _ hpa, step_cmd_of_not_active _ _ _ _ _ _ _ hpa']
 
 /-- Two scans with the same stamp, the same number of readings and the same
 points under all coordinates are answered alike: the stored scan enters the
 decision only through these. -/
 theorem output_congr_scan (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (s s' : Scan)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (s s' : Scan)
     (hstamp : s.stamp = s'.stamp) (hlen : s.beams.length = s'.beams.length)
     (hpts : ∀ c, s.points c = s'.points c) :
-    (step cfg { st with scan := some s } (.cmd now v scanPts zoneVerts)).2 =
-      (step cfg { st with scan := some s' } (.cmd now v scanPts zoneVerts)).2 := by
+    (step cfg { st with scan := some s } (.cmd now v scanPts zoneVerts claims)).2 =
+      (step cfg { st with scan := some s' } (.cmd now v scanPts zoneVerts claims)).2 := by
   apply output_congr_evaluate <;> try rfl
   simp [evaluate, sourcePoints, liveConfig, hstamp, hpts, Scan.fits, hlen]
 
@@ -938,14 +965,15 @@ command's coordinates the pairs of those readings, leaves the output of the
 command unchanged. Whatever coordinates the shim computes for a reading that
 is not valid, they are not looked at. -/
 theorem output_filter_validBeam (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (zoneVerts : List (Option (List Coords))) (s : Scan) (c : List Coords) (h : s.fits c = true) :
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (s : Scan) (c : List Coords) (h : s.fits c = true) :
     (step cfg
         { st with scan := some { s with
             beams := ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map Prod.fst } }
         (.cmd now v
           (some (((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map Prod.snd))
-          zoneVerts)).2 =
-      (step cfg { st with scan := some s } (.cmd now v (some c) zoneVerts)).2 := by
+          zoneVerts claims)).2 =
+      (step cfg { st with scan := some s } (.cmd now v (some c) zoneVerts claims)).2 := by
   apply output_congr_evaluate <;> try rfl
   generalize hL : (s.beams.zip c).filter (fun bc => s.validBeam bc.1) = L
   have hzip : (L.map Prod.fst).zip (L.map Prod.snd) = L := by
@@ -990,24 +1018,24 @@ theorem points_eq_nil_iff (s : Scan) (c : List Coords) (h : s.fits c = true) :
 carries a ratio pattern below that of 1.0, and it is the configured ratio of
 the zone it names. -/
 theorem evaluate_slowdown (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat)
-    (h : evaluate cfg st now scanPts zoneVerts = .slowdown k r) :
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .slowdown k r) :
     r < F64.one ∧ ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r := by
   obtain ⟨pts, z, z0, -, -, -, h0, ha, hlt, -⟩ :=
-    evaluate_slowdown_only_if cfg st now scanPts zoneVerts k r h
+    evaluate_slowdown_only_if cfg st now scanPts zoneVerts claims k r h
   exact ⟨hlt, z0, h0, ha⟩
 
 /-- **No amplification, on the demanded action (approach).** A demanded
 approach carries a ratio pattern below that of 1.0, whatever the claims, and
 names an approach zone of the configuration. -/
 theorem evaluate_approach (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat)
-    (h : evaluate cfg st now scanPts zoneVerts = .approach k r) :
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .approach k r) :
     r < F64.one ∧ ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
   obtain ⟨pts, -, -, z, hz, hap, -, hlt, -⟩ :=
-    (evaluate_eq_approach_iff cfg st now scanPts zoneVerts k r).mp h
+    (evaluate_eq_approach_iff cfg st now scanPts zoneVerts claims k r).mp h
   refine ⟨hlt, ?_⟩
-  obtain ⟨z0, h0, h1 | ⟨h1, -⟩, -⟩ := liveConfig_action cfg st zoneVerts k z hz
+  obtain ⟨z0, h0, h1 | ⟨h1, -⟩, -⟩ := liveConfig_action cfg st zoneVerts claims k z hz
   · exact ⟨z0, h0, by
       obtain ⟨c, hc⟩ := (isApproach_iff z).mp hap
       exact (isApproach_iff z0).mpr ⟨c, by rw [← h1]; exact hc⟩⟩
@@ -1017,12 +1045,12 @@ theorem evaluate_approach (cfg : Config) (st : State) (now : Nat) (scanPts : Opt
 `evaluate` demands for a command. -/
 theorem step_velocity (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
-    ∃ now v scanPts zoneVerts, e = .cmd now v scanPts zoneVerts ∧ st.phase = .active ∧
-      v.finite = true ∧ a = evaluate cfg st now scanPts zoneVerts := by
+    ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims ∧ st.phase = .active ∧
+      v.finite = true ∧ a = evaluate cfg st now scanPts zoneVerts claims := by
   cases e with
-  | cmd now v scanPts zoneVerts =>
-    obtain ⟨hp, hf, he, -⟩ := (velocity_eq_some_iff cfg st now v scanPts zoneVerts a).mp h
-    exact ⟨now, v, scanPts, zoneVerts, rfl, hp, hf, he.symm⟩
+  | cmd now v scanPts zoneVerts claims =>
+    obtain ⟨hp, hf, he, -⟩ := (velocity_eq_some_iff cfg st now v scanPts zoneVerts claims a).mp h
+    exact ⟨now, v, scanPts, zoneVerts, claims, rfl, hp, hf, he.symm⟩
   | shape k verts foreign =>
     simp only [step] at h
     split at h <;> simp [Output.velocity] at h
@@ -1036,7 +1064,7 @@ zone. By `lt_one_iff`, such a pattern has its sign bit clear and denotes a
 number in `[0, 1)`.
 
 This holds for every configuration, accepted or not, every state, and
-**every claim the shim may have handed over** (E10): a claim that is not the
+**every claim a command may carry**: a claim that is not the
 pattern of a number in `[0, 1]` yields the ratio 0 (`claimRatio`). What it
 does not say is anything about the product the shim computes with that
 ratio (SPEC, T1), nor that a claim is the collision time the shim was to
@@ -1048,33 +1076,33 @@ theorem no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
         ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
       ∃ k r, a = .approach k r ∧ r < F64.one ∧
         ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true := by
-  obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e a h
+  obtain ⟨now, v, scanPts, zoneVerts, claims, -, -, -, he⟩ := step_velocity cfg st e a h
   cases a with
   | pass => exact Or.inl rfl
   | stopZone k => exact Or.inr (Or.inl ⟨k, rfl⟩)
   | stopSource => exact Or.inr (Or.inr (Or.inl rfl))
   | slowdown k r =>
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨k, r, rfl,
-      evaluate_slowdown cfg st now scanPts zoneVerts k r he.symm⟩)))
+      evaluate_slowdown cfg st now scanPts zoneVerts claims k r he.symm⟩)))
   | approach k r =>
     exact Or.inr (Or.inr (Or.inr (Or.inr ⟨k, r, rfl,
-      evaluate_approach cfg st now scanPts zoneVerts k r he.symm⟩)))
+      evaluate_approach cfg st now scanPts zoneVerts claims k r he.symm⟩)))
 
 /-- A published slowdown ratio, read as a number: sign bit clear and
 magnitude below that of 1.0 (in units of 2⁻¹⁰⁷⁴). -/
 theorem published_ratio_in_unit_interval (cfg : Config) (st : State) (e : Event) (k r : Nat)
     (h : (step cfg st e).2.velocity = some (.slowdown k r)) :
     r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074 := by
-  obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e _ h
-  exact (lt_one_iff r).mp (evaluate_slowdown cfg st now scanPts zoneVerts k r he.symm).1
+  obtain ⟨now, v, scanPts, zoneVerts, claims, -, -, -, he⟩ := step_velocity cfg st e _ h
+  exact (lt_one_iff r).mp (evaluate_slowdown cfg st now scanPts zoneVerts claims k r he.symm).1
 
 /-- A published approach ratio, read as a number: sign bit clear and
 magnitude below that of 1.0 (in units of 2⁻¹⁰⁷⁴), whatever the claims. -/
 theorem published_approach_ratio_in_unit_interval (cfg : Config) (st : State) (e : Event)
     (k r : Nat) (h : (step cfg st e).2.velocity = some (.approach k r)) :
     r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074 := by
-  obtain ⟨now, v, scanPts, zoneVerts, -, -, -, he⟩ := step_velocity cfg st e _ h
-  exact (lt_one_iff r).mp (evaluate_approach cfg st now scanPts zoneVerts k r he.symm).1
+  obtain ⟨now, v, scanPts, zoneVerts, claims, -, -, -, he⟩ := step_velocity cfg st e _ h
+  exact (lt_one_iff r).mp (evaluate_approach cfg st now scanPts zoneVerts claims k r he.symm).1
 
 /-- **Ratio bound.** If the source is valid with points `pts` and a zone
 demands the ratio pattern `rz`, below that of 1.0, the action demanded is a
@@ -1082,17 +1110,18 @@ stop by a zone, or a slowdown or an approach whose ratio pattern is at most
 `rz`; then the ratio is the smallest demanded and the zone named is the
 first that demands it. -/
 theorem demand_bound (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (pts : List Point) (z : Zone) (rz : Nat)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (pts : List Point) (z : Zone) (rz : Nat)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones)
     (hd : z.demand pts = some rz) (hlt : rz < F64.one) :
-    (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
-      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ rz ∧
-        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r) ∨
-      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ rz ∧
-        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r := by
-  rw [evaluate_of_sourcePoints zoneVerts hpts]
-  generalize liveConfig cfg st zoneVerts = lc at hz ⊢
+    (∃ k, evaluate cfg st now scanPts zoneVerts claims = .stopZone k) ∨
+      (∃ k r, evaluate cfg st now scanPts zoneVerts claims = .slowdown k r ∧ r ≤ rz ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts claims = .approach k r ∧ r ≤ rz ∧
+        IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r := by
+  rw [evaluate_of_sourcePoints zoneVerts claims hpts]
+  generalize liveConfig cfg st zoneVerts claims = lc at hz ⊢
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
   cases hact : zonesAction lc pts with
   | stopZone k => exact Or.inl ⟨k, rfl⟩
@@ -1114,16 +1143,17 @@ slowdown zone with ratio pattern `rz` below that of 1.0 is triggered, the
 action demanded is a stop by a zone, or a slowdown or an approach whose
 ratio pattern is at most `rz`. -/
 theorem slowdown_bound (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (pts : List Point) (z : Zone) (rz : Nat)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (pts : List Point) (z : Zone) (rz : Nat)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones)
     (ha : z.action = .slowdown rz) (ht : z.triggered pts = true) (hlt : rz < F64.one) :
-    (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
-      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ rz ∧
-        IsBestSlowdown (liveConfig cfg st zoneVerts).zones pts k r) ∨
-      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ rz ∧
-        IsBestApproach (liveConfig cfg st zoneVerts).zones pts k r :=
-  demand_bound cfg st now scanPts zoneVerts pts z rz hpts hz (demand_of_slowdown ha ht) hlt
+    (∃ k, evaluate cfg st now scanPts zoneVerts claims = .stopZone k) ∨
+      (∃ k r, evaluate cfg st now scanPts zoneVerts claims = .slowdown k r ∧ r ≤ rz ∧
+        IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts claims = .approach k r ∧ r ≤ rz ∧
+        IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r :=
+  demand_bound cfg st now scanPts zoneVerts claims pts z rz hpts hz (demand_of_slowdown ha ht) hlt
 
 /-- **Slowdown bound, for every zone at once.** If a slowdown by `r` is
 demanded, then `r` is at most the ratio pattern every zone demands, in
@@ -1131,12 +1161,12 @@ particular that of every triggered slowdown zone. For patterns with the sign
 bit clear this is the order of the numbers they denote (`magVal_le_iff`). -/
 theorem evaluate_slowdown_le (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat) (pts : List Point)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat) (pts : List Point)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (h : evaluate cfg st now scanPts zoneVerts = .slowdown k r)
-    (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .slowdown k r)
+    (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones)
     (hd : z.demand pts = some rz) : r ≤ rz := by
-  rw [evaluate_of_sourcePoints zoneVerts hpts, zonesAction_eq_slowdown_iff] at h
+  rw [evaluate_of_sourcePoints zoneVerts claims hpts, zonesAction_eq_slowdown_iff] at h
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
   obtain ⟨z0, -, -, -, -, hmin⟩ := h.2
   exact (hmin j z rz hj hd).1
@@ -1145,12 +1175,12 @@ theorem evaluate_slowdown_le (cfg : Config) (st : State) (now : Nat)
 demanded, then `r` is at most the ratio pattern every zone demands. -/
 theorem evaluate_approach_le (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k r : Nat) (pts : List Point)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k r : Nat) (pts : List Point)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (h : evaluate cfg st now scanPts zoneVerts = .approach k r)
-    (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts).zones)
+    (h : evaluate cfg st now scanPts zoneVerts claims = .approach k r)
+    (z : Zone) (rz : Nat) (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones)
     (hd : z.demand pts = some rz) : r ≤ rz := by
-  rw [evaluate_of_sourcePoints zoneVerts hpts, zonesAction_eq_approach_iff] at h
+  rw [evaluate_of_sourcePoints zoneVerts claims hpts, zonesAction_eq_approach_iff] at h
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
   obtain ⟨z0, -, -, -, -, hmin⟩ := h.2
   exact (hmin j z rz hj hd).1
@@ -1164,18 +1194,18 @@ against the shape is the core's own, in integer millimetres, and does not
 depend on what the shim computed. An approach zone is never less protective
 than a stop zone of the same shape. -/
 theorem approach_static_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (pts : List Point) (z : Zone) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (hap : z.isApproach = true)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (hap : z.isApproach = true)
     (ht : z.triggered pts = true) :
-    (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true := by
+    (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true := by
   obtain ⟨c, hc⟩ := (isApproach_iff z).mp hap
   obtain ⟨t1, t2, -⟩ := (triggered_iff z pts).mp ht
   have hd : z.demand pts = some 0 := by
     rw [demand_of_approach pts hc]; simp [t1, t2, ht]
   have h0 : (0 : Nat) < F64.one := by unfold F64.one; norm_num
   have hz0 : F64.isZero 0 = true := by rw [isZero_iff]
-  rcases demand_bound cfg st now scanPts zoneVerts pts z 0 hpts hz hd h0 with
+  rcases demand_bound cfg st now scanPts zoneVerts claims pts z 0 hpts hz hd h0 with
     ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
   · rw [hk]; rfl
   · obtain rfl : r = 0 := by omega
@@ -1189,11 +1219,11 @@ has a shape carries a claim whose pattern is not that of a number in
 velocity demanded is zero. So is it for an approach zone the state holds no
 claim for: its claim is the pattern 0 (`liveConfig_action`). -/
 theorem approach_bad_claim_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (ha : z.action = .approach c)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (ha : z.action = .approach c)
     (he : z.enabled = true) (hs : z.shape.isSet = true) (hc : F64.one < c ∨ c = 0) :
-    (evaluate cfg st now scanPts zoneVerts).yieldsZero v = true := by
+    (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true := by
   have hd : z.demand pts = some 0 := by
     rw [demand_of_approach pts ha]
     have : claimRatio c = 0 := by
@@ -1203,7 +1233,7 @@ theorem approach_bad_claim_stop (cfg : Config) (st : State) (now : Nat) (v : Twi
     simp [he, hs, this]
   have h0 : (0 : Nat) < F64.one := by unfold F64.one; norm_num
   have hz0 : F64.isZero 0 = true := by rw [isZero_iff]
-  rcases demand_bound cfg st now scanPts zoneVerts pts z 0 hpts hz hd h0 with
+  rcases demand_bound cfg st now scanPts zoneVerts claims pts z 0 hpts hz hd h0 with
     ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
   · rw [hk]; rfl
   · obtain rfl : r = 0 := by omega
@@ -1216,20 +1246,20 @@ approach zone that has a shape carries the claim `c`, the pattern of a
 number below 1, the action demanded is a stop by a zone, or a slowdown or an
 approach whose ratio pattern is at most `c`. -/
 theorem approach_claim_bound (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hz : z ∈ (liveConfig cfg st zoneVerts).zones) (ha : z.action = .approach c)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (ha : z.action = .approach c)
     (he : z.enabled = true) (hs : z.shape.isSet = true) (hc : c < F64.one) :
-    (∃ k, evaluate cfg st now scanPts zoneVerts = .stopZone k) ∨
-      (∃ k r, evaluate cfg st now scanPts zoneVerts = .slowdown k r ∧ r ≤ c) ∨
-      ∃ k r, evaluate cfg st now scanPts zoneVerts = .approach k r ∧ r ≤ c := by
+    (∃ k, evaluate cfg st now scanPts zoneVerts claims = .stopZone k) ∨
+      (∃ k r, evaluate cfg st now scanPts zoneVerts claims = .slowdown k r ∧ r ≤ c) ∨
+      ∃ k r, evaluate cfg st now scanPts zoneVerts claims = .approach k r ∧ r ≤ c := by
   have hd : ∃ rz, z.demand pts = some rz ∧ rz ≤ c := by
     rw [demand_of_approach pts ha]
     by_cases ht : z.triggered pts = true
     · exact ⟨0, by simp [he, hs, ht], Nat.zero_le _⟩
     · exact ⟨c, by simp [he, hs, ht, claimRatio_of_le (Nat.le_of_lt hc)], Nat.le_refl _⟩
   obtain ⟨rz, hd, hle⟩ := hd
-  rcases demand_bound cfg st now scanPts zoneVerts pts z rz hpts hz hd (by omega) with
+  rcases demand_bound cfg st now scanPts zoneVerts claims pts z rz hpts hz hd (by omega) with
     ⟨k, hk⟩ | ⟨k, r, hk, hr, -⟩ | ⟨k, r, hk, hr, -⟩
   · exact Or.inl ⟨k, hk⟩
   · exact Or.inr (Or.inl ⟨k, r, hk, by omega⟩)
@@ -1245,15 +1275,17 @@ that is zero in the published components is withheld once zero has been
 demanded for more than `stop_pub_timeout` (R15). -/
 theorem pass_through (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (pts : List Point) (hp : st.phase = .active)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (pts : List Point) (hp : st.phase = .active)
     (hf : v.finite = true) (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false)
-    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, ∀ c, z.action = .approach c → c = F64.one) :
-    evaluate cfg st now scanPts zoneVerts = .pass ∧
-      (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity =
+    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts claims).zones, z.triggered pts = false)
+    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts claims).zones, ∀ c, z.action = .approach c → c =
+        F64.one) :
+    evaluate cfg st now scanPts zoneVerts claims = .pass ∧
+      (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         if v.planarZero = true ∧ st.prevZero = true ∧ st.stopStamp + cfg.stopPubTimeout < now
         then none else some .pass := by
-  have he : evaluate cfg st now scanPts zoneVerts = .pass := by
+  have he : evaluate cfg st now scanPts zoneVerts claims = .pass := by
     rw [evaluate_eq_pass_iff]
     refine ⟨pts, hpts, fun z hz _ => hno z hz, fun z hz r hd => ?_⟩
     cases ha : z.action with
@@ -1269,7 +1301,7 @@ theorem pass_through (cfg : Config) (st : State) (now : Nat) (v : Twist)
         rw [← hd, claimRatio_of_le (Nat.le_refl _)]
       · cases hd
   refine ⟨he, ?_⟩
-  rw [velocity_cmd _ _ _ _ _ _ hp hf, he]
+  rw [velocity_cmd _ _ _ _ _ _ _ hp hf, he]
   rfl
 
 /-- **Pass-through for a non-zero command.** A finite command that is not
@@ -1277,13 +1309,15 @@ zero in the published components, with an active node, a valid source and
 no zone triggered and no collision claimed, is always published unchanged, and reports `normal`. The
 node is not the one that always stops. -/
 theorem pass_through_of_nonzero (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (pts : List Point)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (pts : List Point)
     (hp : st.phase = .active) (hf : v.finite = true) (hnz : v.planarZero = false)
     (hpts : sourcePoints cfg st now scanPts = some pts)
-    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, z.triggered pts = false)
-    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts).zones, ∀ c, z.action = .approach c → c = F64.one) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).2.velocity = some .pass := by
-  rw [(pass_through cfg st now v scanPts zoneVerts pts hp hf hpts hno hcl).2]
+    (hno : ∀ z ∈ (liveConfig cfg st zoneVerts claims).zones, z.triggered pts = false)
+    (hcl : ∀ z ∈ (liveConfig cfg st zoneVerts claims).zones, ∀ c, z.action = .approach c → c =
+        F64.one) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some .pass := by
+  rw [(pass_through cfg st now v scanPts zoneVerts claims pts hp hf hpts hno hcl).2]
   simp [hnz]
 
 /-! ## Monotonicity: more points never relax the action -/
@@ -1396,20 +1430,20 @@ same clock and the same zone vertices, with any scan of the same stamp and
 range limits that has the readings of `s`, at the same coordinates, and
 more. Both coordinate lists must fit their scan. -/
 theorem evaluate_isStop_mono (cfg : Config) (st : State) (now : Nat)
-    (zoneVerts : List (Option (List Coords))) (stamp rangeMin rangeMax : Nat)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (stamp rangeMin rangeMax : Nat)
     {bs bs' : List Beam} {c c' : List Coords} (hc : c.length = bs.length)
     (hc' : c'.length = bs'.length) (h : (bs.zip c).Sublist (bs'.zip c'))
     (hs : (evaluate cfg { st with scan := some ⟨stamp, rangeMin, rangeMax, bs⟩ } now (some c)
-      zoneVerts).isStop = true) :
+      zoneVerts claims).isStop = true) :
     (evaluate cfg { st with scan := some ⟨stamp, rangeMin, rangeMax, bs'⟩ } now (some c')
-      zoneVerts).isStop = true := by
+      zoneVerts claims).isStop = true := by
   have hsub := points_sublist stamp stamp rangeMin rangeMax h
   have key : ∀ (bs : List Beam) (c : List Coords), c.length = bs.length →
       evaluate cfg { st with scan := some ⟨stamp, rangeMin, rangeMax, bs⟩ } now
-        (some c) zoneVerts =
-      if cfg.sourceEnabled = false then zonesAction (liveConfig cfg st zoneVerts) []
+        (some c) zoneVerts claims =
+      if cfg.sourceEnabled = false then zonesAction (liveConfig cfg st zoneVerts claims) []
       else if 0 < cfg.sourceTimeout ∧ stamp + cfg.sourceTimeout < now then .stopSource
-      else zonesAction (liveConfig cfg st zoneVerts)
+      else zonesAction (liveConfig cfg st zoneVerts claims)
         (Scan.points ⟨stamp, rangeMin, rangeMax, bs⟩ c) := by
     intro bs c hc
     have hu : Scan.fits ⟨stamp, rangeMin, rangeMax, bs⟩ c = true := by simp [Scan.fits, hc]
@@ -1422,7 +1456,7 @@ theorem evaluate_isStop_mono (cfg : Config) (st : State) (now : Nat)
   split_ifs at hs ⊢
   · exact hs
   · rfl
-  · cases hact : zonesAction (liveConfig cfg st zoneVerts)
+  · cases hact : zonesAction (liveConfig cfg st zoneVerts claims)
         (Scan.points ⟨stamp, rangeMin, rangeMax, bs⟩ c) with
     | stopZone k =>
       obtain ⟨k', -, hk'⟩ := zonesAction_stop_mono _ hsub k hact

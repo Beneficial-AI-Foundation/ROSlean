@@ -785,7 +785,7 @@ theorem withShapes_action (cfg : Config) (shapes : List (Option TopicShape)) (k 
     · exact Or.inl h
     · exact Or.inr ⟨h1, by unfold shapeUnusable; rw [ht]; exact hu, h2⟩
 
-/-! ## The zones with their claims filled in (E10) -/
+/-! ## The zones with their claims filled in (N38) -/
 
 /-- A claim changes nothing of a zone that is not an approach zone. -/
 theorem withClaim_of_not_approach (z : Zone) (c : Nat) (h : z.isApproach = false) :

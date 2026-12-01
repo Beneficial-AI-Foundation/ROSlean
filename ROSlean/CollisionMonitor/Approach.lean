@@ -1,23 +1,20 @@
 import ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-# Collision monitor: the claims of approach zones (E10)
+# Collision monitor: the claims of approach zones
 
 An approach zone scales the command by the time before a predicted
 collision, as a fraction of the horizon (N38, N39). The prediction is the
-shim's (SPEC, T11): it hands the core one *claim* per zone before each
-command (`Event.approach`). The theorems of `Properties.lean` say what the
-core does with a claim for one command (`approach_static_stop`,
-`approach_bad_claim_stop`, `approach_claim_bound`, `no_amplification`).
-This file is about the claims as part of the state:
+shim's (SPEC, T11): each command carries one *claim* per zone
+(`Event.cmd`, last argument). The theorems of `Properties.lean` say what the
+core does with a claim (`approach_static_stop`, `approach_bad_claim_stop`,
+`approach_claim_bound`, `no_amplification`). This file is about the claims
+as an input:
 
-* **The event** (`step_approach_silent`, `step_approach_keeps`,
-  `step_cmd_claims`): claims publish nothing, change nothing else, and are
-  discarded by the command that uses them.
 * **Conservative extension** (`step_claims_irrelevant`): for a configuration
-  without approach zones no output depends on the claims. Every statement
-  about `stop` and `slowdown` zones means what it meant before approach
-  zones existed.
+  without approach zones, the state after a command and its output do not
+  depend on the claims the command carries. Every statement about `stop` and
+  `slowdown` zones means what it meant before approach zones existed.
 * **Monotone in the claims** (`zonesAction_ratio_claims_mono`): claims that
   demand no more never give a larger ratio.
 
@@ -29,44 +26,15 @@ namespace ROSlean.CollisionMonitor
 
 open ROSleanCore.CollisionMonitor
 
-/-! ## The event -/
-
-/-- Claims are not answered: nothing is published, on any topic. -/
-theorem step_approach_silent (cfg : Config) (st : State) (cs : List Nat) :
-    (step cfg st (.approach cs)).2 = .silent := rfl
-
-/-- Claims change nothing but the claims. -/
-theorem step_approach_keeps (cfg : Config) (st : State) (cs : List Nat) :
-    (step cfg st (.approach cs)).1.phase = st.phase ∧
-      (step cfg st (.approach cs)).1.scan = st.scan ∧
-      (step cfg st (.approach cs)).1.shapes = st.shapes ∧
-      (step cfg st (.approach cs)).1.prevZero = st.prevZero ∧
-      (step cfg st (.approach cs)).1.stopStamp = st.stopStamp ∧
-      (step cfg st (.approach cs)).1.prevReport = st.prevReport := by
-  rw [step_approach]
-  split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- In the active phase the claims are stored as they are. -/
-theorem step_approach_claims (cfg : Config) (st : State) (cs : List Nat)
-    (hp : st.phase = .active) : (step cfg st (.approach cs)).1.claims = cs := by
-  simp [step_approach, hp]
-
-/-- **Used once.** A processed command discards the claims: the next command
-finds none unless the shim hands over new ones, and an approach zone without
-a claim demands zero (`approach_bad_claim_stop`, with the claim 0). -/
-theorem step_cmd_claims (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
-    (hp : st.phase = .active) (hf : v.finite = true) :
-    (step cfg st (.cmd now v scanPts zoneVerts)).1.claims = [] := by
-  rw [step_cmd _ _ _ _ _ _ hp hf]
-
 /-! ## Conservative extension -/
 
 /-- Without approach zones, the zones in force are the configured zones with
 their shapes, as before approach zones existed. -/
 theorem liveConfig_of_no_approach (cfg : Config) (st : State)
-    (zoneVerts : List (Option (List Coords))) (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
-    liveConfig cfg st zoneVerts = cfg.withShapes (refreshShapes cfg st.shapes zoneVerts) := by
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+    (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
+    liveConfig cfg st zoneVerts claims =
+      cfg.withShapes (refreshShapes cfg st.shapes zoneVerts) := by
   unfold liveConfig
   apply withClaims_of_no_approach
   intro z hz
@@ -79,33 +47,29 @@ theorem liveConfig_of_no_approach (cfg : Config) (st : State)
 
 /-- Without approach zones, the action demanded does not depend on the
 claims. -/
-theorem evaluate_of_no_approach (cfg : Config) (st : State) (cs : List Nat) (now : Nat)
+theorem evaluate_of_no_approach (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
-    (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
-    evaluate cfg { st with claims := cs } now scanPts zoneVerts =
-      evaluate cfg st now scanPts zoneVerts := by
-  simp only [evaluate, liveConfig_of_no_approach _ _ _ h]
-  rfl
+    (claims claims' : List Nat) (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
+    evaluate cfg st now scanPts zoneVerts claims =
+      evaluate cfg st now scanPts zoneVerts claims' := by
+  simp only [evaluate, liveConfig_of_no_approach _ _ _ _ h]
 
 /-- **Conservative extension.** For a configuration without approach zones,
-the output for every event is the same whatever claims the state holds. So
-for such a configuration the node behaves as if approach zones and claims
-did not exist, and every theorem about its outputs can be read without
+a command is answered alike, and leaves the same state, whatever claims it
+carries. So for such a configuration the node behaves as if approach zones
+and claims did not exist, and every theorem about it can be read without
 them. -/
-theorem step_claims_irrelevant (cfg : Config) (st : State) (cs : List Nat) (e : Event)
-    (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
-    (step cfg { st with claims := cs } e).2 = (step cfg st e).2 := by
-  by_cases hc : ∃ now v scanPts zoneVerts, e = .cmd now v scanPts zoneVerts
-  · obtain ⟨now, v, scanPts, zoneVerts, rfl⟩ := hc
-    by_cases hp : st.phase = .active
-    · cases hf : v.finite
-      · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf, step_cmd_of_not_finite _ _ _ _ _ _ hf]
-      · rw [step_cmd _ _ _ _ _ _ hp hf, step_cmd _ _ _ _ _ _ (by exact hp) hf]
-        simp only [evaluate_of_no_approach cfg st cs now scanPts zoneVerts h]
-    · rw [step_cmd_of_not_active _ _ _ _ _ _ hp, step_cmd_of_not_active _ _ _ _ _ _ (by exact hp)]
-  · have hc' : ∀ now v scanPts zoneVerts, e ≠ .cmd now v scanPts zoneVerts :=
-      fun now v scanPts zoneVerts he => hc ⟨now, v, scanPts, zoneVerts, he⟩
-    rw [output_of_not_cmd _ _ _ hc', output_of_not_cmd _ _ _ hc']
+theorem step_claims_irrelevant (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims claims' : List Nat) (h : ∀ z ∈ cfg.zones, z.isApproach = false) :
+    step cfg st (.cmd now v scanPts zoneVerts claims) =
+      step cfg st (.cmd now v scanPts zoneVerts claims') := by
+  by_cases hp : st.phase = .active
+  · cases hf : v.finite
+    · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf, step_cmd_of_not_finite _ _ _ _ _ _ _ hf]
+    · rw [step_cmd _ _ _ _ _ _ _ hp hf, step_cmd _ _ _ _ _ _ _ hp hf,
+        evaluate_of_no_approach cfg st now scanPts zoneVerts claims claims' h]
+  · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp, step_cmd_of_not_active _ _ _ _ _ _ _ hp]
 
 /-! ## Monotone in the claims -/
 

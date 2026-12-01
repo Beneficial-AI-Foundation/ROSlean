@@ -175,9 +175,10 @@ def zonesActionFast (cfg : Config) (pts : Array Point) : Action :=
 number `n` (`none`: there are none) and a function `f` from a reading's
 index to its point in millimetres. If `f i = scanPointMm (g i)` for all `i`,
 this is `step cfg st (.cmd now v (n.map fun n => (List.range n).map g)
-zoneVerts)` (`stepCmdFast_eq`). -/
+zoneVerts claims)` (`stepCmdFast_eq`). -/
 def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option Nat)
-    (f : Nat → Point) (zoneVerts : List (Option (List Coords))) : State × Output :=
+    (f : Nat → Point) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    State × Output :=
   if st.phase ≠ .active then (st, .silent)
   else if !v.finite then (st, .silent)
   else
@@ -186,7 +187,7 @@ def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option 
     let a :=
       match src with
       | none => Action.stopSource
-      | some pts => zonesActionFast ((cfg.withShapes sh).withClaims st.claims) pts
+      | some pts => zonesActionFast ((cfg.withShapes sh).withClaims claims) pts
     let zero := a.yieldsZero v
     let r := a.report v
     ({ st with
@@ -195,8 +196,7 @@ def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option 
           | some _ => sh)
         prevZero := zero
         stopStamp := if zero && !st.prevZero then now else st.stopStamp
-        prevReport := r
-        claims := [] },
+        prevReport := r },
       .answer
         (if zero && st.prevZero && decide (st.stopStamp + cfg.stopPubTimeout < now) then none
           else some a)

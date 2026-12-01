@@ -453,9 +453,10 @@ time and velocity: if `f i` is the converted pair `g i` for every index,
 command event carrying the coordinates `g 0, …, g (n - 1)` (or none). -/
 theorem stepCmdFast_eq (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option Nat)
     (f : Nat → Point) (g : Nat → Coords) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (hf : ∀ i, f i = scanPointMm (g i)) :
-    stepCmdFast cfg st now v n f zoneVerts =
-      step cfg st (.cmd now v (n.map fun n => (List.range n).map g) zoneVerts) := by
+    stepCmdFast cfg st now v n f zoneVerts claims =
+      step cfg st (.cmd now v (n.map fun n => (List.range n).map g) zoneVerts claims) := by
   have hs := sourcePointsBy_eq cfg st now n f g hf
   cases h : sourcePoints cfg st now (n.map fun n => (List.range n).map g) with
   | none =>
@@ -625,20 +626,21 @@ theorem pointAt_eq (a : ByteArray) (i : Nat) : pointAt a i = scanPointMm (pairAt
 /-- **The fast command is `Monitor.apply`** on the command event that
 carries the coordinate pairs of the array (or none) and the zone vertices. -/
 theorem applyCmdFast_eq (m : Monitor) (now : Nat) (v : Twist) (hasPoints : Bool)
-    (points : ByteArray) (zoneVerts : List (Option (List Coords))) :
-    m.applyCmdFast now v hasPoints points zoneVerts =
-      m.apply (.cmd now v (if hasPoints then some (decodePairs points) else none) zoneVerts) := by
+    (points : ByteArray) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    m.applyCmdFast now v hasPoints points zoneVerts claims =
+      m.apply
+        (.cmd now v (if hasPoints then some (decodePairs points) else none) zoneVerts claims) := by
   unfold Monitor.applyCmdFast Monitor.apply
   rw [stepCmdFast_eq m.cfg m.st now v (if hasPoints then some (points.size / pairSize) else none)
-    (pointAt points) (pairAt points) zoneVerts (pointAt_eq points)]
+    (pointAt points) (pairAt points) zoneVerts claims (pointAt_eq points)]
   cases hasPoints <;> rfl
 
 /-- **The exported command call is `cmOnCmd`**, on every monitor and for all
 arguments: the same state, the same output, every field. -/
 theorem cmOnCmdFast_eq (m : Monitor) (now lx ly lz ax ay az : UInt64) (hasPoints : UInt8)
-    (points zoneVerts : ByteArray) :
-    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts =
-      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts := by
+    (points zoneVerts claims : ByteArray) :
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
+      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims := by
   unfold cmOnCmdFast cmOnCmd cmdEvent pointsOfRaw
   rw [applyCmdFast_eq]
 
@@ -647,9 +649,8 @@ def Call.execFast (m : Monitor) : Call → Monitor
   | .lifecycle t => cmOnLifecycle m t
   | .scan now stamp rmin rmax a => cmOnScan m now stamp rmin rmax a
   | .shape zone foreign hasVerts verts => cmOnShape m zone foreign hasVerts verts
-  | .cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
-    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts
-  | .approach claims => cmOnApproach m claims
+  | .cmd now lx ly lz ax ay az hasPoints points zoneVerts claims =>
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims
 
 /-- **What C calls is what the theorems are about.** Each exported call
 returns the monitor that the definition the theorems are stated on returns
@@ -660,9 +661,8 @@ theorem execFast_eq_exec : Call.execFast = Call.exec := by
   | lifecycle t => rfl
   | scan now stamp rmin rmax a => rfl
   | shape zone foreign hasVerts verts => rfl
-  | cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
-    exact cmOnCmdFast_eq m now lx ly lz ax ay az hasPoints points zoneVerts
-  | approach claims => rfl
+  | cmd now lx ly lz ax ay az hasPoints points zoneVerts claims =>
+    exact cmOnCmdFast_eq m now lx ly lz ax ay az hasPoints points zoneVerts claims
 
 theorem execFast_eq (m : Monitor) (cs : List Call) :
     cs.foldl Call.execFast m = cs.foldl Call.exec m := by
@@ -673,15 +673,15 @@ call C makes: after any sequence of exported calls, the five numbers read
 after the exported command call determine the model's output for its
 event. -/
 theorem cm_readBack_after_fast (b : Builder) (cs : List Call) (now lx ly lz ax ay az : UInt64)
-    (hasPoints : UInt8) (points zoneVerts : ByteArray)
+    (hasPoints : UInt8) (points zoneVerts claims : ByteArray)
     (hok : cmOk (cmNew b) = true) (hz : b.zones.length ≤ 2 ^ 32) :
     let m := cmOnCmdFast (cs.foldl Call.execFast (cmNew b)) now lx ly lz ax ay az hasPoints points
-      zoneVerts
+      zoneVerts claims
     outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
         (cmOutReportZone m).toNat =
       (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
-        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts)).2 := by
+        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2 := by
   rw [execFast_eq, cmOnCmdFast_eq]
-  exact cm_readBack_after b cs now lx ly lz ax ay az hasPoints points zoneVerts hok hz
+  exact cm_readBack_after b cs now lx ly lz ax ay az hasPoints points zoneVerts claims hok hz
 
 end ROSlean.CollisionMonitor.FFI

@@ -115,8 +115,8 @@ inductive ZoneAction where
   predicts it is the shim's (SPEC, T11); `claim` is the binary64 bit pattern
   of the fraction the shim computed **for the command being answered**, with
   the pattern of 1.0 for "no collision within the horizon". The value in a
-  configuration is not used: the claims of the state replace it for each
-  command (`Config.withClaims`). What the zone demands for a claim is
+  configuration is not used: the claims a command carries replace it
+  (`Config.withClaims`). What the zone demands for a claim is
   `Zone.demand`. -/
   | approach (claim : Nat)
   deriving Repr, DecidableEq
@@ -264,16 +264,12 @@ inductive Event where
   `zoneVerts` has one entry per zone: the vertices of that zone's stored
   message in the base frame under the transform looked up for this command
   (N34), or `none`. A missing transform is not an event: upstream looks the
-  transform up at every command (N22). -/
+  transform up at every command (N22). `claims` are the shim's claims for
+  this command (N38, T11): entry `k` is the claim of zone `k`, read for
+  approach zones only; a missing entry counts as the pattern 0, and the zone
+  then demands zero velocity (`Config.withClaims`, `Zone.demand`). -/
   | cmd (now : Nat) (v : Twist) (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-  /-- E10: the shim's claims for the command that follows (N38, T11): entry
-  `k` is the claim of zone `k`, read for approach zones only. The shim
-  delivers this event immediately before each command; the claims are used
-  by one command and then discarded. They are an event of their own, and not
-  part of `cmd`, so that the command event and the statements about it stand
-  as they were. -/
-  | approach (claims : List Nat)
+      (zoneVerts : List (Option (List Coords))) (claims : List Nat)
   deriving Repr, DecidableEq
 
 /-- Dynamic state. -/
@@ -290,10 +286,6 @@ structure State where
   stopStamp : Nat
   /-- What the previous processed command reported (N13). -/
   prevReport : Report
-  /-- The claims for the next command (E10); empty once a command has used
-  them. A missing entry counts as the pattern 0: the zone then demands zero
-  velocity (`Config.withClaims`, `Zone.demand`). -/
-  claims : List Nat := []
   deriving Repr, DecidableEq
 
 /-- Initial state: unconfigured, no scan, no shape for any zone, previous
@@ -628,19 +620,20 @@ def zonesAction (cfg : Config) (pts : List Point) : Action :=
     | (_, none) => .pass
 
 /-- The zones as they are tested for a command that carries the zone
-vertices `zoneVerts`: the configuration with the shapes of the state,
-refreshed (N34), and the claims of the state (E10). -/
-def liveConfig (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) : Config :=
-  (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).withClaims st.claims
+vertices `zoneVerts` and the claims `claims`: the configuration with the
+shapes of the state, refreshed (N34), and the claims of the command (N38). -/
+def liveConfig (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) : Config :=
+  (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).withClaims claims
 
 /-- The action demanded for a command arriving at `now` with the given
 coordinates (upstream's `process` up to the point where it publishes). It
 does not depend on the command's velocity. -/
 def evaluate (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) : Action :=
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) : Action :=
   match sourcePoints cfg st now scanPts with
   | none => .stopSource
-  | some pts => zonesAction (liveConfig cfg st zoneVerts) pts
+  | some pts => zonesAction (liveConfig cfg st zoneVerts claims) pts
 
 /-- E8 step 4: the shapes after a command: refreshed, unless the source is
 invalid (upstream's zone loop is then not entered). -/
@@ -726,9 +719,7 @@ def acceptShape (cfg : Config) (st : State) (k : Nat) (verts : Option (List Coor
   finite (R2). Then the action is evaluated; the velocity is published,
   except that a zero velocity is no longer published once zero has been
   demanded for more than `stopPubTimeout` without interruption (R15); and the
-  report is published if it differs from the previous one (N13). The claims
-  are discarded.
-* E10: claims replace the stored ones while the node is active.
+  report is published if it differs from the previous one (N13).
 
 Only a processed command has an output other than `silent`. -/
 def step (cfg : Config) (st : State) : Event → State × Output
@@ -752,21 +743,18 @@ def step (cfg : Config) (st : State) : Event → State × Output
     match acceptShape cfg st k verts foreign with
     | some sh => ({ st with shapes := st.shapes.set k (some sh) }, .silent)
     | none => (st, .silent)
-  | .approach cs =>
-    (if st.phase = .active then { st with claims := cs } else st, .silent)
-  | .cmd now v scanPts zoneVerts =>
+  | .cmd now v scanPts zoneVerts claims =>
     if st.phase ≠ .active then (st, .silent)
     else if !v.finite then (st, .silent)
     else
-      let a := evaluate cfg st now scanPts zoneVerts
+      let a := evaluate cfg st now scanPts zoneVerts claims
       let zero := a.yieldsZero v
       let r := a.report v
       ({ st with
           shapes := shapesAfter cfg st now scanPts zoneVerts
           prevZero := zero
           stopStamp := if zero && !st.prevZero then now else st.stopStamp
-          prevReport := r
-          claims := [] },
+          prevReport := r },
         .answer
           (if zero && st.prevZero && decide (st.stopStamp + cfg.stopPubTimeout < now) then none
             else some a)
