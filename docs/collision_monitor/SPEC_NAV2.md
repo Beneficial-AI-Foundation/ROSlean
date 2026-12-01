@@ -1395,9 +1395,7 @@ even number of them (`crossings_even_of_not_has`, `containsEdges_eq`). At
 | approach, 16 | 1.2 | 144.8 | 124.2 | 93.1 | 1.3 |
 | approach, 16 | 2.0 | 189.2 | 170.3 | 138.9 | 1.2 |
 
-**Read as a ratio** (decided by the user on 2026-12-01: the cost of the
-Lean node is stated against upstream's on the same messages, not against a
-fixed budget). After the bounding-box test the Lean command costs upstream's
+**Against upstream.** After the bounding-box test the Lean command costs upstream's
 command plus an amount that depends on the number of readings and on nothing
 else that was varied: 7.5 to 10.3 µs at 360 readings and 22 to 32 µs at
 1080, about 28 ns per reading, for a stop zone and for an approach zone, 4
@@ -1405,7 +1403,8 @@ or 16 vertices, either horizon, clear or not. The ratio is therefore
 1 + (28 ns × readings) / upstream's time: 3.2 to 5.9 where upstream is
 cheap (stop zones), 1.2 to 2.3 where upstream runs the simulation. A lower
 ratio for approach zones says that upstream does more work there, not that
-the Lean side does less.
+the Lean side does less: the ratio alone is not a measure of the Lean side.
+What the cost is to be judged against is open (2026-12-01).
 
 The core's part no longer depends on the number of vertices when nothing is
 near. What is left of it at 1080 readings, from one profile of the 16-vertex
