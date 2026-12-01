@@ -131,6 +131,11 @@ Use a regular colcon install to copy the tree to a machine with the same
 OS, architecture, and ROS 2 Jazzy dependencies. The development build
 uses `--symlink-install`.
 
+Each [release](https://github.com/Beneficial-AI-Foundation/ROSlean/releases)
+publishes the image below for amd64 and arm64 as
+`ghcr.io/beneficial-ai-foundation/roslean:X.Y.Z`; use that name in the place
+of `roslean-twist-mux` to skip the build.
+
 ```sh
 docker build -f docker/Dockerfile -t roslean-twist-mux .
 docker run --rm --network host roslean-twist-mux
