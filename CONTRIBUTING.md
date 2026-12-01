@@ -91,6 +91,27 @@ of proof escape hatches:
 5. By contributing, you agree your contribution is licensed under this
    repository's license (see `LICENSE` and `NOTICE`).
 
+## Cutting a release
+
+A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
+Lean's: the one in every `package.xml`, in `lakefile.toml`, `core/lakefile.toml`
+and `pixi.toml`.
+
+1. In a pull request, set the new version in those files.
+   `scripts/check_version.sh` lists them and fails if they disagree.
+2. After the merge, tag that commit and push the tag:
+   `git tag -a v0.2.0 -m "ROSlean 0.2.0" && git push origin v0.2.0`.
+
+The tag starts `.github/workflows/release.yml`. It checks that the tag and the
+files agree, builds the proofs, and builds `docker/Dockerfile` with its tests on
+amd64 and arm64. Only if all of that passes does it publish the image as
+`ghcr.io/beneficial-ai-foundation/roslean:X.Y.Z` (and move `jazzy` and `latest`
+to it) and create the GitHub release. A tag with a suffix, such as `v0.2.0-rc1`,
+gives a pre-release and leaves `jazzy` and `latest` alone.
+
+A pull request that changes `docker/` or the workflow runs the same checks and
+builds without publishing.
+
 ## Reporting issues
 
 Open a GitHub issue with a clear title, what you expected, what happened, and the
