@@ -29,8 +29,9 @@
     <p class="eyebrow">Beneficial AI Foundation</p>
     <h1>Robotics software, with proved properties</h1>
     <p class="lede">A robot may get driving commands from both its navigation software and a person with a joystick. Which command should it follow? And when should it slow down or stop for an obstacle?</p>
-    <p>ROSlean is an experiment with robot programs that make those decisions. We rewrote their decision-making code in Lean, a language that can check mathematical proofs about how software behaves. Writing those theorems gave us insight into some interesting edge cases.</p>
-    <p><b>NOTE</b>: This is an experiment. AI agents wrote the code with a lot of freedom, and people wrote or reviewed the properties that had to be proved.</p>
+    <p>ROSlean is a first small step towards <em>vericoding</em> for robotics: we rewrote robot's decision-making code in Lean, a language that can check mathematical proofs about how software behaves. 
+      People wrote or reviewed required properties, AI agents wrote the code and proofs that the code satisfies the properties. Crucially, those proofs were checked by Lean.
+      </p>
   </div>
 
   <div class="wrap">
@@ -47,7 +48,7 @@
       <p>The proofs cover the part of each program that makes the decisions. They do not cover the code that connects it to the robot, the robot's other software, or the hardware. Both programs are built to take the place of existing programs for ROS.</p>
       <ol class="pipeline">
         <li><span class="tag">Write</span><b>Decisions in Lean</b>All decisions are made by a Lean function. The program uses the robot's state and the environment input, such as a driving command or a laser scan, to decide what to do.</li>
-        <li><span class="tag ok">Prove</span><b>Rules as theorems</b>A theorem captures the decision rules exactly. Lean checks that the code follows it in every case the rule names.</li>
+        <li><span class="tag ok">Prove</span><b>Rules as theorems</b>A theorem captures the decision rules exactly. Lean checks that the code implements them correctly.</li>
         <li><span class="tag">Run</span><b>A normal robot program</b>The Lean code is turned into a normal program. A thin layer of C++ code connects it to the rest of the robot.</li>
       </ol>
     </section>
@@ -55,7 +56,7 @@
     <section id="packages">
       <h2>The two programs</h2>
       <p>The first package ported to Lean is <em>twist_mux</em>: it decides which driving commands to pass on. It uses priorities to choose between sources like the navigation software and a joystick, ignores sources that haven’t sent a command recently, and can block commands when an emergency stop is active.
-      The second is the <em>collision_monitor</em> of Nav2: it reads a laser scan and passes, slows or stops the velocity command when obstacles are inside configured zones.</p>
+      The second is the <em>collision_monitor</em> of Nav2: it reads a laser scan and passes, and when needed modifies the velocity command to avoid collisions.</p>
       <p>Both use the same settings files as the programs they replace, and connect to the rest of the robot in the same way. </p>
       <ul class="packages">
         <li>
@@ -65,7 +66,7 @@
             <button class="info" type="button" aria-label="What ported means here" aria-expanded="false" aria-controls="twist_mux-ported">i</button>
             <div class="pop" id="twist_mux-ported" role="note">
               <p><b>Ported</b>The main program, <code>twist_mux</code>. It uses the same settings file and follows the same rules as the original.</p>
-              <p><b>Not ported</b>The original's status reports and its two small helper programs, <code>twist_marker</code> and <code>joystick_relay</code>. If the original is installed, its helpers are started alongside ours. <a href="details.html">Full account</a></p>
+              <p><b>Not ported</b>The health report the original publishes once a second on ROS's <code>/diagnostics</code> topic, for monitoring tools: driving is not affected. <a href="details.html">Full account</a></p>
             </div>
           </div>
           <div class="status">
@@ -83,8 +84,8 @@
             <span class="tag ok">Ported</span>
             <button class="info" type="button" aria-label="What ported means here" aria-expanded="false" aria-controls="cm-ported">i</button>
             <div class="pop" id="cm-ported" role="note">
-              <p><b>Ported</b>The collision monitor as Nav2's standard settings use it: those settings run unchanged. One laser scanner, zones shaped as circles or polygons, three reactions (stopping, slowing down, and <code>approach</code>, which slows the robot according to how soon it would hit something), and the same ways of starting the program and reading its status as the original.</p>
-              <p><b>Not ported</b>One other reaction, <code>limit</code>. Other kinds of sensor, and more than one sensor. Zones that change with the robot's speed. <a href="gaps.html">Full account</a></p>
+              <p><b>Ported</b>The collision monitor with Nav2's standard reactions <code>approach</code>, <code>slowdown</code>, and <code>stop</code>. </p>
+              <p><b>Not ported</b>One additional reaction, <code>limit</code>, more than one sensor. Zones that change with the robot's speed. <a href="gaps.html">Full account</a></p>
             </div>
           </div>
           <div class="status">
@@ -92,7 +93,8 @@
             <button class="info" type="button" aria-label="What proved means here" aria-expanded="false" aria-controls="cm-verified">i</button>
             <div class="pop" id="cm-verified" role="note">
               <p><b>Proved</b>Exactly when the program lets a command through, slows it, demands a stop, or sends nothing.</p>
-              <p><b>Trusted, not proved</b>The C++ arithmetic that turns a laser scan into points around the robot, and for <code>approach</code> the C++ prediction of how soon the robot would hit something.</p>
+              <p><b>Tested</b>That it behaves like the original and is acceptably slower. We tested this by running the two side by side.</p>
+              <p><b>Trusted, not proved</b>Arithmetic calculations were copied over from the original node. </p>
             </div>
           </div>
         </li>
