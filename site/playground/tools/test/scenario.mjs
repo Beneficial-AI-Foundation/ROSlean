@@ -28,6 +28,9 @@ export function runScenario(world) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const round = (v) => Math.round(v * 1000) / 1000;
 
+  // The page starts with the approach zone; steps 1 to 6 are about the stop
+  // and the slowdown zone.
+  world.setZones('stop-slowdown');
   for (const wiring of ['monitor-last', 'joystick-bypass']) {
     world.setWiring(wiring);
     const tag = `[${wiring}] `;
@@ -157,6 +160,6 @@ export function runScenario(world) {
     check(tag + 'box removed: pass again, the planner drives on',
       r.order[r.order.length - 1] === 'pass' && dist(p0, pos()) > 0.4 && world.driver() === 'planner', { order: r.order, moved: round(dist(p0, pos())) });
   }
-  world.setZones('stop-slowdown');
+  world.setZones('approach');   // the zones the page starts with
   return { ok: failures.length === 0, failures, log };
 }

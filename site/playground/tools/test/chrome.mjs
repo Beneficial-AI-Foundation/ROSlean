@@ -97,6 +97,10 @@ try {
   check(`the scripted scenario in the page (${res.log.length} checks)`, res.ok, res.failures);
 
   // --- screenshots of each state, both wirings ----------------------------
+  // With the stop and the slowdown zone; the page starts with the approach zone.
+  check('the page starts with the approach zone',
+    await evaluate(`document.querySelector('input[name="zones"]:checked').value === 'approach' && __pg.world.zoneSet === 'approach'`));
+  await evaluate(`(() => { document.querySelector('input[name="zones"][value="stop-slowdown"]').click(); __pg.setPaused(true); })()`);
   for (const [wiring, tag] of [['monitor-last', 'a'], ['joystick-bypass', 'b']]) {
     await evaluate(`(() => { const r = document.querySelector('input[name="wiring"][value="${wiring}"]'); r.click(); __pg.setPaused(true); })()`);
     let d = await run(6);
@@ -146,7 +150,8 @@ try {
     d = await run(1.5);
     check('[approach] backing away passes', d.word === 'pass' && d.who === 'joystick', d);
     await shot('e4-approach-backing-away');
-    await evaluate(`document.querySelector('input[name="zones"][value="stop-slowdown"]').click()`);
+    // Everything back to the start (the approach zone stays, as the page starts with it).
+    await evaluate('__pg.world.reset()');
   }
 
   // --- keyboard: arrows drive only when the floor has focus ------------------

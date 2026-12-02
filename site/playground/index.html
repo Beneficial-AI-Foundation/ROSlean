@@ -117,14 +117,14 @@
       <fieldset class="wiring-choice">
         <legend>Which zones the monitor has</legend>
         <label>
-          <input type="radio" name="zones" value="stop-slowdown" checked>
-          <b>A stop zone and a slowdown zone (as in this project's demo)</b>
-          <span>Points in the outer zone scale the command by 0.4; points in the inner zone make it zero.</span>
+          <input type="radio" name="zones" value="approach" checked>
+          <b>One approach zone (Nav2's default configuration, and this project's)</b>
+          <span>The zone is the robot's outline. The command is scaled by the time before the outline, moved along the command, would hold the points, over a horizon of 1.2 s. A command that leads away from the box passes.</span>
         </label>
         <label>
-          <input type="radio" name="zones" value="approach">
-          <b>One approach zone (the action of Nav2's default configuration)</b>
-          <span>The zone is the robot's outline. The command is scaled by the time before the outline, moved along the command, would hold the points, over a horizon of 1.2 s. A command that leads away from the box passes.</span>
+          <input type="radio" name="zones" value="stop-slowdown">
+          <b>A stop zone and a slowdown zone (fixed zones, decided in Lean alone)</b>
+          <span>Points in the outer zone scale the command by 0.4; points in the inner zone make it zero.</span>
         </label>
         <p class="note" style="margin:0">Changing this restarts the simulation. For an approach zone the prediction is not Lean: it is the C++ of the ROS node's shim, compiled into the same WebAssembly file, and it is trusted, not proved. What Lean decides, and proves, is what happens with its result: points inside the outline give zero whatever the prediction says, and no prediction can make the robot faster than the command. <a href="../gaps.html#approach">What is proved about <code>approach</code> and what is not.</a></p>
       </fieldset>

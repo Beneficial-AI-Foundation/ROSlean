@@ -241,7 +241,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('what', choices=['box', 'tour'])
     parser.add_argument('--monitor', default='roslean_collision_monitor')
-    parser.add_argument('--zones', default='stop', choices=['stop', 'slowdown', 'approach'])
+    parser.add_argument('--zones', default='approach', choices=['stop', 'slowdown', 'approach'])
     parser.add_argument('--bringup', default='edited_copy',
                         choices=['edited_copy', 'roslean_nav2_bringup'],
                         help="what starts Nav2: the demo's edited copy of navigation_launch.py, "

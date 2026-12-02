@@ -32,10 +32,10 @@ Both are configured with the values of the Gazebo demo
 written out again in `sim.js` (`PARAMS`); the page does not read the YAML
 files.
 
-The page can also give the monitor one **approach zone** in place of the
-demo's two zones ("Which zones the monitor has"): the action of Nav2's
-default configuration, with the two times of `nav2_bringup`'s
-`nav2_params.yaml` (1.2 s and 0.1 s). Its shape, a square of 0.28 m around
+The page starts with one **approach zone** ("Which zones the monitor has"):
+the action of Nav2's default configuration, with the two times of
+`nav2_bringup`'s `nav2_params.yaml` (1.2 s and 0.1 s). The other choice is
+the stop zone and the slowdown zone of `monitor.yaml`. Its shape, a square of 0.28 m around
 the toy robot, is the page's own and comes from no parameter file of the
 project.
 

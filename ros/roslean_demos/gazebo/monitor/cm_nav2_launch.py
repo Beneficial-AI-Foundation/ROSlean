@@ -13,9 +13,11 @@ Nav2's. Two things differ from a stock Nav2 start, and nothing else:
      of one Node action changed (edited_navigation_launch() below does the
      edit on the installed file and refuses to go on if the file is not as
      expected);
-  2. the parameters: the `collision_monitor` section is nav2_monitor.yaml
-     (the footprint as a fixed stop polygon, larger than the footprint, and
-     a slowdown zone) in the place of Nav2's `approach` zone.
+  2. with zones:=stop or zones:=slowdown only, the parameters: the
+     `collision_monitor` section is nav2_monitor.yaml (the footprint as a
+     fixed stop polygon, larger than the footprint, and a slowdown zone) in
+     the place of Nav2's `approach` zone. With the default, zones:=approach,
+     the parameters are not edited.
 
 Nav2's localisation (map_server, amcl) is started from nav2_bringup's
 localization_launch.py, unchanged; this file does what bringup_launch.py does
@@ -25,9 +27,13 @@ Arguments:
   monitor_package:=nav2_collision_monitor
                            upstream's node, from the unedited launch file,
                            with the same parameters: for comparison
+  zones:=stop              the stop zone and the slowdown zone of
+                           nav2_monitor.yaml (what the box scenario and
+                           check_demo.py --nav2 are about)
   zones:=slowdown          the slowdown zone of nav2_monitor.yaml alone, no
-                           stop zone (the default zones:=stop has both)
-  zones:=approach          Nav2's own zone (`FootprintApproach`), the
+                           stop zone
+  zones:=approach          (default since 2026-12-02) Nav2's own zone
+                           (`FootprintApproach`), the
                            parameters not edited at all. With upstream's
                            node this is stock Nav2. With the Lean node,
                            which has `approach` since 2026-12-01, it is
@@ -191,7 +197,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('monitor_package', default_value='roslean_collision_monitor',
                               choices=['roslean_collision_monitor', 'nav2_collision_monitor']),
-        DeclareLaunchArgument('zones', default_value='stop',
+        DeclareLaunchArgument('zones', default_value='approach',
                               choices=['stop', 'slowdown', 'approach']),
         DeclareLaunchArgument('bringup', default_value='edited_copy',
                               choices=['edited_copy', 'roslean_nav2_bringup']),

@@ -581,12 +581,16 @@ executing the last command it got, and that was a zero.
 Other ways to start it (arguments after the task name are passed on):
 
 ```sh
-pixi run cm-gazebo-bringup                       # Nav2 drives a tour of the apartment (7.5)
+pixi run cm-gazebo-bringup                       # Nav2 drives a tour of the apartment, the Lean node with Nav2's own approach zone (7.5)
+pixi run cm-gazebo-bringup zones:=stop           # the same tour with the stop and the slowdown zone of 7.1
 pixi run cm-gazebo-bringup driver:=none          # nobody drives; set goals in RViz
 pixi run cm-gazebo-bringup-scenario monitor_package:=nav2_collision_monitor   # upstream's node, same parameters
 pixi run cm-gazebo-bringup-scenario monitor_package:=nav2_collision_monitor zones:=approach   # stock Nav2, nothing edited
-pixi run cm-gazebo-bringup zones:=approach       # the Lean node with Nav2's own zone (the tours of 2026-12-01, 7.5)
 ```
+
+The launch file's own default is `zones:=approach` since 2026-12-02, so a
+tour starts with Nav2's zone. The scenario task and `cm-check --nav2` name
+`zones:=stop`, because they are about the two zones of 7.1.
 
 `pixi run cm-box-drop` and `cm-box-remove` work as in step 4. In RViz, add
 two `Polygon` displays for the topics `polygon_stop` and `polygon_slowdown`
@@ -702,14 +706,16 @@ same stamp and counts as unchanged if it equals one of them.
 ### 7.5 With Nav2 driving
 
 ```sh
-pixi run cm-gazebo-bringup
+pixi run cm-gazebo-bringup zones:=stop     # the stop and the slowdown zone
+pixi run cm-gazebo-bringup                 # Nav2's own approach zone (the default)
 ```
 
 Now Nav2 plans and drives: the tour script of the Gazebo tutorial sends it
 to five places in the apartment, one after the other, and Nav2's commands
 pass through the Lean monitor. Nav2 avoids obstacles by itself, so a box in
-its path is driven around and shows little (7.7). What this start shows is
-what the stop zone does to Nav2.
+its path is driven around and shows little (7.7). What the first start shows
+is what the stop zone does to Nav2; the second is the configuration of stock
+Nav2, measured in the second table below.
 
 Measured without windows, 300 simulated seconds each
 (`nav2_observe.py tour`), one run after the other:

@@ -58,8 +58,9 @@ const PATROL_R = 1.45, PATROL_V = 0.18;
 const ROBOT_R = 0.105;
 export const WORLD = { xMin: -3.0, xMax: 3.0, yMin: -2.1, yMax: 2.1, patrolRadius: PATROL_R, robotRadius: ROBOT_R };
 export const WIRINGS = ['monitor-last', 'joystick-bypass'];
-/** Which zones the monitor is configured with: the demo's two, or one approach zone. */
-export const ZONE_SETS = ['stop-slowdown', 'approach'];
+/** Which zones the monitor is configured with: one approach zone (the start, as in Nav2's
+ *  default configuration), or a stop and a slowdown zone. */
+export const ZONE_SETS = ['approach', 'stop-slowdown'];
 const NS = 1e9;
 
 export class World {
@@ -67,7 +68,7 @@ export class World {
   constructor(M) {
     this.M = M;
     this.wiring = 'monitor-last';
-    this.zoneSet = 'stop-slowdown';
+    this.zoneSet = ZONE_SETS[0];
     this.reset();
   }
 
