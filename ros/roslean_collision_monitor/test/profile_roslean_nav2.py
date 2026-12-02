@@ -49,9 +49,6 @@ ND16 = ('a footprint message whose pose cannot be looked up is ignored and the z
         'footprint it had (ND16, ND18); upstream takes the vertices as they are, in the '
         "message's frame")
 ND16_STATE = 'the zero demanded since the first footprint never ended, so no state message'
-ND17 = ('the footprint is placed with the full transform from its frame to the base frame, '
-        'upstream with the position and yaw of the base alone: with the base pitched by 0.5 rad '
-        'the square is 0.351 m long here and 0.4 m upstream')
 
 EXPECT = {
     'lifecycle-shutdown-active': {'diffs': {
@@ -91,14 +88,6 @@ EXPECT = {
             tag='ND16', why=ND16_STATE, state=None),
         'a footprint stamped 3 s after the newest odom sample': dict(
             tag='ND16', why=ND16, out=(0.0, 0.0, 0.0), state=None),
-    }},
-    'approach-footprint-tilted': {'diffs': {
-        # 0.19 m is outside a footprint whose front edge is at 0.176 m, and
-        # the command drives away from the reading.
-        'inside the footprint placed by yaw alone': dict(
-            tag='ND17', why=ND17, out=(-0.5, 0.0, 0.0), state=None),
-        'a point 0.25 m ahead, driving away: outside, passes': dict(
-            tag='ND17', why='the state was never other than normal', state=None),
     }},
     'footprint-edit-stop': {'log': ('ND11', ND11, ['polygon_sub_topic'])},
     'footprint-edit-slowdown': {'log': ('ND11', ND11, ['polygon_sub_topic'])},

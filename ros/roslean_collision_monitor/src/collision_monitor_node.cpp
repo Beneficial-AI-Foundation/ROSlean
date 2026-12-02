@@ -596,7 +596,7 @@ private:
     // Nothing is published for a shape message: the clock its wait ended
     // with is not a stamp for anything later.
     waited_until_ns_.reset();
-    const auto verts = tf ? polygon_vertices(*tf, points) : std::vector<uint8_t>();
+    const auto verts = tf ? placed_vertices(request, *tf, points) : std::vector<uint8_t>();
     switch (monitor_->on_shape(k, !request.identity, tf.has_value(), verts.data(), verts.size())) {
       case CollisionMonitor::ShapeResult::Shape:
         zones_[k].shape = msg;
@@ -841,7 +841,7 @@ private:
       if (!tf) {
         continue;
       }
-      const auto verts = polygon_vertices(*tf, zone.shape->polygon.points);
+      const auto verts = placed_vertices(request, *tf, zone.shape->polygon.points);
       // The simulation's copy follows the core's rule for a refresh (N34,
       // ND13): vertices the core cannot place leave the shape as it was.
       const auto live = decode_vertices(verts);

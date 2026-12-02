@@ -44,6 +44,7 @@
 #include "tf2/LinearMath/Vector3.hpp"
 #include "tf2/buffer_core.hpp"
 #include "tf2/exceptions.hpp"
+#include "tf2/impl/utils.hpp"
 #include "tf2/time.hpp"
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
 
@@ -160,6 +161,38 @@ inline std::vector<uint8_t> polygon_vertices(
   return out;
 }
 
+/// T2 (b), N40. The vertices of a footprint message in the base frame, from
+/// the pose of the base in the message's frame: nav2_costmap_2d's
+/// FootprintSubscriber::getFootprintInRobotFrame, statement for statement.
+/// Upstream calls `transformFootprint(-x, -y, 0, …)` and then
+/// `transformFootprint(0, 0, -theta, …)` with x, y the pose's position and
+/// theta its yaw (`tf2::getYaw`); each computes
+///   new_x = x + (p.x * cos(theta) - p.y * sin(theta))
+///   new_y = y + (p.x * sin(theta) + p.y * cos(theta))
+/// in binary64. Roll, pitch and height of the pose play no part. The same
+/// bytes as polygon_vertices.
+inline std::vector<uint8_t> footprint_vertices(
+  const tf2::Transform & pose, const std::vector<geometry_msgs::msg::Point32> & points)
+{
+  const double x = pose.getOrigin().x();
+  const double y = pose.getOrigin().y();
+  const double theta = tf2::impl::getYaw(pose.getRotation());
+  const auto step = [](double sx, double sy, double th, double px, double py) {
+      const double cos_th = std::cos(th);
+      const double sin_th = std::sin(th);
+      return std::array<double, 2>{
+        sx + (px * cos_th - py * sin_th), sy + (px * sin_th + py * cos_th)};
+    };
+  std::vector<uint8_t> out(kPairSize * points.size());
+  for (size_t i = 0; i < points.size(); ++i) {
+    const auto shifted = step(
+      -x, -y, 0, static_cast<double>(points[i].x), static_cast<double>(points[i].y));
+    const auto turned = step(0, 0, -theta, shifted[0], shifted[1]);
+    put_pair(out.data() + kPairSize * i, turned[0], turned[1]);
+  }
+  return out;
+}
+
 /// Which transform is asked for.
 struct Request
 {
@@ -174,9 +207,11 @@ struct Request
   std::string fixed;        ///< the odom frame (N24 only)
   int64_t target_ns{0};     ///< the node clock at the command (N24 only)
   int64_t source_ns{0};     ///< the stamp of the scan (N24 only)
-  /// N40: the transform at one time, that of a footprint message's stamp
-  /// (a stamp of 0 is the newest transform, as in tf2). Not with
-  /// `through_fixed`.
+  /// N40: a footprint message. What is looked up is the pose of the base in
+  /// the message's frame (the direction of upstream's getCurrentPose) at the
+  /// message's stamp (a stamp of 0 is the newest, as in tf2); the result is
+  /// for footprint_vertices, not for polygon_vertices. Set also when
+  /// `identity` is, where the pose is the identity. Not with `through_fixed`.
   bool at_stamp{false};
   int64_t stamp_ns{0};      ///< the stamp of the footprint message (N40 only)
 };
@@ -217,19 +252,27 @@ inline Request shape_request(const std::string & base_frame, const std::string &
 }
 
 /// T6 (b). The transform for a footprint message (N40): the identity if its
-/// frame is the base frame by name, else the transform at the message's
-/// stamp. Upstream looks up the robot's pose in the message's frame at that
-/// stamp and takes the vertices back by it, position and yaw; this is the
-/// same transform asked for in the other direction (ND17).
+/// frame is the base frame by name, else the pose of the base in the
+/// message's frame at the message's stamp, as upstream looks it up. The
+/// vertices are taken back by that pose's position and yaw
+/// (footprint_vertices).
 inline Request footprint_request(
   const std::string & base_frame, const std::string & frame, int64_t stamp_ns)
 {
   Request r = shape_request(base_frame, frame);
-  if (!r.identity) {
-    r.at_stamp = true;
-    r.stamp_ns = stamp_ns;
-  }
+  r.at_stamp = true;
+  r.stamp_ns = stamp_ns;
   return r;
+}
+
+/// The vertices of a polygon message for the core: footprint_vertices for a
+/// footprint request, polygon_vertices otherwise. `tf` is what try_lookup
+/// returned for `r`.
+inline std::vector<uint8_t> placed_vertices(
+  const Request & r, const tf2::Transform & tf,
+  const std::vector<geometry_msgs::msg::Point32> & points)
+{
+  return r.at_stamp ? footprint_vertices(tf, points) : polygon_vertices(tf, points);
 }
 
 /// T6 (b). One attempt at the lookup, without waiting. Nothing if tf2
@@ -249,8 +292,9 @@ inline std::optional<tf2::Transform> try_lookup(
         r.target, tf2::TimePoint(std::chrono::nanoseconds(r.target_ns)), r.source,
         tf2::TimePoint(std::chrono::nanoseconds(r.source_ns)), r.fixed);
     } else if (r.at_stamp) {
+      // The pose of the base (r.target) in the message's frame (r.source).
       t = buffer.lookupTransform(
-        r.target, r.source, tf2::TimePoint(std::chrono::nanoseconds(r.stamp_ns)));
+        r.source, r.target, tf2::TimePoint(std::chrono::nanoseconds(r.stamp_ns)));
     } else {
       t = buffer.lookupTransform(r.target, r.source, tf2::TimePointZero);
     }
