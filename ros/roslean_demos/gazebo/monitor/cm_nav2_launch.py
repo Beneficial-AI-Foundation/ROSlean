@@ -31,7 +31,8 @@ Arguments:
                            parameters not edited at all. With upstream's
                            node this is stock Nav2. With the Lean node,
                            which has `approach` since 2026-12-01, it is
-                           allowed but HAS NOT BEEN RUN yet
+                           what roslean_nav2_bringup starts by default
+                           (16 tours on 2026-12-01, bench/results/cm_tour)
   bringup:=roslean_nav2_bringup
                            Nav2 is started by bringup_launch.py of the package
                            roslean_nav2_bringup (docs/DROP_IN_COLLISION_MONITOR.md,
@@ -117,18 +118,15 @@ def nav2(context):
     package = LaunchConfiguration('monitor_package').perform(context)
     zones = LaunchConfiguration('zones').perform(context)
     bringup = LaunchConfiguration('bringup').perform(context)
-    if bringup != 'edited_copy' and (package, zones) not in (
-            ('roslean_collision_monitor', 'stop'), ('roslean_collision_monitor', 'slowdown')):
-        raise RuntimeError(f'bringup:={bringup} starts the Lean node only, with zones:=stop '
-                           'or zones:=slowdown')
+    if bringup != 'edited_copy' and package != 'roslean_collision_monitor':
+        raise RuntimeError(f'bringup:={bringup} starts the Lean node only')
 
     navigation = os.path.join(nav2_launch, 'navigation_launch.py')
     if package == 'roslean_collision_monitor':
         navigation = edited_navigation_launch(navigation)
     if zones == 'approach':
         # Nav2's own zone, with either node (the Lean node provides the
-        # 'approach' action since 2026-12-01; this combination has not been
-        # run in the simulator yet). Only the output topic is put back to Nav2's
+        # 'approach' action since 2026-12-01). Only the output topic is put back to Nav2's
         # (`cmd_vel`; the twist_mux demo sends it to the mux instead).
         with open(os.path.join(mux_gz, 'nav2_params.yaml')) as f:
             text = f.read()
@@ -165,7 +163,7 @@ def nav2(context):
                               'params_file': params, 'use_sim_time': 'true',
                               # That package has an argument `zones` too, with other
                               # values; with params_file given it selects nothing.
-                              'zones': 'slowdown' if zones == 'slowdown' else 'stop_slowdown',
+                              'zones': {'stop': 'stop_slowdown'}.get(zones, zones),
                               }.items())]
     return [
         IncludeLaunchDescription(

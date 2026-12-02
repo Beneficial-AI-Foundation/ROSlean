@@ -16,7 +16,7 @@ the C++ integration, and the robot hardware are outside those proofs.
 | Read the proofs | [Theorems](docs/THEOREMS.md) | [Theorems](docs/collision_monitor/THEOREMS.md) |
 | Replace the upstream node | [Drop-in guide](docs/DROP_IN_TWIST_MUX.md), [the same for a coding agent](docs/DROP_IN_TWIST_MUX_AGENTS.md) | |
 | Compare with upstream | [Benchmarks](docs/BENCHMARK.md) | [Tests and benchmarks](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
-| Use it in place of upstream | | [What to change, how to check, how to go back](docs/DROP_IN_COLLISION_MONITOR.md); [the same as steps for a coding agent](docs/DROP_IN_COLLISION_MONITOR_AGENTS.md). For `stop`, `slowdown` and `approach` zones on one laser scan. The two guides were written before the node had `approach` and still describe the replacement of Nav2's zone; each says so at its top |
+| Use it in place of upstream | | [What to change, how to check, how to go back](docs/DROP_IN_COLLISION_MONITOR.md); [the same as steps for a coding agent](docs/DROP_IN_COLLISION_MONITOR_AGENTS.md). For `stop`, `slowdown` and `approach` zones on one laser scan. The two guides were written before the node had `approach`; each says at its top what has changed since |
 
 See the [project site](https://beneficial-ai-foundation.github.io/ROSlean/),
 [development plan](docs/PLAN.md), and [review findings](docs/REVIEWS.md).
@@ -32,7 +32,7 @@ site or its workflow.
 | `ros/roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs with it; C++ wrappers, FFI tests. |
 | `ros/roslean_twist_mux` | The mux node. A C++ shim with no arbitration logic: it reads parameters, subscribes, reads the clock and publishes. |
 | `ros/roslean_collision_monitor` | The collision monitor node, as an executable and as a component. A C++ shim: lifecycle, subscriptions, TF lookups and the transform of scan points (`include/…/transforms.hpp`), publishing. `test/` holds the harness that runs it beside upstream. |
-| `ros/roslean_nav2_bringup` | Launch files and parameter files that start Nav2 with the collision monitor above: `nav2_bringup`'s `navigation_launch.py` and `bringup_launch.py`, derived from the installed files when they are launched, and Nav2's `nav2_params.yaml` with a `stop` and a `slowdown` zone (or, selectable, the `slowdown` zone alone) in the place of `approach`. These files date from before the node had `approach`; whether the package goes over to Nav2's parameters unchanged waits for a measurement that has not been made. No node. [docs/DROP_IN_COLLISION_MONITOR.md, option C](docs/DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package). |
+| `ros/roslean_nav2_bringup` | Launch files and parameter files that start Nav2 with the collision monitor above: `nav2_bringup`'s `navigation_launch.py` and `bringup_launch.py`, derived from the installed files when they are launched. The default parameter file is Nav2's own `nav2_params.yaml`, not edited, with its `approach` zone (since 2026-12-02); selectable are two copies of it with a `stop` and a `slowdown` zone, or the `slowdown` zone alone, in the place of `approach`. No node. [docs/DROP_IN_COLLISION_MONITOR.md, option C](docs/DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package). |
 | `ros/roslean_demos` | Every demo, and every simulator dependency: `turtlesim/` (the mux in turtlesim), `gazebo/mux/` (the mux on a TurtleBot3 in an apartment: world, map, patrol, base watchdog), `gazebo/monitor/` (the collision monitor behind the mux and in Nav2's bring-up: box scenario, `check_demo.py`, `nav2_observe.py`). No node. The node packages do not depend on it. |
 | `overlay/twist_mux` | The same node as a package named `twist_mux`, which shadows upstream's in a workspace: same executable, launch file and config file names. Not under `ros/`, and not part of `pixi run build`, because the tests compare with upstream's package of that name (`pixi run build-overlay`). |
 | `overlay/opt_in/nav2_collision_monitor` | The same collision monitor as a package named `nav2_collision_monitor`, which shadows upstream's in a workspace, so that Nav2's unedited launch files start it: same executable, component, launch file and params file names. Not under `ros/`, not part of `pixi run build` (`pixi run build-overlay`), and skipped by colcon unless its directory is named. Read [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md) first. |
@@ -118,14 +118,13 @@ longer among the things refused.)
 To start Nav2 as a whole with this node by one command there is the package
 `roslean_nav2_bringup`:
 `ros2 launch roslean_nav2_bringup bringup_launch.py map:=MAP.yaml`. It is
-Nav2's bring-up with this collision monitor and with a stop and a slowdown
-zone, not stock Nav2's behaviour: its parameter files have no `approach`
-zone. They were written before the node had `approach` (2026-12-01), and
-whether the package goes over to Nav2's own zone waits for a repeat of the
-tour measurement with it. The
-default zones are a stop zone inside a slowdown zone, which under a planner
-can hold the robot for good; `zones:=slowdown` selects the slowdown zone
-alone, with which the monitor never stops the robot
+Nav2's bring-up with this collision monitor. Since 2026-12-02 its default
+(`zones:=approach`) is Nav2's own parameter file, not edited, with Nav2's
+`approach` zone; the prediction of a collision is then trusted C++, not
+proved. Two files with fixed zones, whose decision is proved in full, can
+be selected: `zones:=stop_slowdown`, a stop zone inside a slowdown zone,
+which under a planner can hold the robot for good, and `zones:=slowdown`,
+the slowdown zone alone, with which the monitor never stops the robot
 ([docs/DROP_IN_COLLISION_MONITOR.md, option C](docs/DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package)).
 
 ## Linux and deployment
@@ -335,13 +334,22 @@ The trusted parts are numbered T1 to T11 in
   its `cos`, `sin` and one division is C++ (`approach.hpp`). No theorem says
   that an approach zone slows the robot early enough. Tested beside
   upstream's binary in twelve scenarios (48 checks on upstream, 45 on the
-  Lean node, which refuses two of the configurations; seven answers differ,
-  each by a numbered decision: ND15, ND16, ND17) and in 40 random cases
+  Lean node, which refuses two of the configurations; in the run of
+  2026-12-02 five answers differ, each by a numbered decision: ND15, ND16)
+  and, on 2026-12-01, in 40 random cases
   with 2,096 commands, 174 of them answered with an approach, on which a
   Python model written from upstream's source, upstream's binary and the
-  Lean node agree. One difference found that way is open: with the base
-  tilted, upstream's footprint is the larger one (ND17). Not done: any run
-  in a simulator with `approach` in the Lean node.
+  Lean node agree. One difference found that way was closed on 2026-12-02:
+  the footprint is now placed as upstream places it, by the position and
+  the yaw of the base (ND17). Run again after that change, on 2026-12-02:
+  the full scenario suite of the Nav2 extension on the Lean node (336
+  checks in 57 runs, 0 failures, no ND17 among the differences) and the
+  random comparison (0 of 40 cases disagree, 2,096 commands). The long test
+  suite (`pixi run test`) was not run again; the quick one was (20 tests, 0
+  failures). In a simulator: 16 tours
+  with `approach` in the Lean node beside 17 with stock Nav2
+  ([Under Nav2](#under-nav2)). Not done: a run in which both nodes get the
+  same inputs inside the loop.
 
 - **When a stop is withheld.** After `stop_pub_timeout` of zero demand,
   the monitor stops publishing velocity. Its last published velocity was
@@ -401,10 +409,12 @@ vertices are out of range. See [the difference table](docs/collision_monitor/SPE
 `nav2_bringup`'s `nav2_params.yaml` gives the monitor one zone,
 `FootprintApproach`, with `action_type: approach` and `footprint_topic`.
 Since 2026-12-01 the Lean node configures with that file as it is (scenario
-`footprint-approach-unchanged`; before, it refused the file). **Not yet
-done:** a run of Nav2 in a simulator with the Lean node and this zone;
-everything below about a simulated robot was measured with a stop and a
-slowdown zone in its place.
+`footprint-approach-unchanged`; before, it refused the file), and since
+2026-12-02 `roslean_nav2_bringup` starts Nav2 with that file by default.
+Nav2 was driven with the Lean node and this zone in a simulator on
+2026-12-01 (the last table of this section). The box scenario and the first
+tours described below were measured earlier, with a stop and a slowdown
+zone in its place.
 
 What is still needed is the package name: in a copy of Nav2's
 `navigation_launch.py`,
@@ -464,7 +474,28 @@ reached) and in one of three with upstream's node on the same zones (8, 2
 and 5 places). Stock Nav2 with `approach` reached 11 places in its one run
 and did not stand. Three runs each do not compare the two nodes; the
 standing is what a `stop` zone does under a planner, with either node.
-The tour has not been repeated with `approach` in the Lean node.
+
+The tour was repeated on 2026-12-01 with `approach` in the Lean node: 49
+runs of 300 simulated seconds, in rounds of three, on one Apple M5 Pro with
+other work on it (summaries in `bench/results/cm_tour/`; the account is in
+[issues/nav2-bringup-zones.md](issues/nav2-bringup-zones.md)).
+
+| Node, zones | Runs | Places reached: least, median, most | Ended standing |
+| --- | ---: | --- | ---: |
+| upstream's node, `approach` (stock Nav2) | 17 | 2, 9, 11 | 0 |
+| Lean node, `approach` | 16 | 5, 8.5, 11 | 0 |
+| Lean node, stop + slowdown | 16 | 1, 6, 11 | 7 |
+
+With `approach` the Lean node never held the robot for longer than 0.5 s.
+The default of `roslean_nav2_bringup` was changed to `approach` on this
+basis. Not established: whether the Lean node comes closer to obstacles
+than upstream's under `approach`. The medians differ (outline to the
+nearest occupied map cell 0.244 m against 0.172 m; smallest lidar reading
+0.360 m against 0.282 m); a permutation test on the medians gives 7% and
+17%, on measures picked after the fact, which is weak evidence. A run in
+which both nodes get the same inputs inside the loop has not been made. The
+state topic recorded nothing in the `approach` runs with either node; the
+cause was not looked into.
 
 ### Cost and platforms
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ROSlean: ROS 2 packages written and verified in Lean</title>
-<meta name="description" content="ROS 2 packages whose decision logic is written in Lean, compiled into ordinary ROS nodes, and backed by machine-checked theorems: twist_mux, and the stop and slowdown core of Nav2's collision monitor.">
+<meta name="description" content="ROS 2 packages whose decision logic is written in Lean, compiled into ordinary ROS nodes, and backed by machine-checked theorems: twist_mux and Nav2's collision monitor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
@@ -70,10 +70,10 @@
           <a href="collision_monitor.html">Collision monitor</a>
           <span>Passes, slows, or stops velocity commands using one lidar and configured zones.</span>
           <div class="status">
-            <span class="tag ok">Ported in part</span>
+            <span class="tag ok">Ported</span>
             <button class="info" type="button" aria-label="What ported means here" aria-expanded="false" aria-controls="cm-ported">i</button>
             <div class="pop" id="cm-ported" role="note">
-              <p><b>Ported</b>One laser scan source, circle and polygon zones, the actions <code>stop</code>, <code>slowdown</code> and <code>approach</code>, the lifecycle interface, the state topic, transforms, and zones fed by a topic. For <code>approach</code>, which Nav2's default configuration uses, the prediction of a collision is C++ and trusted, not proved.</p>
+              <p><b>Ported</b>The <code>collision_monitor</code> node as Nav2's default configuration uses it: Nav2's own parameter file runs unedited. One laser scan source, circle and polygon zones, the actions <code>stop</code>, <code>slowdown</code> and <code>approach</code>, the lifecycle interface, the state topic, transforms, and zones and the footprint fed by a topic.</p>
               <p><b>Not ported</b>The action <code>limit</code>, point clouds and other sources, several sources, velocity polygons. <a href="gaps.html">Full account</a></p>
             </div>
           </div>
@@ -82,7 +82,7 @@
             <button class="info" type="button" aria-label="What verified means here" aria-expanded="false" aria-controls="cm-verified">i</button>
             <div class="pop" id="cm-verified" role="note">
               <p><b>Proved</b>Lean checks when the model passes a command, slows it, demands a stop, or withholds velocity.</p>              
-              <p><b>Trusted, not proved</b>The C++ shim computation of the scan's points and their transform in floating point.</p>              
+              <p><b>Trusted, not proved</b>The C++ shim computation of the scan's points and their transform in floating point, and for <code>approach</code> the prediction of the time to a collision.</p>              
             </div>
           </div>
         </li>

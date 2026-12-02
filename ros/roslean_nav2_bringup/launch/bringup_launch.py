@@ -17,8 +17,9 @@ use_composition, use_respawn, log_level, use_localization. What differs:
                    is the form of the monitor that has every property claimed
                    for it (docs/collision_monitor/SPEC.md, D15)
 
-It is not stock Nav2's behaviour: this monitor has no `approach` action
-(docs/DROP_IN_COLLISION_MONITOR.md).
+With the default parameters the monitor is configured as in stock Nav2: one
+`approach` zone on the footprint. What the Lean-backed node proves of that
+action and what it trusts is in docs/DROP_IN_COLLISION_MONITOR.md.
 """
 
 import os

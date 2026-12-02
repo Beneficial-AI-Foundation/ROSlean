@@ -33,7 +33,7 @@
 
   <div class="wrap">
     <section id="about">
-      <p class="note">For Nav2’s default <code>approach</code> zone the prediction of a collision runs in C++ and is trusted, not proved; Lean proves what the monitor does with the result (<a href="gaps.html#approach">what is and is not proved</a>). The monitor has not yet been run in a simulator with that zone. The simulator results on this page were obtained with stop and slowdown zones in its place: there, stop zones blocked Nav2 recovery commands and left the robot stopped in three of six tours. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
+      <p class="note">For Nav2’s default <code>approach</code> zone the prediction of a collision runs in C++ and is trusted, not proved; Lean proves what the monitor does with the result (<a href="gaps.html#approach">what is and is not proved</a>). In a simulator, Nav2 drove 16 tours with the monitor and that zone, and none ended with the robot standing, as in 17 tours with stock Nav2 (2026-12-01); the monitor has not been run on a robot. The other simulator results on this page were obtained with stop and slowdown zones in its place: there, stop zones blocked Nav2 recovery commands and left the robot stopped in three of six tours, and in 7 of 16 in the later measurement. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
 
       <h3 id="cm-where">Where it sits</h3>
       <figure class="flow">

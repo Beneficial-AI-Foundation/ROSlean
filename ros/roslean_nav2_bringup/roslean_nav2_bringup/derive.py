@@ -16,7 +16,10 @@ monitor by default.
 
 Besides, the arguments `params_file` and `use_composition` are declared with
 this package's defaults, and the parameter file is looked at before anything
-is started (check_params.py of roslean_collision_monitor).
+is started (check_params.py of roslean_collision_monitor). The default
+parameter file is nav2_bringup's own nav2_params.yaml, not edited: its one
+collision monitor zone, `FootprintApproach`, is an `approach` zone, which
+the Lean-backed monitor provides.
 """
 
 import importlib.util
@@ -32,11 +35,19 @@ PACKAGE = 'roslean_nav2_bringup'
 MONITOR = 'roslean_collision_monitor'
 COMPONENT = 'roslean_collision_monitor::CollisionMonitorNode'
 
-# zones:=<key> -> file in params/. The first is the default.
+# zones:=<key> -> (package, file in its params/). The first is the default:
+# Nav2's own parameter file, as installed.
 ZONES = {
-    'stop_slowdown': 'nav2_params.yaml',
-    'slowdown': 'nav2_params_slowdown.yaml',
+    'approach': ('nav2_bringup', 'nav2_params.yaml'),
+    'stop_slowdown': (PACKAGE, 'nav2_params_stop_slowdown.yaml'),
+    'slowdown': (PACKAGE, 'nav2_params_slowdown.yaml'),
 }
+
+
+def zones_file(key):
+    """The parameter file of zones:=key."""
+    package, name = ZONES[key]
+    return os.path.join(get_package_share_directory(package), 'params', name)
 
 # (what, pattern in Nav2's navigation_launch.py, replacement). Quotes and
 # white space may differ from Nav2 1.3.12; anything else may not.
@@ -126,21 +137,19 @@ def without_arguments(description, names, path):
 
 def arguments():
     """The launch arguments this package declares itself."""
-    params = os.path.join(get_package_share_directory(PACKAGE), 'params')
     default = next(iter(ZONES))
     return [
         DeclareLaunchArgument(
             'zones', default_value=default, choices=list(ZONES),
-            description='Which parameter file of this package is used when params_file is '
-                        'not given: ' + ', '.join(
-                            f'{key}: {os.path.join(params, name)}' for key, name in ZONES.items())
-                        + '. Without effect when params_file is given.'),
+            description='Which parameter file is used when params_file is not given: '
+                        + ', '.join(f'{key}: {zones_file(key)}' for key in ZONES)
+                        + ". approach is Nav2's own file, not edited; the other two are "
+                          'that file with fixed zones in the place of its approach zone. '
+                          'Without effect when params_file is given.'),
         DeclareLaunchArgument(
             'params_file', default_value='',
             description='Full path to the ROS2 parameters file to use for all launched nodes. '
-                        'Empty (the default): the file of this package chosen by `zones`. '
-                        "Nav2's own nav2_params.yaml is refused: its collision monitor zone "
-                        'is an approach zone.'),
+                        'Empty (the default): the file chosen by `zones`.'),
         DeclareLaunchArgument(
             'use_composition', default_value='False',
             description='Use composed bringup if True. False by default, here also in '
@@ -188,7 +197,7 @@ def resolve_params(context):
     if given:
         path, origin = given, 'given as params_file'
     else:
-        path = os.path.join(get_package_share_directory(PACKAGE), 'params', ZONES[zones])
+        path = zones_file(zones)
         origin = f'zones:={zones}'
     actions = [SetLaunchConfiguration('params_file', path),
                SetLaunchConfiguration('roslean_params_settled', path)]
@@ -202,10 +211,10 @@ def resolve_params(context):
         raise RuntimeError(
             f'{PACKAGE}: the collision monitor of this bring-up ({MONITOR}) would refuse the '
             f'parameter file {path}:\n' + ''.join(f'    {line}\n' for line in bad)
-            + 'It provides the actions stop and slowdown, zones of type polygon and circle, '
-              'and one laser scan. Nothing was started. What to do: take the collision_monitor '
-              f'section of {os.path.join(get_package_share_directory(PACKAGE), "params")}'
-              f'/{ZONES[next(iter(ZONES))]} into your file and fit the zones to your robot, or '
+            + 'It provides the actions stop, slowdown and approach, zones of type polygon '
+              'and circle, and one laser scan. Nothing was started. What to do: take the '
+              f'collision_monitor section of {zones_file(next(iter(ZONES)))} into your file '
+              'and fit the zones to your robot, or '
               "start stock Nav2 (ros2 launch nav2_bringup ...) to keep upstream's monitor. "
               'check_params:=false skips this check; the node then refuses the file itself '
               "and Nav2's lifecycle manager aborts the bring-up.")

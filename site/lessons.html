@@ -44,7 +44,7 @@
             <tr><td>The nodes run in Gazebo with a simulated robot, and under Nav2's lifecycle manager.</td><td>Nothing has run on a robot, on Linux hardware, or on x86-64 for the collision monitor.</td></tr>
             <tr><td>Comparison with the original on scenarios and random cases; every difference is a numbered, documented one.</td><td>That the Lean model matches the original is tested, not proved.</td></tr>
             <tr><td>The collision monitor's cost per command is measured beside the original's on the same messages.</td><td>A command costs it 6 to 9 times the original's processor time for stop and slowdown zones. The budget that matters, 10&nbsp;% of the command period on the robot's own computer, has not been measured.</td></tr>
-            <tr><td>The mux is a drop-in replacement.</td><td>The collision monitor covers <code>stop</code>, <code>slowdown</code> and <code>approach</code> with one laser scan. For <code>approach</code>, which Nav2's default configuration uses, the prediction of a collision is trusted C++, and the node has not been run with it in a simulator.</td></tr>
+            <tr><td>The mux is a drop-in replacement.</td><td>The collision monitor covers <code>stop</code>, <code>slowdown</code> and <code>approach</code> with one laser scan. For <code>approach</code>, which Nav2's default configuration uses, the prediction of a collision is trusted C++; the node has been run with it under Nav2 in a simulator (16 tours), not on a robot.</td></tr>
           </tbody>
         </table>
       </div>

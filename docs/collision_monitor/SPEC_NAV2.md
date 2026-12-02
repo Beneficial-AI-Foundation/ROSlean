@@ -1075,6 +1075,12 @@ default does: slow the robot down in proportion to the time before a
 predicted collision. The package's own example file, as shipped, is covered
 completely: its lists name one fixed stop polygon and one scan.
 
+(The headline and the first row of the table describe the node before it
+had `approach`. Since 2026-12-01 the node has it, built as section 14 says,
+with the simulation in the shim, not as the row's last column sketches;
+`nav2_params.yaml` configures unedited, and since 2026-12-02
+`roslean_nav2_bringup` starts Nav2 with that file by default.)
+
 | Feature | In upstream [S] | Used by `nav2_params.yaml` | Used by the package's example file | To close the gap |
 | --- | --- | --- | --- | --- |
 | `approach` action | `CollisionMonitor::processApproach`, `Polygon::getCollisionTime`: the robot's motion is simulated in steps of `simulation_time_step` up to `time_before_collision` (`src/kinematics.cpp`, `projectState`, `transformPoints`, with `cos` and `sin` of the turned angle); at each step the points inside the footprint are counted; the command is scaled by `collision_time / time_before_collision`. The footprint comes through `nav2_costmap_2d::FootprintSubscriber`, placed with the robot's pose at the footprint's stamp | **Yes: its only zone** | Defined, not in `polygons` | Model: the simulation loop over a rotating and translating point set, in exact arithmetic with `cos` and `sin` supplied by the shim (trusted) or enclosed in rational bounds (proved, a project of its own). To prove: the scale factor is in [0, 1]; no amplification; if the unscaled command reaches `min_points` points within the horizon, the published speed is at most the scaled one. Trusted: `cos`, `sin`, one division. The shim also needs the footprint subscriber's pose lookup. The largest single item: about half of the work so far |
@@ -1155,9 +1161,25 @@ parameters, footprint subscription, claims and state message, the Python
 reference model and the random comparison for approach zones
 (`cm_model.py`, `random_nav2.py`), and the playground's approach zone; the
 other documents and the site describe `approach` as built. Not built:
-decision 9's second half (14.6). Not done: any run in Gazebo with
-`approach` in the Lean node, the tour measurement, the cost on robot
-hardware, the decision on ND17.
+decision 9's second half (14.6). Not done on that day: the cost on robot
+hardware. (The tour measurement was made that evening; 14.7.)
+
+**Changed on 2026-12-02.** ND17 is closed: the footprint is placed as
+upstream places it, by the position and the yaw of the base's pose (14.5).
+The approach family was run again: 12 scenario runs with 45 checks and 0
+failures on the Lean node, with the expected differences ND15 2 and ND16 3
+and no other (on 2026-12-01: ND15 2, ND16 3, ND17 2). Run again after this
+change, the same day: the full scenario suite of the Nav2 extension on the
+Lean node, 0 failures in 336 checks, 57 scenario runs, 1 not run
+(`shift-interpolation`, as before), expected differences ND4 2, ND5 1, ND6
+4, ND11 3, ND15 2, ND16 3; the random comparison of the Lean node and
+upstream's against the reference model (`random_nav2.py`, default mode), 0
+of 40 cases disagree, 2,096 commands (1,103 + 993), no case retried, by the
+model's answer 63 approach and 111 approach-to-zero commands;
+`pixi run test-quick`, 20 tests, 0 failures. The long suite
+(`pixi run test`, 32 tests) was not run again. The default
+of the bring-up package is decided (14.6, decision 13). What is open is
+listed in 14.7.
 
 Upstream's rules are from the source of Nav2 1.3.12 [S]
 (`src/collision_monitor_node.cpp`, `src/polygon.cpp`, `src/kinematics.cpp`,
@@ -1178,8 +1200,10 @@ shape into a point; a slowdown zone before and after an approach zone (the
 smaller velocity is named, the earlier zone on equal ratios); a horizon of 0
 (a reading inside the robot passes) and a negative one; a footprint whose
 pose lookup fails (used as it is, in the message's frame); a footprint with
-the base tilted (placed by position and yaw only). The random comparison
-(`random_nav2.py`, four zones in ten approach zones) agrees between the
+the base tilted (placed by position and yaw only; the Lean node does the
+same since 2026-12-02). The random comparison
+(`random_nav2.py`, four zones in ten approach zones) agreed on 2026-12-01
+between the
 Python model, upstream's binary and the Lean node on 40 cases with 2096
 commands, 174 of them answered with an approach. Not seen on the binary: a
 step that is not positive (it would hang the node), a NaN horizon.
@@ -1348,7 +1372,7 @@ Not proved: that a claim is the collision time of N38 over the horizon.
 | ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
 | ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration. Decided 2026-11-30 (`findings/approach_degenerate_parameters.md`) |
 | ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | The zone keeps its last shape that could be placed, and demands zero if there has never been one | Decided 2026-11-30, to be discussed further (`findings/approach_footprint_pose_lookup.md`) |
-| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp (`footprint_request`), through the path of the topic zones; the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | One path for shapes from topics. The two agree in `approach-footprint`, with the base level. They differ with the base tilted (`approach-footprint-tilted`): pitched by 0.5 rad, upstream's footprint, 0.4 m long, still reaches 0.2 m ahead, and the full transform's reaches 0.176 m, so a reading 0.19 m ahead is inside upstream's shape and outside this node's. **Open (2026-12-01): whether to place by position and yaw as upstream does.** Until decided, this node's footprint on a tilted base is the smaller one |
+| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | **Closed 2026-12-02: the same.** The pose of the base in the message's frame at the message's stamp is looked up (`footprint_request`), and the vertices are shifted by minus its position and rotated by minus its yaw, in upstream's order of floating-point operations: `transformFootprint(-x, -y, 0)`, then `transformFootprint(0, 0, -theta)` (`footprint_vertices` in `transforms.hpp`). Roll, pitch and height play no part, as upstream. Still through the path of the topic zones: the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | Until 2026-12-02 the node applied the full transform from the message's frame to the base frame at the message's stamp. The two agreed in `approach-footprint`, with the base level, and differed with the base tilted (`approach-footprint-tilted`, 2026-12-01): pitched by 0.5 rad, upstream's footprint, 0.4 m long, still reached 0.2 m ahead, and the full transform's reached 0.176 m, so a reading 0.19 m ahead was inside upstream's shape and outside this node's. Since the change that scenario gives upstream's answers on the Lean node; `smoke_transforms` has five checks of the placement. The placement is trusted C++ (T2), tested, not proved. The number is kept so that earlier records can be read |
 | ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33); the zone keeps what it had | The topic-zone path. Messages arrive at the costmap's rate, so the next one is tried soon |
 
 T11 (to be added to SPEC.md): *the simulation.* For each approach zone the
@@ -1462,3 +1486,67 @@ Taken by the user on 2026-11-30.
 12. The simulation is done by the shim (14.2). Whether it could be done in
     the core within the cost budget is to be measured separately
     (`issues/approach-exact-cost.md`); that does not block this work.
+
+Taken on 2026-12-02.
+
+13. **The default of the bring-up package.** It was open on 2026-12-01
+    whether `roslean_nav2_bringup` goes over to Nav2's parameters
+    unchanged. Decided: its default is `zones:=approach`, which is
+    `nav2_bringup`'s installed `nav2_params.yaml`, not edited, with the one
+    zone `FootprintApproach`. `zones:=stop_slowdown`
+    (`params/nav2_params_stop_slowdown.yaml`, renamed from
+    `params/nav2_params.yaml`) and `zones:=slowdown`
+    (`params/nav2_params_slowdown.yaml`) remain selectable. Nav2's own file
+    given as `params_file` is accepted. The basis is the measurement of
+    14.7.
+14. **ND17**: the footprint is placed as upstream places it (14.5). Built.
+
+### 14.7 The tour measurement, and what is open
+
+Measured on 2026-12-01: 49 tours of 300 simulated seconds in Gazebo, Nav2
+driving a TurtleBot3 through the demo apartment, on one Apple M5 Pro with
+other work on it. The summaries are in `bench/results/cm_tour/`; the
+account, with what the logs showed afterwards, is in
+`issues/nav2-bringup-zones.md`.
+
+| Node, zones | Runs | Places reached: least, median, most | Ended standing |
+| --- | ---: | --- | ---: |
+| upstream's node, `approach` (stock Nav2) | 17 | 2, 9, 11 | 0 |
+| Lean node, `approach` | 16 | 5, 8.5, 11 | 0 |
+| Lean node, stop + slowdown | 16 | 1, 6, 11 | 7 |
+
+The longest hold of non-zero commands by the Lean node with `approach` was
+0.5 s. Whether the Lean node comes closer to obstacles than upstream's
+under `approach` is not established: the medians differ (outline to the
+nearest occupied map cell 0.244 m against 0.172 m; smallest lidar reading
+0.360 m against 0.282 m), and a permutation test on the medians gives 7%
+and 17%, on measures picked after the fact from several. That is weak
+evidence. `approach` scales the linear and the angular velocity by the same
+factor, so the monitor changes the speed along the path and not the path.
+
+What `approach` rests on is unchanged: the prediction of the time to a
+collision is C++ in the shim, trusted and tested beside upstream's binary,
+not proved; Lean proves what is done with it (14.4).
+
+Open:
+
+- Decision 9's second half: a footprint that could never be placed is to
+  demand zero. Decided, not built; after the PR.
+- The budget of 10 % of the command period has not been measured on robot
+  hardware.
+- The cost of simulating in the Lean core (issue 20,
+  `issues/approach-exact-cost.md`): not started.
+- The state topic recorded nothing in the `approach` tours, with either
+  node. The cause was not looked into.
+- A run in which both nodes get the same inputs inside the loop (a shadow
+  run) has not been made.
+- The long test suite (`pixi run test`, 32 tests) has not been run again
+  since ND17 was closed. The scenario suite, the random comparison and the
+  quick suite were (the status note at the top of section 14).
+- `roslean_nav2_bringup` with its own default file (`nav2_bringup`'s
+  `nav2_params.yaml`, for a robot of radius 0.22 m) on a robot of that
+  size. One tour was made through the package's launch files on
+  2026-12-02, with the demo's TurtleBot3 parameters given as `params_file`:
+  7 places reached, 33.07 m, no non-zero command answered with zero or
+  nothing. One run, no statistic
+  (`bench/results/cm_tour/package_bringup_approach_2026-12-02.txt`).

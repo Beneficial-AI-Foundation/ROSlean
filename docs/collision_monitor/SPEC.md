@@ -1830,7 +1830,7 @@ created; the node stays unconfigured and the process stays up (N3).
 | Zone that does nothing | `action_type: none` | Refused |
 | Velocity polygons | `<zone>.type: velocity_polygon` | Refused |
 | Dynamic radius | `radius` absent on a circle (upstream then needs `polygon_sub_topic`, N36) | Refused (ND12). A polygon without `points` is fed by `polygon_sub_topic` (N31), as upstream; without that parameter it is refused, as upstream, with the message of ND11. `polygon_sub_topic` next to `points` is ignored, as upstream |
-| Footprint subscription | `footprint_topic` on an `approach` zone without `points` | Provided since 2026-12-01, through the path of the topic zones and not through `nav2_costmap_2d`'s subscriber (ND17, ND18) |
+| Footprint subscription | `footprint_topic` on an `approach` zone without `points` | Provided since 2026-12-01, through the path of the topic zones and not through `nav2_costmap_2d`'s subscriber (ND18). The vertices are placed as that subscriber places them, by the position and the yaw of the base (since 2026-12-02; ND17, closed) |
 | Zone bound to a subset of sources | `<zone>.sources_names` other than the one source | Refused |
 | Deprecated `max_points` | `<zone>.max_points` set | Refused (D10) |
 | Component | loading the node into a component container | Provided as `roslean_collision_monitor::CollisionMonitorNode` (library `collision_monitor_component`; tests `smoke_component`, `smoke_component_single`, `smoke_component_mt`), without the handling of D15, which lives in the stand-alone executable's `main` (ND10) |
@@ -1887,7 +1887,7 @@ was only read in its source, is SPEC_NAV2.md, 14.5; in short:
 | ND14 | Whether points are inside an approach zone's shape now is tested in `double` (N38) | In millimetres on the grown zone (D3, D4), by the core | The zero is proved (`approach_static_stop`). The zone can only grow |
 | ND15 | `time_before_collision` and `simulation_time_step` are not range-checked: a horizon that is not positive makes the zone never act, a step that is not positive never lets the callback return (N39; read in the source, not tried on the binary) | Refused at configuration unless both are finite and positive with at most 1000 steps to the horizon | Neither is a usable configuration (`findings/approach_degenerate_parameters.md`) |
 | ND16 | A footprint whose pose lookup fails is used in the message's frame (N40; read in the source) | The zone keeps the last shape that could be placed. **Not built:** that a zone which never had a footprint it could place demands zero (decided by the user, to be discussed again; SPEC_NAV2.md, 14.6) | `findings/approach_footprint_pose_lookup.md` |
-| ND17 | The footprint is shifted and then rotated by the yaw of the base at the message's stamp (N40) | The full transform from the message's frame to the base frame at the message's stamp | One path for shapes from topics. The two agree in the scenario `approach-footprint`, with the base level. With the base tilted they differ (`approach-footprint-tilted`, 2026-12-01): at a pitch of 0.5 rad upstream's footprint reaches 0.2 m ahead and this node's 0.176 m. Whether to place by position and yaw as upstream does is open |
+| ND17 | The footprint is shifted and then rotated by the yaw of the base at the message's stamp (N40) | **Closed 2026-12-02: the same.** The pose of the base in the message's frame at the message's stamp is looked up, and the vertices are shifted by minus its position and rotated by minus its yaw, in upstream's order of floating-point operations (`footprint_vertices` in `transforms.hpp`). Roll, pitch and height play no part, as upstream | Until 2026-12-02 the node applied the full transform at the message's stamp. The two agreed with the base level (`approach-footprint`) and differed with the base tilted (`approach-footprint-tilted`, 2026-12-01): at a pitch of 0.5 rad upstream's footprint reached 0.2 m ahead and this node's 0.176 m. Since the change that scenario gives upstream's answers on this node, and `smoke_transforms` has five checks of the placement. The number is kept so that earlier records can be read |
 | ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33) | The path of the topic zones |
 
 ND11's message for a zone with `footprint_topic` and an action other than
@@ -1995,10 +1995,19 @@ For the user. Each is implemented as upstream does it until decided.
     case, at the real command rate, on the robot's own computer ("Cost of a
     command, and the budget"). Not measured; which computer counts as
     typical has not been named.
-13. **The zones of the bring-up package.** `roslean_nav2_bringup` still
-    replaces Nav2's `approach` zone by a stop and a slowdown zone. Whether
-    it goes over to Nav2's parameters unchanged waits for the tour
-    measurement with `approach` in the Lean node, which has not been made.
+13. *Decided on 2026-12-02.* **The zones of the bring-up package.**
+    `roslean_nav2_bringup` starts Nav2 with Nav2's own parameter file, not
+    edited, by default (`zones:=approach`). The stop and slowdown zones it
+    used before remain selectable (`zones:=stop_slowdown`,
+    `zones:=slowdown`). Decided on the tour measurement of 2026-12-01: 16
+    tours with `approach` in the Lean node, none ended standing; 16 with
+    stop + slowdown, 7 ended standing; 17 with stock Nav2, none
+    (`issues/nav2-bringup-zones.md`).
+14. **Still open for `approach`.** A run in which both nodes get the same
+    inputs inside the loop (a shadow run) has not been made. The state
+    topic recorded nothing in the `approach` tours with either node; the
+    cause was not looked into. The cost of simulating in the Lean core
+    (issue 20, `issues/approach-exact-cost.md`) is not started.
 
 ## Note on testing against upstream
 

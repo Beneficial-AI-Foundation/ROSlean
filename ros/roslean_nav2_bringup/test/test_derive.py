@@ -87,19 +87,24 @@ class Bringup(unittest.TestCase):
 class Params(unittest.TestCase):
 
     def test_this_packages_files_are_accepted(self):
-        for name in derive.ZONES.values():
-            self.assertEqual(derive.refusals(os.path.join(PARAMS, name)), ([], None), name)
+        for key in derive.ZONES:
+            self.assertEqual(derive.refusals(derive.zones_file(key)), ([], None), key)
 
     def test_zones_of_each_file(self):
         import yaml
         zones = {}
-        for key, name in derive.ZONES.items():
-            with open(os.path.join(PARAMS, name)) as f:
+        for key in derive.ZONES:
+            with open(derive.zones_file(key)) as f:
                 p = yaml.safe_load(f)['collision_monitor']['ros__parameters']
             zones[key] = [p[z]['action_type'] for z in p['polygons']]
-        self.assertEqual(zones, {'stop_slowdown': ['stop', 'slowdown'], 'slowdown': ['slowdown']})
-        self.assertEqual(next(iter(derive.ZONES)), 'stop_slowdown')   # the default
-        self.assertEqual(derive.ZONES['stop_slowdown'], 'nav2_params.yaml')
+        self.assertEqual(zones, {'approach': ['approach'], 'stop_slowdown': ['stop', 'slowdown'],
+                                 'slowdown': ['slowdown']})
+        self.assertEqual(next(iter(derive.ZONES)), 'approach')   # the default
+        # The default is Nav2's own file, as installed; the others are this package's.
+        self.assertEqual(derive.zones_file('approach'), os.path.join(
+            get_package_share_directory('nav2_bringup'), 'params', 'nav2_params.yaml'))
+        self.assertEqual(os.path.basename(derive.zones_file('stop_slowdown')),
+                         'nav2_params_stop_slowdown.yaml')
 
     def test_nav2s_file_is_accepted(self):
         # Nav2's own file, with its one zone of action_type approach, as it is.

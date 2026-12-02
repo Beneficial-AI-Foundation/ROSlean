@@ -442,7 +442,7 @@
           <thead><tr><th>#</th><th>Original</th><th>ROSlean</th><th>Direction</th></tr></thead>
           <tbody>
             <tr><td>D1</td><td><code>limit</code>, velocity polygons, point clouds, several sources</td><td>Refused when configured</td><td>Scope. <a href="gaps.html">What is missing</a></td></tr>
-            <tr><td class="nw">ND14 to ND18</td><td><code>approach</code>: the test for points inside the footprint in floating point; any horizon and step accepted; the footprint placed by position and yaw</td><td>The test for points inside in integer millimetres on the grown zone; a horizon or step that is not finite and positive refused; the footprint placed by the full transform at its stamp. The simulation itself is the original's code (<a href="gaps.html#approach">trusted, not proved</a>)</td><td>More restrictive, or scope</td></tr>
+            <tr><td class="nw">ND14 to ND18</td><td><code>approach</code>: the test for points inside the footprint in floating point; any horizon and step accepted; a footprint whose pose cannot be looked up used in the message's frame</td><td>The test for points inside in integer millimetres on the grown zone; a horizon or step that is not finite and positive refused; such a footprint message ignored. The footprint is placed as the original places it, by position and yaw (ND17, closed on 2026-12-02). The simulation itself is the original's code (<a href="gaps.html#approach">trusted, not proved</a>)</td><td>More restrictive, or scope</td></tr>
             <tr><td class="nw">D3, D4</td><td>Zone tests in floating point; some boundary points inside, some outside</td><td>Integer millimetres; zones grown by up to 3.5 mm (circle) or 4.4 mm (polygon); all boundary points inside</td><td>More restrictive</td></tr>
             <tr><td>D5</td><td>A negative slowdown ratio reverses the command</td><td>Refused</td><td>More restrictive</td></tr>
             <tr><td>D8</td><td>A scan with a negative time stamp ends the process</td><td>The stamp is taken as 0</td><td>The node goes on</td></tr>
@@ -477,7 +477,7 @@
       <p>What the demo does not show: the stopping distance is that of Gazebo's drive, which takes the commanded speed at once; the zones were sized by hand and nothing relates them to a braking distance; the lidar scans one plane; it is one head-on approach at one speed. After the monitor has gone silent the robot stays put because Gazebo's drive holds the last command, a zero, and because the demo has a base watchdog. The <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL_COLLISION_MONITOR.md">tutorial</a> has the steps.</p>
 
       <h3 id="cm-demo-nav2">Launched by Nav2</h3>
-      <p>In a second variant there is no mux and no base watchdog: Nav2's own bring-up (<code>use_composition:=False</code>, <code>navigation_launch.py</code> with the package name changed in one line) starts the Lean node as its collision monitor. (This was run before the node had <code>approach</code>, and has not been repeated with it.) Nav2's <code>FootprintApproach</code> zone is replaced by two fixed polygons, a stop zone reaching 0.305 m ahead of the base's origin and a slowdown zone (ratio 0.4) reaching 0.705 m. <code>pixi run cm-check --nav2</code> runs the box scenario on Nav2's topics, with the patrol script publishing on the controller's topic, and first checks that Nav2's lifecycle manager activated the node and that the process is the Lean executable.</p>
+      <p>In a second variant there is no mux and no base watchdog: Nav2's own bring-up (<code>use_composition:=False</code>, <code>navigation_launch.py</code> with the package name changed in one line) starts the Lean node as its collision monitor. (The box scenario was run before the node had <code>approach</code>, and has not been repeated with it; the tour was, see below.) In this variant Nav2's <code>FootprintApproach</code> zone is replaced by two fixed polygons, a stop zone reaching 0.305 m ahead of the base's origin and a slowdown zone (ratio 0.4) reaching 0.705 m. <code>pixi run cm-check --nav2</code> runs the box scenario on Nav2's topics, with the patrol script publishing on the controller's topic, and first checks that Nav2's lifecycle manager activated the node and that the process is the Lean executable.</p>
       <div class="table">
         <table>
           <thead><tr><th>The check of the Nav2 variant</th><th class="n">Lean node, 10 runs</th><th class="n">Original node, 4 runs</th></tr></thead>
@@ -509,6 +509,18 @@
         </table>
       </div>
       <p><strong>With the stop zone the tour ended with the robot standing for good in three runs of six, with both nodes.</strong> Each time near the second place of the tour. Nav2 reports <code>Failed to make progress</code> and runs its spin and back-up recoveries; the monitor answers those with zero as well, because in a stop zone every command becomes zero; the goal is aborted and sent again. The stops follow the rule and are not a defect of either node. Stock Nav2 with <code>approach</code>, which lets a command that leads away from the obstacle pass, reached 11 places in its one run and never stood. Three runs each do not compare the two nodes, and one run of stock Nav2 is no statistic; what the runs show is that a stop zone is not a substitute for <code>approach</code> under a planner.</p>
+      <p>The tour was measured again on 2026-12-01, with <code>approach</code> in the Lean node as well: 49 runs of 300 simulated seconds, in rounds of three, on one Apple M5 Pro with other work on it.</p>
+      <div class="table">
+        <table>
+          <thead><tr><th>Monitor and zones</th><th class="n">Runs</th><th class="n">Places reached: least, median, most</th><th class="n">Ended standing</th></tr></thead>
+          <tbody>
+            <tr><td>Original node, <code>FootprintApproach</code> (stock Nav2)</td><td class="n">17</td><td class="n">2, 9, 11</td><td class="n">0</td></tr>
+            <tr><td>Lean node, <code>FootprintApproach</code></td><td class="n">16</td><td class="n">5, 8.5, 11</td><td class="n">0</td></tr>
+            <tr><td>Lean node, stop and slowdown zone</td><td class="n">16</td><td class="n">1, 6, 11</td><td class="n">7</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">With <code>approach</code> the Lean node never held the robot for longer than 0.5 s. Since 2026-12-02 the package <code>roslean_nav2_bringup</code> starts Nav2 with Nav2's own parameters and this zone by default; the stop and slowdown zones remain selectable. Whether the Lean node comes closer to obstacles than the original under <code>approach</code> is not established: the medians differ (outline to the nearest occupied map cell 0.244 m against 0.172 m), and a permutation test on the medians, on measures picked after the fact, gives 7% and 17%, which is weak evidence. The two nodes have not been run on the same inputs inside the loop (<a href="gaps.html#nav2">the account</a>).</p>
     </section>
 
     <section id="cm-performance">

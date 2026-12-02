@@ -1353,13 +1353,18 @@ These limits apply to the original comparison. The final comparison above covers
   records. The lifecycle, base shift correction and the state topic came
   with the Nav2 extension; `approach` came on 2026-12-01 and is compared
   with upstream in twelve scenarios of `scenario_nav2.py` (48 checks on
-  upstream, 45 on the Lean node; seven answers differ, by ND15, ND16 and
-  ND17) and in the random cases of `random_nav2.py`: the Lean node and
+  upstream, 45 on the Lean node; on 2026-12-01 seven answers differed, by
+  ND15, ND16 and ND17; ND17 was closed the next day, and in the run of the
+  approach family of 2026-12-02 five differ, by ND15 2 and ND16 3) and, on
+  2026-12-01, in the random cases of `random_nav2.py`: the Lean node and
   upstream beside the Python model, seeds 0 to 39, 0 of 40 cases disagree,
   2,096 commands, 174 answered with an approach. With these the scenarios
   of the extension are 347 checks in 58 runs on upstream and 336 in 57 on
   the Lean node, 1 not run (`shift-interpolation`), 0 failures; ND4 2, ND5
-  1, ND6 4, ND11 3, ND15 2, ND16 3, ND17 2. `random_diff.py`, the random
+  1, ND6 4, ND11 3, ND15 2, ND16 3, ND17 2 (the run of 2026-12-01). Run again on 2026-12-02, after ND17 was
+  closed: the suite on the Lean node, 336 checks in 57 runs, 1 not run, 0
+  failures, ND4 2, ND5 1, ND6 4, ND11 3, ND15 2, ND16 3; the random cases,
+  0 of 40 disagree, 2,096 commands (1,103 + 993), no case retried. `random_diff.py`, the random
   comparison of this document, does not generate approach zones. On
   upstream alone the model agrees on about 4,600 further commands (seeds 0
   to 83 with `--raw-footprints`); seed 46 leaves commands unanswered within

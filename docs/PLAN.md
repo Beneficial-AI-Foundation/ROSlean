@@ -94,7 +94,8 @@ drop-in replacement for Nav2's default configuration, which uses the
 `approach` action. **Since 2026-12-01 the node has `approach`** ("The
 `approach` action" below): Nav2's parameter file configures unedited, with
 the prediction of a collision computed by trusted C++ and not proved, and
-with the work listed there still open.
+with the work listed there still open. Since 2026-12-02 the bring-up
+package starts Nav2 with that file by default.
 
 The decisions, with who took each and which are defaults that the user has
 not confirmed, are in [`tasks/PLAN.md`](../tasks/PLAN.md), "Decisions". The
@@ -180,7 +181,8 @@ section 14.
   - The scenario suite of the Nav2 extension: upstream 347 checks in 58
     runs, the Lean node 336 in 57 runs, 1 not run (`shift-interpolation`),
     0 failures; differences that occurred: ND4 2, ND5 1, ND6 4, ND11 3,
-    ND15 2, ND16 3, ND17 2.
+    ND15 2, ND16 3, ND17 2. (ND17 was closed the next day; see "Changed on
+    2026-12-02" below, with the run of the suite made after it.)
   - Random cases with approach zones (`random_nav2.py`; the Python model
     was written from upstream's source, not from `approach.hpp`): the Lean
     node and upstream side by side against the model, seeds 0 to 39, 0 of
@@ -204,13 +206,60 @@ section 14.
     approach); 20,000 claims were identical between the wasm and the host
     build of `approach.hpp`; 35 scenario checks under node and the checks
     in headless Chrome passed.
-- **Not done.** Any run in Gazebo with `approach` in the Lean node; the
-  tour measurement, on which it depends whether `roslean_nav2_bringup` goes
-  over to Nav2's parameters unchanged; the cost on robot hardware; decision
-  9's second half (a footprint that could never be placed demands zero);
-  the decision on ND17 (on a tilted base upstream's footprint, placed by
-  position and yaw, reaches 0.2 m ahead where this node's reaches 0.176 m
-  at a pitch of 0.5 rad).
+- **Measured in Gazebo** (2026-12-01). 49 tours of 300 simulated seconds
+  with Nav2 driving the TurtleBot3 through the demo apartment, on one Apple
+  M5 Pro with other work on it (`bench/results/cm_tour/`,
+  `issues/nav2-bringup-zones.md`): stock Nav2 with `approach`, 17 runs,
+  places reached least, median, most 2, 9, 11, none ended standing; the
+  Lean node with `approach`, 16 runs, 5, 8.5, 11, none ended standing,
+  longest hold 0.5 s; the Lean node with stop + slowdown, 16 runs, 1, 6,
+  11, 7 ended standing. Not established: whether the Lean node comes closer
+  to obstacles than upstream's under `approach` (medians of outline to map
+  cell 0.244 m against 0.172 m, of the smallest lidar reading 0.360 m
+  against 0.282 m; a permutation test on the medians gives 7% and 17%, on
+  measures picked after the fact: weak evidence).
+- **Changed on 2026-12-02.**
+  - ND17 is closed. The footprint is placed as upstream places it: by the
+    position and the yaw of the base's pose in the message's frame at the
+    message's stamp, in upstream's order of floating-point operations
+    (`footprint_vertices` in `transforms.hpp`). Roll, pitch and height play
+    no part. `smoke_transforms` has five new checks; the scenario
+    `approach-footprint-tilted` gives upstream's answers on the Lean node;
+    the approach family is 12 scenario runs with 45 checks and 0 failures
+    on the Lean node, with the differences ND15 2 and ND16 3.
+  - The default of `roslean_nav2_bringup` is `zones:=approach`: Nav2's own
+    `nav2_params.yaml`, not edited. `zones:=stop_slowdown`
+    (`params/nav2_params_stop_slowdown.yaml`, renamed from
+    `params/nav2_params.yaml`) and `zones:=slowdown` remain. Decided on the
+    basis of the tours above.
+  - Run on the tree with both changes, the same day. The scenario suite of
+    the Nav2 extension on the Lean node: 0 failures in 336 checks, 57
+    scenario runs, 1 not run (`shift-interpolation`, as before);
+    differences ND4 2, ND5 1, ND6 4, ND11 3, ND15 2, ND16 3, no ND17. The
+    random comparison of the Lean node and upstream's against the reference
+    model (`random_nav2.py`, default mode): 0 of 40 cases disagree, 2,096
+    commands (1,103 + 993), no case retried; by the model's answer 63
+    approach and 111 approach-to-zero commands. `pixi run test-quick`: 20
+    tests, 0 failures. The long suite (`pixi run test`, 32 tests) was not
+    run again.
+  - One tour through the package, the same day: Nav2 started by
+    `roslean_nav2_bringup`'s `bringup_launch.py` with the Lean node and the
+    approach zone, 300 simulated seconds, the demo's TurtleBot3 copy of
+    Nav2's file given as `params_file` (the package's launch files and
+    parameter check ran, not its default file). 7 places reached, 33.07 m,
+    no non-zero command answered with zero or nothing (0.0 s), smallest
+    outline-to-map-cell distance 0.107 m, smallest lidar reading 0.308 m,
+    0.76 m moved in the last 30 s; Nav2 logged 5 failed goals and ran spin
+    10 and backup 5 times. One run, no statistic
+    (`bench/results/cm_tour/package_bringup_approach_2026-12-02.txt`). Not
+    run: the package with its own default file on a robot of radius 0.22 m.
+- **Not done.** A footprint that could never be placed is to demand zero
+  (decision 9's second half: decided, not built; after the PR); the budget
+  of 10 % of the command period has not been measured on robot hardware;
+  issue 20 (the cost of simulating in the Lean core) is not started; the
+  state topic recorded nothing in the `approach` tours with either node,
+  and the cause was not looked into; a run in which both nodes get the same
+  inputs inside the loop (a shadow run) has not been made.
 
 - **The build on Linux through pixi.** `pixi run build` fails on a plain
   Ubuntu 24.04 (arm64 container): no `strip` is found for
@@ -263,15 +312,17 @@ section 14.
   with the robot standing for good in three runs of six, with both nodes:
   the monitor zeroes Nav2's spin and back-up recoveries as well. Stock Nav2
   with `approach` did not stand in its one run. This is the behaviour of a
-  `stop` zone, not a defect of the node; what would remove it is `approach`
-  (above). Whether the documented edit should stay a stop polygon, and the
+  `stop` zone, not a defect of the node; what removes it is `approach`
+  (above: with it no tour of 16 ended standing, and 7 of 16 did with stop +
+  slowdown). Whether the documented edit should stay a stop polygon, and the
   demo's margins, are T10's questions for the user (`tasks/reports/T10.md`).
   Not investigated: the flicker between stop and slowdown at the zone's
   edge, seen in 7 of 10 runs of the Nav2 variant (3 of 4 with upstream's
   node); the one failed start of Nav2 in 28.
-- **The component in the simulator**, and how close `approach` lets the
-  robot come: not run, not measured (T10), with upstream's node or, since
-  2026-12-01, with the Lean one.
+- **The component in the simulator**: not run (T10). How close `approach`
+  lets the robot come was measured on 2026-12-01 with both nodes from the
+  true pose and the map (the tours above); whether the two nodes differ in
+  it is not established.
 - **Decided by the user on 2026-11-25** (tasks/PLAN.md, "Decisions"): ND6
   confirmed; a marked slowdown zone slows; ND13 stays as built; the cost
   budget is accepted (replaced on 2026-12-01 by the budget stated in the
