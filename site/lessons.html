@@ -43,8 +43,8 @@
           <tbody>
             <tr><td>Both programs run on a simulated robot, and Nav2 can start the collision monitor like the original.</td><td>Nothing has run on a real robot or on a Linux computer of its own. The collision monitor has not run on the common x86-64 processors.</td></tr>
             <tr><td>Both were compared with the originals on fixed and random cases. Every difference found is listed and explained.</td><td>That our versions match the originals is tested, not proved.</td></tr>
-            <tr><td>The collision monitor stays inside the time limit we set for it.</td><td>It needs 6 to 9 times as much processor time per command as the original.</td></tr>
-            <tr><td>The mux can take the place of the original as it is.</td><td>The collision monitor can stop and slow down, with one laser scanner. It lacks <code>approach</code>, the reaction that Nav2's standard settings use.</td></tr>
+            <tr><td>The collision monitor's processor time per command is measured beside the original's on the same inputs.</td><td>With stop and slowdown zones it needs 6 to 9 times as much processor time per command as the original. Whether it fits the limit that matters, a tenth of the time between two commands on the robot's own computer, has not been measured.</td></tr>
+            <tr><td>The mux can take the place of the original as it is.</td><td>The collision monitor can stop, slow down and <code>approach</code>, with one laser scanner. For <code>approach</code>, the reaction that Nav2's standard settings use, the prediction of a collision is trusted C++. It has run with it under Nav2 in simulation (16 test drives), not on a real robot.</td></tr>
           </tbody>
         </table>
       </div>

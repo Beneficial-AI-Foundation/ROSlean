@@ -102,6 +102,12 @@ if(BUILD_TESTING)
   target_link_libraries(smoke_conversions roslean_core::roslean_core ${_transform_libraries})
   add_test(NAME smoke_conversions COMMAND smoke_conversions)
 
+  # The simulation behind the `approach` action (approach.hpp, trusted: T11),
+  # without ROS and without the core.
+  add_executable(smoke_approach test/smoke_approach.cpp)
+  target_include_directories(smoke_approach PRIVATE include)
+  add_test(NAME smoke_approach COMMAND smoke_approach)
+
   # The trusted code that looks transforms up and applies them (T2, T6):
   # which transform is asked for, every kind of failure, and the arithmetic
   # of N25 bit for bit against a reference written out operation by

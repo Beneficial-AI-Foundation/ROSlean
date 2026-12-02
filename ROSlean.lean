@@ -16,6 +16,7 @@ import ROSlean.CollisionMonitor.Bits
 import ROSlean.CollisionMonitor.Geometry
 import ROSlean.CollisionMonitor.Properties
 import ROSlean.CollisionMonitor.Lifecycle
+import ROSlean.CollisionMonitor.Approach
 import ROSlean.CollisionMonitor.Trace
 import ROSlean.CollisionMonitor.Convert
 import ROSlean.CollisionMonitor.Margin

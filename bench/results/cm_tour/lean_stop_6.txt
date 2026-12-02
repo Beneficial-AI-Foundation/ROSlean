@@ -1,0 +1,48 @@
+started 2026-12-01 17:58:20, load { 3.33 3.78 3.97 }
+tour: monitor roslean_collision_monitor, zones stop, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 15.72 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    Nav2's log has 'Failed to make progress' 7 time(s)
+    Nav2's log has 'Goal succeeded' 1 time(s)
+    Nav2's log has 'Goal failed' 11 time(s)
+    Nav2's log has 'Aborting' 99 time(s)
+    Nav2's log has 'Running spin' 11 time(s)
+    Nav2's log has 'Running backup' 6 time(s)
+state topic: {('slowdown', 'FootprintSlow'): 21, ('do nothing', ''): 21}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 210, scaled down: 211, zero or nothing: 1, no command: 191
+longest time the monitor answered non-zero commands with zero or nothing: 0.5 s
+in the last 30 s the robot moved 1.98 m
+at the end the robot was at (-0.68, 1.64), heading 9 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 0 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.164 m, at (-1.23, 2.76), 283 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2886) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.320 m, 70 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 18:03:35, load { 3.12 3.84 3.98 }

@@ -10,15 +10,17 @@ are Nav2's: namespace, use_sim_time, autostart, params_file,
 use_composition, container_name, use_respawn, log_level. Three things
 differ:
 
-  params_file      defaults to this package's params/nav2_params.yaml: Nav2's
-                   default parameters with zones this monitor accepts
-  zones            stop_slowdown (default) or slowdown: which of this
-                   package's two parameter files is the default
+  params_file      defaults to the file chosen by `zones`
+  zones            approach (default): nav2_bringup's own nav2_params.yaml,
+                   not edited. stop_slowdown or slowdown: this package's
+                   copies of that file with a fixed stop and slowdown zone,
+                   or a slowdown zone alone, in the place of the approach zone
   check_params     true (default): a parameter file the monitor would refuse
                    is reported before anything is started
 
-It is not stock Nav2's behaviour: this monitor has no `approach` action
-(docs/DROP_IN_COLLISION_MONITOR.md).
+With the default parameters the monitor is configured as in stock Nav2: one
+`approach` zone on the footprint. What the Lean-backed node proves of that
+action and what it trusts is in docs/DROP_IN_COLLISION_MONITOR.md.
 """
 
 from launch import LaunchDescription

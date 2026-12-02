@@ -131,30 +131,35 @@ uint8_t roslean_cm_cmd_plan(
  * of x and y in the base frame, little-endian; looked at only if
  * `has_points` is not 0. `zone_verts`: for each zone in order a 4-byte
  * little-endian count n and 16 n bytes of vertices, n = 0xFFFFFFFF for
- * "none". */
+ * "none". `claims` (SPEC, T11): 8 bytes per zone in zone order,
+ * little-endian: the binary64 pattern of the predicted collision time as a
+ * fraction of the horizon, or of 1.0 for "no collision". Read for approach
+ * zones only. A zone the array does not reach has the pattern 0 and demands
+ * zero. */
 lean_object * roslean_cm_on_cmd(
   lean_object * m, uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, uint8_t has_points, lean_object * points,
-  lean_object * zone_verts);
+  lean_object * zone_verts, lean_object * claims);
 /* The definition the theorems are stated on; `roslean_cm_on_cmd` is proved to
  * return the same monitor (ROSlean/CollisionMonitor/Fast.lean). Slow. For
  * tests only. */
 lean_object * roslean_cm_on_cmd_reference(
   lean_object * m, uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, uint8_t has_points, lean_object * points,
-  lean_object * zone_verts);
+  lean_object * zone_verts, lean_object * claims);
 /* A command that arrives while the node has no valid clock reading (SPEC,
  * D15): there is no time argument. Answered with kind 4 when processed. */
 lean_object * roslean_cm_on_cmd_no_clock(
   lean_object * m, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z);
 /* 0 silent (publish nothing at all), 1 pass, 2 slowdown, 3 stop by a zone,
- * 4 stop for an invalid source, 5 processed but the velocity is withheld. */
+ * 4 stop for an invalid source, 5 processed but the velocity is withheld,
+ * 6 approach (scale by the ratio, as 2). */
 uint8_t roslean_cm_out_kind(lean_object * m);
 uint32_t roslean_cm_out_zone(lean_object * m);
 uint64_t roslean_cm_out_ratio(lean_object * m);
-/* 0 no state message, 1 normal, 2 stop, 3 slowdown, 4 invalid source; the
- * zone of 2 and 3 in roslean_cm_out_report_zone. */
+/* 0 no state message, 1 normal, 2 stop, 3 slowdown, 4 invalid source,
+ * 5 approach; the zone of 2, 3 and 5 in roslean_cm_out_report_zone. */
 uint8_t roslean_cm_out_report(lean_object * m);
 uint32_t roslean_cm_out_report_zone(lean_object * m);
 /* The conversions on their own, for tests and log messages. Results are Lean

@@ -38,20 +38,21 @@ static uint8_t * keep = NULL;   /* the previous points argument */
 static size_t keep_n = 0;
 
 /* A hex token as bytes; the result is valid until the next call with the
- * same `slot`. */
-static const uint8_t * bytes(char ** p, size_t * n, int is_points)
+ * same `slot` (0: ranges, shape or zone vertices; 1: points; 2: claims). */
+static const uint8_t * bytes(char ** p, size_t * n, int slot)
 {
-  static uint8_t * buf[2] = {NULL, NULL};
+  static uint8_t * buf[3] = {NULL, NULL, NULL};
+  const int is_points = slot == 1;
   char * t = tok(p);
   if (!t) {fprintf(stderr, "missing bytes\n"); exit(2);}
   if (t[0] == '=' && is_points) {*n = keep_n; return keep;}
   size_t len = (t[0] == '-') ? 0 : strlen(t) / 2;
-  free(buf[is_points]);
-  buf[is_points] = malloc(len + 1);
+  free(buf[slot]);
+  buf[slot] = malloc(len + 1);
   for (size_t i = 0; i < len; i++) {
     unsigned v;
     sscanf(t + 2 * i, "%2x", &v);
-    buf[is_points][i] = (uint8_t)v;
+    buf[slot][i] = (uint8_t)v;
   }
   if (is_points) {
     free(keep);
@@ -60,7 +61,7 @@ static const uint8_t * bytes(char ** p, size_t * n, int is_points)
     keep_n = len;
   }
   *n = len;
-  return buf[is_points];
+  return buf[slot];
 }
 
 static void print_out(lean_object * m)
@@ -176,13 +177,15 @@ int main(void)
       uint64_t now = u64(&p), v[6];
       for (int i = 0; i < 6; i++) {v[i] = u64(&p);}
       uint64_t has = u64(&p);
-      size_t np, nv;
+      size_t np, nv, nc;
       const uint8_t * pts = bytes(&p, &np, 1);
       const uint8_t * vs = bytes(&p, &nv, 0);
+      const uint8_t * cl = bytes(&p, &nc, 2);
       if (c[6] == 0) {
         cm = roslean_cm_on_cmd(
           cm, now, v[0], v[1], v[2], v[3], v[4], v[5], (uint8_t)has,
-          roslean_core_byte_array(pts, np), roslean_core_byte_array(vs, nv));
+          roslean_core_byte_array(pts, np), roslean_core_byte_array(vs, nv),
+          roslean_core_byte_array(cl, nc));
         print_out(cm);
       } else {
         /* The definition the theorems are stated on, on a second reference
@@ -191,7 +194,8 @@ int main(void)
         roslean_core_inc(cm);
         lean_object * r = roslean_cm_on_cmd_reference(
           cm, now, v[0], v[1], v[2], v[3], v[4], v[5], (uint8_t)has,
-          roslean_core_byte_array(pts, np), roslean_core_byte_array(vs, nv));
+          roslean_core_byte_array(pts, np), roslean_core_byte_array(vs, nv),
+          roslean_core_byte_array(cl, nc));
         print_out(r);
         roslean_core_dec(r);
       }

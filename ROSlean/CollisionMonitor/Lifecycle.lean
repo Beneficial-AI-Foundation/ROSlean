@@ -37,10 +37,10 @@ open ROSleanCore.CollisionMonitor
 /-- Only a command is answered: lifecycle transitions, scans and shape
 messages publish nothing (R1, N5, N6). -/
 theorem output_of_not_cmd (cfg : Config) (st : State) (e : Event)
-    (h : ∀ now v scanPts zoneVerts, e ≠ .cmd now v scanPts zoneVerts) :
+    (h : ∀ now v scanPts zoneVerts claims, e ≠ .cmd now v scanPts zoneVerts claims) :
     (step cfg st e).2 = .silent := by
   cases e with
-  | cmd now v scanPts zoneVerts => exact absurd rfl (h now v scanPts zoneVerts)
+  | cmd now v scanPts zoneVerts claims => exact absurd rfl (h now v scanPts zoneVerts claims)
   | shape k verts foreign =>
     simp only [step]
     split <;> rfl
@@ -52,19 +52,20 @@ is then the `answer` of `output_cmd`, with the velocity of `velocity_cmd` and
 the report of `report_cmd`. -/
 theorem processed_iff (cfg : Config) (st : State) (e : Event) :
     (step cfg st e).2 ≠ .silent ↔
-      ∃ now v scanPts zoneVerts, e = .cmd now v scanPts zoneVerts ∧ st.phase = .active ∧
+      ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims ∧ st.phase =
+          .active ∧
         v.finite = true := by
   constructor
   · intro h
     cases e with
-    | cmd now v scanPts zoneVerts =>
+    | cmd now v scanPts zoneVerts claims =>
       rw [Ne, output_eq_silent_iff] at h
       simp only [not_or, not_not, Bool.not_eq_false] at h
-      exact ⟨now, v, scanPts, zoneVerts, rfl, h.1, h.2⟩
+      exact ⟨now, v, scanPts, zoneVerts, claims, rfl, h.1, h.2⟩
     | shape k verts foreign =>
       exact absurd (output_of_not_cmd cfg st _ (fun _ _ _ _ => by simp)) h
     | _ => exact absurd rfl h
-  · rintro ⟨now, v, scanPts, zoneVerts, rfl, hp, hf⟩
+  · rintro ⟨now, v, scanPts, zoneVerts, claims, rfl, hp, hf⟩
     rw [Ne, output_eq_silent_iff]
     simp [hp, hf]
 
@@ -74,7 +75,7 @@ theorem processed_iff (cfg : Config) (st : State) (e : Event) :
 theorem output_of_not_active (cfg : Config) (st : State) (e : Event) (h : st.phase ≠ .active) :
     (step cfg st e).2 = .silent := by
   by_contra hn
-  obtain ⟨_, _, _, _, -, hp, -⟩ := (processed_iff cfg st e).mp hn
+  obtain ⟨_, _, _, _, _, -, hp, -⟩ := (processed_iff cfg st e).mp hn
   exact h hp
 
 /-! ## The lifecycle (E1–E5) -/
@@ -95,7 +96,8 @@ commands, not the configuration. -/
 theorem step_phase (cfg : Config) (st : State) (e : Event) :
     (step cfg st e).1.phase = nextPhase st.phase e := by
   cases e with
-  | cmd now v scanPts zoneVerts => exact (step_cmd_scan cfg st now v scanPts zoneVerts).2
+  | cmd now v scanPts zoneVerts claims => exact (step_cmd_scan cfg st now v scanPts zoneVerts
+      claims).2
   | shape k verts foreign =>
     simp only [step, nextPhase]
     split <;> rfl
@@ -150,7 +152,7 @@ event changes the state, and every output is `silent`. -/
 theorem step_of_finalized (cfg : Config) (st : State) (e : Event) (h : st.phase = .finalized) :
     step cfg st e = (st, .silent) := by
   cases e with
-  | cmd now v scanPts zoneVerts => exact step_cmd_of_not_active _ _ _ _ _ _ (by simp [h])
+  | cmd now v scanPts zoneVerts claims => exact step_cmd_of_not_active _ _ _ _ _ _ _ (by simp [h])
   | shape k verts foreign => simp [step, acceptShape, h]
   | shutdown =>
     cases st
@@ -431,23 +433,50 @@ answered with a stop or a slowdown by zone `k`. This is upstream's behaviour
 stop. -/
 theorem evaluate_of_no_shape (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) (k : Nat) (z0 : Zone) (h0 : cfg.zones[k]? = some z0)
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k : Nat) (z0 : Zone) (h0 : cfg.zones[k]? = some z0)
     (ht : z0.shape = .topic) (hn : st.shapes.getD k none = none) :
-    evaluate cfg st now scanPts zoneVerts ≠ .stopZone k ∧
-      ∀ r, evaluate cfg st now scanPts zoneVerts ≠ .slowdown k r := by
+    evaluate cfg st now scanPts zoneVerts claims ≠ .stopZone k ∧
+      ∀ r, evaluate cfg st now scanPts zoneVerts claims ≠ .slowdown k r := by
   have hn' : (refreshShapes cfg st.shapes zoneVerts).getD k none = none :=
     (refreshShapes_getD_eq_none_iff cfg st.shapes zoneVerts k).mpr hn
   constructor
   · intro h
     obtain ⟨pts, hpts, z, hz, -, htr, -⟩ :=
-      (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts k).mp h
-    rw [not_triggered_of_no_shape cfg _ k z0 z h0 ht hn' hz pts] at htr
+      (evaluate_eq_stopZone_iff cfg st now scanPts zoneVerts claims k).mp h
+    obtain ⟨z1, hz1, rfl⟩ := liveConfig_zone cfg st zoneVerts claims k z hz
+    rw [withClaim_triggered, not_triggered_of_no_shape cfg _ k z0 z1 h0 ht hn' hz1 pts] at htr
     exact Bool.false_ne_true htr
   · intro r h
     obtain ⟨pts, hpts, -, z, hz, -, htr, -⟩ :=
-      (evaluate_eq_slowdown_iff cfg st now scanPts zoneVerts k r).mp h
-    rw [not_triggered_of_no_shape cfg _ k z0 z h0 ht hn' hz pts] at htr
+      (evaluate_eq_slowdown_iff cfg st now scanPts zoneVerts claims k r).mp h
+    obtain ⟨z1, hz1, rfl⟩ := liveConfig_zone cfg st zoneVerts claims k z hz
+    rw [withClaim_triggered, not_triggered_of_no_shape cfg _ k z0 z1 h0 ht hn' hz1 pts] at htr
     exact Bool.false_ne_true htr
+
+/-- **No shape: no approach names the zone (N39, N40).** If zone `k` is a
+topic zone and the state holds no shape for it (for an approach zone fed by
+the footprint topic: no footprint has been placed yet), no command is
+answered with an approach by zone `k`, whatever its claim. -/
+theorem evaluate_approach_of_no_shape (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords))
+    (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k : Nat) (z0 : Zone) (h0 : cfg.zones[k]? = some z0)
+    (ht : z0.shape = .topic) (hn : st.shapes.getD k none = none) (r : Nat) :
+    evaluate cfg st now scanPts zoneVerts claims ≠ .approach k r := by
+  have hn' : (refreshShapes cfg st.shapes zoneVerts).getD k none = none :=
+    (refreshShapes_getD_eq_none_iff cfg st.shapes zoneVerts k).mpr hn
+  intro h
+  obtain ⟨pts, hpts, -, z, hz, hap, hd, -⟩ :=
+    (evaluate_eq_approach_iff cfg st now scanPts zoneVerts claims k r).mp h
+  obtain ⟨z1, hz1, rfl⟩ := liveConfig_zone cfg st zoneVerts claims k z hz
+  rw [withShapes_getElem?, h0, hn'] at hz1
+  simp only [Option.map_some, Option.some.injEq] at hz1
+  rw [withShape_none] at hz1
+  subst hz1
+  obtain ⟨c, hc⟩ := (isApproach_iff _).mp hap
+  rw [demand_of_approach pts hc, (withClaim_fields z0 _).1, ht] at hd
+  simp [ZoneShape.isSet] at hd
 
 /-- An action reports a stop by zone `k` only if it is that stop, and a
 slowdown by zone `k` only if it is a slowdown by that zone. -/
@@ -459,6 +488,9 @@ theorem report_names (a : Action) (v : Twist) (k : Nat) :
   | stopSource => simp [Action.report]
   | stopZone j => simp [Action.report]
   | slowdown j r =>
+    simp only [Action.report]
+    split <;> simp
+  | approach j r =>
     simp only [Action.report]
     split <;> simp
 
@@ -475,17 +507,17 @@ theorem output_of_no_shape (cfg : Config) (st : State) (e : Event) (k : Nat) (z0
   by_cases hproc : (step cfg st e).2 = .silent
   · rw [hproc]
     simp [Output.velocity, Output.report]
-  · obtain ⟨now, v, scanPts, zoneVerts, rfl, hp, hf⟩ := (processed_iff cfg st e).mp hproc
-    obtain ⟨h1, h2⟩ := evaluate_of_no_shape cfg st now scanPts zoneVerts k z0 h0 ht hn
+  · obtain ⟨now, v, scanPts, zoneVerts, claims, rfl, hp, hf⟩ := (processed_iff cfg st e).mp hproc
+    obtain ⟨h1, h2⟩ := evaluate_of_no_shape cfg st now scanPts zoneVerts claims k z0 h0 ht hn
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro h
-      exact h1 ((velocity_eq_some_iff _ _ _ _ _ _ _).mp h).2.2.1
+      exact h1 ((velocity_eq_some_iff _ _ _ _ _ _ _ _).mp h).2.2.1
     · intro r h
-      exact h2 r ((velocity_eq_some_iff _ _ _ _ _ _ _).mp h).2.2.1
+      exact h2 r ((velocity_eq_some_iff _ _ _ _ _ _ _ _).mp h).2.2.1
     · intro h
-      exact h1 ((report_names _ v k).1 ((report_eq_some_iff _ _ _ _ _ _ _).mp h).2.2.1)
+      exact h1 ((report_names _ v k).1 ((report_eq_some_iff _ _ _ _ _ _ _ _).mp h).2.2.1)
     · intro h
-      obtain ⟨r, hr⟩ := (report_names _ v k).2 ((report_eq_some_iff _ _ _ _ _ _ _).mp h).2.2.1
+      obtain ⟨r, hr⟩ := (report_names _ v k).2 ((report_eq_some_iff _ _ _ _ _ _ _ _).mp h).2.2.1
       exact h2 r hr
 
 /-! ## A message with an unusable vertex (ND6)
@@ -579,12 +611,15 @@ theorem triggered_unusable_of_triggered (z0 : Zone) (o : Option TopicShape) (t :
 triggered exactly while the zone is enabled. The refresh at a command does
 not change this (`shapeUnusable_refreshShapes`). -/
 theorem liveZone_triggered_of_unusable (cfg : Config) (st : State)
-    (zoneVerts : List (Option (List Coords))) (k : Nat) (z0 z : Zone)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 z : Zone)
     (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic)
     (hu : shapeUnusable st.shapes k = true)
-    (hz : (liveConfig cfg st zoneVerts).zones[k]? = some z) (pts : List Point) :
+    (hz : (liveConfig cfg st zoneVerts claims).zones[k]? = some z) (pts : List Point) :
     z.triggered pts = z0.enabled := by
-  unfold liveConfig at hz
+  obtain ⟨z1, hz1, rfl⟩ := liveConfig_zone cfg st zoneVerts claims k z hz
+  clear hz
+  rename' hz1 => hz
+  rw [withClaim_triggered]
   rw [withShapes_getElem?, h0] at hz
   simp only [Option.map_some, Option.some.injEq] at hz
   have hu' := hu
@@ -604,24 +639,26 @@ a stop zone (zone `k` or an earlier triggered one, R12), or for an invalid
 source. No hypothesis on the scan, the coordinates, the clock or
 `source_timeout`. -/
 theorem evaluate_isStop_of_unusable (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (k : Nat)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k : Nat)
     (z0 : Zone) (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic)
     (ha : z0.action = .stop) (he : z0.enabled = true)
     (hu : shapeUnusable st.shapes k = true) :
-    (evaluate cfg st now scanPts zoneVerts).isStop = true := by
+    (evaluate cfg st now scanPts zoneVerts claims).isStop = true := by
   rw [evaluate_isStop_iff]
   cases hsp : sourcePoints cfg st now scanPts with
   | none => exact Or.inl rfl
   | some pts =>
     right
-    have hz : (liveConfig cfg st zoneVerts).zones[k]? =
+    have hz : (liveConfig cfg st zoneVerts claims).zones[k]? =
         some (z0.withShape ((refreshShapes cfg st.shapes zoneVerts).getD k none)) := by
-      unfold liveConfig
-      rw [withShapes_getElem?, h0]
-      rfl
+      rw [liveConfig_getElem?, withShapes_getElem?, h0]
+      simp only [Option.map_some, Option.some.injEq]
+      apply withClaim_of_not_approach
+      simp [Zone.isApproach, (withShape_fields z0 _).1, ha]
     refine ⟨pts, rfl, _, List.mem_of_getElem? hz, ?_, ?_⟩
     · rw [(withShape_fields z0 _).1]; exact ha
-    · rw [liveZone_triggered_of_unusable cfg st zoneVerts k z0 _ h0 ht hu hz pts]; exact he
+    · rw [liveZone_triggered_of_unusable cfg st zoneVerts claims k z0 _ h0 ht hu hz pts]; exact he
 
 /-- **… and every velocity published is zero.** Under the same hypotheses,
 whatever event comes next: if a velocity is published for it, it is a
@@ -633,9 +670,9 @@ theorem output_of_unusable (cfg : Config) (st : State) (e : Event) (k : Nat) (z0
   by_cases hproc : (step cfg st e).2 = .silent
   · rw [hproc] at h
     simp [Output.velocity] at h
-  · obtain ⟨now, v, scanPts, zoneVerts, rfl, -, -⟩ := (processed_iff cfg st e).mp hproc
-    rw [← ((velocity_eq_some_iff _ _ _ _ _ _ _).mp h).2.2.1]
-    exact evaluate_isStop_of_unusable cfg st now scanPts zoneVerts k z0 h0 ht ha he hu
+  · obtain ⟨now, v, scanPts, zoneVerts, claims, rfl, -, -⟩ := (processed_iff cfg st e).mp hproc
+    rw [← ((velocity_eq_some_iff _ _ _ _ _ _ _ _).mp h).2.2.1]
+    exact evaluate_isStop_of_unusable cfg st now scanPts zoneVerts claims k z0 h0 ht ha he hu
 
 /-- **The mark stays** until a polygon message for that zone or a cleanup:
 no other event sets or removes it. (A message for zone `k` that is ignored,
@@ -657,17 +694,17 @@ theorem step_keeps_unusable (cfg : Config) (st : State) (e : Event) (k : Nat)
     | some sh =>
       rw [step_shape_of_accepted _ _ _ _ _ _ ha]
       simp only [shapeUnusable, List.getD_eq_getElem?_getD, List.getElem?_set_ne hjk]
-  | cmd now v scanPts zoneVerts =>
+  | cmd now v scanPts zoneVerts claims =>
     by_cases hp : st.phase = .active
     · cases hf : v.finite
-      · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]
-      · rw [step_cmd _ _ _ _ _ _ hp hf]
+      · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]
+      · rw [step_cmd _ _ _ _ _ _ _ hp hf]
         simp only
         unfold shapesAfter
         split
         · rfl
         · exact shapeUnusable_refreshShapes cfg st.shapes zoneVerts k
-    · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]
+    · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]
 
 /-! ## Replacing a shape affects that zone only -/
 
@@ -680,12 +717,14 @@ theorem withShapes_getElem?_congr (cfg : Config) (shapes shapes' : List (Option 
 /-- **Replacing a shape affects that zone only.** For two lists of shapes
 that agree on every zone but `k`, every zone other than `k` is the same zone,
 hence triggered by the same points; and the actions for any points are the
-same unless zone `k` is triggered under the one and not under the other. -/
+same unless zone `k` is triggered under the one and not under the other, or
+demands a different ratio. -/
 theorem zonesAction_withShapes_congr (cfg : Config) (shapes shapes' : List (Option TopicShape))
     (k : Nat) (pts : List Point)
     (hother : ∀ j, j ≠ k → shapes.getD j none = shapes'.getD j none)
     (hk : ∀ z z', (cfg.withShapes shapes).zones[k]? = some z →
-      (cfg.withShapes shapes').zones[k]? = some z' → z.triggered pts = z'.triggered pts) :
+      (cfg.withShapes shapes').zones[k]? = some z' →
+      z.triggered pts = z'.triggered pts ∧ z.demand pts = z'.demand pts) :
     zonesAction (cfg.withShapes shapes) pts = zonesAction (cfg.withShapes shapes') pts := by
   apply zonesAction_eq_of_map
   apply List.ext_getElem?
@@ -702,7 +741,15 @@ theorem zonesAction_withShapes_congr (cfg : Config) (shapes shapes' : List (Opti
       simp only [Option.map_some] at h1 h2
       rw [h1, h2]
       simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq]
-      exact ⟨by rw [(withShape_fields z0 _).1, (withShape_fields z0 _).1], hk _ _ h1 h2⟩
+      have hA : (z0.withShape (shapes.getD j none)).action =
+          (z0.withShape (shapes'.getD j none)).action := by
+        rw [(withShape_fields z0 _).1, (withShape_fields z0 _).1]
+      refine ⟨?_, (hk _ _ h1 h2).2, ?_⟩
+      · rw [(hk _ _ h1 h2).1]
+        unfold Zone.isStop
+        rw [hA]
+      · unfold Zone.isApproach
+        rw [hA]
   · rw [withShapes_getElem?_congr cfg shapes shapes' j (hother j hj)]
 
 /-! ## Invariants of reachable states -/
@@ -852,11 +899,11 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
           exact shapeOk_of_accept cfg st k verts foreign sh ha
         · rw [List.getElem?_set_ne hjk] at hj
           exact h.ok j sh' hj
-  | cmd now v scanPts zoneVerts =>
+  | cmd now v scanPts zoneVerts claims =>
     by_cases hp : st.phase = .active
     · cases hf : v.finite
-      · rw [step_cmd_of_not_finite _ _ _ _ _ _ hf]; exact h
-      · rw [step_cmd _ _ _ _ _ _ hp hf]
+      · rw [step_cmd_of_not_finite _ _ _ _ _ _ _ hf]; exact h
+      · rw [step_cmd _ _ _ _ _ _ _ hp hf]
         have key : ∀ (k : Nat) (sh : TopicShape),
             (shapesAfter cfg st now scanPts zoneVerts)[k]? = some (some sh) →
             ∃ sh0, st.shapes[k]? = some (some sh0) ∧ (ShapeOk sh0 → ShapeOk sh) := by
@@ -900,7 +947,7 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
         · intro k sh hk
           obtain ⟨sh0, h0, hok⟩ := key k sh hk
           exact hok (h.ok k sh0 h0)
-    · rw [step_cmd_of_not_active _ _ _ _ _ _ hp]; exact h
+    · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; exact h
 
 /-! ## After activation (N6) -/
 
@@ -911,37 +958,38 @@ comes next is answered with a velocity, also when that velocity is zero: a
 stop is never withheld right after an activation. Its report is published
 unless it is `normal`. -/
 theorem after_activation (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .inactive)
     (hq : st.prevZero = false) (hr : st.prevReport = .normal) (hf : v.finite = true) :
     (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts).report v) := by
+      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st now scanPts zoneVerts claims) ∧
+      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
+        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
+        else some ((evaluate cfg st now scanPts zoneVerts claims).report v) := by
   have hst : (step cfg st .activate).1 = { st with phase := .active } := by
     rw [step_activate, if_pos hp]
-  have he : evaluate cfg { st with phase := .active } now scanPts zoneVerts =
-      evaluate cfg st now scanPts zoneVerts := evaluate_congr _ _ _ _ _ _ rfl rfl
+  have he : evaluate cfg { st with phase := .active } now scanPts zoneVerts claims =
+      evaluate cfg st now scanPts zoneVerts claims := evaluate_congr _ _ _ _ _ _ _ rfl rfl
   rw [hst]
   refine ⟨rfl, ?_, ?_⟩
-  · rw [velocity_of_not_prevZero _ _ _ _ _ _ rfl hf (by exact hq), he]
-  · rw [report_cmd _ _ _ _ _ _ rfl hf, he]
+  · rw [velocity_of_not_prevZero _ _ _ _ _ _ _ rfl hf (by exact hq), he]
+  · rw [report_cmd _ _ _ _ _ _ _ rfl hf, he]
     simp only [hr]
 
 /-- The same for a reachable state: the invariant supplies the two
 hypotheses on the record. -/
 theorem after_activation_of_inv (cfg : Config) (st : State) (now : Nat) (v : Twist)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (hinv : Inv cfg st)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (hinv : Inv cfg st)
     (hp : st.phase = .inactive) (hf : v.finite = true) :
     (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts).report v) :=
-  after_activation cfg st now v scanPts zoneVerts hp (hinv.quiet (Or.inr hp)).1
+      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st now scanPts zoneVerts claims) ∧
+      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
+        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
+        else some ((evaluate cfg st now scanPts zoneVerts claims).report v) :=
+  after_activation cfg st now v scanPts zoneVerts claims hp (hinv.quiet (Or.inr hp)).1
     (hinv.quiet (Or.inr hp)).2 hf
 
 /-! ## Saturated points and topic zones (D12) -/
@@ -953,16 +1001,19 @@ refreshed) lies within the coordinate limit. Hence a saturated point is in
 none of them (`contains_eq_false_of_far'`), and such points do not change
 the action (`zonesAction_filter_inRange'`). -/
 theorem liveConfig_bounded (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
-    (hinv : Inv cfg st) (hok : cfg.ok = true) : ZonesBounded (liveConfig cfg st zoneVerts) := by
+    (claims : List Nat)
+    (hinv : Inv cfg st) (hok : cfg.ok = true) : ZonesBounded (liveConfig cfg st zoneVerts claims)
+        := by
   intro z hz s hs
   obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hz
-  unfold liveConfig at hk
-  obtain ⟨z0, h0, hzz, -⟩ := withShapes_action cfg _ k z hk
+  obtain ⟨z1, hk1, rfl⟩ := liveConfig_zone cfg st zoneVerts claims k z hk
+  rw [(withClaim_fields z1 _).1] at hs
+  obtain ⟨z0, h0, hzz, -⟩ := withShapes_action cfg _ k z1 hk1
   cases hs0 : z0.shape with
   | fixed s0 =>
     rw [withShape_of_fixed z0 _ s0 hs0] at hzz
     subst hzz
-    exact zonesBounded_of_ok cfg hok z (List.mem_of_getElem? h0) s hs
+    exact zonesBounded_of_ok cfg hok _ (List.mem_of_getElem? h0) s hs
   | topic =>
     cases hsh : (refreshShapes cfg st.shapes zoneVerts).getD k none with
     | none =>

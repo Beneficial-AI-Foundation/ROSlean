@@ -3,7 +3,7 @@
 // decides anything for a node.
 
 import { loadCore, Kind, Report } from './shim.js';
-import { World, PARAMS, WORLD, boxTouchesRobot } from './sim.js';
+import { World, WORLD, boxTouchesRobot } from './sim.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), cv = $('floor'), g = cv.getContext('2d');
@@ -14,7 +14,7 @@ const sx = (x) => CX + x * S, sy = (y) => CY - y * S;
 let colours = {};
 function readColours() {
   const st = getComputedStyle(document.documentElement);
-  for (const n of ['line', 'muted', 'ink', 'surface', 'bg', 'accent', 'proved', 'pass', 'slow', 'stop', 'silent', 'floor', 'robot', 'box', 'lidar']) {
+  for (const n of ['line', 'muted', 'ink', 'surface', 'bg', 'accent', 'proved', 'pass', 'slow', 'approach', 'stop', 'silent', 'floor', 'robot', 'box', 'lidar']) {
     colours[n] = st.getPropertyValue('--' + n).trim();
   }
 }
@@ -34,18 +34,19 @@ let world = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matche
 
 const NS = 1e9;
 const fmt = (c) => c ? `${c[0].toFixed(2)} m/s, ${c[2].toFixed(2)} rad/s` : 'nothing';
-const STATE_TEXT = { pass: 'PASS', slowdown: 'SLOWDOWN', stop: 'STOP', silent: 'SILENT', none: 'no command' };
+const STATE_TEXT = { pass: 'PASS', slowdown: 'SLOWDOWN', approach: 'APPROACH', stop: 'STOP', silent: 'SILENT', none: 'no command' };
 
 function describe() {
   const w = world, m = w.last.monitor, word = w.monitorWord();
   const recent = (x) => x && w.tNs - x.tNs <= 0.25 * NS;
   const input = (x) => !recent(x) ? 'quiet' : x.forwarded ? 'forwarded' : 'dropped';
   let mon = STATE_TEXT[word];
-  if (word === 'slowdown') mon += ' ×' + m.ratio.toFixed(2);
+  if (word === 'slowdown' || word === 'approach') mon += ' ×' + m.ratio.toFixed(2);
   if (word === 'stop' && m.kind === Kind.StopSource) mon += ' (no valid scan)';
-  const zoneName = (k) => (PARAMS.monitor.zones[k] || { name: '?' }).name;
+  const zoneName = (k) => (w.zones()[k] || { name: '?' }).name;
   const state = { [Report.None]: '–', [Report.Normal]: 'normal', [Report.Stop]: zoneName(w.last.stateZone) + ': stop',
-    [Report.Slowdown]: zoneName(w.last.stateZone) + ': slowdown', [Report.Source]: 'invalid source: stop' }[w.last.state];
+    [Report.Slowdown]: zoneName(w.last.stateZone) + ': slowdown', [Report.Approach]: zoneName(w.last.stateZone) + ': approach',
+    [Report.Source]: 'invalid source: stop' }[w.last.state];
   return {
     who: w.driver() || 'nobody', planner: input(w.last.planner), joystick: input(w.last.joystick),
     lock: w.lock ? 'ENGAGED' : 'released', word, mon,
@@ -85,8 +86,8 @@ function draw() {
   // zones, in the base frame; the one the last state message named is filled
   const toWorld = (p) => [r.x + p[0] * Math.cos(r.th) - p[1] * Math.sin(r.th), r.y + p[0] * Math.sin(r.th) + p[1] * Math.cos(r.th)];
   const lit = w.litZone(), silent = w.monitorWord() === 'silent';
-  PARAMS.monitor.zones.forEach((z, k) => {
-    const col = z.action === 'stop' ? c.stop : c.slow;
+  w.zones().forEach((z, k) => {
+    const col = z.action === 'stop' ? c.stop : z.action === 'approach' ? c.approach : c.slow;
     g.beginPath();
     z.points.forEach((p, i) => { const q = toWorld(p); if (i) g.lineTo(sx(q[0]), sy(q[1])); else g.moveTo(sx(q[0]), sy(q[1])); });
     g.closePath(); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
@@ -118,7 +119,7 @@ function drawStrip() {
   const c = colours, t = world.timeline, n = 300, cw = 900 / n;
   sg.clearRect(0, 0, 900, 58);
   const who = { planner: c.proved, joystick: c.accent };
-  const mon = { pass: c.pass, slowdown: c.slow, stop: c.stop, silent: c.silent };
+  const mon = { pass: c.pass, slowdown: c.slow, approach: c.approach, stop: c.stop, silent: c.silent };
   for (let i = 0; i < t.length; i++) {
     const x = (n - t.length + i) * cw, s = t[i];
     if (who[s.driver]) { sg.fillStyle = who[s.driver]; sg.fillRect(x, 4, cw + 0.5, 22); }
@@ -169,6 +170,14 @@ function wire() {
       syncEstop();
       $('wire-a').toggleAttribute('hidden', radio.value !== 'monitor-last');
       $('wire-b').toggleAttribute('hidden', radio.value !== 'joystick-bypass');
+    });
+  }
+
+  for (const radio of document.querySelectorAll('input[name="zones"]')) {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      world.setZones(radio.value);
+      syncEstop();
     });
   }
 

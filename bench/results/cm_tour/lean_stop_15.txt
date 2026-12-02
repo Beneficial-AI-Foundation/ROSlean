@@ -1,0 +1,38 @@
+started 2026-12-01 20:24:55, load { 4.22 4.51 4.24 }
+tour: monitor roslean_collision_monitor, zones stop, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 12.90 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    Nav2's log has 'Failed to make progress' 12 time(s)
+    Nav2's log has 'Goal succeeded' 1 time(s)
+    Nav2's log has 'Goal failed' 5 time(s)
+    Nav2's log has 'Aborting' 84 time(s)
+    Nav2's log has 'Running spin' 11 time(s)
+    Nav2's log has 'Running backup' 5 time(s)
+    Nav2's log has 'backup failed' 1 time(s)
+    Nav2's log has 'Collision Ahead' 1 time(s)
+state topic: {('slowdown', 'FootprintSlow'): 37, ('do nothing', ''): 17, ('stop', 'FootprintStop'): 22}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 228, scaled down: 169, zero or nothing: 54, no command: 162
+longest time the monitor answered non-zero commands with zero or nothing: 12.0 s
+in the last 30 s the robot moved 0.49 m
+at the end the robot was at (0.07, 2.64), heading -120 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 0 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.198 m, at (0.35, 2.84), 221 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2890) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.302 m, 221 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 20:30:11, load { 3.54 4.04 4.12 }

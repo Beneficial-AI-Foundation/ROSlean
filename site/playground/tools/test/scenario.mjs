@@ -3,8 +3,10 @@
 // scenario.html. It is the scenario of the prototype's pg_test.html (free
 // patrol; a box ahead: slowdown, stop, silent; box removed; lock engaged
 // and released) and, after it, being trapped and freed under each wiring.
+// Then the same floor with the monitor's other zones: one approach zone.
 
 import { WORLD } from '../../sim.js';
+import { Kind, Report } from '../../shim.js';
 
 export function runScenario(world) {
   const log = [], failures = [];
@@ -26,6 +28,9 @@ export function runScenario(world) {
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const round = (v) => Math.round(v * 1000) / 1000;
 
+  // The page starts with the approach zone; steps 1 to 6 are about the stop
+  // and the slowdown zone.
+  world.setZones('stop-slowdown');
   for (const wiring of ['monitor-last', 'joystick-bypass']) {
     world.setWiring(wiring);
     const tag = `[${wiring}] `;
@@ -96,5 +101,65 @@ export function runScenario(world) {
     check(tag + 'joystick released: the planner is back', world.driver() === 'planner', r.who);
   }
   world.setWiring('monitor-last');
+
+  // 7. One approach zone, the robot's outline, in place of the two zones.
+  // What is checked is the page's wiring of the core and of the simulation
+  // compiled beside it; that the claim is the right collision time is not
+  // checked here (it is the node's own header, tested with the node).
+  world.setZones('approach');
+  {
+    const tag = '[approach] ';
+    // Runs for `sec` seconds and records every answer of the monitor to a command.
+    function watch(sec) {
+      const answers = [], seen = {}, order = [];
+      let lastT = -1;
+      for (let i = 0; i < sec * 100; i++) {
+        world.tick();
+        const m = world.monitorWord();
+        seen[m] = (seen[m] || 0) + 1;
+        if (order[order.length - 1] !== m) order.push(m);
+        const o = world.last.monitor;
+        if (o && o.tNs !== lastT) { lastT = o.tNs; answers.push({ ...o, claim: world.monitor.claims ? world.monitor.claims[0] : null }); }
+      }
+      return { answers, seen, order };
+    }
+    let p0 = pos(), r = watch(20);
+    check(tag + 'free patrol: every claim is "no collision" and the monitor passes',
+      r.seen.pass > 1900 && !r.seen.approach && !r.seen.stop && r.answers.every((a) => a.kind === Kind.Pass && a.claim === 1) && dist(p0, pos()) > 0.5,
+      { seen: r.seen, moved: round(dist(p0, pos())) });
+
+    world.placeBoxAhead();
+    r = watch(15);
+    const appr = r.answers.filter((a) => a.kind === Kind.Approach);
+    const ratios = appr.map((a) => a.ratio);
+    check(tag + 'box ahead: pass, then approach, then silent',
+      r.order.join(' ') === 'pass approach silent', r.order);
+    check(tag + 'box ahead: the ratio is the claim, below 1, never rises, and ends at 0',
+      appr.length > 10 && appr.every((a) => a.ratio === a.claim && a.ratio >= 0 && a.ratio < 1) &&
+      ratios.every((x, i) => i === 0 || x <= ratios[i - 1]) && ratios[ratios.length - 1] === 0,
+      [...new Set(ratios.map(round))]);
+    check(tag + 'box ahead: what is published is the command times the ratio',
+      appr.every((a) => a.publish[0] === a.cmd[0] * a.ratio && a.publish[1] === a.cmd[1] * a.ratio && a.publish[2] === a.cmd[2] * a.ratio),
+      appr.length);
+    check(tag + 'box ahead: the state topic names the approach zone',
+      world.last.state === Report.Approach && world.litZone() === 0, { state: world.last.state, zone: world.litZone() });
+    const p1 = pos(); watch(3);
+    const gap = dist(pos(), world.boxes[0]);
+    check(tag + 'box ahead: the robot is at rest, short of the box',
+      dist(p1, pos()) === 0 && gap > 0.105 + 0.14 && gap < 0.5 && !world.bumped, { moved: dist(p1, pos()), gapToBoxCentre: round(gap) });
+
+    // Away from the box: the command passes, where a stop zone would zero it.
+    world.holdJoystick([-0.15, 0], 2);
+    r = watch(2.5);
+    const backed = dist(p1, pos());
+    check(tag + 'backing away from the box passes',
+      r.seen.pass > 150 && !r.seen.approach && backed > 0.2, { seen: r.seen, moved: round(backed) });
+
+    world.boxes[0].x = -2.4; world.boxes[0].y = 1.5;
+    p0 = pos(); r = watch(6);
+    check(tag + 'box removed: pass again, the planner drives on',
+      r.order[r.order.length - 1] === 'pass' && dist(p0, pos()) > 0.4 && world.driver() === 'planner', { order: r.order, moved: round(dist(p0, pos())) });
+  }
+  world.setZones('approach');   // the zones the page starts with
   return { ok: failures.length === 0, failures, log };
 }

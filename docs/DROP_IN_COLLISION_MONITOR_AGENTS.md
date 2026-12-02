@@ -4,10 +4,20 @@ Audience: a coding agent asked to make a ROS 2 workspace use the node of this
 repository instead of upstream `nav2_collision_monitor`. Background and the
 list of what was tested: [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md).
 
-**The node is not a replacement for Nav2's default configuration.** It
-provides `stop` and `slowdown` zones on one laser scan and refuses every
-other configuration when it is configured. Nav2's `nav2_params.yaml` has one
-zone with `action_type: approach` and is refused. Step 2 checks the user's
+**Changed on 2026-12-01: the node has `approach`.** It provides `stop`,
+`slowdown` and `approach` zones on one laser scan and refuses every other
+configuration when it is configured. Nav2's `nav2_params.yaml`, whose one
+zone has `action_type: approach`, is accepted as it is. For `approach` the
+prediction of a collision runs in C++ and is trusted, not proved (Lean
+proves what is done with it: zero when points are inside the footprint, no
+amplification, zero for an unusable prediction). Nav2 was driven with this
+node and that zone in a simulator on 2026-12-01 (16 tours, beside 17 with
+stock Nav2), never on a robot: tell the
+human both ([DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md),
+the note at its top). **Changed on 2026-12-02:** the bring-up package
+(option C) starts Nav2 with Nav2's own parameter file, that is with the
+`approach` zone, by default. The steps below were written before that date; where
+one of them treats `approach` as refused, it says so. Step 2 checks the user's
 parameters, before anything is changed. If that check finds something, you
 stop and ask (step 0, case 1). You do not edit the user's zones on your own.
 
@@ -23,13 +33,15 @@ name. Do not use `sudo`.
 Stop before changing anything, and ask, in each of these cases:
 
 1. **The parameters use something the node does not provide** (step 2):
-   `action_type` other than `stop` or `slowdown` (`approach`, `limit`,
-   `none`); a zone of type `velocity_polygon`; a circle without `radius`;
+   `action_type` other than `stop`, `slowdown` or `approach` (`limit`,
+   `none`); an `approach` zone whose `time_before_collision` or
+   `simulation_time_step` is not finite and positive; a zone of type `velocity_polygon`; a circle without `radius`;
    a source of type `pointcloud`, `range` or `polygon`; `observation_sources`
    with more or fewer than one name; `max_points`; `sources_names`;
    `use_realtime_priority: true`; a negative `slowdown_ratio`. Report the
-   lines that `check_params.py` printed. Replacing an `approach` zone by a
-   `stop` zone changes how the robot behaves near obstacles (the robot can
+   lines that `check_params.py` printed. An `approach` zone is accepted
+   since 2026-12-01 and needs no replacement. Replacing it by a
+   `stop` zone all the same changes how the robot behaves near obstacles (the robot can
    end up standing for good; see
    [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), section
    7.6). That decision, and the size of the zone, are the human's. Offer the
@@ -37,7 +49,8 @@ Stop before changing anything, and ask, in each of these cases:
    section 8.6); do not apply it unasked.
 2. **No parameter file for the collision monitor can be found**, or the
    bring-up is started without `params_file` (then Nav2's default file is
-   used, which is case 1).
+   used; since 2026-12-01 the node accepts it, so say that it is the file
+   in use and go on with it in step 2).
 3. `$ROS_DISTRO` is not `jazzy` (step 1).
 4. The workspace contains the source of Nav2's `nav2_collision_monitor`
    (step 3). Two packages of one name cannot be built together; option A is
@@ -70,18 +83,22 @@ Stop before changing anything, and ask, in each of these cases:
 12. The human has not chosen between option A (overlay), option B
     (renamed package) and option C (the bring-up package, step 7a). Option
     A changes which node every Nav2 bring-up launched from that workspace
-    starts, not only the one you were asked about, and a bring-up with
-    Nav2's default parameters then no longer comes up. Option C is for a
+    starts, not only the one you were asked about. (Before 2026-12-01 a
+    bring-up with Nav2's default parameters then no longer came up; the
+    node now accepts them; no such bring-up through the overlay has been
+    run since.) Option C is for a
     human who starts Nav2 with `nav2_bringup`'s own launch files and has no
-    zones of their own: it brings its own zones, which are an example and
-    are not Nav2's `approach` zone. Explain that and ask.
-13. Option C, and the human has not been told that its default parameter
-    file has a stop zone with the consequence of case 1 (under a planner
-    the robot can end up standing for good), that `zones:=slowdown` selects
-    a file with **no stop zone** (the monitor slows the robot near
-    obstacles and never stops it), and that the zone coordinates are an
-    example for a robot of radius 0.22 m. Which zones, and their size, are
-    the human's decision.
+    zones of their own: by default (since 2026-12-02) it uses Nav2's own
+    parameter file with Nav2's `approach` zone. Explain that and ask.
+13. Option C, and the human has not been told that with the default,
+    `zones:=approach`, the prediction of a collision is trusted C++ and not
+    proved; that `zones:=stop_slowdown` selects a file with a stop zone,
+    with the consequence of case 1 (under a planner the robot can end up
+    standing for good; 7 tours of 16 on 2026-12-01); that `zones:=slowdown`
+    selects a file with **no stop zone** (the monitor slows the robot near
+    obstacles and never stops it); and that the zone coordinates of those
+    two files are an example for a robot of radius 0.22 m. Which zones, and
+    their size, are the human's decision.
 
 ## 1. Preconditions
 
@@ -137,11 +154,13 @@ echo $?
 | `FILE.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:` and one line per parameter | 1 | **Stop** (case 1). |
 | `FILE.yaml: no collision monitor section found` | 2 | Not the right file. Find the right one, or stop (case 2). |
 
-For Nav2's unedited `nav2_params.yaml` the output is:
+For Nav2's unedited `nav2_params.yaml` the output is, since 2026-12-01,
+`…/nav2_params.yaml: /collision_monitor: nothing unsupported found`. For a
+zone with `action_type: limit` it is:
 
 ```
-…/nav2_params.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:
-    FootprintApproach.action_type: approach (only stop and slowdown)
+…/my_params.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:
+    PolygonLimit.action_type: limit (only stop, slowdown and approach)
 ```
 
 The script does not see parameters set in a launch file (`parameters=[{…}]`,
@@ -274,8 +293,7 @@ Expected: `Transitioning successful`, `inactive [2]`, and no output from the
 ```
 
 mean the file is refused: stop (case 9). (The count and the parameters are
-those of your file; the example is the form of the line for Nav2's default
-file.) If the user's node runs in a
+those of your file; the example is the form of the line.) If the user's node runs in a
 namespace or under another name, add `-r __ns:=/their_ns` or
 `-r __node:=their_name` so that the same section of the file is read, and
 use that name in the `ros2 lifecycle` command.
@@ -310,15 +328,21 @@ bringup_launch.py …` or `navigation_launch.py …`, the command becomes
 to tell the human, from
 [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package):
 `use_composition` defaults to `False` in both files; without `params_file`
-the package's own file is used (`zones:=stop_slowdown`, the default, or
-`zones:=slowdown`); with `params_file` the file is checked first.
+the file chosen by `zones` is used (`zones:=approach`, the default since
+2026-12-02: `nav2_bringup`'s own `nav2_params.yaml`, not edited;
+`zones:=stop_slowdown` or `zones:=slowdown`: one of the package's two files
+with fixed zones); a file given as `params_file` is checked first, and
+Nav2's own file is accepted there.
 
 ```sh
 ros2 launch roslean_nav2_bringup bringup_launch.py --show-args | grep -A2 -e "'zones'" -e "'check_params'"
-# expected: both arguments, zones with the choices ['stop_slowdown', 'slowdown'] and the default 'stop_slowdown'
+# expected: both arguments, zones with the choices ['approach', 'stop_slowdown', 'slowdown'] and the default 'approach'
 ros2 run roslean_nav2_bringup sync_params.py
-# expected, for each of the two files: "... equal to .../nav2_bringup/params/nav2_params.yaml outside the collision_monitor section"
+# expected, for each of the package's two files: "... equal to .../nav2_bringup/params/nav2_params.yaml outside the collision_monitor section"
 ```
+
+(The expected output of the first command follows from the declaration in
+`derive.py` as it is since 2026-12-02; it was not copied from a run.)
 
 If `sync_params.py` reports a difference, the installed Nav2 has other
 defaults than the ones the package's files were made from: report it, and
@@ -475,8 +499,9 @@ keep or revert: upstream's node accepts both versions of the file.
 
 - The output of the parameter check (step 2) and of the dry run (step 5).
 - Which option, which files were edited (option B) or that none were.
-- Option C: which zones file is used, that its coordinates are an example,
-  and what its stop zone means under a planner (or, with `zones:=slowdown`,
+- Option C: which value of `zones` and which file is used. With
+  `stop_slowdown` or `slowdown`: that the coordinates are an example, and
+  what the stop zone means under a planner (or, with `zones:=slowdown`,
   that there is no stop zone).
 - The outputs of the checks in step 8, including the two diffs.
 - That `~/toggle`, run-time parameter changes and
@@ -486,6 +511,9 @@ keep or revert: upstream's node accepts both versions of the file.
 - Whether the collision detector is in use and that it is still upstream's.
 - If the zones were changed from `approach`: that this was the human's
   decision, and the reference to section 7.6 of the tutorial.
+- If an `approach` zone is in use: that its prediction of a collision is
+  trusted C++ and not proved, and that this node has been run with it in a
+  simulator (16 tours on 2026-12-01) and not on a robot.
 - Which checks were skipped and why.
 - The platform, and that this procedure was tested only on the platforms
   listed in [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#what-was-tested).

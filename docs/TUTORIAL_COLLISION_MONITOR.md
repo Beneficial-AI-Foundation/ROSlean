@@ -190,9 +190,10 @@ topic: 0.20 m/s before the box, 0.08 m/s in the slowdown zone, at rest
 
 No key gets it away either: in the stop zone *every* command becomes zero,
 including backing up and turning. The box has to go. That is how upstream's
-`stop` action works as well; its `approach` and `limit` actions, which this
-node does not have, are the ones that let a robot manoeuvre near an
-obstacle.
+`stop` action works as well; its `approach` and `limit` actions are the
+ones that let a robot manoeuvre near an obstacle. (The Lean node has
+`approach` since 2026-12-01, and not `limit`; this demo was built before
+that and uses `stop` and `slowdown` zones.)
 
 **With the e-stop on, the monitor is idle.** `pixi run demo-estop` makes
 the mux forward nothing, so the monitor receives no command and publishes
@@ -429,6 +430,16 @@ diff -u .pixi/envs/default/share/nav2_bringup/params/nav2_params.yaml \
         "$(ls -t ${TMPDIR:-/tmp}/nav2_params_roslean_*.yaml | head -1)"
 ```
 
+**This edit of the parameters is optional since 2026-12-01.** The Lean node
+has `approach` and configures with Nav2's zone unedited, so the edit is no
+longer needed to bring Nav2 up; `zones:=approach` starts the demo with
+Nav2's zone (7.3), and since 2026-12-02 the package `roslean_nav2_bringup`
+starts Nav2 that way by default. The two fixed polygons remain available
+for those who want a decision that is proved in full; with `approach` the
+prediction of a collision is trusted C++ (7.6). This section and the
+demo's default still use the fixed polygons, and the measurements of 7.4
+and the first table of 7.5 were made with them.
+
 **Changing only `action_type` does not work.** The edit one tries first is
 to leave Nav2's zone alone and write `action_type: "stop"` in place of
 `"approach"`. That does not configure, with upstream's node or with the
@@ -448,9 +459,8 @@ The Lean node:
 ```
 [collision_monitor]: 1 parameter refused: parameter 'FootprintApproach.polygon_sub_topic': is not
   initialized, and the zone has no 'points': static points and sub topic both not defined.
-  'footprint_topic' is read for 'action_type: approach' only, which this node does not provide;
-  give the zone 'points' (recommended), or set 'polygon_sub_topic' to the topic the footprint is
-  published on
+  'footprint_topic' is read for 'action_type: approach' only; give the zone 'points', or set
+  'polygon_sub_topic' to the topic the footprint is published on
 [lifecycle_manager_collision_monitor]: Failed to change state for node: collision_monitor
 [lifecycle_manager_collision_monitor]: Failed to bring up all requested nodes. Aborting bringup.
 ```
@@ -571,11 +581,16 @@ executing the last command it got, and that was a zero.
 Other ways to start it (arguments after the task name are passed on):
 
 ```sh
-pixi run cm-gazebo-bringup                       # Nav2 drives a tour of the apartment (7.5)
+pixi run cm-gazebo-bringup                       # Nav2 drives a tour of the apartment, the Lean node with Nav2's own approach zone (7.5)
+pixi run cm-gazebo-bringup zones:=stop           # the same tour with the stop and the slowdown zone of 7.1
 pixi run cm-gazebo-bringup driver:=none          # nobody drives; set goals in RViz
 pixi run cm-gazebo-bringup-scenario monitor_package:=nav2_collision_monitor   # upstream's node, same parameters
 pixi run cm-gazebo-bringup-scenario monitor_package:=nav2_collision_monitor zones:=approach   # stock Nav2, nothing edited
 ```
+
+The launch file's own default is `zones:=approach` since 2026-12-02, so a
+tour starts with Nav2's zone. The scenario task and `cm-check --nav2` name
+`zones:=stop`, because they are about the two zones of 7.1.
 
 `pixi run cm-box-drop` and `cm-box-remove` work as in step 4. In RViz, add
 two `Polygon` displays for the topics `polygon_stop` and `polygon_slowdown`
@@ -691,14 +706,16 @@ same stamp and counts as unchanged if it equals one of them.
 ### 7.5 With Nav2 driving
 
 ```sh
-pixi run cm-gazebo-bringup
+pixi run cm-gazebo-bringup zones:=stop     # the stop and the slowdown zone
+pixi run cm-gazebo-bringup                 # Nav2's own approach zone (the default)
 ```
 
 Now Nav2 plans and drives: the tour script of the Gazebo tutorial sends it
 to five places in the apartment, one after the other, and Nav2's commands
 pass through the Lean monitor. Nav2 avoids obstacles by itself, so a box in
-its path is driven around and shows little (7.7). What this start shows is
-what the stop zone does to Nav2.
+its path is driven around and shows little (7.7). What the first start shows
+is what the stop zone does to Nav2; the second is the configuration of stock
+Nav2, measured in the second table below.
 
 Measured without windows, 300 simulated seconds each
 (`nav2_observe.py tour`), one run after the other:
@@ -737,11 +754,53 @@ three runs still ended with the robot stuck for Nav2's own reasons, and the
 robot came within centimetres of obstacles. The table is in
 [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#which-zones-and-what-was-measured).
 
+**Measured again on 2026-12-01, with `approach` in the Lean node.** The same
+tour, 300 simulated seconds per run, in rounds of three runs one after the
+other (stock Nav2, the Lean node with Nav2's `approach` zone, the Lean node
+with the stop and slowdown zones), 49 runs on one Apple M5 Pro with other
+work on it. The summaries are in `bench/results/cm_tour/`; the account is
+in [issues/nav2-bringup-zones.md](../issues/nav2-bringup-zones.md).
+
+| Monitor and zones | Runs | Places reached: least, median, most | Longest time non-zero commands were answered with zero or nothing: most | Ended standing (under 0.5 m in the last 30 s) |
+| --- | ---: | --- | ---: | ---: |
+| Upstream's node, Nav2's `FootprintApproach` (stock Nav2) | 17 | 2, 9, 11 | 0.5 s | 0 |
+| Lean node, Nav2's `FootprintApproach` | 16 | 5, 8.5, 11 | 0.5 s | 0 |
+| Lean node, `FootprintStop` and `FootprintSlow` | 16 | 1, 6, 11 | 61.5 s | 7 |
+
+With `approach` the Lean node never held the robot for longer than half a
+second and no run ended standing, as with stock Nav2. With the stop zone 7
+runs of 16 ended standing, which repeats the finding of the first table
+with more runs. Not established: whether the Lean node comes closer to
+obstacles than upstream's under `approach`. The medians differ (outline to
+the nearest occupied map cell 0.244 m with stock Nav2 and 0.172 m with the
+Lean node; smallest lidar reading 0.360 m and 0.282 m); a permutation test
+on the medians gives 7% and 17%, on measures picked after the fact from
+several, which is weak evidence. A run in which both nodes get the same
+inputs inside the loop has not been made. The state topic recorded nothing
+in the `approach` runs with either node; the cause was not looked into.
+
 ### 7.6 `stop` is not a substitute for `approach`
 
-The Lean node runs in Nav2's bring-up, but it does not do what Nav2's
-default configuration does, and the difference is one of behaviour, not of
-tuning.
+**Since 2026-12-01 the Lean node has `approach`** and configures with
+Nav2's own zone. What that is: the prediction of a collision is the
+simulation described in the first item below, run in C++ by upstream's code
+and trusted, not proved; Lean proves what the node does with its result
+(zero if readings are inside the footprint, a ratio below 1, zero for a
+result that is not a number in [0, 1];
+[collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section
+14). In twelve scripted scenarios the node answered as upstream's binary
+does, apart from numbered differences. It was run in this demo's tour on
+2026-12-01 (the second table of 7.5: 16 runs, none ended standing), and
+since 2026-12-02 it is what `roslean_nav2_bringup` starts by default. The
+box comparison below is between stock Nav2 with upstream's node and the
+Lean node with `stop` and `slowdown` zones, as measured before that date;
+the box scenario has not been repeated with `approach` in the Lean node.
+The rest of this section is about what the `stop` and `slowdown` zones of
+this demo do, which is unchanged.
+
+With the zones of 7.1 the Lean node runs in Nav2's bring-up, but it does not
+do what Nav2's default configuration does, and the difference is one of
+behaviour, not of tuning.
 
 - **Stock Nav2 (`approach`)** looks at the *command*. It simulates the
   commanded motion of the footprint for `time_before_collision` (1.2 s) in
@@ -791,16 +850,20 @@ What that means in practice:
 - **A stop is absorbing.** Under `approach` an obstacle that appears beside
   the robot leaves it free to turn away. Here it cannot move at all: three
   of the six tours of 7.5 ended with the robot standing for good, and
-  Nav2's spin and back-up recoveries failed against the monitor.
+  Nav2's spin and back-up recoveries failed against the monitor. In the
+  tours of 2026-12-01, 7 of 16 with the stop zone ended standing and none
+  of 16 with `approach` in the same node.
 - **The planner does not know the zones.** Nav2 keeps its distance from
   obstacles through the costmap's inflation (0.35 m here), which is why a
   tour can work at all; nothing ties the inflation to the monitor's zones.
 
-So the edit of 7.1 is a way to run the proved node in Nav2's pipeline, with
-a cruder protection than Nav2's own. It is not a replacement for Nav2's
-default behaviour. What it would take to provide `approach` in Lean is
-estimated in [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
-section 12.
+So the edit of 7.1 is a way to run the node in Nav2's pipeline with zones
+whose decision is proved in full, with a cruder protection than Nav2's own.
+It is not a replacement for Nav2's default behaviour. The node's `approach`
+(2026-12-01) is the other way: Nav2's own zone, with the prediction trusted
+and not proved. How it was divided between C++ and Lean, and why, is in
+[collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
+section 14.
 
 **As a component.** Nav2 composes its nodes into one container by default
 (`use_composition:=True`). The Lean node can be loaded there too
@@ -870,11 +933,13 @@ that "nothing is forwarded" does not stop a robot; here it shows that "zero
 is published when four points are in the zone" is a statement about
 messages.
 
-**In Nav2's bring-up it is not Nav2's protection.** Step 7 shows that
+**In Nav2's bring-up, with the zones of 7.1, it is not Nav2's
+protection.** Step 7 shows that
 Nav2 can start, configure, activate and bond with the Lean node, and that
-its stop and slowdown zones then act on Nav2's velocity chain. It does not
-show the Lean node doing what Nav2's default configuration does: that is
-the `approach` action, which the node does not have (7.6).
+its stop and slowdown zones then act on Nav2's velocity chain. What Nav2's
+default configuration does is the `approach` action, which the node has
+since 2026-12-01. With it the demo's tour was run 16 times (7.5); the box
+scenario and the check of 7.4 were not.
 
 **The monitor is not a watchdog.** It acts only when a command arrives
 (SPEC, R1) and it stops publishing zero after `stop_pub_timeout` (R15).
@@ -915,15 +980,18 @@ bring-up: it was not a lifecycle node, read no TF, had no state topic and
 refused Nav2's parameter file at three places. The first three are done
 (step 7 runs on them). What is left:
 
-- **It does not have `approach`** (nor `limit`). Nav2's parameter file
-  configures the monitor with exactly one zone, and that zone is
-  `approach`; the Lean node refuses it:
-  `parameter 'FootprintApproach.action_type': only 'stop' and 'slowdown'
-  are supported; got 'approach'`, with a hint at the two edits. So one edit
-  of the parameter file is needed (7.1), and it changes what the robot
-  does (7.6).
-- **There is no way out of a stop zone** without `approach` or `limit`
-  (steps 4 and 7.6). That holds for upstream with the same configuration.
+- **Its `approach` rests on trusted C++.** Nav2's parameter
+  file configures the monitor with exactly one zone, and that zone is
+  `approach`. Until 2026-12-01 the Lean node refused it; it now accepts it,
+  with the prediction of a collision computed by trusted C++ (7.6). Beside
+  upstream's binary it answers as upstream does in twelve scenarios and 40
+  random cases, apart from numbered differences (SPEC_NAV2.md, section 14).
+  Nav2 was driven with the Lean node and that zone in 16 tours of this demo
+  (7.5), not on a robot, and the two nodes have not been run on the same
+  inputs inside the loop. It does not have `limit`.
+- **There is no way out of a stop zone** (steps 4 and 7.6): the demo's
+  zones are `stop` and `slowdown`. That holds for upstream with the same
+  configuration.
 - **The launch file needs its one line** (7.1), because Nav2's launch file
   names the package. Nothing else names it: the node name, the lifecycle
   manager's list, the topics and the bond are as upstream's.
@@ -949,7 +1017,7 @@ See also the table at the end of the [Gazebo tutorial](TUTORIAL_GAZEBO.md).
 | --- | --- |
 | The robot never moves, and the monitor narrator says `STOP … no scan has arrived` | The lidar is not publishing. On Linux this happens when Gazebo has no display to render it with. |
 | Step 7: the robot never moves and the last line of `lifecycle_manager_navigation` is `Configuring …` or `Activating …` of some server | Nav2 did not come up. Seen here on the first start after a fresh install, when the simulator took 40 s to load; stop everything and start again. |
-| Step 7: `[collision_monitor]: … parameter 'FootprintApproach…'` and Nav2 does not come up | The parameter file still has Nav2's `approach` zone, or only its `action_type` was changed (7.1). |
+| Step 7: `[collision_monitor]: … parameter 'FootprintApproach…'` and Nav2 does not come up | Only the `action_type` of Nav2's zone was changed (7.1). (Before 2026-12-01 Nav2's unedited `approach` zone gave this too.) |
 | The monitor exits at once with `[FATAL] … parameter '…'` | The configuration asks for something the Lean node does not support; the message names the parameter. |
 | `STOP … no scan has arrived` for a moment at the very start | The planner's first commands arrive before the lidar's first scan; without a scan the monitor stops the robot (SPEC, R8). |
 | `[obstacle] the robot did not come to rest in front of the box; box removed, trying again` | The robot turned away before it reached the box. The script tries three times. |

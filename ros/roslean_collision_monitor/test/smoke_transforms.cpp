@@ -343,6 +343,42 @@ int main()
     check(same_bits(le_double(idv, 0), static_cast<double>(0.1f)) &&
       same_bits(le_double(idv, 24), static_cast<double>(0.4f)),
       "polygon_vertices under the identity: the widened floats");
+
+    // N40: a footprint is taken back by the position and the yaw of the
+    // base's pose, as upstream; pitch, roll and height play no part.
+    const auto idf = footprint_vertices(identity_transform(), pts);
+    check(idf.size() == 48 && same_bits(le_double(idf, 0), static_cast<double>(0.1f)) &&
+      same_bits(le_double(idf, 8), static_cast<double>(0.2f)) &&
+      same_bits(le_double(idf, 24), static_cast<double>(0.4f)) && std::isnan(le_double(idf, 32)),
+      "footprint_vertices under the identity pose: the widened floats");
+    tf2::Quaternion yawed, tilted;
+    yawed.setRPY(0.0, 0.0, 0.7);
+    tilted.setRPY(0.0, 0.5, 0.0);
+    const tf2::Transform flat(yawed, tf2::Vector3(1.0, -2.0, 0.0));
+    const auto fv = footprint_vertices(flat, pts);
+    const double px = static_cast<double>(0.1f), py = static_cast<double>(0.2f);
+    const double sx = -1.0 + (px * std::cos(0.0) - py * std::sin(0.0));
+    const double sy = 2.0 + (px * std::sin(0.0) + py * std::cos(0.0));
+    const double th = tf2::impl::getYaw(yawed);
+    check(same_bits(le_double(fv, 0), 0.0 + (sx * std::cos(-th) - sy * std::sin(-th))) &&
+      same_bits(le_double(fv, 8), 0.0 + (sx * std::sin(-th) + sy * std::cos(-th))),
+      "footprint_vertices: shifted by minus the position, then turned by minus the yaw, in "
+      "upstream's order of operations (N40)");
+    const tf2::Transform pitched(tilted, tf2::Vector3(0.0, 0.0, 0.3));
+    std::vector<geometry_msgs::msg::Point32> square(1);
+    square[0].x = 0.2f; square[0].y = 0.1f;
+    const auto pv = footprint_vertices(pitched, square);
+    check(same_bits(le_double(pv, 0), static_cast<double>(0.2f)) &&
+      same_bits(le_double(pv, 8), static_cast<double>(0.1f)),
+      "footprint_vertices: a pose pitched by 0.5 rad and raised leaves the vertices as they are");
+    Request fr = footprint_request("base", "odom", 5);
+    check(fr.at_stamp && !fr.identity && fr.stamp_ns == 5 &&
+      footprint_request("base", "base", 5).identity,
+      "footprint_request: the pose at the message's stamp; the identity for the base frame");
+    check(placed_vertices(fr, pitched, square) == pv &&
+      placed_vertices(shape_request("base", "odom"), pitched, square) ==
+      polygon_vertices(pitched, square),
+      "placed_vertices: footprint_vertices for a footprint request, polygon_vertices otherwise");
   }
 
   // ---- the angle over a scan of realistic size (R3; review CM5, finding 6) ----

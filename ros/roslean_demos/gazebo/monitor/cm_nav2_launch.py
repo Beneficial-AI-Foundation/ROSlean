@@ -13,9 +13,11 @@ Nav2's. Two things differ from a stock Nav2 start, and nothing else:
      of one Node action changed (edited_navigation_launch() below does the
      edit on the installed file and refuses to go on if the file is not as
      expected);
-  2. the parameters: the `collision_monitor` section is nav2_monitor.yaml
-     (the footprint as a fixed stop polygon, larger than the footprint, and
-     a slowdown zone) in the place of Nav2's `approach` zone.
+  2. with zones:=stop or zones:=slowdown only, the parameters: the
+     `collision_monitor` section is nav2_monitor.yaml (the footprint as a
+     fixed stop polygon, larger than the footprint, and a slowdown zone) in
+     the place of Nav2's `approach` zone. With the default, zones:=approach,
+     the parameters are not edited.
 
 Nav2's localisation (map_server, amcl) is started from nav2_bringup's
 localization_launch.py, unchanged; this file does what bringup_launch.py does
@@ -25,10 +27,18 @@ Arguments:
   monitor_package:=nav2_collision_monitor
                            upstream's node, from the unedited launch file,
                            with the same parameters: for comparison
+  zones:=stop              the stop zone and the slowdown zone of
+                           nav2_monitor.yaml (what the box scenario and
+                           check_demo.py --nav2 are about)
   zones:=slowdown          the slowdown zone of nav2_monitor.yaml alone, no
-                           stop zone (the default zones:=stop has both)
-  zones:=approach          with upstream's node only: Nav2's own zone
-                           (`FootprintApproach`), nothing edited at all
+                           stop zone
+  zones:=approach          (default since 2026-12-02) Nav2's own zone
+                           (`FootprintApproach`), the
+                           parameters not edited at all. With upstream's
+                           node this is stock Nav2. With the Lean node,
+                           which has `approach` since 2026-12-01, it is
+                           what roslean_nav2_bringup starts by default
+                           (16 tours on 2026-12-01, bench/results/cm_tour)
   bringup:=roslean_nav2_bringup
                            Nav2 is started by bringup_launch.py of the package
                            roslean_nav2_bringup (docs/DROP_IN_COLLISION_MONITOR.md,
@@ -114,19 +124,15 @@ def nav2(context):
     package = LaunchConfiguration('monitor_package').perform(context)
     zones = LaunchConfiguration('zones').perform(context)
     bringup = LaunchConfiguration('bringup').perform(context)
-    if bringup != 'edited_copy' and (package, zones) not in (
-            ('roslean_collision_monitor', 'stop'), ('roslean_collision_monitor', 'slowdown')):
-        raise RuntimeError(f'bringup:={bringup} starts the Lean node only, with zones:=stop '
-                           'or zones:=slowdown')
+    if bringup != 'edited_copy' and package != 'roslean_collision_monitor':
+        raise RuntimeError(f'bringup:={bringup} starts the Lean node only')
 
     navigation = os.path.join(nav2_launch, 'navigation_launch.py')
     if package == 'roslean_collision_monitor':
         navigation = edited_navigation_launch(navigation)
     if zones == 'approach':
-        if package != 'nav2_collision_monitor':
-            raise RuntimeError("zones:=approach needs monitor_package:=nav2_collision_monitor: "
-                               "the Lean node does not provide the 'approach' action")
-        # Nav2's own zone. Only the output topic is put back to Nav2's
+        # Nav2's own zone, with either node (the Lean node provides the
+        # 'approach' action since 2026-12-01). Only the output topic is put back to Nav2's
         # (`cmd_vel`; the twist_mux demo sends it to the mux instead).
         with open(os.path.join(mux_gz, 'nav2_params.yaml')) as f:
             text = f.read()
@@ -163,7 +169,7 @@ def nav2(context):
                               'params_file': params, 'use_sim_time': 'true',
                               # That package has an argument `zones` too, with other
                               # values; with params_file given it selects nothing.
-                              'zones': 'slowdown' if zones == 'slowdown' else 'stop_slowdown',
+                              'zones': {'stop': 'stop_slowdown'}.get(zones, zones),
                               }.items())]
     return [
         IncludeLaunchDescription(
@@ -191,7 +197,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('monitor_package', default_value='roslean_collision_monitor',
                               choices=['roslean_collision_monitor', 'nav2_collision_monitor']),
-        DeclareLaunchArgument('zones', default_value='stop',
+        DeclareLaunchArgument('zones', default_value='approach',
                               choices=['stop', 'slowdown', 'approach']),
         DeclareLaunchArgument('bringup', default_value='edited_copy',
                               choices=['edited_copy', 'roslean_nav2_bringup']),

@@ -163,10 +163,10 @@ def deliver : Option (List Coords) → List Ev → List Event
   | last, .shutdown :: es => .shutdown :: deliver last es
   | _, .scan now s :: es => .scan now s.scan :: deliver (some s.coords) es
   | last, .shape k verts foreign :: es => .shape k verts foreign :: deliver last es
-  | last, .cmd now v :: es => .cmd now v last [] :: deliver last es
-  | last, .cmdNone now v :: es => .cmd now v none [] :: deliver last es
-  | last, .cmdPts now v pts :: es => .cmd now v (some pts) [] :: deliver last es
-  | last, .cmdZ now v z :: es => .cmd now v last [z, none] :: deliver last es
+  | last, .cmd now v :: es => .cmd now v last [] [] :: deliver last es
+  | last, .cmdNone now v :: es => .cmd now v none [] [] :: deliver last es
+  | last, .cmdPts now v pts :: es => .cmd now v (some pts) [] [] :: deliver last es
+  | last, .cmdZ now v z :: es => .cmd now v last [z, none] [] :: deliver last es
 
 /-- The state after a run from start-up, where the node is unconfigured. -/
 def final (c : Config) (es : List Ev) : State := (run c (State.init c) (deliver none es)).1
@@ -293,14 +293,60 @@ example : (Shape.circle coordLimit).contains ⟨1000000, 0⟩ = false := by deci
 example : (scanAt 0 [at0_25, ⟨rNaN, d0_25, d0⟩, ⟨r30, d0_25, d0⟩, left0_25]).points.length = 2 := by
   decide
 
+/-! ## Approach zones (N38, N39)
+
+An approach zone scales the command by the claim the command carries for it:
+the time before a predicted collision as a fraction of the horizon, computed
+by the shim (SPEC, T11). The examples give the claim by hand. -/
+
+/-- As `cfg`, with zone 0 an approach zone: the robot's shape, a disc of
+0.3 m; it needs two points. -/
+def cfgApproach : Config :=
+  { cfg with zones := [⟨.fixed (.circle 300), .approach 0, 2, true⟩,
+      ⟨.fixed (.circle 600), .slowdown d0_5, 2, true⟩] }
+
+/-- The velocity for one command that carries the claims `claims`, after the
+sweep `s`, for a node that has just been brought up. -/
+def approachVel (s : Sweep) (claims : List Nat) : Option Action :=
+  (step cfgApproach (run cfgApproach (active cfgApproach) [.scan (ms 1000) s.scan]).1
+    (.cmd (ms 1010) fwd (some s.coords) [] claims)).2.velocity
+
+-- Nothing near and a collision claimed at a quarter of the horizon: the
+-- command is scaled by 0.25 and the approach zone is named (N39).
+example : approachVel (scanAt (ms 990) [at2, at2]) [d0_25, d1]
+    = some (.approach 0 d0_25) := by decide
+
+-- "No collision" is the claim 1.0: the command passes.
+example : approachVel (scanAt (ms 990) [at2, at2]) [d1, d1] = some .pass := by decide
+
+-- Two points inside the shape: zero, whatever the claim says (N38, step 1).
+-- The core tests the points itself.
+example : approachVel (scanAt (ms 990) [at0_25, left0_25]) [d1, d1]
+    = some (.approach 0 d0) := by decide
+
+-- A claim that is not a number in [0, 1] counts as zero: 2.0, a negative
+-- number, NaN. So does a missing claim.
+example : approachVel (scanAt (ms 990) [at2, at2]) [d2, d1] = some (.approach 0 d0) := by decide
+example : approachVel (scanAt (ms 990) [at2, at2]) [dNeg0_5, d1]
+    = some (.approach 0 d0) := by decide
+example : approachVel (scanAt (ms 990) [at2, at2]) [dNaN, d1] = some (.approach 0 d0) := by decide
+example : approachVel (scanAt (ms 990) [at2, at2]) [] = some (.approach 0 d0) := by decide
+
+-- The smaller ratio wins, whichever kind of zone demands it (R13, N39): the
+-- slowdown zone's 0.5 against a claim of 1.0, a claim of 0.25 against 0.5.
+example : approachVel (scanAt (ms 990) [at0_5, at0_5]) [d1, d1]
+    = some (.slowdown 1 d0_5) := by decide
+example : approachVel (scanAt (ms 990) [at0_5, at0_5]) [d0_25, d1]
+    = some (.approach 0 d0_25) := by decide
+
 /-! ## Commands -/
 
 -- A command with an infinite or NaN component is ignored: nothing is
 -- published and the state does not change (R2). This includes the three
 -- components the monitor does not otherwise use.
-example : step cfg (active cfg) (.cmd (ms 1000) (twist dNaN d0) none [])
+example : step cfg (active cfg) (.cmd (ms 1000) (twist dNaN d0) none [] [])
     = (active cfg, .silent) := by decide
-example : step cfg (active cfg) (.cmd (ms 1000) ⟨d0_5, 0, dInf, 0, 0, 0⟩ none [])
+example : step cfg (active cfg) (.cmd (ms 1000) ⟨d0_5, 0, dInf, 0, 0, 0⟩ none [] [])
     = (active cfg, .silent) := by decide
 
 /-! ## Zero velocity is published for `stop_pub_timeout`, then not at all (R15) -/

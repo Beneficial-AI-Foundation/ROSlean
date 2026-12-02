@@ -1,24 +1,62 @@
 # Using the Lean-backed node in place of `nav2_collision_monitor`
 
-## Read this first: it does not replace Nav2's default configuration
+> **Changed on 2026-12-01: the node has `approach`.** This guide was written
+> when the node refused Nav2's default zone, and most of it still describes
+> how to replace that zone by a `stop` zone. What is true now:
+>
+> - The node accepts `action_type: approach` with `time_before_collision`,
+>   `simulation_time_step` and `footprint_topic`. Nav2's own
+>   `nav2_params.yaml` configures as it is (tested: scenario
+>   `footprint-approach-unchanged`). The edit of the zones described below
+>   is no longer needed to make the node configure; options A and B (which
+>   node is started) are unchanged.
+> - **What `approach` is here.** The prediction of a collision is a
+>   simulation that runs in C++ (`approach.hpp`, upstream's code of Nav2
+>   1.3.12 statement for statement) and is trusted, not proved. Lean proves
+>   what the node does with the result: zero if points are inside the
+>   footprint, a ratio below 1, zero for a result that is not a number in
+>   [0, 1] ([collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
+>   section 14; [site/gaps.html](../site/gaps.html#approach)).
+> - **What was done.** Twelve scenarios beside upstream's binary (48 checks
+>   there, 45 on this node; run of 2026-12-02 for the approach family: five
+>   answers differ, each by a numbered decision, ND15 or ND16) and, on
+>   2026-12-01, 40 random cases with 2,096 commands on which a model of
+>   upstream, upstream's binary and this node agree. Since 2026-12-02 the
+>   footprint is placed as upstream places it, by the position and the yaw
+>   of the base (ND17, closed); after that change the full scenario suite
+>   of the Nav2 extension (336 checks in 57 runs on this node, 0 failures)
+>   and the random comparison (0 of 40 cases disagree, 2,096 commands) were
+>   run again on 2026-12-02. In a simulator: 16
+>   tours of 300 simulated seconds with Nav2 driving and this node with
+>   Nav2's `approach` zone, beside 17 with stock Nav2 (2026-12-01; the
+>   table is under
+>   [Which zones, and what was measured](#which-zones-and-what-was-measured)).
+> - **What has not been done.** A run in which both nodes get the same
+>   inputs inside the loop; any run on a physical robot; the measurement of
+>   the node's cost on robot hardware.
+> - **Changed on 2026-12-02: the bring-up package (option C) starts Nav2
+>   with Nav2's own parameters**, that is with the `approach` zone. The stop
+>   and slowdown zones it started before are still selectable
+>   (`zones:=stop_slowdown`, `zones:=slowdown`). Sections that describe a
+>   refusal of `approach` carry a note.
 
-The node of this repository provides the `stop` and `slowdown` actions on
+## Read this first: what it does and does not replace
+
+The node of this repository provides the `stop`, `slowdown` and `approach`
+actions on
 **one laser scan**, with zones that are circles, polygons, or polygons whose
 shape arrives on a topic. It is a replacement for `nav2_collision_monitor`
 only for configurations that use nothing else.
 
-- **Nav2's own parameter file is refused.** `nav2_bringup`'s
-  `nav2_params.yaml` configures the collision monitor with one zone,
-  `FootprintApproach`, whose `action_type` is `approach`. This node does not
-  have `approach`. With that file its `configure` transition fails, and
-  Nav2's lifecycle manager aborts the bring-up of the whole navigation stack
-  (the output is under [Nav2's default parameters](#nav2s-default-parameters-the-expected-refusal)).
-- **Also refused:** `action_type: limit` and `none`; zones of type
+- **Nav2's own parameter file is accepted** since 2026-12-01 (see the note
+  above). Before that it was refused, because its one zone,
+  `FootprintApproach`, has `action_type: approach`.
+- **Refused:** `action_type: limit` and `none`; zones of type
   `velocity_polygon`; a circle whose radius arrives on a topic; sources of
   type `pointcloud`, `range` or `polygon`; more than one source; `max_points`;
   `use_realtime_priority: true`. The whole list is the table "Excluded
   features" in [collision_monitor/SPEC.md](collision_monitor/SPEC.md#excluded-features).
-- **A `stop` zone in the place of `approach` changes what the robot does.**
+- **If you put a `stop` zone in the place of `approach`, that changes what the robot does.**
   `approach` slows the robot in proportion to the time before a predicted
   collision and lets a command that leads away from the obstacle pass. A
   stop zone turns every command into zero while it is triggered, including
@@ -27,7 +65,9 @@ only for configurations that use nothing else.
   robot ended standing for good in three runs of six, with this node and
   with upstream's node on the same zones
   ([TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), section
-  7.6; [site/gaps.html](../site/gaps.html)).
+  7.6; [site/gaps.html](../site/gaps.html)), and on 2026-12-01 in 7 runs of
+  16 with this node, against none of 16 with this node and `approach`
+  ([the table](#which-zones-and-what-was-measured)).
 
 So the first step is to look at your parameters
 ([Check your parameters first](#check-your-parameters-first)). If they use
@@ -38,9 +78,9 @@ for a coding agent is in
 [DROP_IN_COLLISION_MONITOR_AGENTS.md](DROP_IN_COLLISION_MONITOR_AGENTS.md).
 
 If you have no bring-up of your own yet and want Nav2 started with this node
-by one command, with a parameter file the node accepts, that is
-[option C, the bring-up package](#option-c-the-bring-up-package). It is not
-stock Nav2's behaviour either.
+by one command, that is
+[option C, the bring-up package](#option-c-the-bring-up-package). Since
+2026-12-02 it uses Nav2's own parameter file, with the `approach` zone.
 
 The repository is in an exploratory phase. What was actually run is listed
 under [What was tested](#what-was-tested); nothing here has been run on a
@@ -56,8 +96,9 @@ Two packages provide the same node (the same source file, compiled twice):
 | `roslean_collision_monitor` | `ros/roslean_collision_monitor` | You prefer to see in your launch files which node runs. You change the package name (and, for a composed bring-up, the plugin name). |
 
 A third package, `roslean_nav2_bringup` (`ros/roslean_nav2_bringup`), has
-no node. It has the launch files and the parameter file that start Nav2 with
-the node of `roslean_collision_monitor`:
+no node. It has the launch files that start Nav2 with the node of
+`roslean_collision_monitor`, by default on Nav2's own parameter file, and
+two parameter files with fixed zones:
 [option C](#option-c-the-bring-up-package).
 
 What is the same as upstream 1.3.12 in both:
@@ -105,12 +146,15 @@ python3 ros/roslean_collision_monitor/scripts/check_params.py my_nav2_params.yam
 (the script needs only PyYAML; run it from a checkout of this repository).
 It reads every collision monitor section of the file and prints either
 `nothing unsupported found` or the parameters the node would refuse, for
-example for Nav2's own file:
+example for a file whose zone has `action_type: limit`:
 
 ```
-nav2_params.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:
-    FootprintApproach.action_type: approach (only stop and slowdown)
+my_nav2_params.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:
+    PolygonLimit.action_type: limit (only stop, slowdown and approach)
 ```
+
+(For Nav2's own file it prints `nothing unsupported found` since
+2026-12-01.)
 
 The script is a first look. It does not see values set from a launch file
 or the command line, and it does not check numbers. The authority is the
@@ -129,9 +173,10 @@ failed` comes with one error line in the node's output that names every
 refused parameter. Stop the node afterwards (`kill %1`). A node that is
 configured and not activated publishes no velocity.
 
-If the file is refused because of an `approach` zone, there is no setting of
-this node that does the same. The edit this repository documents is to put a
-fixed `stop` polygon (and, if you want, a `slowdown` polygon) in its place:
+An `approach` zone is accepted since 2026-12-01. If you want a `stop` zone
+in its place all the same (for instance because you do not want the
+trusted simulation in the path), the edit this repository documents is to
+put a fixed `stop` polygon (and, if you want, a `slowdown` polygon) there:
 [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section
 8.6, and [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md),
 sections 7.1 and 7.2. Changing only the word `approach` to `stop` does not
@@ -245,7 +290,7 @@ No launch file is edited. What you must know before choosing this:
 
 - **It applies to everything launched from that shell.** Every bring-up
   started with the workspace sourced gets the Lean-backed node, also one that
-  uses Nav2's default parameters, which then does not come up (see below).
+  uses Nav2's default parameters (which the node accepts since 2026-12-01).
   A systemd unit or a start-up script that sources only
   `/opt/ros/jazzy/setup.bash` keeps starting upstream.
 - **Composition.** With `use_composition:=True` (the default of
@@ -302,15 +347,25 @@ manager, no composition); it stays.
 
 ### Option C: the bring-up package
 
-**What it is not.** It is not stock Nav2. Nav2's default collision monitor
-zone is an `approach` zone, which this node does not have. The package
-starts Nav2 with other zones, so the robot is protected differently: the
-default parameter file has a stop zone inside a slowdown zone, and a stop
-zone answers every command with zero while something is in it, including
-the turn that would clear it, so that under a planner the robot can end up
-standing for good. The zone coordinates in the package's parameter files are an example for
-the robot Nav2's default parameters assume (a circle of radius 0.22 m); they
-are not fitted to your robot. Nothing here was run on a physical robot.
+**What it starts by default (since 2026-12-02).** Nav2 with Nav2's own
+parameter file, `nav2_bringup`'s installed `nav2_params.yaml`, not edited.
+The collision monitor then has the one zone of stock Nav2,
+`FootprintApproach`, with `action_type: approach`. The package was made
+when this node did not have `approach` and until 2026-12-02 started Nav2
+with a stop zone inside a slowdown zone instead; the default was changed
+after the tours of 2026-12-01
+([Which zones, and what was measured](#which-zones-and-what-was-measured)).
+
+**What that rests on.** The prediction of the time to a collision is C++ in
+the shim: trusted, and tested beside upstream's binary, not proved. Lean
+proves what is done with it: zero when points are inside the footprint, no
+amplification, zero for a prediction that is unusable. The two files with
+fixed zones remain for those who want a decision that is proved in full
+(`zones:=stop_slowdown`, `zones:=slowdown`); they protect the robot
+differently from stock Nav2. The zone coordinates in those two files are an
+example for the robot Nav2's default parameters assume (a circle of radius
+0.22 m); they are not fitted to your robot. Nothing here was run on a
+physical robot.
 
 **What it is.** `ros/roslean_nav2_bringup`: two launch files and two
 parameter files. No package is shadowed, no launch file of yours is edited,
@@ -328,8 +383,9 @@ ros2 launch roslean_nav2_bringup navigation_launch.py
 | --- | --- |
 | `launch/navigation_launch.py` | `nav2_bringup`'s `navigation_launch.py` with the collision monitor taken from `roslean_collision_monitor`, as an executable and as a component |
 | `launch/bringup_launch.py` | `nav2_bringup`'s `bringup_launch.py` (localisation or SLAM, and navigation) including the file above. Localisation and SLAM are Nav2's launch files, unchanged |
-| `params/nav2_params.yaml` | `nav2_bringup`'s `nav2_params.yaml` with another `collision_monitor` section: a stop zone inside a slowdown zone. The default |
-| `params/nav2_params_slowdown.yaml` | the same with the slowdown zone only |
+| (none: `nav2_bringup`'s installed `params/nav2_params.yaml`) | The default parameter file, `zones:=approach`. Not a file of this package and not edited |
+| `params/nav2_params_stop_slowdown.yaml` | `nav2_bringup`'s `nav2_params.yaml` with another `collision_monitor` section: a stop zone inside a slowdown zone. `zones:=stop_slowdown`. (Until 2026-12-02 this file was `params/nav2_params.yaml` and the default) |
+| `params/nav2_params_slowdown.yaml` | the same with the slowdown zone only. `zones:=slowdown` |
 
 The launch files take the arguments of Nav2's files of the same name, with
 the same meaning (`namespace`, `use_sim_time`, `autostart`, `params_file`,
@@ -340,8 +396,8 @@ What differs from Nav2's:
 
 | Argument | Here | Why |
 | --- | --- | --- |
-| `params_file` | default: this package's `params/nav2_params.yaml` | Nav2's own file is refused by the node |
-| `zones` (new) | `stop_slowdown` (default) or `slowdown`: which of the package's two files is used when `params_file` is not given. Without effect when it is | see [Which zones](#which-zones-and-what-was-measured) |
+| `params_file` | default: the file chosen by `zones` | With the default of `zones` that is Nav2's own file, as in Nav2's launch files. Nav2's own file given as `params_file` is accepted |
+| `zones` (new) | `approach` (default): `nav2_bringup`'s `nav2_params.yaml`, not edited. `stop_slowdown` or `slowdown`: one of this package's two files. Used when `params_file` is not given; without effect when it is | see [Which zones](#which-zones-and-what-was-measured) |
 | `use_composition` | default `False`, also in `bringup_launch.py` (Nav2: `True` there) | the stand-alone executable is the form that has every property claimed for the node: only it survives a `/clock` message with a negative time ([SPEC.md](collision_monitor/SPEC.md#deliberate-differences-in-roslean), D15 and ND10). `use_composition:=True` works: the component `roslean_collision_monitor::CollisionMonitorNode` is loaded into `nav2_container` |
 | `check_params` (new) | `true` (default): the parameter file is looked at before anything is started | see [Your own parameter file](#your-own-parameter-file) |
 
@@ -356,7 +412,8 @@ says so and starts nothing; it does not fall back to upstream's monitor. The
 edits are in `roslean_nav2_bringup/derive.py`. They were written for
 `nav2_bringup` 1.3.12.
 
-**The parameter files** are Nav2's `nav2_params.yaml`, line for line, outside
+**The two parameter files of the package** (fixed zones) are Nav2's
+`nav2_params.yaml`, line for line, outside
 the `collision_monitor` section; a comment at the top of that section says
 what was changed. `ros2 run roslean_nav2_bringup sync_params.py` checks this
 against the installed `nav2_bringup`, and the package's test
@@ -369,35 +426,47 @@ takes it over and keeps the section).
 With `params_file:=my_nav2_params.yaml` the launch file runs
 `check_params.py` ([Check your parameters first](#check-your-parameters-first))
 on the file before it starts anything. If the node would refuse the file,
-the launch ends with exit code 1 and this, and no process was started:
+the launch ends with exit code 1 and a message of this form, and no process
+was started. The example is for a file whose zone has `action_type: limit`.
+It is put together from the texts in `derive.py` and `check_params.py` as
+they are since 2026-12-02 and was not copied from a run. (Before 2026-12-01
+the same message was given for Nav2's own `nav2_params.yaml`; that file is
+accepted now.)
 
 ```
 [ERROR] [launch]: Caught exception in launch (see debug for traceback): roslean_nav2_bringup: the
   collision monitor of this bring-up (roslean_collision_monitor) would refuse the parameter file
-  …/nav2_bringup/params/nav2_params.yaml:
-    /collision_monitor: FootprintApproach.action_type: approach (only stop and slowdown)
-It provides the actions stop and slowdown, zones of type polygon and circle, and one laser scan.
-  Nothing was started. What to do: take the collision_monitor section of
-  …/roslean_nav2_bringup/params/nav2_params.yaml into your file and fit the zones to your robot,
+  …/my_nav2_params.yaml:
+    /collision_monitor: PolygonLimit.action_type: limit (only stop, slowdown and approach)
+It provides the actions stop, slowdown and approach, zones of type polygon and circle, and one
+  laser scan. Nothing was started. What to do: take the collision_monitor section of
+  …/nav2_bringup/params/nav2_params.yaml into your file and fit the zones to your robot,
   or start stock Nav2 (ros2 launch nav2_bringup ...) to keep upstream's monitor. …
 ```
 
-(with Nav2's own `nav2_params.yaml` as `params_file`). Otherwise one line
+Otherwise one line
 says which file is used and that nothing unsupported was found. The check
 is the first look described above, not the node's own: what it does not see
 (numbers, values set elsewhere) the node still refuses when it is
-configured, as under
-[Nav2's default parameters](#nav2s-default-parameters-the-expected-refusal).
+configured; Nav2's lifecycle manager then aborts the bring-up.
 `check_params:=false` skips it.
 
-To start from your own Nav2 file: replace its `collision_monitor` section by
-the one of `params/nav2_params.yaml` and fit the zones.
+To start from your own Nav2 file: if its `collision_monitor` section is
+Nav2's, nothing needs to change. For fixed zones, replace the section by
+the one of `params/nav2_params_stop_slowdown.yaml` or
+`params/nav2_params_slowdown.yaml` and fit the zones.
 
 #### Which zones, and what was measured
 
-Neither file does what `approach` does. The choice between them:
+The choice between the three:
 
-- **`zones:=stop_slowdown`** (default). A stop zone, 0.20 m beyond the
+- **`zones:=approach`** (default since 2026-12-02). Nav2's own zone: the
+  command is scaled by the time before a predicted collision of the
+  footprint, linear and angular velocity by the same factor, so the monitor
+  changes the speed along the path and not the path. The prediction is
+  trusted C++, not proved (see above). In the tours of 2026-12-01 below, no
+  run of 16 ended standing.
+- **`zones:=stop_slowdown`** (the default until 2026-12-02). A stop zone, 0.20 m beyond the
   assumed footprint ahead and 0.05 m to the sides and behind, inside a
   slowdown zone, 0.60 m ahead and 0.10 m to the sides and behind. While six
   readings are in the slowdown zone every command is multiplied by 0.4;
@@ -409,13 +478,56 @@ Neither file does what `approach` does. The choice between them:
   7.5, it did in three runs of six (this node: 1, 1 and 8 places reached,
   standing at the end of two runs; upstream's node on the same zones: 8, 2
   and 5, standing in one; stock Nav2 with `approach`, one run: 11 places,
-  never standing).
+  never standing), and in the tours of 2026-12-01 below in 7 runs of 16.
 - **`zones:=slowdown`**. The slowdown zone alone. The monitor never stops
   the robot. Keeping it off obstacles is left to Nav2's planner and
   controller (the costmaps). If they command a collision, the monitor lets
   it happen at 0.4 times the speed.
 
-**What was measured with the slowdown zone alone.** In the simulated
+**What was measured on 2026-12-01: the three variants beside each other.**
+The tour described below, 300 simulated seconds per run, in rounds of three
+runs one after the other, on one Apple M5 Pro with other work on it. The
+runs used the demo's launch file and the demo's parameters for the
+TurtleBot3, not this package's launch files (one run through them was
+made the next day; below). The summaries of all 49 runs
+are in `bench/results/cm_tour/`; the full account, with what is not known,
+is in [issues/nav2-bringup-zones.md](../issues/nav2-bringup-zones.md).
+
+| Node, zones | Runs | Places reached: least, median, most | Longest hold of non-zero commands: most | Ended standing (under 0.5 m in the last 30 s) |
+| --- | ---: | --- | ---: | ---: |
+| upstream's node, `approach` (stock Nav2) | 17 | 2, 9, 11 | 0.5 s | 0 |
+| this node, `approach` | 16 | 5, 8.5, 11 | 0.5 s | 0 |
+| this node, stop + slowdown | 16 | 1, 6, 11 | 61.5 s | 7 |
+
+The default was changed to `approach` on the basis of this table. What it
+does not establish: whether this node comes closer to obstacles than
+upstream's under `approach`. The medians differ (outline to the nearest
+occupied map cell 0.244 m with stock Nav2, 0.172 m with this node; smallest
+lidar reading 0.360 m and 0.282 m); a permutation test on the medians gives
+7% and 17%, on measures picked after the fact from several, which is weak
+evidence. A run in which both nodes get the same inputs inside the loop has
+not been made. In three `approach` runs (one stock, two with this node) the
+robot's outline lay over cells the map marks as occupied for 40 s or
+longer; the logs point to Nav2's localisation being off, alike in all three
+variants, and the issue has the details. The state topic recorded nothing
+in the `approach` runs with either node; the cause was not looked into.
+
+**One tour through this package (2026-12-02).** Nav2 started by this
+package's `bringup_launch.py`, with this node and the `approach` zone
+(`nav2_observe.py tour --bringup roslean_nav2_bringup --zones approach`,
+300 simulated seconds). The parameters were given as `params_file`: the
+demo's TurtleBot3 copy of Nav2's file with the `approach` zone. So the
+package's launch files and its parameter check ran, and its default file
+itself did not. Result: 7 places reached, 33.07 m driven; the monitor never
+answered a non-zero command with zero or nothing (0.0 s); smallest distance
+between the outline and an occupied map cell 0.107 m; smallest lidar
+reading 0.308 m; 0.76 m moved in the last 30 s; Nav2 logged 5 failed goals
+and ran spin 10 times and backup 5 times. One run is no statistic. The
+summary is `bench/results/cm_tour/package_bringup_approach_2026-12-02.txt`.
+Not run: the package with its own default file (`nav2_bringup`'s
+`nav2_params.yaml`, for a robot of radius 0.22 m) on a robot of that size.
+
+**What was measured with the slowdown zone alone (2026-11-25).** In the simulated
 apartment of the tutorial, Nav2 drove a TurtleBot3 on the tour of five
 places for 300 simulated seconds per run, started by this package's
 `bringup_launch.py` (`pixi run nav2-bringup-tour --zones slowdown`, which is
@@ -467,6 +579,11 @@ builds `roslean_core`, `roslean_collision_monitor` and this package; no
 simulator is among the dependencies.
 
 ### Nav2's default parameters: the expected refusal
+
+**Outdated since 2026-12-01.** The node now configures with Nav2's unedited
+`nav2_params.yaml`, and the output below is no longer produced. The section
+is kept as the record of what the node did before, and its heading is kept
+because other documents link to it.
 
 With either option, Nav2's unedited `nav2_params.yaml` gives this, and it is
 what should happen:
@@ -561,8 +678,8 @@ class name, not this node, and neither option touches it.
 - Option C: launch `nav2_bringup` instead of `roslean_nav2_bringup`.
 
 Upstream's package is never modified or removed by either option. The edit
-of the parameters (a stop zone in the place of `approach`) is separate: it
-is in your file, and upstream's node accepts the edited file as well as the
+of the parameters (a stop zone in the place of `approach`), if you made it,
+is separate: it is in your file, and upstream's node accepts the edited file as well as the
 original.
 
 ## Differences from upstream
@@ -601,9 +718,12 @@ Differences of the packaging only:
 
 ## What was tested
 
-On 2026-11-25, and where a row says so on 2026-11-26, on macOS arm64 with ROS 2 Jazzy from RoboStack (pixi) and
+On 2026-11-25, and where a row says so on a later day, on macOS arm64 with ROS 2 Jazzy from RoboStack (pixi) and
 upstream `nav2_collision_monitor` and `nav2_bringup` 1.3.12. Nothing on this
-page was run on Linux. No simulator and no robot: where Nav2 was started,
+page was run on Linux. The rows of 2026-11-25 and 2026-11-26 were made when
+the node refused `approach` and the bring-up package had two parameter
+files, the stop and slowdown file being `params/nav2_params.yaml` and the
+default; they are kept as written. No simulator and no robot, except where a row names the simulator: where Nav2 was started,
 the transforms were static (`map` → `odom` → `base_footprint` → `base_link`
 → `base_scan`), there was no scan, no map, no localisation and no goal, so
 "active" below means that Nav2's lifecycle manager configured and activated
@@ -632,6 +752,9 @@ the node and formed the bond with it, not that a robot was protected.
 | The same day, the demos from `roslean_demos`: `pixi run demo` (turtlesim without a window, 25 s), `pixi run cm-check`, `pixi run cm-check --nav2`, `pixi run nav2-bringup-sim gui:=false` (90 s) | The narrator's `planner drives` line; `PASSED` twice; Nav2 from `roslean_nav2_bringup` active with 2 zones and the tour reaching its first place |
 | The same day: the repository's short test set (`pixi run test-quick`), six packages | 19 of 19 passed, in 5 min 37 s |
 | The same day: the repository's tests (`pixi run test`), six packages | 31 of 31 passed, in 31 min 18 s |
+| On 2026-12-01: Nav2 driving the tour in the simulated apartment, 300 simulated seconds per run, through the demo's launch file (`nav2_observe.py tour`, an edited copy of `navigation_launch.py`, not `roslean_nav2_bringup`): 17 runs with upstream's node and `approach`, 16 with this node and `approach`, 16 with this node and stop + slowdown | The table of 2026-12-01 under [Which zones, and what was measured](#which-zones-and-what-was-measured); `bench/results/cm_tour/` |
+| On 2026-12-02, after the footprint was placed as upstream places it and the bring-up default was changed: the scenario suite of the Nav2 extension on this node; the random comparison of this node and upstream's against the reference model (`random_nav2.py`); `pixi run test-quick` | 0 failures in 336 checks, 57 scenario runs, 1 not run (`shift-interpolation`); differences ND4 2, ND5 1, ND6 4, ND11 3, ND15 2, ND16 3. 0 of 40 cases disagree, 2,096 commands (1,103 + 993), no case retried. 20 tests, 0 failures. The long suite (`pixi run test`, 32 tests) was not run again |
+| The same day: one tour with Nav2 started by `bringup_launch.py` of `roslean_nav2_bringup`, this node, the `approach` zone, the demo's TurtleBot3 parameters given as `params_file`, 300 simulated seconds | 7 places, 33.07 m, no hold by the monitor (0.0 s); the paragraph "One tour through this package" under [Which zones, and what was measured](#which-zones-and-what-was-measured) |
 | The repository's tests (`pixi run test`), after the change, the overlay not sourced | 28 of 29 passed, among them all 25 of `roslean_collision_monitor`. The one failure was the `scenario` test of `roslean_twist_mux`, which this change does not touch: one message was missing while another program had the machine at a load of about 40; run again alone it passed twice. In an earlier run of the short set (`pixi run test-quick`), `upstream_probes`, which drives upstream's node alone, failed on a source timeout probe; repeated, it failed once more and passed four times |
 
 Not tested: Linux (the node itself and its tests were run on Linux arm64
@@ -639,7 +762,11 @@ earlier, see the [README](../README.md); the overlay package, the new launch
 file and this procedure were not); any ROS distribution other than Jazzy;
 Nav2's own `bringup_launch.py` as a whole through the overlay (it starts
 localisation and needs a map; the one of `roslean_nav2_bringup` was run);
-of `roslean_nav2_bringup`: `slam:=True` with a scan, a namespace, `use_respawn`, the
+of `roslean_nav2_bringup`: its own default file (`nav2_bringup`'s
+`nav2_params.yaml`, for a robot of radius 0.22 m) with a robot or a
+simulator (the one tour through its launch files, on 2026-12-02, was given
+the demo's parameters as `params_file`; the 49 tours of 2026-12-01 went
+through the demo's launch file), `slam:=True` with a scan, a namespace, `use_respawn`, the
 package's own parameter files (the example zones for a radius of 0.22 m)
 with a robot or a simulator, the stop zone in the simulator through
 this package, any `nav2_bringup` other than 1.3.12;
@@ -652,7 +779,19 @@ the Docker image.
 
 ## What is not done
 
-- **Nav2's default configuration.** `approach` is not provided, nor `limit`,
+- **For `approach`:** a run in which this node and upstream's get the same
+  inputs inside the loop (a shadow run); the cause of the empty state topic
+  in the `approach` tours, with either node, was not looked into; a
+  footprint that could never be placed should demand zero (decided, not
+  built); the budget of 10% of the command period has not been measured on
+  robot hardware; simulating in the Lean core, so that the prediction is
+  proved too, has not been started (issue 20,
+  `issues/approach-exact-cost.md`). After the footprint was placed as
+  upstream places it (2026-12-02, ND17 closed), the full Nav2 scenario
+  suite, the random comparison and the quick test suite were run again
+  ([What was tested](#what-was-tested)); the long test suite
+  (`pixi run test`) was not.
+- **Not provided:** `limit`,
   velocity polygons, point cloud, range and polygon sources, several
   sources, `~/toggle`, run-time parameters. What each would take:
   [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section 12.

@@ -134,6 +134,9 @@ def zone_yaml(z):
     lines.append(f'      action_type: "{z.action}"')
     if z.action == 'slowdown':
         lines.append(f'      slowdown_ratio: {z.ratio!r}')
+    if z.action == 'approach':
+        lines.append(f'      time_before_collision: {z.time_before_collision!r}')
+        lines.append(f'      simulation_time_step: {z.simulation_time_step!r}')
     lines.append(f'      min_points: {z.min_points}')
     return lines
 

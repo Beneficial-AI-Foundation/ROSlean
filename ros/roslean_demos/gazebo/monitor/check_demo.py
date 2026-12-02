@@ -382,7 +382,9 @@ def main():
     wall = time.monotonic()
     demo = subprocess.Popen(
         ['ros2', 'launch', launch_file, 'gui:=false', f'monitor_package:={args.monitor}']
-        + (['driver:=patrol'] if args.nav2 else [f'mux_package:={args.mux}'])
+        # zones:=stop: the scenario is about the stop and the slowdown zone of
+        # nav2_monitor.yaml; the launch file's own default is Nav2's approach zone.
+        + (['driver:=patrol', 'zones:=stop'] if args.nav2 else [f'mux_package:={args.mux}'])
         + (['furniture:=false'] if args.no_furniture else []),
         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     rclpy.init()

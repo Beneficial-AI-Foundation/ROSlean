@@ -24,7 +24,10 @@
 #      threads, without GMP (Lean's own big-number code, mpz.cpp and mpn.cpp,
 #      is used) and without mimalloc (the C library's malloc is used);
 #   5. one file of libuv (src/uv-common.c, for uv_strerror) and the stand-ins
-#      in wasm_shim/.
+#      in wasm_shim/;
+#   6. approach_entry.cpp: the simulation behind the `approach` action, the
+#      header of the ROS node (roslean_collision_monitor/approach.hpp) as it
+#      is, behind one function with C linkage. Not Lean and not verified.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -112,6 +115,13 @@ export CC1=emcc FLAGS="$COMMON -I$B/inc"
   xargs -P "$JOBS" -n 2 "$HERE/cc1.sh")
 emcc $COMMON -I"$B/inc" -I"$ROOT/ros/roslean_core/include" \
   -c "$ROOT/ros/roslean_core/src/runtime.c" -o "$B/obj/core/runtime_c.o"
+# The simulation of the approach action: -O3 -DNDEBUG and -ffp-contract=off,
+# as the ROS package compiles the header (CMake's Release, and its
+# add_compile_options).
+mkdir -p "$B/obj/shim"
+em++ -O3 -DNDEBUG -ffp-contract=off -fwasm-exceptions -std=c++17 -Wall -Wextra \
+  -I"$ROOT/ros/roslean_collision_monitor/include" \
+  -c "$HERE/approach_entry.cpp" -o "$B/obj/shim/approach_entry.o"
 
 echo "== compiling Lean's runtime"
 # The list is RUNTIME_OBJS of src/runtime/CMakeLists.txt. LEAN_MULTI_THREAD,
@@ -130,8 +140,8 @@ emcc -O3 -DNDEBUG -w -I"$LIBUV_SRC/include" -I"$LIBUV_SRC/src" \
 emcc -O3 -c "$HERE/wasm_shim/uv_stubs.c" -o "$B/obj/rt/uv_stubs.o"
 
 # --- link -----------------------------------------------------------------
-# Exported: every function of ffi.h, and malloc/free for the byte arrays the
-# JavaScript shim hands over. The linker reports an undefined symbol only if
+# Exported: every function of ffi.h, the two functions of approach_entry.cpp,
+# and malloc/free for the byte arrays the JavaScript shim hands over. The linker reports an undefined symbol only if
 # live code refers to it, so this fails if the core starts to need a part of
 # libuv or of the system that is not linked.
 EXPORTS=$(grep -o 'roslean_[a-z0-9_]*(' "$ROOT/ros/roslean_core/include/roslean_core/ffi.h" |
@@ -141,7 +151,8 @@ echo "== linking"
 em++ -O3 -fwasm-exceptions $(find "$B/obj" -name '*.o' | LC_ALL=C sort) -o "$B/roslean_core.js" \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createRosleanCore -sENVIRONMENT=web,node \
   -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB \
-  -sEXPORTED_FUNCTIONS="${EXPORTS}_malloc,_free" -sEXPORTED_RUNTIME_METHODS=HEAPU8
+  -sEXPORTED_FUNCTIONS="${EXPORTS}_roslean_pg_approach_claim,_roslean_pg_approach_times_usable,_malloc,_free" \
+  -sEXPORTED_RUNTIME_METHODS=HEAPU8
 
 cp "$B/roslean_core.js" "$B/roslean_core.wasm" "$OUT/"
 chmod 644 "$OUT/roslean_core.js" "$OUT/roslean_core.wasm"

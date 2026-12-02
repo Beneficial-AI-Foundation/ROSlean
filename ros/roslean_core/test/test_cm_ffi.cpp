@@ -333,6 +333,84 @@ int main()
     const auto in_slow = pairs({{0.5, 0.0}, {0.5, 0.1}});
     const auto outside = pairs({{2.0, 0.0}, {2.0, 0.1}});
     {
+      // Approach zones (N38, N39). The claims are the caller's and travel
+      // with the command; what the core does with them is not the caller's.
+      // Zone 0: approach circle 0.3 m; zone 1: slowdown circle 0.6 m at 0.5.
+      RawCM::Builder b;
+      b.set_source(true, 100.0, std::nullopt);
+      b.set_stop_pub_timeout(1.0);
+      b.add_circle(0.3, RawCM::ZoneAction::Approach, 0.0, 1, true);
+      b.add_circle(0.6, RawCM::ZoneAction::Slowdown, 0.5, 1, true);
+      auto m = b.build();
+      const auto bytes = [&](const std::vector<double> & cs) {
+          std::vector<uint8_t> out;
+          for (double c : cs) {
+            put(out, d(c), 8);
+          }
+          return out;
+        };
+      // A command with the given claims, one per zone.
+      const auto acmd = [&](
+        RawCM & mm, uint64_t now, const std::vector<uint8_t> & pts,
+        const std::vector<double> & cs, double x = 0.5) {
+          const auto c = bytes(cs);
+          return mm.on_cmd(
+            now, d(x), d(0.0), d(0.0), d(0.0), d(0.0), d(0.0), true, pts.data(), pts.size(),
+            nullptr, 0, c.data(), c.size());
+        };
+      check(m.ok(), "a configuration with an approach zone is accepted");
+      m.on_lifecycle(Tr::Configure);
+      m.on_lifecycle(Tr::Activate);
+      scan4(m, 1, {1.0f, 1.0f});
+      auto o = cmd(m, 2, &outside, none);
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+        "a command without claims: the approach zone has none and demands zero");
+      o = acmd(m, 3, outside, {1.0, 1.0});
+      check(o.kind == Kind::Pass && o.report == Rep::Normal,
+        "no collision claimed and nothing inside: the command passes");
+      o = acmd(m, 4, outside, {0.25, 1.0});
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.25) &&
+        o.report == Rep::Approach && o.report_zone == 0,
+        "a claim below 1: approach by that ratio, reported with its zone");
+      o = cmd(m, 5, &outside, none);
+      check(o.kind == Kind::Approach && o.ratio_bits == d(0.0) && o.report == Rep::None,
+        "a claim belongs to its command: the next command, without one, is answered with zero");
+      o = acmd(m, 6, in_slow, {0.75, 1.0});
+      check(o.kind == Kind::Slowdown && o.zone == 1 && o.ratio_bits == d(0.5) &&
+        o.report == Rep::Slowdown, "the smaller ratio wins: the slowdown zone's 0.5 against 0.75");
+      o = acmd(m, 7, in_slow, {0.25, 1.0});
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.25),
+        "the smaller ratio wins: the approach zone's 0.25 against 0.5");
+      o = acmd(m, 8, in_stop, {1.0, 1.0});
+      check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+        "points inside the approach zone's shape: zero, whatever the claim (N38)");
+      o = acmd(m, 9, outside, {0.25, 1.0}, 0.0);
+      check(o.kind == Kind::Approach && o.report == Rep::Normal,
+        "a zero command in an approach reports no action (N39)");
+      uint64_t t = 10;
+      for (double bad : {5.0, -0.5, -0.0, std::numeric_limits<double>::infinity(),
+          std::numeric_limits<double>::quiet_NaN(), 1.0000000000000002})
+      {
+        o = acmd(m, t++, outside, {bad, 1.0});
+        check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
+          "a claim that is not a number in [0, 1] counts as zero");
+      }
+      o = acmd(m, t++, outside, {});
+      check(o.kind == Kind::Approach && o.ratio_bits == d(0.0),
+        "an empty list of claims: zero");
+      // A claim for a zone that is not an approach zone is not read.
+      o = acmd(m, t++, in_slow, {1.0, 0.0});
+      check(o.kind == Kind::Slowdown && o.ratio_bits == d(0.5),
+        "the claim of a slowdown zone is ignored");
+      // The definition the theorems are stated on answers the same.
+      const auto half = bytes({0.5, 1.0});
+      const auto ref = m.on_cmd_reference(
+        t++, d(0.5), d(0.0), d(0.0), d(0.0), d(0.0), d(0.0), true, outside.data(),
+        outside.size(), none.data(), none.size(), half.data(), half.size());
+      check(ref.kind == Kind::Approach && ref.ratio_bits == d(0.5),
+        "the reference command path reads the claims as the exported one does");
+    }
+    {
       // Lifecycle (E1 to E5, N2 to N8).
       auto m = two_circles(100.0);
       check(m.ok() && m.phase() == Ph::Unconfigured, "a new monitor is unconfigured");
@@ -1107,7 +1185,7 @@ int main()
     m = roslean_cm_on_lifecycle(m, 1);
     m = roslean_cm_on_cmd(
       m, 5, d(0.5), 0, 0, 0, 0, 0, 0, roslean_core_byte_array(nullptr, 0),
-      roslean_core_byte_array(nullptr, 0));
+      roslean_core_byte_array(nullptr, 0), roslean_core_byte_array(nullptr, 0));
     roslean_core_inc(m);
     check(roslean_cm_out_kind(m) == 3, "action code 7 is stop; flag 9 is enabled");
     roslean_core_dec(m);
@@ -1394,7 +1472,7 @@ int main()
       raw = roslean_cm_on_lifecycle(raw, 1);
       raw = roslean_cm_on_cmd(
         raw, 5, d(0.5), 0, 0, 0, 0, 0, 0, roslean_core_byte_array(nullptr, 0),
-        roslean_core_byte_array(nullptr, 0));
+        roslean_core_byte_array(nullptr, 0), roslean_core_byte_array(nullptr, 0));
       roslean_core_inc(raw);
       check(!ok && roslean_cm_out_kind(raw) == 4, "the same through the C functions: add_circle, cm_new, a command");
       roslean_core_dec(raw);

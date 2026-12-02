@@ -27,6 +27,7 @@ every refused parameter (docs/DROP_IN_COLLISION_MONITOR.md, "Check your
 parameters first").
 """
 
+import math
 import sys
 
 import yaml
@@ -63,8 +64,18 @@ def unsupported(p):
         bad.append('polygons: a name twice, an empty name, or the name "invalid source"')
     for name in zones:
         zone = p.get(name) or {}
-        if zone.get('action_type') not in ('stop', 'slowdown'):
-            bad.append(f"{name}.action_type: {zone.get('action_type')} (only stop and slowdown)")
+        if zone.get('action_type') not in ('stop', 'slowdown', 'approach'):
+            bad.append(f"{name}.action_type: {zone.get('action_type')} "
+                       '(only stop, slowdown and approach)')
+        if zone.get('action_type') == 'approach':
+            # ND15: both finite and positive, at most 1000 steps to the horizon.
+            horizon = zone.get('time_before_collision', 2.0)
+            step = zone.get('simulation_time_step', 0.1)
+            usable = all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                         and math.isfinite(v) and v > 0 for v in (horizon, step))
+            if not usable or horizon / step > 1000:
+                bad.append(f'{name}.time_before_collision and simulation_time_step: '
+                           f'{horizon}, {step} (both finite and positive, at most 1000 steps)')
         if zone.get('type') not in ('polygon', 'circle'):
             bad.append(f"{name}.type: {zone.get('type')} (only polygon and circle)")
         if zone.get('type') == 'circle' and 'radius' not in zone:

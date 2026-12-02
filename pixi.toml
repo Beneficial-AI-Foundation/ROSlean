@@ -81,22 +81,29 @@ cm-gazebo = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pk
 cm-gazebo-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_gazebo_launch.py scenario:=true'", depends-on = ["build"] }
 cm-gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_gazebo_launch.py planner:=nav2'", depends-on = ["build"] }
 # Nav2's own bring-up starts the Lean monitor in the place of nav2_collision_monitor
-# (tutorial, step 7). cm-gazebo-bringup: Nav2 drives a tour. cm-gazebo-bringup-scenario: the patrol
-# script drives on Nav2's controller topic and a box is dropped in its path.
+# (tutorial, step 7). cm-gazebo-bringup: Nav2 drives a tour, the monitor with Nav2's own approach
+# zone (zones:=stop: a stop and a slowdown zone; zones:=slowdown: the slowdown zone alone).
+# cm-gazebo-bringup-scenario: the patrol script drives on Nav2's controller topic and a box is
+# dropped in its path, with the stop and the slowdown zone (zones:=approach for Nav2's zone).
 # Upstream's node in the same variant: add monitor_package:=nav2_collision_monitor.
 # The check of this variant: pixi run cm-check --nav2
 cm-gazebo-bringup = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py \"$@\"' --", depends-on = ["build"] }
-cm-gazebo-bringup-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py driver:=patrol scenario:=true \"$@\"' --", depends-on = ["build"] }
+cm-gazebo-bringup-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py driver:=patrol scenario:=true zones:=stop \"$@\"' --", depends-on = ["build"] }
 # Nav2 started by the package roslean_nav2_bringup, which has the Lean monitor wired in
 # (docs/DROP_IN_COLLISION_MONITOR.md, option C). nav2-bringup: the launch file alone, for a robot
-# or a simulator that is already running (pixi run nav2-bringup map:=MAP.yaml). nav2-bringup-sim:
-# the simulated apartment of cm-gazebo-bringup with Nav2 from that package, this robot's
-# parameters, a stop and a slowdown zone; zones:=slowdown leaves the stop zone out.
-# nav2-bringup-tour: the same without windows for 300 simulated seconds, with a summary;
-# its --zones stop is the stop and the slowdown zone; add --zones slowdown for the other (--seconds N).
+# or a simulator that is already running (pixi run nav2-bringup map:=MAP.yaml); its default,
+# zones:=approach, is Nav2's own parameter file with Nav2's approach zone, and
+# zones:=stop_slowdown or zones:=slowdown select the package's files with fixed zones.
+# nav2-bringup-sim: the simulated apartment of cm-gazebo-bringup with Nav2 from that package and
+# this robot's parameters. The zones are the demo launch file's argument: zones:=approach (the
+# default, as the package's own: Nav2's approach zone), zones:=stop (a stop and a slowdown zone)
+# or zones:=slowdown (the slowdown zone alone).
+# nav2-bringup-tour: the same without windows for 300 simulated seconds, with a summary, with
+# --zones approach, the package's default; add --zones stop for the stop and the slowdown zone
+# or --zones slowdown for the slowdown zone alone (--seconds N).
 nav2-bringup = { cmd = "bash -c 'source install/setup.bash && ros2 launch roslean_nav2_bringup bringup_launch.py \"$@\"' --", depends-on = ["build"] }
 nav2-bringup-sim = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py bringup:=roslean_nav2_bringup \"$@\"' --", depends-on = ["build"] }
-nav2-bringup-tour = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_demos/gazebo/monitor/nav2_observe.py tour --bringup roslean_nav2_bringup --zones stop \"$@\"' --", depends-on = ["build"] }
+nav2-bringup-tour = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_demos/gazebo/monitor/nav2_observe.py tour --bringup roslean_nav2_bringup --zones approach \"$@\"' --", depends-on = ["build"] }
 # With cm-gazebo running: put a box 1.2 m in front of the robot; take it away.
 cm-box-drop = "bash -c 'source install/setup.bash && python3 ros/roslean_demos/gazebo/monitor/obstacle.py drop'"
 cm-box-remove = "bash -c 'source install/setup.bash && python3 ros/roslean_demos/gazebo/monitor/obstacle.py remove'"

@@ -120,7 +120,8 @@ Each rule names what upstream does (N…) and where the model differs (ND…).
   it is enabled. Upstream's zone with a NaN vertex still catches points;
   ignoring the message could pass where upstream stops. SPEC.md, "The
   model", "Properties" ("Unusable message") and ND6.
-- **E8 `cmd now v scanPts zoneVerts`** (T05b), with `scanPts : Option (List
+- **E8 `cmd now v scanPts zoneVerts`** (T05b; since section 14 the event
+  also carries `claims`, 14.3), with `scanPts : Option (List
   Coords)` (the base-frame coordinates of the readings of the stored scan,
   one pair per reading in scan order, as the shim computed them under the
   transform it looked up for this command; `none` if the lookup failed or
@@ -1074,6 +1075,12 @@ default does: slow the robot down in proportion to the time before a
 predicted collision. The package's own example file, as shipped, is covered
 completely: its lists name one fixed stop polygon and one scan.
 
+(The headline and the first row of the table describe the node before it
+had `approach`. Since 2026-12-01 the node has it, built as section 14 says,
+with the simulation in the shim, not as the row's last column sketches;
+`nav2_params.yaml` configures unedited, and since 2026-12-02
+`roslean_nav2_bringup` starts Nav2 with that file by default.)
+
 | Feature | In upstream [S] | Used by `nav2_params.yaml` | Used by the package's example file | To close the gap |
 | --- | --- | --- | --- | --- |
 | `approach` action | `CollisionMonitor::processApproach`, `Polygon::getCollisionTime`: the robot's motion is simulated in steps of `simulation_time_step` up to `time_before_collision` (`src/kinematics.cpp`, `projectState`, `transformPoints`, with `cos` and `sin` of the turned angle); at each step the points inside the footprint are counted; the command is scaled by `collision_time / time_before_collision`. The footprint comes through `nav2_costmap_2d::FootprintSubscriber`, placed with the robot's pose at the footprint's stamp | **Yes: its only zone** | Defined, not in `polygons` | Model: the simulation loop over a rotating and translating point set, in exact arithmetic with `cos` and `sin` supplied by the shim (trusted) or enclosed in rational bounds (proved, a project of its own). To prove: the scale factor is in [0, 1]; no amplification; if the unscaled command reaches `min_points` points within the horizon, the published speed is at most the scaled one. Trusted: `cos`, `sin`, one division. The shim also needs the footprint subscriber's pose lookup. The largest single item: about half of the work so far |
@@ -1145,3 +1152,401 @@ node stops (SPEC.md, ND6); confirmed by the user on 2026-11-25.
    the Lean runtime into Nav2's container turns out not to work?
 8. **Which form of the Nav2 edit to document** (8.6): the fixed polygon
    (recommended here), the two-line change of Nav2's zone, or both.
+
+## 14. The `approach` action
+
+**Status on 2026-12-01.** Built: the model and its theorems (14.3, 14.4),
+the C interface, the simulation in the shim (`approach.hpp`), the node's
+parameters, footprint subscription, claims and state message, the Python
+reference model and the random comparison for approach zones
+(`cm_model.py`, `random_nav2.py`), and the playground's approach zone; the
+other documents and the site describe `approach` as built. Not built:
+decision 9's second half (14.6). Not done on that day: the cost on robot
+hardware. (The tour measurement was made that evening; 14.7.)
+
+**Changed on 2026-12-02.** ND17 is closed: the footprint is placed as
+upstream places it, by the position and the yaw of the base's pose (14.5).
+The approach family was run again: 12 scenario runs with 45 checks and 0
+failures on the Lean node, with the expected differences ND15 2 and ND16 3
+and no other (on 2026-12-01: ND15 2, ND16 3, ND17 2). Run again after this
+change, the same day: the full scenario suite of the Nav2 extension on the
+Lean node, 0 failures in 336 checks, 57 scenario runs, 1 not run
+(`shift-interpolation`, as before), expected differences ND4 2, ND5 1, ND6
+4, ND11 3, ND15 2, ND16 3; the random comparison of the Lean node and
+upstream's against the reference model (`random_nav2.py`, default mode), 0
+of 40 cases disagree, 2,096 commands (1,103 + 993), no case retried, by the
+model's answer 63 approach and 111 approach-to-zero commands;
+`pixi run test-quick`, 20 tests, 0 failures. The long suite
+(`pixi run test`, 32 tests) was not run again. The default
+of the bring-up package is decided (14.6, decision 13). What is open is
+listed in 14.7.
+
+Upstream's rules are from the source of Nav2 1.3.12 [S]
+(`src/collision_monitor_node.cpp`, `src/polygon.cpp`, `src/kinematics.cpp`,
+`include/nav2_collision_monitor/types.hpp`,
+`nav2_costmap_2d/src/footprint_subscriber.cpp`), read on 2026-11-30. Seen on
+the binary [B] since then, in the scenarios `approach-fixed`,
+`approach-then-stop` and `approach-footprint` of `scenario_nav2.py` (17
+checks, the same answers from both nodes): the scaling by the collision time
+over the horizon; zero for a collision found in the first step and for
+points inside, reported as APPROACH; a zero command left alone; a stop zone
+later in the list named instead; no action before the first footprint; the
+footprint placed with the pose at its stamp after the base has moved. Since
+2026-12-01 the family `approach` has 12 scenarios (48 checks on upstream's
+binary; 45 on the Lean node, which is refused two of the configurations by
+ND15), which add: a collision found in the last step, at the horizon itself
+(ratio 1, nothing changes); a circle; a turn in place that sweeps a long
+shape into a point; a slowdown zone before and after an approach zone (the
+smaller velocity is named, the earlier zone on equal ratios); a horizon of 0
+(a reading inside the robot passes) and a negative one; a footprint whose
+pose lookup fails (used as it is, in the message's frame); a footprint with
+the base tilted (placed by position and yaw only; the Lean node does the
+same since 2026-12-02). The random comparison
+(`random_nav2.py`, four zones in ten approach zones) agreed on 2026-12-01
+between the
+Python model, upstream's binary and the Lean node on 40 cases with 2096
+commands, 174 of them answered with an approach. Not seen on the binary: a
+step that is not positive (it would hang the node), a NaN horizon.
+
+The number of steps: the simulation's clock is accumulated in `double`, so
+with a horizon of 1.2 s and a step of 0.1 s the loop runs 13 times (the last
+at exactly 1.2), and with upstream's defaults, 2.0 s and 0.1 s, 20 times
+(the sum passes 2.0 after 1.9000000000000006), not 21.
+
+### 14.1 Upstream's rules
+
+- **N37. Parameters** (`Polygon::getCommonParameters`). A zone with
+  `action_type: approach` reads `time_before_collision` (default 2.0) and
+  `simulation_time_step` (default 0.1), both in seconds, neither
+  range-checked. Its shape is `points` if given; otherwise it comes from
+  `footprint_topic` (default `local_costmap/published_footprint`), and
+  `polygon_sub_topic` is not read. A circle can be an approach zone.
+- **N38. The collision time** (`Polygon::getCollisionTime`). Let *P* be the
+  points of the zone's sources in the base frame, and the command
+  `(vx, vy, w)`.
+  1. If at least `min_points` of *P* are inside the shape, the time is 0.
+  2. Otherwise, with a pose `(0, 0, 0)` and a velocity equal to the command,
+     for `time = 0.0; time <= time_before_collision; time +=
+     simulation_time_step` (accumulated in `double`):
+     - `projectState`: `theta = w * step`; the pose advances by
+       `(vx * step, vy * step, theta)`; then the velocity is rotated by
+       `theta` (`cos`, `sin` of `theta`).
+     - `transformPoints`: every point of *P* becomes
+       `(dx * c + dy * s, −dx * s + dy * c)` with `(dx, dy)` the point minus
+       the pose's position and `c`, `s` the `cos` and `sin` of the pose's
+       angle.
+     - If at least `min_points` transformed points are inside the shape, the
+       time is `time`: the value **at the start of the step**, although the
+       pose is the one at its end. A collision found in the first step has
+       time 0.
+  3. Otherwise there is no collision (−1).
+- **N39. The proposal** (`CollisionMonitor::processApproach`). A zone
+  without a shape proposes nothing (as N32). With a collision time `t ≥ 0`
+  the zone proposes `command × (t / time_before_collision)`, each component
+  multiplied in `double`. The proposal replaces the current one iff its
+  squared norm is strictly smaller (R13), and the action is then APPROACH
+  (3) with the zone's name. Consequences:
+  - `t = 0` gives a zero velocity **reported as APPROACH, not STOP**. The
+    zone loop does not end (it ends on STOP only, R12), and a triggered stop
+    zone later in the list still takes the action, unconditionally.
+  - A zero command is never changed by an approach zone, points inside or
+    not (as N14).
+  - A ratio of exactly 1 changes nothing.
+  - With `time_before_collision = 0` the ratio is `0 / 0`: NaN, never
+    smaller, so the zone never acts, **also with points inside the shape**.
+    With `simulation_time_step ≤ 0` and a positive horizon the loop does not
+    end.
+- **N40. The footprint** (`Polygon::updatePolygon`,
+  `FootprintSubscriber::getFootprintInRobotFrame`). At each command, for
+  each zone the loop reaches, the newest footprint message is taken and the
+  robot's pose in the message's frame at the message's stamp is looked up;
+  the vertices are shifted by minus the position and then rotated by minus
+  the yaw. The result replaces the zone's shape **whatever the outcome**:
+  - no message yet: the shape is empty, and the zone proposes nothing;
+  - the pose lookup fails: the shape is the message's vertices **as they
+    are, in the message's frame** (the function has filled the vector before
+    it fails, and its return value is not read).
+
+### 14.2 Where it is computed
+
+The simulation of N38 (2) is done by the shim in `double`, statement for
+statement as upstream, on the base-frame points it already computes (option
+A), and handed to the core with the command as one value per approach zone:
+the bit pattern of `t / time_before_collision`, or "no collision". The core
+does N38 (1) itself, on integer millimetres, and decides.
+
+Not chosen: the simulation in the core in exact arithmetic with `cos` and
+`sin` in rational enclosures. Section 12 estimates it at half of the work so
+far; the transform done that way cost about 20 times upstream's time
+(PLAN.md); and it could not agree with upstream's `double`s. The interface
+below does not exclude it later: a core that computes an enclosure can check
+the shim's value or ignore it.
+
+What this costs: the trusted floating-point code in the decision path grows
+from one multiplication (T1) to the simulation, with `cos`, `sin` and a
+division (T11 below). That the robot slows *early enough* is then a property
+of trusted code compared with upstream's binary, not a theorem.
+
+### 14.3 The model
+
+Built (`core/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
+
+- `ZoneAction.approach (claim : Nat)`; `Action.approach (zone ratio : Nat)`;
+  `Report.approach (zone : Nat)`.
+- **The command event carries the claims:** `Event.cmd now v scanPts
+  zoneVerts claims`, with `claims : List Nat`. Entry `k` is the claim of
+  zone `k`: the binary64 pattern of `t / time_before_collision`, with the
+  pattern of 1.0 for "no collision". It is read for approach zones only. A
+  zone without an entry has the pattern 0 and demands zero. The zones a
+  command is tested against are the configured zones with their shapes and
+  then their claims (`liveConfig cfg st zoneVerts claims`,
+  `Config.withClaims`); `evaluate` takes the claims as its last argument.
+  The state holds no claims: a claim belongs to its command by
+  construction. (First built, on 2026-11-30, as an event of its own that
+  preceded the command; changed on 2026-12-01 by the user's decision.)
+- The ratio a zone demands for given points (`Zone.demand`):
+  - a stop zone: none;
+  - a triggered slowdown zone: its configured ratio;
+  - an enabled approach zone with a shape: the pattern of 0.0 if it is
+    triggered (`Zone.triggered`, as for a stop zone); otherwise
+    `claimRatio claim`: the claim itself if its pattern is at most that of
+    1.0, and the pattern of 0.0 for anything else (above 1, negative,
+    `-0.0`, infinite, NaN);
+  - an approach zone that is disabled or has no shape: none (N39, N40).
+- `zonesAction`: the first triggered stop zone, if any (R12). Otherwise the
+  zone that demands the smallest ratio below 1, the earlier zone on ties
+  (R13, N39); the action is `approach` if that zone is an approach zone and
+  `slowdown` otherwise. A claim of exactly 1.0 demands 1.0 and is never
+  selected.
+- `Action.yieldsZero` and `Action.report` treat `approach` as `slowdown`:
+  R15 applies to a zero ratio; a zero command is reported as normal (N39).
+- C interface: action code 2 for the builder; `roslean_cm_on_cmd` and
+  `roslean_cm_on_cmd_reference` take the claims as their last argument, 8
+  bytes per zone; output kind 6; report code 5. The shim hands over no
+  claims for a command whose answer cannot depend on them (plan 0, or the
+  scan's transform missing; `step_cmd_of_plan_zero`).
+
+Not built yet: decision 9 (a footprint that could never be placed demands
+zero). The core has no event for "a footprint arrived and could not be
+placed"; `Event.shape` with no vertices is ignored, as for every topic zone.
+
+### 14.4 Properties
+
+Proved (`ROSlean/CollisionMonitor/`; no `sorry`, axioms `propext`,
+`Classical.choice`, `Quot.sound`):
+
+| | Theorem | File |
+| --- | --- | --- |
+| Static stop: an approach zone triggered by the points yields zero, whatever the claims | `approach_static_stop` | `Properties.lean` |
+| No amplification: a published approach has a ratio below 1.0 and names an approach zone, whatever the claims, over any run | `no_amplification`, `published_approach_ratio_in_unit_interval`, `run_no_amplification` | `Properties.lean`, `Trace.lean` |
+| Fail-safe: a claim that is not a number in [0, 1], or the pattern 0 of a missing claim, yields zero | `approach_bad_claim_stop` | `Properties.lean` |
+| A claim below 1 bounds the ratio | `approach_claim_bound`, `demand_bound`, `evaluate_approach_le` | `Properties.lean` |
+| Monotone in the claims | `zonesAction_ratio_claims_mono` | `Approach.lean` |
+| Monotone in the points | `zonesAction_ratio_mono`, `zonesAction_approach_mono` | `Properties.lean` |
+| Conservative extension: without approach zones a command is answered alike, and leaves the same state, whatever claims it carries | `step_claims_irrelevant`, `evaluate_of_no_approach` | `Approach.lean` |
+| A command whose plan is 0 is answered alike whatever claims it carries (the shim need not run the simulation) | `step_cmd_of_plan_zero` | `FFI.lean` |
+| When an approach is demanded, if and only if | `evaluate_eq_approach_iff`, `zonesAction_eq_approach_iff` | `Properties.lean`, `Basic.lean` |
+| No shape, no approach (before the first footprint) | `evaluate_approach_of_no_shape` | `Lifecycle.lean` |
+| The exported command call equals the definition; the node reads back kind 6 and report 5 exactly | `stepCmdFast_eq`, `cm_readBack_after_fast` | `Fast.lean`, `FFI.lean` |
+| Worked examples, checked by the kernel | `approachVel` | `Examples.lean` |
+
+Restated because approach zones exist:
+
+- `pass_through`, `pass_through_of_nonzero`, `run_pass_through` need one
+  more hypothesis: every approach zone in force carries the claim 1.0.
+- `slowdown_bound`, `run_slowdown_bound`, `zonesAction_slowdown_mono`
+  conclude "a stop, or a slowdown or an approach with a ratio at most …".
+- `IsBestSlowdown` and `NoSlowdown` range over every zone that demands a
+  ratio, not over slowdown zones only.
+- `liveConfig_of_fixed` holds for stop and slowdown zones.
+- Every statement about a command, `evaluate` or `liveConfig` has the claims
+  as one more argument; `evaluate_congr` and the theorems on
+  `stepNoClock` are otherwise as before.
+
+Not proved: that a claim is the collision time of N38 over the horizon.
+
+### 14.5 Differences, trust, probes
+
+| | Upstream | This node | Why |
+| --- | --- | --- | --- |
+| ND14 | The static test of N38 (1) is in `double` | In millimetres on the grown zone (D3, D4) | The zero is proved. The zone can only grow |
+| ND15 | `time_before_collision ≤ 0` or NaN: the zone never acts; `simulation_time_step ≤ 0`: the callback does not return (N39) | Refused at configuration, and so is a horizon of more than a bound on the number of steps, to be fixed with the cost measurement | Neither is a usable configuration. Decided 2026-11-30 (`findings/approach_degenerate_parameters.md`) |
+| ND16 | A footprint whose pose lookup fails is used in the message's frame (N40) | The zone keeps its last shape that could be placed, and demands zero if there has never been one | Decided 2026-11-30, to be discussed further (`findings/approach_footprint_pose_lookup.md`) |
+| ND17 | The footprint is shifted, then rotated by the yaw of the base at the message's stamp (N40) | **Closed 2026-12-02: the same.** The pose of the base in the message's frame at the message's stamp is looked up (`footprint_request`), and the vertices are shifted by minus its position and rotated by minus its yaw, in upstream's order of floating-point operations: `transformFootprint(-x, -y, 0)`, then `transformFootprint(0, 0, -theta)` (`footprint_vertices` in `transforms.hpp`). Roll, pitch and height play no part, as upstream. Still through the path of the topic zones: the vertices are looked up again at each command and replace the shape only if the core can place them (ND13) | Until 2026-12-02 the node applied the full transform from the message's frame to the base frame at the message's stamp. The two agreed in `approach-footprint`, with the base level, and differed with the base tilted (`approach-footprint-tilted`, 2026-12-01): pitched by 0.5 rad, upstream's footprint, 0.4 m long, still reached 0.2 m ahead, and the full transform's reached 0.176 m, so a reading 0.19 m ahead was inside upstream's shape and outside this node's. Since the change that scenario gives upstream's answers on the Lean node; `smoke_transforms` has five checks of the placement. The placement is trusted C++ (T2), tested, not proved. The number is kept so that earlier records can be read |
+| ND18 | A footprint message whose pose lookup fails on arrival is tried again at every command (N40) | The message is ignored, as a polygon message without a transform is (N33); the zone keeps what it had | The topic-zone path. Messages arrive at the costmap's rate, so the next one is tried soon |
+
+T11 (to be added to SPEC.md): *the simulation.* For each approach zone the
+shim hands over the pattern of upstream's `t / time_before_collision` for
+this command, these points and this shape, or "no collision". Tested beside
+upstream's binary; not covered by a theorem. T1 covers the multiplication,
+as for a slowdown.
+
+**Cost of a whole command, beside upstream** (measured 2026-12-01; Apple M5
+Pro, macOS, load average about 1.5; `bench_cm`, both nodes' command
+callbacks in one process, back to back, the same messages; one zone, the
+robot's outline at 0.22 m with 4 or 16 vertices, `min_points: 6`, step
+0.1 s; median in microseconds, the lowest of three runs of 4000 commands;
+raw figures in `bench/results/cm_approach/`, runner
+`bench/roslean_bench/scripts/run_cm_approach_bench.py`). "Clear": nothing
+within 3 m, so every simulation step runs. "Mid": readings 0.6 m ahead, the
+simulation ends at 0.7 s (both nodes answer APPROACH with the ratio 0.583).
+
+| Readings | Zone | Scan | Horizon | Lean | Upstream | Lean / upstream |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 360 | stop, 4 vertices | clear | – | 12.8 | 2.1 | 6.1 |
+| 360 | approach, 4 | clear | 1.2 | 23.8 | 11.6 | 2.0 |
+| 360 | approach, 4 | mid | 1.2 | 20.2 | 8.2 | 2.5 |
+| 360 | stop, 16 | clear | – | 18.7 | 3.4 | 5.5 |
+| 360 | approach, 16 | clear | 1.2 | 48.2 | 30.5 | 1.6 |
+| 360 | approach, 16 | mid | 1.2 | 38.4 | 20.8 | 1.8 |
+| 360 | approach, 16 | clear | 2.0 | 62.6 | 45.0 | 1.4 |
+| 1080 | stop, 4 | clear | – | 36.8 | 5.2 | 7.1 |
+| 1080 | approach, 4 | clear | 1.2 | 68.2 | 32.5 | 2.1 |
+| 1080 | approach, 4 | mid | 1.2 | 57.8 | 22.5 | 2.6 |
+| 1080 | approach, 4 | clear | 2.0 | 83.2 | 46.8 | 1.8 |
+| 1080 | stop, 16 | clear | – | 54.5 | 9.3 | 5.9 |
+| 1080 | approach, 16 | clear | 1.2 | 144.8 | 90.3 | 1.6 |
+| 1080 | approach, 16 | mid | 1.2 | 113.6 | 60.7 | 1.9 |
+| 1080 | approach, 16 | clear | 2.0 | 189.2 | 133.7 | 1.4 |
+
+The Lean node's scan callback adds 3.5 µs at 360 readings and 10 µs at 1080;
+upstream's is below 0.1 µs (it converts at the command).
+
+What the figures say:
+
+- The Lean command with an approach zone is the Lean command with a stop
+  zone of the same shape plus upstream's whole command: 68.2 − 36.8 = 31.4
+  against 32.5, and 144.8 − 54.5 = 90.3 against 90.3. The simulation is the
+  same code and costs the same; the core's own part is not changed by it.
+- So the factor against upstream falls from 6 to 7 for a stop zone to 1.4 to
+  2.6 for an approach zone: the simulation dominates both nodes.
+- Where the time goes at 1080 readings, 16 vertices, Nav2's horizon: about
+  90 µs in the simulation (13 steps, each a transform of every point and a
+  test against every edge with a division), about 45 µs in the core's exact
+  test of the points against the shape, about 10 µs in handing the points
+  over.
+
+**After the bounding-box test** (same day, same method; raw figures in
+`macos_m5pro_2026-12-01_bbox.jsonl`). The fast path now counts crossings
+only for a point in the polygon's bounding box; a point outside it has an
+even number of them (`crossings_even_of_not_has`, `containsEdges_eq`). At
+1080 readings, clear scan, Lean before → after, upstream beside it:
+
+| Zone | Horizon | Lean before | Lean after | Upstream | After / upstream |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| stop, 4 vertices | – | 36.8 | 31.0 | 5.2 | 5.9 |
+| stop, 16 | – | 54.5 | 31.8 | 9.3 | 3.4 |
+| approach, 4 | 1.2 | 68.2 | 62.4 | 32.6 | 1.9 |
+| approach, 16 | 1.2 | 144.8 | 124.2 | 93.1 | 1.3 |
+| approach, 16 | 2.0 | 189.2 | 170.3 | 138.9 | 1.2 |
+
+**Against upstream.** After the bounding-box test the Lean command costs upstream's
+command plus an amount that depends on the number of readings and on nothing
+else that was varied: 7.5 to 10.3 µs at 360 readings and 22 to 32 µs at
+1080, about 28 ns per reading, for a stop zone and for an approach zone, 4
+or 16 vertices, either horizon, clear or not. The ratio is therefore
+1 + (28 ns × readings) / upstream's time: 3.2 to 5.9 where upstream is
+cheap (stop zones), 1.2 to 2.3 where upstream runs the simulation. A lower
+ratio for approach zones says that upstream does more work there, not that
+the Lean side does less: the ratio alone is not a measure of the Lean side.
+What the cost is to be judged against is open (2026-12-01).
+
+The core's part no longer depends on the number of vertices when nothing is
+near. What is left of it at 1080 readings, from one profile of the 16-vertex
+stop zone (sampled; about 31 µs in all): reading the two coordinates of each
+reading from the bytes and converting them to millimetres, about 12 µs;
+deciding which readings are valid from the stored ranges, about 6 µs; the
+shim's own conversion of the scan to points, about 5 µs; the zone tests,
+about 5 µs; walking the list of readings twice for its length, about 2.5 µs;
+freeing the points, about 2.5 µs; the call per reading, about 2 µs.
+
+Not measured: a node with one command every 20 ms (for the stop zones that
+was four to five times the figure back to back); Linux and x86-64; a scan
+with many readings near the robot; the simulation done in the core (the
+issue draft `issues/approach-exact-cost.md`).
+
+Probes still to add (the others are scenarios now): a collision in the
+first step (zero, reported as APPROACH); an approach zone at ratio 0
+followed by a triggered stop zone (STOP, the stop zone's name); a zero
+command with points inside; the last step of the horizon (ratio just below
+1) and no collision; no footprint yet; a footprint in `odom` with and
+without the transform.
+
+### 14.6 Decisions
+
+Taken by the user on 2026-11-30.
+
+9. **A footprint whose pose is not available** (N40, ND16): the zone keeps
+   its last shape that could be placed, and demands zero if there has never
+   been one. Recorded as a finding; to be discussed again.
+10. **Before the first footprint** (N40): as upstream, the zone proposes
+    nothing.
+11. **Degenerate parameters** (ND15): refused at configuration. Recorded as
+    a finding.
+12. The simulation is done by the shim (14.2). Whether it could be done in
+    the core within the cost budget is to be measured separately
+    (`issues/approach-exact-cost.md`); that does not block this work.
+
+Taken on 2026-12-02.
+
+13. **The default of the bring-up package.** It was open on 2026-12-01
+    whether `roslean_nav2_bringup` goes over to Nav2's parameters
+    unchanged. Decided: its default is `zones:=approach`, which is
+    `nav2_bringup`'s installed `nav2_params.yaml`, not edited, with the one
+    zone `FootprintApproach`. `zones:=stop_slowdown`
+    (`params/nav2_params_stop_slowdown.yaml`, renamed from
+    `params/nav2_params.yaml`) and `zones:=slowdown`
+    (`params/nav2_params_slowdown.yaml`) remain selectable. Nav2's own file
+    given as `params_file` is accepted. The basis is the measurement of
+    14.7.
+14. **ND17**: the footprint is placed as upstream places it (14.5). Built.
+
+### 14.7 The tour measurement, and what is open
+
+Measured on 2026-12-01: 49 tours of 300 simulated seconds in Gazebo, Nav2
+driving a TurtleBot3 through the demo apartment, on one Apple M5 Pro with
+other work on it. The summaries are in `bench/results/cm_tour/`; the
+account, with what the logs showed afterwards, is in
+`issues/nav2-bringup-zones.md`.
+
+| Node, zones | Runs | Places reached: least, median, most | Ended standing |
+| --- | ---: | --- | ---: |
+| upstream's node, `approach` (stock Nav2) | 17 | 2, 9, 11 | 0 |
+| Lean node, `approach` | 16 | 5, 8.5, 11 | 0 |
+| Lean node, stop + slowdown | 16 | 1, 6, 11 | 7 |
+
+The longest hold of non-zero commands by the Lean node with `approach` was
+0.5 s. Whether the Lean node comes closer to obstacles than upstream's
+under `approach` is not established: the medians differ (outline to the
+nearest occupied map cell 0.244 m against 0.172 m; smallest lidar reading
+0.360 m against 0.282 m), and a permutation test on the medians gives 7%
+and 17%, on measures picked after the fact from several. That is weak
+evidence. `approach` scales the linear and the angular velocity by the same
+factor, so the monitor changes the speed along the path and not the path.
+
+What `approach` rests on is unchanged: the prediction of the time to a
+collision is C++ in the shim, trusted and tested beside upstream's binary,
+not proved; Lean proves what is done with it (14.4).
+
+Open:
+
+- Decision 9's second half: a footprint that could never be placed is to
+  demand zero. Decided, not built; after the PR.
+- The budget of 10 % of the command period has not been measured on robot
+  hardware.
+- The cost of simulating in the Lean core (issue 20,
+  `issues/approach-exact-cost.md`): not started.
+- The state topic recorded nothing in the `approach` tours, with either
+  node. The cause was not looked into.
+- A run in which both nodes get the same inputs inside the loop (a shadow
+  run) has not been made.
+- The long test suite (`pixi run test`, 32 tests) has not been run again
+  since ND17 was closed. The scenario suite, the random comparison and the
+  quick suite were (the status note at the top of section 14).
+- `roslean_nav2_bringup` with its own default file (`nav2_bringup`'s
+  `nav2_params.yaml`, for a robot of radius 0.22 m) on a robot of that
+  size. One tour was made through the package's launch files on
+  2026-12-02, with the demo's TurtleBot3 parameters given as `params_file`:
+  7 places reached, 33.07 m, no non-zero command answered with zero or
+  nothing. One run, no statistic
+  (`bench/results/cm_tour/package_bringup_approach_2026-12-02.txt`).

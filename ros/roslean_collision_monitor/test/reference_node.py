@@ -45,8 +45,12 @@ class ReferenceNode(Node):
                 geometry = json.loads(param(f'{name}.points', '[]'))
                 if len(geometry) < 4:
                     raise ValueError(f'{name}: a polygon needs at least 4 points')
+            # An approach zone with fixed `points` or a radius; one fed by
+            # `footprint_topic` is not modelled here (random_nav2.py does that).
             zones.append(Zone(name, kind, geometry, param(f'{name}.action_type', None),
-                              param(f'{name}.slowdown_ratio', 0.5), param(f'{name}.min_points', 4)))
+                              param(f'{name}.slowdown_ratio', 0.5), param(f'{name}.min_points', 4),
+                              param(f'{name}.time_before_collision', 2.0),
+                              param(f'{name}.simulation_time_step', 0.1)))
         self.model = Model(zones, param('source_timeout', 2.0), param('stop_pub_timeout', 1.0))
         self.base_frame = param('base_frame_id', 'base_footprint')
         self.stamped = param('enable_stamped_cmd_vel', False)

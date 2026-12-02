@@ -32,10 +32,12 @@ The C interface calls `stepCmdFast`. What makes it fast:
   pattern (`ROSleanCore.CollisionMonitorFFI.pointAt`);
 * the points are produced once, in one pass, into an array, and only if the
   command is processed and the scan is used;
-* for a polygon the edges are computed once per zone and command, and the
-  test of the band around the boundary (D4) is made only for a point within
-  2 mm of the polygon's bounding box: no other point can be within √5 mm of
-  an edge (`nearEdges_eq_false_of_not_near`).
+* for a polygon the edges are computed once per zone and command; the
+  crossings are counted only for a point in the polygon's bounding box (a
+  point outside it has an even number of them,
+  `crossings_even_of_not_has`), and the test of the band around the boundary
+  (D4) is made only for a point within 2 mm of the box: no other point can
+  be within √5 mm of an edge.
 
 No Mathlib here.
 -/
@@ -96,10 +98,21 @@ def Box.near (b : Box) (p : Point) : Bool :=
   decide (b.minX - 2 ≤ p.x) && decide (p.x ≤ b.maxX + 2) &&
     decide (b.minY - 2 ≤ p.y) && decide (p.y ≤ b.maxY + 2)
 
+/-- The point is in the box, borders included. A point that is not has an
+even number of crossings with the edges of a polygon whose vertices the box
+holds (`ROSlean.CollisionMonitor.crossings_even_of_not_has`): none, or, to
+the left of the box, one for every edge that passes its height, and those
+come in pairs. -/
+def Box.has (b : Box) (p : Point) : Bool :=
+  decide (b.minX ≤ p.x) && decide (p.x ≤ b.maxX) &&
+    decide (b.minY ≤ p.y) && decide (p.y ≤ b.maxY)
+
 /-- `Shape.contains` for a polygon whose edges `es` and bounding box `bb`
-have been computed. -/
+have been computed. The crossings are counted only for a point in the box,
+and the band around the boundary (D4) is tested only for a point within 2 mm
+of it. -/
 def containsEdges (es : List (Point × Point)) (bb : Box) (p : Point) : Bool :=
-  (es.countP (fun e => crosses p e.1 e.2) % 2 == 1) ||
+  (bb.has p && es.countP (fun e => crosses p e.1 e.2) % 2 == 1) ||
     (bb.near p && es.any (fun e => nearSegment p e.1 e.2))
 
 /-- The number of the given points inside the shape. What depends on the
@@ -127,12 +140,21 @@ def Zone.triggeredFast (z : Zone) (pts : Array Point) : Bool :=
 def firstStopFast (cfg : Config) (pts : Array Point) : Option Nat :=
   (cfg.zones.zipIdx.find? (fun zi => zi.1.isStop && zi.1.triggeredFast pts)).map (·.2)
 
+/-- `Zone.demand` on an array of points. -/
+def Zone.demandFast (z : Zone) (pts : Array Point) : Option Nat :=
+  match z.action with
+  | .stop => none
+  | .slowdown r => if z.triggeredFast pts then some r else none
+  | .approach c =>
+    if z.enabled && z.shape.isSet then some (if z.triggeredFast pts then 0 else claimRatio c)
+    else none
+
 /-- `slowdownStep` on an array of points. -/
 def slowdownStepFast (pts : Array Point) (best : Nat × Option Nat) (zi : Zone × Nat) :
     Nat × Option Nat :=
-  match zi.1.action with
-  | .stop => best
-  | .slowdown r => if zi.1.triggeredFast pts && decide (r < best.1) then (r, some zi.2) else best
+  match zi.1.demandFast pts with
+  | some r => if r < best.1 then (r, some zi.2) else best
+  | none => best
 
 /-- `bestSlowdown` on an array of points. -/
 def bestSlowdownFast (cfg : Config) (pts : Array Point) : Nat × Option Nat :=
@@ -144,7 +166,7 @@ def zonesActionFast (cfg : Config) (pts : Array Point) : Action :=
   | some k => .stopZone k
   | none =>
     match bestSlowdownFast cfg pts with
-    | (r, some k) => .slowdown k r
+    | (r, some k) => if cfg.approachAt k then .approach k r else .slowdown k r
     | (_, none) => .pass
 
 /-! ## A command -/
@@ -153,9 +175,10 @@ def zonesActionFast (cfg : Config) (pts : Array Point) : Action :=
 number `n` (`none`: there are none) and a function `f` from a reading's
 index to its point in millimetres. If `f i = scanPointMm (g i)` for all `i`,
 this is `step cfg st (.cmd now v (n.map fun n => (List.range n).map g)
-zoneVerts)` (`stepCmdFast_eq`). -/
+zoneVerts claims)` (`stepCmdFast_eq`). -/
 def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option Nat)
-    (f : Nat → Point) (zoneVerts : List (Option (List Coords))) : State × Output :=
+    (f : Nat → Point) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    State × Output :=
   if st.phase ≠ .active then (st, .silent)
   else if !v.finite then (st, .silent)
   else
@@ -164,7 +187,7 @@ def stepCmdFast (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option 
     let a :=
       match src with
       | none => Action.stopSource
-      | some pts => zonesActionFast (cfg.withShapes sh) pts
+      | some pts => zonesActionFast ((cfg.withShapes sh).withClaims claims) pts
     let zero := a.yieldsZero v
     let r := a.report v
     ({ st with

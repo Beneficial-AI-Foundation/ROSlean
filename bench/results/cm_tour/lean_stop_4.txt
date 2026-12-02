@@ -1,0 +1,30 @@
+started 2026-12-01 17:25:47, load { 4.27 4.04 4.07 }
+tour: monitor roslean_collision_monitor, zones stop, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 9.41 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: did not reach kitchen; trying again
+    tour: next stop: kitchen (0.2, 2.4)
+    Nav2's log has 'Failed to make progress' 17 time(s)
+    Nav2's log has 'Goal succeeded' 1 time(s)
+    Nav2's log has 'Goal failed' 1 time(s)
+    Nav2's log has 'Aborting' 24 time(s)
+    Nav2's log has 'Running spin' 3 time(s)
+    Nav2's log has 'Running backup' 2 time(s)
+    Nav2's log has 'spin failed' 3 time(s)
+    Nav2's log has 'backup failed' 2 time(s)
+state topic: {('slowdown', 'FootprintSlow'): 10, ('stop', 'FootprintStop'): 10, ('do nothing', ''): 1}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 97, scaled down: 38, zero or nothing: 429, no command: 49
+longest time the monitor answered non-zero commands with zero or nothing: 61.5 s
+in the last 30 s the robot moved 0.00 m
+at the end the robot was at (0.45, 2.81), heading 20 deg
+readings of the last scan inside the rectangle of FootprintStop: 7, of FootprintSlow: 22 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.215 m, at (0.45, 2.81), 164 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2889) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.269 m, 251 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 17:31:02, load { 3.20 3.95 4.04 }

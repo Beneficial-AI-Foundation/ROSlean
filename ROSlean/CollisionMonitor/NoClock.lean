@@ -121,20 +121,22 @@ theorem inv_noClock (cfg : Config) (st : State) (v : Twist) (h : Inv cfg st) :
 /-- **No later decision changes.** The action demanded for a command with a
 clock reading is the same after a command without one as before it. -/
 theorem evaluate_after_noClock (cfg : Config) (st : State) (v : Twist) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    evaluate cfg (stepNoClock st v).1 now scanPts zoneVerts =
-      evaluate cfg st now scanPts zoneVerts :=
-  evaluate_congr cfg _ st now scanPts zoneVerts (noClock_keeps st v).2.1 (noClock_keeps st v).2.2.1
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    evaluate cfg (stepNoClock st v).1 now scanPts zoneVerts claims =
+      evaluate cfg st now scanPts zoneVerts claims :=
+  evaluate_congr cfg _ st now scanPts zoneVerts claims (noClock_keeps st v).2.1 (noClock_keeps st
+      v).2.2.1
 
 /-- **When the clock is back.** The first command with a clock reading after
 a processed command without one has its velocity published, whatever it is:
 a zero is not withheld, because the period of R15 starts anew. -/
 theorem velocity_after_noClock (cfg : Config) (st : State) (v v' : Twist) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active) (hf : v.finite = true) (hf' : v'.finite = true) :
-    (step cfg (stepNoClock st v).1 (.cmd now v' scanPts zoneVerts)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts) := by
-  rw [velocity_cmd cfg _ now v' scanPts zoneVerts (by rw [(noClock_keeps st v).1]; exact hp) hf',
+    (step cfg (stepNoClock st v).1 (.cmd now v' scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims) := by
+  rw [velocity_cmd cfg _ now v' scanPts zoneVerts claims (by rw [(noClock_keeps st v).1]; exact hp)
+      hf',
     evaluate_after_noClock]
   simp [noClock_state st v hp hf]
 
@@ -158,15 +160,15 @@ theorem source_report_has_zero (cfg : Config) (es : List Event) :
     rw [run_cons]
     apply ih
     cases e with
-    | cmd now v p z =>
+    | cmd now v p z c =>
       simp only [step]
       split
       · exact h
       · split
         · exact h
         · simp only
-          cases evaluate cfg st now p z <;> simp [Action.report, Action.yieldsZero]
-          split <;> simp
+          cases evaluate cfg st now p z c <;> simp [Action.report, Action.yieldsZero] <;>
+            split <;> simp
     | shape k verts foreign =>
       simp only [step]
       split <;> exact h
@@ -219,10 +221,10 @@ theorem agreesUpToReport_step (cfg : Config) (a b : State) (e : Event)
   rcases h with rfl | ⟨rfl, rfl, rfl, hp⟩
   · exact ⟨agreesUpToReport_refl _, rfl, rfl⟩
   · cases e with
-    | cmd now v pts zv =>
-      have he : evaluate cfg ⟨p, s, sh, false, t, .source⟩ now pts zv =
-          evaluate cfg ⟨p, s, sh, false, t, .normal⟩ now pts zv :=
-        evaluate_congr cfg _ _ now pts zv rfl rfl
+    | cmd now v pts zv cl =>
+      have he : evaluate cfg ⟨p, s, sh, false, t, .source⟩ now pts zv cl =
+          evaluate cfg ⟨p, s, sh, false, t, .normal⟩ now pts zv cl :=
+        evaluate_congr cfg _ _ now pts zv cl rfl rfl
       have hs : shapesAfter cfg ⟨p, s, sh, false, t, .source⟩ now pts zv =
           shapesAfter cfg ⟨p, s, sh, false, t, .normal⟩ now pts zv := by
         simp [shapesAfter, sourcePoints]

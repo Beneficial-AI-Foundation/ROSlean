@@ -1,0 +1,40 @@
+started 2026-12-01 16:53:15, load { 2.58 4.27 4.35 }
+tour: monitor roslean_collision_monitor, zones stop, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 46.25 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: reached sofa
+    tour: next stop: bedroom door (2.0, -0.3)
+    tour: reached bedroom door
+    tour: next stop: bookshelf (-3.4, -0.6)
+    tour: reached bookshelf
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: reached sofa
+    tour: next stop: bedroom door (2.0, -0.3)
+    tour: reached bedroom door
+    tour: next stop: bookshelf (-3.4, -0.6)
+    tour: reached bookshelf
+    tour: next stop: desk (-2.3, -2.3)
+    Nav2's log has 'Goal succeeded' 10 time(s)
+    Nav2's log has 'Aborting' 1 time(s)
+state topic: {('slowdown', 'FootprintSlow'): 1, ('do nothing', ''): 1}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 488, scaled down: 64, zero or nothing: 0, no command: 61
+longest time the monitor answered non-zero commands with zero or nothing: 0.0 s
+in the last 30 s the robot moved 4.90 m
+at the end the robot was at (-2.42, -1.87), heading -57 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 0 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.298 m, at (0.52, 2.56), 204 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2889) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.411 m, 205 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 16:58:31, load { 6.68 5.29 4.76 }

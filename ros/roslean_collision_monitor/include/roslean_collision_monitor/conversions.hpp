@@ -8,7 +8,7 @@
 // header, free of ROS and of Lean, so that it can be read in one sitting and
 // tested on its own (test/smoke_conversions.cpp).
 //
-//   T1  scale          the slowdown multiplication
+//   T1  scale          the slowdown and approach multiplication
 //       encode_ranges  the ranges of a scan as bytes (no arithmetic)
 //   T3  parse_points   the text of the `points` parameter to floats
 //   T8  circle_polygon the 16 points published for a circle zone (display)
@@ -81,10 +81,10 @@ enum class Answer
 /// T5. The table of the SPEC, "Where the velocity is computed". `kind` and
 /// `ratio_bits` are what `roslean_cm_out_kind` and `roslean_cm_out_ratio`
 /// returned (0 silent, 1 pass, 2 slowdown, 3 stop by a zone, 4 stop by the
-/// source, 5 processed with the velocity withheld); `cmd` holds linear.x, linear.y and angular.z of the command, and
+/// source, 5 processed with the velocity withheld, 6 approach); `cmd` holds linear.x, linear.y and angular.z of the command, and
 /// `out` receives the same three components of the message to publish.
 ///
-/// A kind outside 0 to 5 cannot be returned by the core (`kindOf`). Were a
+/// A kind outside 0 to 6 cannot be returned by the core (`kindOf`). Were a
 /// core and a shim of different versions ever linked together, the answer
 /// the shim does not understand is a stop, not silence and not the command:
 /// `out` is zero and the caller publishes it (review CM3/CM4, finding 8).
@@ -101,6 +101,7 @@ inline Answer apply_answer(
       out = cmd;
       return Answer::Publish;
     case 2:
+    case 6:
       out = {scale(cmd[0], ratio_bits), scale(cmd[1], ratio_bits), scale(cmd[2], ratio_bits)};
       return Answer::Publish;
     case 3:

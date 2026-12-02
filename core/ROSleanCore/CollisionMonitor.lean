@@ -110,6 +110,15 @@ inductive ZoneAction where
   as the values, and any pattern above `F64.one` (a ratio above 1, a negative
   ratio, infinity, NaN) can never be selected (R13). -/
   | slowdown (ratio : Nat)
+  /-- N38, N39: scale the command by the time before a predicted collision
+  with the zone's shape, as a fraction of the horizon. The simulation that
+  predicts it is the shim's (SPEC, T11); `claim` is the binary64 bit pattern
+  of the fraction the shim computed **for the command being answered**, with
+  the pattern of 1.0 for "no collision within the horizon". The value in a
+  configuration is not used: the claims a command carries replace it
+  (`Config.withClaims`). What the zone demands for a claim is
+  `Zone.demand`. -/
+  | approach (claim : Nat)
   deriving Repr, DecidableEq
 
 /-- Where a zone's shape comes from (N29). -/
@@ -215,13 +224,15 @@ inductive Phase where
   | finalized
   deriving Repr, DecidableEq
 
-/-- What a message on the state topic says (N13): no action, a stop or a
-slowdown by the zone with that index, or a stop for an invalid source. -/
+/-- What a message on the state topic says (N13): no action, a stop, a
+slowdown or an approach by the zone with that index, or a stop for an invalid
+source. -/
 inductive Report where
   | normal
   | stop (zone : Nat)
   | slowdown (zone : Nat)
   | source
+  | approach (zone : Nat)
   deriving Repr, DecidableEq
 
 /-- What the node reacts to. Scans and commands carry the node-clock reading
@@ -253,9 +264,12 @@ inductive Event where
   `zoneVerts` has one entry per zone: the vertices of that zone's stored
   message in the base frame under the transform looked up for this command
   (N34), or `none`. A missing transform is not an event: upstream looks the
-  transform up at every command (N22). -/
+  transform up at every command (N22). `claims` are the shim's claims for
+  this command (N38, T11): entry `k` is the claim of zone `k`, read for
+  approach zones only; a missing entry counts as the pattern 0, and the zone
+  then demands zero velocity (`Config.withClaims`, `Zone.demand`). -/
   | cmd (now : Nat) (v : Twist) (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
+      (zoneVerts : List (Option (List Coords))) (claims : List Nat)
   deriving Repr, DecidableEq
 
 /-- Dynamic state. -/
@@ -470,6 +484,52 @@ def Zone.isStop (z : Zone) : Bool :=
   match z.action with
   | .stop => true
   | .slowdown _ => false
+  | .approach _ => false
+
+def Zone.isApproach (z : Zone) : Bool :=
+  match z.action with
+  | .approach _ => true
+  | .stop => false
+  | .slowdown _ => false
+
+/-! ## Approach zones (N38, N39) -/
+
+/-- The zone with its claim for the current command, if it is an approach
+zone; any other zone is unchanged. -/
+def Zone.withClaim (z : Zone) (claim : Nat) : Zone :=
+  match z.action with
+  | .approach _ => { z with action := .approach claim }
+  | .stop => z
+  | .slowdown _ => z
+
+/-- The configuration with every approach zone given its claim (entry `k`
+for zone `k`). A missing entry is the pattern 0, the pattern of 0.0: without
+a claim an approach zone demands zero velocity. Zone indices are unchanged. -/
+def Config.withClaims (cfg : Config) (claims : List Nat) : Config :=
+  { cfg with zones := cfg.zones.zipIdx.map (fun zi => zi.1.withClaim (claims.getD zi.2 0)) }
+
+/-- The ratio an approach zone demands for a claim when its shape is not
+triggered: the claim itself if its pattern is at most that of 1.0 (a number
+in `[0, 1]`), and the pattern of 0.0 for any other (a number above 1, a
+negative number, `-0.0`, infinity, NaN). -/
+def claimRatio (claim : Nat) : Nat := if claim ≤ F64.one then claim else 0
+
+/-- R13, N39: the ratio (binary64 bit pattern) by which the zone demands the
+command be scaled for the given points, if it demands any.
+
+* A stop zone demands no ratio (its stop is `firstStop`).
+* A triggered slowdown zone demands its configured ratio.
+* An enabled approach zone that has a shape demands the pattern of 0.0 if it
+  is triggered (N38, step 1: decided here, on the points, whatever the
+  claim), and otherwise the ratio of its claim (`claimRatio`). Without a
+  shape, or disabled, it demands nothing (N39). -/
+def Zone.demand (z : Zone) (pts : List Point) : Option Nat :=
+  match z.action with
+  | .stop => none
+  | .slowdown r => if z.triggered pts then some r else none
+  | .approach c =>
+    if z.enabled && z.shape.isSet then some (if z.triggered pts then 0 else claimRatio c)
+    else none
 
 /-! ## Decision -/
 
@@ -484,12 +544,15 @@ inductive Action where
   | stopZone (zone : Nat)
   /-- Zero velocity, because the scan source has no usable data (R8). -/
   | stopSource
+  /-- Scale by `ratio` (binary64 bit pattern), demanded by approach zone
+  number `zone` (N39). -/
+  | approach (zone : Nat) (ratio : Nat)
   deriving Repr, DecidableEq
 
 /-- The action demands zero velocity whatever the command. -/
 def Action.isStop : Action → Bool
   | .stopZone _ | .stopSource => true
-  | .pass | .slowdown _ _ => false
+  | .pass | .slowdown _ _ | .approach _ _ => false
 
 /-- R5 to R8, N22, N27: the points the zones are tested against at time
 `now`, or `none` if the source is invalid and the robot must stop.
@@ -523,44 +586,54 @@ def firstStop (cfg : Config) (pts : List Point) : Option Nat :=
   (cfg.zones.zipIdx.find? (fun zi => zi.1.isStop && zi.1.triggered pts)).map (·.2)
 
 /-- One iteration of the slowdown selection: `best` is the smallest ratio so
-far and the zone that has it. A triggered slowdown zone replaces it only with
-a strictly smaller ratio, so of two equal ratios the earlier zone is kept. -/
+far and the zone that has it. A zone that demands a ratio (`Zone.demand`)
+replaces it only with a strictly smaller one, so of two equal ratios the
+earlier zone is kept. -/
 def slowdownStep (pts : List Point) (best : Nat × Option Nat) (zi : Zone × Nat) :
     Nat × Option Nat :=
-  match zi.1.action with
-  | .stop => best
-  | .slowdown r => if zi.1.triggered pts && decide (r < best.1) then (r, some zi.2) else best
+  match zi.1.demand pts with
+  | some r => if r < best.1 then (r, some zi.2) else best
+  | none => best
 
-/-- R13: the triggered slowdown zone with the smallest ratio below 1, as
-(ratio, zone). The scan starts from ratio 1 (`F64.one`) and no zone, so a
-ratio of 1 or more is never selected. -/
+/-- R13, N39: the zone that demands the smallest ratio below 1, as (ratio,
+zone), over slowdown and approach zones alike. The scan starts from ratio 1
+(`F64.one`) and no zone, so a ratio of 1 or more is never selected. -/
 def bestSlowdown (cfg : Config) (pts : List Point) : Nat × Option Nat :=
   cfg.zones.zipIdx.foldl (slowdownStep pts) (F64.one, none)
 
-/-- R12, R13: the action the zones demand for the given points. A triggered
-stop zone wins over every slowdown zone. -/
+/-- Zone `k` exists and is an approach zone. -/
+def Config.approachAt (cfg : Config) (k : Nat) : Bool :=
+  match cfg.zones[k]? with
+  | some z => z.isApproach
+  | none => false
+
+/-- R12, R13, N39: the action the zones demand for the given points. A
+triggered stop zone wins over every slowdown and approach zone. Otherwise
+the zone that demands the smallest ratio below 1 wins, and the action is
+named after its kind. -/
 def zonesAction (cfg : Config) (pts : List Point) : Action :=
   match firstStop cfg pts with
   | some k => .stopZone k
   | none =>
     match bestSlowdown cfg pts with
-    | (r, some k) => .slowdown k r
+    | (r, some k) => if cfg.approachAt k then .approach k r else .slowdown k r
     | (_, none) => .pass
 
 /-- The zones as they are tested for a command that carries the zone
-vertices `zoneVerts`: the configuration with the shapes of the state,
-refreshed (N34). -/
-def liveConfig (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) : Config :=
-  cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)
+vertices `zoneVerts` and the claims `claims`: the configuration with the
+shapes of the state, refreshed (N34), and the claims of the command (N38). -/
+def liveConfig (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) : Config :=
+  (cfg.withShapes (refreshShapes cfg st.shapes zoneVerts)).withClaims claims
 
 /-- The action demanded for a command arriving at `now` with the given
 coordinates (upstream's `process` up to the point where it publishes). It
 does not depend on the command's velocity. -/
 def evaluate (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords))
-    (zoneVerts : List (Option (List Coords))) : Action :=
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) : Action :=
   match sourcePoints cfg st now scanPts with
   | none => .stopSource
-  | some pts => zonesAction (liveConfig cfg st zoneVerts) pts
+  | some pts => zonesAction (liveConfig cfg st zoneVerts claims) pts
 
 /-- E8 step 4: the shapes after a command: refreshed, unless the source is
 invalid (upstream's zone loop is then not entered). -/
@@ -577,14 +650,17 @@ def Action.yieldsZero (a : Action) (v : Twist) : Bool :=
   | .stopZone _ | .stopSource => true
   | .pass => v.planarZero
   | .slowdown _ r => v.planarZero || F64.isZero r
+  | .approach _ r => v.planarZero || F64.isZero r
 
-/-- N13, N14: what the action reports for command `v`. A slowdown of a
-command that is zero in the published components is no action. -/
+/-- N13, N14, N39: what the action reports for command `v`. A slowdown or an
+approach of a command that is zero in the published components is no
+action. -/
 def Action.report (a : Action) (v : Twist) : Report :=
   match a with
   | .stopSource => .source
   | .stopZone k => .stop k
   | .slowdown k _ => if v.planarZero then .normal else .slowdown k
+  | .approach k _ => if v.planarZero then .normal else .approach k
   | .pass => .normal
 
 /-- What the node does in answer to one event. -/
@@ -667,11 +743,11 @@ def step (cfg : Config) (st : State) : Event → State × Output
     match acceptShape cfg st k verts foreign with
     | some sh => ({ st with shapes := st.shapes.set k (some sh) }, .silent)
     | none => (st, .silent)
-  | .cmd now v scanPts zoneVerts =>
+  | .cmd now v scanPts zoneVerts claims =>
     if st.phase ≠ .active then (st, .silent)
     else if !v.finite then (st, .silent)
     else
-      let a := evaluate cfg st now scanPts zoneVerts
+      let a := evaluate cfg st now scanPts zoneVerts claims
       let zero := a.yieldsZero v
       let r := a.report v
       ({ st with
@@ -737,6 +813,7 @@ def Shape.ok : Shape → Bool
 def ZoneAction.ok : ZoneAction → Bool
   | .stop => true
   | .slowdown r => decide (r < 0x8000000000000000)
+  | .approach _ => true
 
 /-- A fixed shape passes `Shape.ok`. A topic zone has no shape to check: the
 shapes it receives are checked one by one (`TopicShape.ofMessage`). -/

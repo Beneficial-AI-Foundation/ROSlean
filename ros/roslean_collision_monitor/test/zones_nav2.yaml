@@ -69,3 +69,45 @@
       radius: 0.5
       action_type: "stop"
       min_points: 1
+    # Approach zones (N37 to N40): the command is scaled by the time before a
+    # predicted collision of the shape with the points, over the horizon.
+    # A square of 0.4 m around the base.
+    ApproachBox:
+      type: "polygon"
+      points: "[[0.2, 0.2], [0.2, -0.2], [-0.2, -0.2], [-0.2, 0.2]]"
+      action_type: "approach"
+      time_before_collision: 1.2
+      simulation_time_step: 0.1
+      min_points: 1
+    # The same square, from the footprint topic.
+    ApproachFoot:
+      type: "polygon"
+      action_type: "approach"
+      footprint_topic: "foot"
+      time_before_collision: 1.2
+      simulation_time_step: 0.1
+      min_points: 1
+    # Times that are exact in binary: the simulation's clock is 0, 0.25, 0.5,
+    # 0.75, 1.0, and the last step is at the horizon itself (ratio 1).
+    ApproachQuarter:
+      type: "polygon"
+      points: "[[0.2, 0.2], [0.2, -0.2], [-0.2, -0.2], [-0.2, 0.2]]"
+      action_type: "approach"
+      time_before_collision: 1.0
+      simulation_time_step: 0.25
+      min_points: 1
+    ApproachCircle:
+      type: "circle"
+      radius: 0.25
+      action_type: "approach"
+      time_before_collision: 1.0
+      simulation_time_step: 0.25
+      min_points: 1
+    # A long, narrow robot: turning in place sweeps its ends sideways.
+    ApproachBar:
+      type: "polygon"
+      points: "[[0.4, 0.1], [0.4, -0.1], [-0.4, -0.1], [-0.4, 0.1]]"
+      action_type: "approach"
+      time_before_collision: 1.0
+      simulation_time_step: 0.25
+      min_points: 1

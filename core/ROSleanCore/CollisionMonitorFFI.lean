@@ -159,9 +159,11 @@ def builderSetStopPubTimeout (b : Builder) (timeout : UInt64) : Builder :=
     stopPubBad := b.stopPubBad || (timeoutNs timeout.toNat).isNone }
 
 /-- The zone action from its code: 1 is `slowdown` with the given ratio
-pattern; 0 and every other value is `stop`, and the ratio is ignored. -/
+pattern; 2 is `approach`, without a claim (the pattern 0), and the ratio is
+ignored; 0 and every other value is `stop`, and the ratio is ignored. -/
 def actionOfRaw (action : UInt8) (ratioBits : UInt64) : ZoneAction :=
-  if action == 1 then .slowdown ratioBits.toNat else .stop
+  if action == 1 then .slowdown ratioBits.toNat
+  else if action == 2 then .approach 0 else .stop
 
 /-- A zone from a shape and the raw argument values, with the code of a
 refused `min_points` (4) if it is outside the 32-bit range. -/
@@ -346,7 +348,7 @@ def Monitor.apply (m : Monitor) (e : Event) : Monitor :=
     { m with st, out }
   else
     match e with
-    | .cmd _ _ _ _ =>
+    | .cmd _ _ _ _ _ =>
       { m with out := if m.st.phase = .active then .answer (some .stopSource) none else .silent }
     | .scan _ _ | .shape _ _ _ => { m with out := .silent }
     | .configure | .activate | .deactivate | .cleanup | .shutdown =>
@@ -436,11 +438,20 @@ def twistOfRaw (linX linY linZ angX angY angZ : UInt64) : Twist :=
 def pointsOfRaw (hasPoints : UInt8) (points : ByteArray) : Option (List Coords) :=
   if hasPoints != 0 then some (decodePairs points) else none
 
+/-- The claims of a command call (T11): one binary64 pattern per zone, 8
+bytes each, little-endian, in zone order: the pattern of the collision time
+as a fraction of the horizon, or of 1.0 for "no collision". Read for approach
+zones only. Bytes after the last whole pattern are ignored; a zone the array
+does not reach has no claim (`Config.withClaims`: the pattern 0, and the
+zone demands zero). -/
+def decodeClaims (a : ByteArray) : List Nat :=
+  (List.range (a.size / 8)).map (fun i => u64At a (8 * i))
+
 /-- The event of the model that a command call delivers. -/
 def cmdEvent (nowNs : UInt64) (linX linY linZ angX angY angZ : UInt64) (hasPoints : UInt8)
-    (points zoneVerts : ByteArray) : Event :=
+    (points zoneVerts claims : ByteArray) : Event :=
   .cmd nowNs.toNat (twistOfRaw linX linY linZ angX angY angZ) (pointsOfRaw hasPoints points)
-    (decodeZoneVerts zoneVerts)
+    (decodeZoneVerts zoneVerts) (decodeClaims claims)
 
 /-- Which transforms upstream would look up for a command at `now` (N22,
 N34): 0 none (the command is not processed, or the source is invalid before
@@ -465,16 +476,17 @@ def cmCmdPlan (m : Monitor) (nowNs : UInt64) (linX linY linZ angX angY angZ : UI
 
 /-- A velocity command arrived at node-clock time `nowNs`; the six components
 are binary64 bit patterns; `points` holds one coordinate pair per reading of
-the stored scan (looked at only if `hasPoints` is not 0) and `zoneVerts` the
-vertices of the topic zones (`decodeZoneVerts`). This is the definition the
+the stored scan (looked at only if `hasPoints` is not 0), `zoneVerts` the
+vertices of the topic zones (`decodeZoneVerts`) and `claims` the claims of
+the approach zones (`decodeClaims`). This is the definition the
 theorems are stated on; the function exported to C is `cmOnCmdFast`, which
 returns the same monitor (`ROSlean.CollisionMonitor.FFI.cmOnCmdFast_eq`). It
 is exported under another name so that a test can run the two side by side
 (`test_cm_ffi.cpp`); the node does not call it. -/
 @[export roslean_cm_on_cmd_reference]
 def cmOnCmd (m : Monitor) (nowNs : UInt64) (linX linY linZ angX angY angZ : UInt64)
-    (hasPoints : UInt8) (points zoneVerts : ByteArray) : Monitor :=
-  m.apply (cmdEvent nowNs linX linY linZ angX angY angZ hasPoints points zoneVerts)
+    (hasPoints : UInt8) (points zoneVerts claims : ByteArray) : Monitor :=
+  m.apply (cmdEvent nowNs linX linY linZ angX angY angZ hasPoints points zoneVerts claims)
 
 /-! ## The command call as exported -/
 
@@ -529,11 +541,12 @@ def pointAt (a : ByteArray) (i : Nat) : Point :=
 array `points` (none if `hasPoints` is false), computed by `stepCmdFast`:
 the coordinates are never decoded into a list. -/
 def Monitor.applyCmdFast (m : Monitor) (now : Nat) (v : Twist) (hasPoints : Bool)
-    (points : ByteArray) (zoneVerts : List (Option (List Coords))) : Monitor :=
+    (points : ByteArray) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    Monitor :=
   if m.ok then
     let (st, out) :=
       stepCmdFast m.cfg m.st now v (if hasPoints then some (points.size / pairSize) else none)
-        (pointAt points) zoneVerts
+        (pointAt points) zoneVerts claims
     { m with st, out }
   else
     { m with out := if m.st.phase = .active then .answer (some .stopSource) none else .silent }
@@ -542,9 +555,9 @@ def Monitor.applyCmdFast (m : Monitor) (now : Nat) (v : Twist) (hasPoints : Bool
 returns (`ROSlean.CollisionMonitor.FFI.cmOnCmdFast_eq`, `execFast_eq`). -/
 @[export roslean_cm_on_cmd]
 def cmOnCmdFast (m : Monitor) (nowNs : UInt64) (linX linY linZ angX angY angZ : UInt64)
-    (hasPoints : UInt8) (points zoneVerts : ByteArray) : Monitor :=
+    (hasPoints : UInt8) (points zoneVerts claims : ByteArray) : Monitor :=
   m.applyCmdFast nowNs.toNat (twistOfRaw linX linY linZ angX angY angZ) (hasPoints != 0) points
-    (decodeZoneVerts zoneVerts)
+    (decodeZoneVerts zoneVerts) (decodeClaims claims)
 
 /-- Applies a command that arrives without a valid clock reading
 (`stepNoClock`) and records its output. A monitor that was not accepted
@@ -568,7 +581,7 @@ def cmOnCmdNoClock (m : Monitor) (linX linY linZ angX angY angZ : UInt64) : Moni
 
 /-- The code of an output's kind: 0 `silent` (nothing is published, on any
 topic); 1 `pass`, 2 `slowdown …`, 3 `stopZone …`, 4 `stopSource`; 5 a
-processed command whose velocity is withheld (R15). -/
+processed command whose velocity is withheld (R15); 6 `approach …`. -/
 def kindOf : Output → UInt8
   | .silent => 0
   | .answer none _ => 5
@@ -576,18 +589,21 @@ def kindOf : Output → UInt8
   | .answer (some (.slowdown _ _)) _ => 2
   | .answer (some (.stopZone _)) _ => 3
   | .answer (some .stopSource) _ => 4
+  | .answer (some (.approach _ _)) _ => 6
 
-/-- The zone index of an output of kind 2 or 3; 0 otherwise. -/
+/-- The zone index of an output of kind 2, 3 or 6; 0 otherwise. -/
 def zoneOf (o : Output) : Nat :=
   match o.velocity with
   | some (.slowdown k _) => k
   | some (.stopZone k) => k
+  | some (.approach k _) => k
   | _ => 0
 
-/-- The ratio pattern of an output of kind 2; 0 otherwise. -/
+/-- The ratio pattern of an output of kind 2 or 6; 0 otherwise. -/
 def ratioOf (o : Output) : Nat :=
   match o.velocity with
   | some (.slowdown _ r) => r
+  | some (.approach _ r) => r
   | _ => 0
 
 /-- The kind of the most recent event's output. -/
@@ -603,7 +619,7 @@ def cmOutZone (m : Monitor) : UInt32 := (zoneOf m.out).toUInt32
 def cmOutRatio (m : Monitor) : UInt64 := (ratioOf m.out).toUInt64
 
 /-- The code of an output's report: 0 none; 1 `normal`; 2 `stop`; 3
-`slowdown`; 4 `source` (N13). -/
+`slowdown`; 4 `source`; 5 `approach` (N13, N39). -/
 def reportOf (o : Output) : UInt8 :=
   match o.report with
   | none => 0
@@ -611,12 +627,14 @@ def reportOf (o : Output) : UInt8 :=
   | some (.stop _) => 2
   | some (.slowdown _) => 3
   | some .source => 4
+  | some (.approach _) => 5
 
-/-- The zone index of a report of code 2 or 3; 0 otherwise. -/
+/-- The zone index of a report of code 2, 3 or 5; 0 otherwise. -/
 def reportZoneOf (o : Output) : Nat :=
   match o.report with
   | some (.stop k) => k
   | some (.slowdown k) => k
+  | some (.approach k) => k
   | _ => 0
 
 /-- The report of the most recent event's output. -/

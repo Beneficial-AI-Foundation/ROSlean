@@ -61,3 +61,7 @@ Cost per command: one polygon test as now, plus the selection (a few comparisons
 ## Related
 
 `issues/nav2-bringup-zones.md` (the tour measurements and the default zones of the bring-up package); `site/gaps.html#velocity-polygon` and `#approach`.
+
+## Note of 2026-12-01
+
+Of the three answers upstream has to a stop zone that holds the robot ("Why"), this node now has one: the `approach` action (`docs/collision_monitor/SPEC_NAV2.md`, section 14), with its simulation trusted and not proved. Velocity polygons are still not provided, and whether `approach` in this node completes the tour has not been measured. The observation under "What adding it involves" that the shape tested would depend on the command still holds for velocity polygons: for `approach` the dependence on the command is confined to the number the shim hands over with it.

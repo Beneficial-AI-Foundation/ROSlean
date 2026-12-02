@@ -1,0 +1,46 @@
+started 2026-12-01 20:19:30, load { 4.06 4.45 4.15 }
+tour: monitor roslean_collision_monitor, zones approach, bringup edited_copy, ROS_DOMAIN_ID=87
+
+observed 306 s of simulated time
+distance driven (ground truth): 34.88 m
+    tour: next stop: desk (-2.3, -2.3)
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: reached sofa
+    tour: next stop: bedroom door (2.0, -0.3)
+    tour: reached bedroom door
+    tour: next stop: bookshelf (-3.4, -0.6)
+    tour: reached bookshelf
+    tour: next stop: desk (-2.3, -2.3)
+    tour: reached desk
+    tour: next stop: kitchen (0.2, 2.4)
+    tour: reached kitchen
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    tour: next stop: sofa (-2.6, 0.6)
+    tour: did not reach sofa; trying again
+    Nav2's log has 'Goal succeeded' 7 time(s)
+    Nav2's log has 'Goal failed' 5 time(s)
+    Nav2's log has 'Aborting' 64 time(s)
+    Nav2's log has 'Running spin' 8 time(s)
+    Nav2's log has 'Running backup' 4 time(s)
+state topic: {}
+half seconds in which Nav2 sent non-zero commands and the monitor passed: 415, scaled down: 42, zero or nothing: 1, no command: 155
+longest time the monitor answered non-zero commands with zero or nothing: 0.5 s
+in the last 30 s the robot moved 0.84 m
+at the end the robot was at (1.06, 2.57), heading -91 deg
+readings of the last scan inside the rectangle of FootprintStop: 0, of FootprintSlow: 5 (min_points is 6)
+smallest distance between the robot's outline (true pose) and the centre of an occupied cell of the map: 0.049 m, at (1.15, 2.42), 216 s into the run (cells are 0.05 m; the cell reaches 0.025 m further)
+pose samples (every 0.1 s, 2886) at which the outline covered the centre of an occupied cell: 0
+smallest lidar reading of the run: 0.269 m, 239 s into the run (the lidar reports nothing below 0.12 m; the body reaches 0.07 m ahead of it and behind it, 0.089 m beside)
+seconds in which the monitor published at least 0.03 m/s throughout and the robot covered less than a quarter of it: 0 (longest run: 0 s)
+exit 0; ended 2026-12-01 20:24:45, load { 4.90 4.65 4.29 }

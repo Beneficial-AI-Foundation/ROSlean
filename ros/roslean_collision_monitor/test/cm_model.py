@@ -1,8 +1,11 @@
 """A Python model of the observed behaviour of upstream nav2_collision_monitor.
 
-Covers the subset under test: one laser scan, stop and slowdown zones,
-circles and fixed polygons, min_points, the source timeout and the
-stop-publication timeout. It is an executable summary of
+Covers the subset under test: one laser scan, stop, slowdown and approach
+zones, circles and fixed polygons, min_points, the source timeout and the
+stop-publication timeout. The approach action (SPEC_NAV2.md, N37 to N39) is
+written from upstream's source (Nav2 1.3.12: src/kinematics.cpp,
+Polygon::getCollisionTime, CollisionMonitor::processApproach), not from the
+shim's approach.hpp: this file is what both nodes are compared with. It is an executable summary of
 docs/collision_monitor/UPSTREAM_BEHAVIOUR.md and has two users:
 random_diff.py compares every answer of the nodes under test with it, and
 reference_node.py wraps it into a plain ROS node.
@@ -21,7 +24,7 @@ try:
 except ImportError:  # pragma: no cover
     np = None
 
-DO_NOTHING, STOP, SLOWDOWN = 0, 1, 2
+DO_NOTHING, STOP, SLOWDOWN, APPROACH = 0, 1, 2, 3
 INVALID_SOURCE = 'invalid source'
 
 
@@ -37,9 +40,13 @@ def to_ns(seconds):
 class Zone:
     """A circle (radius) or a polygon (list of (x, y)), with its action."""
 
-    def __init__(self, name, kind, geometry, action, ratio=0.5, min_points=4):
+    def __init__(self, name, kind, geometry, action, ratio=0.5, min_points=4,
+                 time_before_collision=2.0, simulation_time_step=0.1):
         self.name, self.kind, self.action = name, kind, action
         self.ratio, self.min_points = ratio, min_points
+        # Read for an approach zone only (N37); the defaults are upstream's.
+        self.time_before_collision = time_before_collision
+        self.simulation_time_step = simulation_time_step
         if kind == 'circle':
             self.radius = float(geometry)           # a double
         else:
@@ -60,6 +67,114 @@ class Zone:
                     res = not res
             i = j
         return res
+
+
+def fdiv(a, b):
+    """a / b as C++ computes it for doubles: a division by zero gives an
+    infinity or a NaN and no error."""
+    try:
+        return a / b
+    except ZeroDivisionError:
+        if a == 0.0 or a != a:
+            return math.nan
+        return math.copysign(math.inf, a) * math.copysign(1.0, b)
+
+
+def project_state(dt, pose, vel):
+    """kinematics.cpp, projectState: the pose after dt at vel, and vel turned
+    by the angle covered. Both are (x, y, angle) triples; returns the new ones."""
+    theta = vel[2] * dt
+    cos_theta, sin_theta = math.cos(theta), math.sin(theta)
+    pose = (pose[0] + vel[0] * dt, pose[1] + vel[1] * dt, pose[2] + theta)
+    vel = (vel[0] * cos_theta - vel[1] * sin_theta, vel[0] * sin_theta + vel[1] * cos_theta,
+           vel[2])
+    return pose, vel
+
+
+def transform_points(pose, points):
+    """kinematics.cpp, transformPoints: the points in the frame of the pose."""
+    cos_theta, sin_theta = math.cos(pose[2]), math.sin(pose[2])
+    out = []
+    for x, y in points:
+        mul_x, mul_y = x - pose[0], y - pose[1]
+        out.append((mul_x * cos_theta + mul_y * sin_theta, -mul_x * sin_theta + mul_y * cos_theta))
+    return out
+
+
+def has_shape(z):
+    """Polygon::isShapeSet, Circle::isShapeSet: a polygon has vertices."""
+    return z.kind == 'circle' or len(z.poly) > 0
+
+
+def simulate(z, points, vel):
+    """Polygon::getCollisionTime, step by step: yields (time, points in the
+    frame of the simulated pose, collided) for the static test (time None)
+    and for every step of the loop, and stops after the first collision.
+    `time` is the loop variable: the clock of the simulation at the start
+    of the step, although the pose is the one at its end (N38)."""
+    def collided(pts):
+        return sum(z.inside(p) for p in pts) >= z.min_points
+
+    hit = collided(points)
+    yield None, points, hit
+    if hit:
+        return
+    pose = (0.0, 0.0, 0.0)
+    time = 0.0
+    while time <= z.time_before_collision:      # False for a NaN horizon
+        pose, vel = project_state(z.simulation_time_step, pose, vel)
+        moved = transform_points(pose, points)
+        hit = collided(moved)
+        yield time, moved, hit
+        if hit:
+            return
+        time += z.simulation_time_step
+
+
+def collision_time(z, points, vel):
+    """Polygon::getCollisionTime: 0 if the shape holds min_points of the
+    points now; else the time of the first step after which it does; -1 if
+    there is none up to the horizon."""
+    for time, _, hit in simulate(z, points, vel):
+        if hit:
+            return 0.0 if time is None else time
+    return -1.0
+
+
+def sq_norm(v):
+    """Velocity::operator<: x*x + y*y + tw*tw, in this order."""
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+
+
+def apply_zones(zones, points, v):
+    """The zone loop of CollisionMonitor::process for a source that is not
+    invalid: (velocity, name, action type). `zones` are the enabled zones in
+    order, each as it stands for this command; None stands for a zone without
+    shape (isShapeSet false: it takes no action)."""
+    req, name, action = v, '', DO_NOTHING
+    for z in zones:
+        if z is None or not has_shape(z):
+            continue
+        if z.action == 'approach':
+            # processApproach (N39).
+            time = collision_time(z, points, v)
+            if time >= 0.0:
+                ratio = fdiv(time, z.time_before_collision)
+                safe = tuple(c * ratio for c in v)
+                if sq_norm(safe) < sq_norm(req):
+                    req, name, action = safe, z.name, APPROACH
+            continue
+        if z.action not in ('stop', 'slowdown'):
+            continue
+        if sum(z.inside(p) for p in points) < z.min_points:
+            continue
+        if z.action == 'stop':
+            # Unconditional, and the loop ends (R12).
+            return (0.0, 0.0, 0.0), z.name, STOP
+        slow = tuple(c * z.ratio for c in v)
+        if sq_norm(slow) < sq_norm(req):
+            req, name, action = slow, z.name, SLOWDOWN
+    return req, name, action
 
 
 def scan_points(ranges, angle_min, angle_increment, range_min, range_max, tf=(0.0, 0.0, False)):
@@ -136,17 +251,7 @@ class Model:
         elif self.source_timeout != 0:
             req, name, action = (0.0, 0.0, 0.0), INVALID_SOURCE, STOP
         if action != STOP:
-            for z in self.zones:
-                if z.action not in ('stop', 'slowdown'):
-                    continue
-                if sum(z.inside(p) for p in points) < z.min_points:
-                    continue
-                if z.action == 'stop':
-                    req, name, action = (0.0, 0.0, 0.0), z.name, STOP
-                    break
-                slow = tuple(c * z.ratio for c in v)
-                if sum(c * c for c in slow) < sum(c * c for c in req):
-                    req, name, action = slow, z.name, SLOWDOWN
+            req, name, action = apply_zones(self.zones, points, v)
         state = (name, action) if name != self.prev_name else None
         zero = all(c == 0.0 for c in req)
         publish = True

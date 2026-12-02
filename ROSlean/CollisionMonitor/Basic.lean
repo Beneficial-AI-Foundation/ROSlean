@@ -36,7 +36,8 @@ theorem isStop_iff (z : Zone) : z.isStop = true ↔ z.action = .stop := by
   unfold Zone.isStop
   cases z.action <;> simp
 
-theorem isStop_eq_false_iff (z : Zone) : z.isStop = false ↔ ∃ r, z.action = .slowdown r := by
+theorem isStop_eq_false_iff (z : Zone) :
+    z.isStop = false ↔ (∃ r, z.action = .slowdown r) ∨ ∃ c, z.action = .approach c := by
   unfold Zone.isStop
   cases z.action <;> simp
 
@@ -252,27 +253,87 @@ theorem exists_isFirstStop {zones : List Zone} {pts : List Point} {z : Zone} (hz
     simp [ht] at this
   | some k => exact ⟨k, (firstStop_eq_some_iff ⟨zones, true, 0, 0⟩ pts k).mp h⟩
 
-/-! ## The slowdown zone that wins (R13) -/
+/-! ## What a zone demands (R13, N39) -/
+
+theorem isApproach_iff (z : Zone) : z.isApproach = true ↔ ∃ c, z.action = .approach c := by
+  unfold Zone.isApproach
+  cases z.action <;> simp
+
+/-- A stop zone demands no ratio. -/
+theorem demand_of_stop {z : Zone} (pts : List Point) (h : z.action = .stop) :
+    z.demand pts = none := by
+  simp [Zone.demand, h]
+
+/-- R13: a slowdown zone demands its ratio iff it is triggered, and no other
+ratio. -/
+theorem demand_slowdown_iff {z : Zone} {r : Nat} (pts : List Point) (r' : Nat)
+    (h : z.action = .slowdown r) : z.demand pts = some r' ↔ r' = r ∧ z.triggered pts = true := by
+  simp only [Zone.demand, h]
+  by_cases ht : z.triggered pts = true
+  · simp only [ht, ↓reduceIte, Option.some.injEq, and_true]
+    exact eq_comm
+  · simp [ht]
+
+theorem demand_of_slowdown {z : Zone} {r : Nat} {pts : List Point} (h : z.action = .slowdown r)
+    (ht : z.triggered pts = true) : z.demand pts = some r :=
+  (demand_slowdown_iff pts r h).mpr ⟨rfl, ht⟩
+
+/-- N38, N39: what an approach zone demands. -/
+theorem demand_of_approach {z : Zone} {c : Nat} (pts : List Point) (h : z.action = .approach c) :
+    z.demand pts =
+      if z.enabled && z.shape.isSet then some (if z.triggered pts then 0 else claimRatio c)
+      else none := by
+  simp [Zone.demand, h]
+
+/-- The ratio of a claim is a pattern of a number in `[0, 1]`. -/
+theorem claimRatio_le_one (c : Nat) : claimRatio c ≤ F64.one := by
+  unfold claimRatio
+  split
+  · assumption
+  · exact Nat.zero_le _
+
+/-- A claim whose pattern is that of a number in `[0, 1]` is taken as it
+is. -/
+theorem claimRatio_of_le {c : Nat} (h : c ≤ F64.one) : claimRatio c = c := by
+  simp [claimRatio, h]
+
+/-- Any other claim counts as 0.0. -/
+theorem claimRatio_of_lt {c : Nat} (h : F64.one < c) : claimRatio c = 0 := by
+  simp [claimRatio, Nat.not_le.mpr h]
+
+/-! ## The zone that wins among those that demand a ratio (R13, N39) -/
+
+/-- Zone `k` demands the ratio pattern `r`, below that of 1.0; no zone demands
+a smaller one, and none before `k` demands the same. -/
+def IsBest (zones : List Zone) (pts : List Point) (k r : Nat) : Prop :=
+  ∃ z, zones[k]? = some z ∧ z.demand pts = some r ∧ r < F64.one ∧
+    ∀ j z' r', zones[j]? = some z' → z'.demand pts = some r' → r ≤ r' ∧ (j < k → r < r')
 
 /-- Zone `k` is a triggered slowdown zone whose ratio pattern `r` is below
-that of 1.0; no triggered slowdown zone has a smaller ratio pattern, and none
-before `k` has the same. -/
+that of 1.0; no zone demands a smaller ratio pattern, and none before `k`
+demands the same. -/
 def IsBestSlowdown (zones : List Zone) (pts : List Point) (k r : Nat) : Prop :=
   ∃ z, zones[k]? = some z ∧ z.action = .slowdown r ∧ z.triggered pts = true ∧ r < F64.one ∧
-    ∀ j z' r', zones[j]? = some z' → z'.action = .slowdown r' → z'.triggered pts = true →
-      r ≤ r' ∧ (j < k → r < r')
+    ∀ j z' r', zones[j]? = some z' → z'.demand pts = some r' → r ≤ r' ∧ (j < k → r < r')
 
-/-- No slowdown zone with a ratio pattern below that of 1.0 is triggered. -/
+/-- Zone `k` is an approach zone that demands the ratio pattern `r`, below
+that of 1.0; no zone demands a smaller one, and none before `k` demands the
+same. -/
+def IsBestApproach (zones : List Zone) (pts : List Point) (k r : Nat) : Prop :=
+  ∃ z, zones[k]? = some z ∧ z.isApproach = true ∧ z.demand pts = some r ∧ r < F64.one ∧
+    ∀ j z' r', zones[j]? = some z' → z'.demand pts = some r' → r ≤ r' ∧ (j < k → r < r')
+
+/-- No zone demands a ratio pattern below that of 1.0. -/
 def NoSlowdown (zones : List Zone) (pts : List Point) : Prop :=
-  ∀ z ∈ zones, ∀ r, z.action = .slowdown r → z.triggered pts = true → F64.one ≤ r
+  ∀ z ∈ zones, ∀ r, z.demand pts = some r → F64.one ≤ r
 
-theorem IsBestSlowdown.unique {zones : List Zone} {pts : List Point} {k k' r r' : Nat}
-    (h : IsBestSlowdown zones pts k r) (h' : IsBestSlowdown zones pts k' r') :
+theorem IsBest.unique {zones : List Zone} {pts : List Point} {k k' r r' : Nat}
+    (h : IsBest zones pts k r) (h' : IsBest zones pts k' r') :
     k = k' ∧ r = r' := by
-  obtain ⟨z, hz, ha, ht, -, hmin⟩ := h
-  obtain ⟨z', hz', ha', ht', -, hmin'⟩ := h'
-  have h1 := hmin k' z' r' hz' ha' ht'
-  have h2 := hmin' k z r hz ha ht
+  obtain ⟨z, hz, hd, -, hmin⟩ := h
+  obtain ⟨z', hz', hd', -, hmin'⟩ := h'
+  have h1 := hmin k' z' r' hz' hd'
+  have h2 := hmin' k z r hz hd
   have hr : r = r' := le_antisymm h1.1 h2.1
   refine ⟨?_, hr⟩
   rcases lt_trichotomy k k' with hlt | heq | hgt
@@ -282,12 +343,69 @@ theorem IsBestSlowdown.unique {zones : List Zone} {pts : List Point} {k k' r r' 
   · have := h1.2 hgt
     omega
 
-theorem IsBestSlowdown.not_noSlowdown {zones : List Zone} {pts : List Point} {k r : Nat}
-    (h : IsBestSlowdown zones pts k r) : ¬ NoSlowdown zones pts := by
-  obtain ⟨z, hz, ha, ht, hlt, -⟩ := h
+theorem IsBest.not_noSlowdown {zones : List Zone} {pts : List Point} {k r : Nat}
+    (h : IsBest zones pts k r) : ¬ NoSlowdown zones pts := by
+  obtain ⟨z, hz, hd, hlt, -⟩ := h
   intro hn
-  have := hn z (List.mem_of_getElem? hz) r ha ht
+  have := hn z (List.mem_of_getElem? hz) r hd
   omega
+
+theorem IsBestSlowdown.isBest {zones : List Zone} {pts : List Point} {k r : Nat}
+    (h : IsBestSlowdown zones pts k r) : IsBest zones pts k r := by
+  obtain ⟨z, hz, ha, ht, hlt, hmin⟩ := h
+  exact ⟨z, hz, demand_of_slowdown ha ht, hlt, hmin⟩
+
+theorem IsBestApproach.isBest {zones : List Zone} {pts : List Point} {k r : Nat}
+    (h : IsBestApproach zones pts k r) : IsBest zones pts k r := by
+  obtain ⟨z, hz, -, hd, hlt, hmin⟩ := h
+  exact ⟨z, hz, hd, hlt, hmin⟩
+
+theorem IsBestSlowdown.unique {zones : List Zone} {pts : List Point} {k k' r r' : Nat}
+    (h : IsBestSlowdown zones pts k r) (h' : IsBestSlowdown zones pts k' r') :
+    k = k' ∧ r = r' := h.isBest.unique h'.isBest
+
+theorem IsBestSlowdown.not_noSlowdown {zones : List Zone} {pts : List Point} {k r : Nat}
+    (h : IsBestSlowdown zones pts k r) : ¬ NoSlowdown zones pts := h.isBest.not_noSlowdown
+
+/-- The best zone is a slowdown zone or an approach zone. -/
+theorem isBest_iff (zones : List Zone) (pts : List Point) (k r : Nat) :
+    IsBest zones pts k r ↔ IsBestSlowdown zones pts k r ∨ IsBestApproach zones pts k r := by
+  constructor
+  · rintro ⟨z, hz, hd, hlt, hmin⟩
+    cases ha : z.action with
+    | stop => rw [demand_of_stop pts ha] at hd; cases hd
+    | slowdown r0 =>
+      obtain ⟨rfl, ht⟩ := (demand_slowdown_iff pts r ha).mp hd
+      exact Or.inl ⟨z, hz, ha, ht, hlt, hmin⟩
+    | approach c => exact Or.inr ⟨z, hz, (isApproach_iff z).mpr ⟨c, ha⟩, hd, hlt, hmin⟩
+  · rintro (h | h)
+    · exact h.isBest
+    · exact h.isBest
+
+/-- The best zone is a slowdown zone iff it is not an approach zone. -/
+theorem isBestSlowdown_iff (cfg : Config) (pts : List Point) (k r : Nat) :
+    IsBestSlowdown cfg.zones pts k r ↔ IsBest cfg.zones pts k r ∧ cfg.approachAt k = false := by
+  constructor
+  · intro h
+    refine ⟨h.isBest, ?_⟩
+    obtain ⟨z, hz, ha, -⟩ := h
+    simp [Config.approachAt, hz, Zone.isApproach, ha]
+  · rintro ⟨hb, hk⟩
+    rcases (isBest_iff _ _ _ _).mp hb with h | ⟨z, hz, hap, -⟩
+    · exact h
+    · simp [Config.approachAt, hz, hap] at hk
+
+theorem isBestApproach_iff (cfg : Config) (pts : List Point) (k r : Nat) :
+    IsBestApproach cfg.zones pts k r ↔ IsBest cfg.zones pts k r ∧ cfg.approachAt k = true := by
+  constructor
+  · intro h
+    refine ⟨h.isBest, ?_⟩
+    obtain ⟨z, hz, hap, -⟩ := h
+    simp [Config.approachAt, hz, hap]
+  · rintro ⟨hb, hk⟩
+    rcases (isBest_iff _ _ _ _).mp hb with ⟨z, hz, ha, -⟩ | h
+    · simp [Config.approachAt, hz, Zone.isApproach, ha] at hk
+    · exact h
 
 /-- The selection loop over a zone list, as in `bestSlowdown`. -/
 private def bestOf (zones : List Zone) (pts : List Point) : Nat × Option Nat :=
@@ -295,7 +413,7 @@ private def bestOf (zones : List Zone) (pts : List Point) : Nat × Option Nat :=
 
 private theorem bestOf_spec (zones : List Zone) (pts : List Point) :
     (bestOf zones pts = (F64.one, none) ∧ NoSlowdown zones pts) ∨
-    ∃ k r, bestOf zones pts = (r, some k) ∧ IsBestSlowdown zones pts k r := by
+    ∃ k r, bestOf zones pts = (r, some k) ∧ IsBest zones pts k r := by
   induction zones using List.reverseRecOn with
   | nil => left; simp [bestOf, NoSlowdown]
   | append_singleton zs z ih =>
@@ -303,56 +421,56 @@ private theorem bestOf_spec (zones : List Zone) (pts : List Point) :
       simp [bestOf, List.zipIdx_append, List.foldl_append]
     rw [hfold]
     -- what the new zone contributes
-    cases haz : z.action with
-    | stop =>
+    cases hd : z.demand pts with
+    | none =>
       have hstep : ∀ b, slowdownStep pts b (z, zs.length) = b := by
-        intro b; simp [slowdownStep, haz]
+        intro b; simp [slowdownStep, hd]
       rw [hstep]
-      rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, hz0, ha0, ht0, hlt0, hmin⟩
+      rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, hz0, hd0, hlt0, hmin⟩
       · left
         refine ⟨hb, ?_⟩
-        intro z' hz' r' ha' ht'
+        intro z' hz' r' hd'
         rcases List.mem_append.mp hz' with h | h
-        · exact hn z' h r' ha' ht'
+        · exact hn z' h r' hd'
         · simp only [List.mem_singleton] at h
           subst h
-          simp [haz] at ha'
+          simp [hd] at hd'
       · right
-        refine ⟨k, r, hb, z0, ?_, ha0, ht0, hlt0, ?_⟩
+        refine ⟨k, r, hb, z0, ?_, hd0, hlt0, ?_⟩
         · have hk := (List.getElem?_eq_some_iff.mp hz0).1
           simp [List.getElem?_append_left hk, hz0]
-        · intro j z' r' hz' ha' ht'
+        · intro j z' r' hz' hd'
           by_cases hj : j < zs.length
           · rw [List.getElem?_append_left hj] at hz'
-            exact hmin j z' r' hz' ha' ht'
+            exact hmin j z' r' hz' hd'
           · have hj' := (List.getElem?_eq_some_iff.mp hz').1
             simp only [List.length_append, List.length_singleton] at hj'
             have : j = zs.length := by omega
             subst this
             simp only [List.getElem?_concat_length, Option.some.injEq] at hz'
             subst hz'
-            simp [haz] at ha'
-    | slowdown rz =>
-      by_cases hsel : z.triggered pts = true ∧ rz < (bestOf zs pts).1
+            simp [hd] at hd'
+    | some rz =>
+      by_cases hsel : rz < (bestOf zs pts).1
       · -- the new zone replaces the best so far
         have hstep : slowdownStep pts (bestOf zs pts) (z, zs.length) = (rz, some zs.length) := by
-          simp [slowdownStep, haz, hsel.1, hsel.2]
+          simp [slowdownStep, hd, hsel]
         rw [hstep]
         right
-        refine ⟨zs.length, rz, rfl, z, by simp, haz, hsel.1, ?_, ?_⟩
-        · rcases ih with ⟨hb, -⟩ | ⟨k, r, hb, z0, -, -, -, hlt0, -⟩
-          · have := hsel.2; rw [hb] at this; exact this
-          · have := hsel.2; rw [hb] at this; exact lt_trans this hlt0
-        · intro j z' r' hz' ha' ht'
+        refine ⟨zs.length, rz, rfl, z, by simp, hd, ?_, ?_⟩
+        · rcases ih with ⟨hb, -⟩ | ⟨k, r, hb, z0, -, -, hlt0, -⟩
+          · have := hsel; rw [hb] at this; exact this
+          · have := hsel; rw [hb] at this; exact lt_trans this hlt0
+        · intro j z' r' hz' hd'
           by_cases hj : j < zs.length
           · rw [List.getElem?_append_left hj] at hz'
-            rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, -, -, -, -, hmin⟩
-            · have h1 := hn z' (List.mem_of_getElem? hz') r' ha' ht'
-              have := hsel.2; rw [hb] at this
+            rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, -, -, -, hmin⟩
+            · have h1 := hn z' (List.mem_of_getElem? hz') r' hd'
+              have := hsel; rw [hb] at this
               simp only at this
               omega
-            · have h1 := (hmin j z' r' hz' ha' ht').1
-              have := hsel.2; rw [hb] at this
+            · have h1 := (hmin j z' r' hz' hd').1
+              have := hsel; rw [hb] at this
               simp only at this
               omega
           · have hj' := (List.getElem?_eq_some_iff.mp hz').1
@@ -361,62 +479,57 @@ private theorem bestOf_spec (zones : List Zone) (pts : List Point) :
             subst this
             simp only [List.getElem?_concat_length, Option.some.injEq] at hz'
             subst hz'
-            rw [haz] at ha'
-            cases ha'
+            rw [hd] at hd'
+            cases hd'
             simp
       · -- the best so far is kept
         have hstep : slowdownStep pts (bestOf zs pts) (z, zs.length) = bestOf zs pts := by
-          simp only [slowdownStep, haz]
-          split
-          · rename_i h
-            exact absurd (by simpa using h) hsel
-          · rfl
+          simp [slowdownStep, hd, hsel]
         rw [hstep]
-        rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, hz0, ha0, ht0, hlt0, hmin⟩
+        rcases ih with ⟨hb, hn⟩ | ⟨k, r, hb, z0, hz0, hd0, hlt0, hmin⟩
         · left
           refine ⟨hb, ?_⟩
-          intro z' hz' r' ha' ht'
+          intro z' hz' r' hd'
           rcases List.mem_append.mp hz' with h | h
-          · exact hn z' h r' ha' ht'
+          · exact hn z' h r' hd'
           · simp only [List.mem_singleton] at h
             subst h
-            rw [haz] at ha'
-            cases ha'
+            rw [hd] at hd'
+            cases hd'
             rw [hb] at hsel
-            simp only [not_and, not_lt] at hsel
-            exact hsel ht'
+            simpa using hsel
         · right
           have hk := (List.getElem?_eq_some_iff.mp hz0).1
-          refine ⟨k, r, hb, z0, ?_, ha0, ht0, hlt0, ?_⟩
+          refine ⟨k, r, hb, z0, ?_, hd0, hlt0, ?_⟩
           · simp [List.getElem?_append_left hk, hz0]
-          · intro j z' r' hz' ha' ht'
+          · intro j z' r' hz' hd'
             by_cases hj : j < zs.length
             · rw [List.getElem?_append_left hj] at hz'
-              exact hmin j z' r' hz' ha' ht'
+              exact hmin j z' r' hz' hd'
             · have hj' := (List.getElem?_eq_some_iff.mp hz').1
               simp only [List.length_append, List.length_singleton] at hj'
               have : j = zs.length := by omega
               subst this
               simp only [List.getElem?_concat_length, Option.some.injEq] at hz'
               subst hz'
-              rw [haz] at ha'
-              cases ha'
+              rw [hd] at hd'
+              cases hd'
               rw [hb] at hsel
-              simp only [not_and, not_lt] at hsel
-              exact ⟨hsel ht', fun h => by omega⟩
+              simp only [not_lt] at hsel
+              exact ⟨hsel, fun h => by omega⟩
 
 /-- `bestSlowdown` either selects nothing and returns the ratio 1, with no
-slowdown zone below 1 triggered, or selects the best slowdown zone. -/
+zone demanding a ratio below 1, or selects the best zone. -/
 theorem bestSlowdown_spec (cfg : Config) (pts : List Point) :
     (bestSlowdown cfg pts = (F64.one, none) ∧ NoSlowdown cfg.zones pts) ∨
-    ∃ k r, bestSlowdown cfg pts = (r, some k) ∧ IsBestSlowdown cfg.zones pts k r :=
+    ∃ k r, bestSlowdown cfg pts = (r, some k) ∧ IsBest cfg.zones pts k r :=
   bestOf_spec cfg.zones pts
 
-/-- R13: `bestSlowdown` selects zone `k` with ratio `r` iff `k` is the first
-triggered slowdown zone with the smallest ratio pattern, and that is below
-the pattern of 1.0. -/
+/-- R13, N39: `bestSlowdown` selects zone `k` with ratio `r` iff `k` is the
+first zone that demands the smallest ratio pattern, and that is below the
+pattern of 1.0. -/
 theorem bestSlowdown_eq_some_iff (cfg : Config) (pts : List Point) (k r : Nat) :
-    bestSlowdown cfg pts = (r, some k) ↔ IsBestSlowdown cfg.zones pts k r := by
+    bestSlowdown cfg pts = (r, some k) ↔ IsBest cfg.zones pts k r := by
   rcases bestSlowdown_spec cfg pts with ⟨hb, hn⟩ | ⟨k', r', hb, hbest⟩
   · rw [hb]
     constructor
@@ -431,8 +544,8 @@ theorem bestSlowdown_eq_some_iff (cfg : Config) (pts : List Point) (k r : Nat) :
       obtain ⟨rfl, rfl⟩ := hbest.unique h
       rfl
 
-/-- R13: `bestSlowdown` selects nothing iff no slowdown zone with a ratio
-below 1 is triggered. -/
+/-- R13, N39: `bestSlowdown` selects nothing iff no zone demands a ratio
+below 1. -/
 theorem bestSlowdown_snd_eq_none_iff (cfg : Config) (pts : List Point) :
     (bestSlowdown cfg pts).2 = none ↔ NoSlowdown cfg.zones pts := by
   rcases bestSlowdown_spec cfg pts with ⟨hb, hn⟩ | ⟨k', r', hb, hbest⟩
@@ -440,20 +553,20 @@ theorem bestSlowdown_snd_eq_none_iff (cfg : Config) (pts : List Point) :
   · simp only [hb, reduceCtorEq, false_iff]
     exact hbest.not_noSlowdown
 
-/-- If a slowdown zone with ratio below 1 is triggered, there is a best one,
-and its ratio is at most that zone's. -/
-theorem exists_isBestSlowdown {zones : List Zone} {pts : List Point} {z : Zone} {rz : Nat}
-    (hz : z ∈ zones) (ha : z.action = .slowdown rz) (ht : z.triggered pts = true)
-    (hlt : rz < F64.one) : ∃ k r, IsBestSlowdown zones pts k r ∧ r ≤ rz := by
+/-- If a zone demands a ratio below 1, there is a best one, and its ratio is
+at most that zone's. -/
+theorem exists_isBest {zones : List Zone} {pts : List Point} {z : Zone} {rz : Nat}
+    (hz : z ∈ zones) (hd : z.demand pts = some rz) (hlt : rz < F64.one) :
+    ∃ k r, IsBest zones pts k r ∧ r ≤ rz := by
   rcases bestSlowdown_spec ⟨zones, true, 0, 0⟩ pts with ⟨-, hn⟩ | ⟨k, r, -, hbest⟩
-  · have := hn z hz rz ha ht
+  · have := hn z hz rz hd
     omega
   · refine ⟨k, r, hbest, ?_⟩
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hz
-    obtain ⟨z0, -, -, -, -, hmin⟩ := hbest
-    exact (hmin j z rz hj ha ht).1
+    obtain ⟨z0, -, -, -, hmin⟩ := hbest
+    exact (hmin j z rz hj hd).1
 
-/-! ## The action for given points (R12 to R14) -/
+/-! ## The action for given points (R12 to R14, N39) -/
 
 /-- R12: the zones demand a stop named after zone `k` iff `k` is the first
 triggered stop zone. -/
@@ -464,22 +577,60 @@ theorem zonesAction_eq_stopZone_iff (cfg : Config) (pts : List Point) (k : Nat) 
   cases h : firstStop cfg pts with
   | some k' => simp
   | none =>
-    rcases hb : bestSlowdown cfg pts with ⟨r, _ | k'⟩ <;> simp
+    rcases hb : bestSlowdown cfg pts with ⟨r, _ | k'⟩
+    · simp
+    · by_cases hk : cfg.approachAt k' = true <;> simp [hk]
 
 /-- R12, R13: the zones demand a slowdown by `r`, named after zone `k`, iff no
-stop zone is triggered and `k` is the best slowdown zone, with ratio `r`. -/
+stop zone is triggered and `k` is the best zone, a slowdown zone, with ratio
+`r`. -/
 theorem zonesAction_eq_slowdown_iff (cfg : Config) (pts : List Point) (k r : Nat) :
     zonesAction cfg pts = .slowdown k r ↔
       NoStop cfg.zones pts ∧ IsBestSlowdown cfg.zones pts k r := by
-  rw [← firstStop_eq_none_iff, ← bestSlowdown_eq_some_iff]
+  rw [← firstStop_eq_none_iff, isBestSlowdown_iff, ← bestSlowdown_eq_some_iff]
   unfold zonesAction
   cases h : firstStop cfg pts with
   | some k' => simp
   | none =>
-    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩ <;> simp [and_comm]
+    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩
+    · simp
+    · cases hk : cfg.approachAt k'
+      · simp only [hk, Bool.false_eq_true, ↓reduceIte, Action.slowdown.injEq, true_and,
+          Prod.mk.injEq, Option.some.injEq]
+        constructor
+        · rintro ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, hk⟩
+        · rintro ⟨⟨rfl, rfl⟩, -⟩; exact ⟨rfl, rfl⟩
+      · simp only [hk, ↓reduceIte, reduceCtorEq, true_and, Prod.mk.injEq, Option.some.injEq,
+          false_iff]
+        rintro ⟨⟨-, rfl⟩, hk'⟩
+        rw [hk] at hk'; cases hk'
+
+/-- R12, N39: the zones demand an approach by `r`, named after zone `k`, iff
+no stop zone is triggered and `k` is the best zone, an approach zone, with
+ratio `r`. -/
+theorem zonesAction_eq_approach_iff (cfg : Config) (pts : List Point) (k r : Nat) :
+    zonesAction cfg pts = .approach k r ↔
+      NoStop cfg.zones pts ∧ IsBestApproach cfg.zones pts k r := by
+  rw [← firstStop_eq_none_iff, isBestApproach_iff, ← bestSlowdown_eq_some_iff]
+  unfold zonesAction
+  cases h : firstStop cfg pts with
+  | some k' => simp
+  | none =>
+    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩
+    · simp
+    · cases hk : cfg.approachAt k'
+      · simp only [hk, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, true_and, Prod.mk.injEq,
+          Option.some.injEq, false_iff]
+        rintro ⟨⟨-, rfl⟩, hk'⟩
+        rw [hk] at hk'; cases hk'
+      · simp only [hk, ↓reduceIte, Action.approach.injEq, true_and, Prod.mk.injEq,
+          Option.some.injEq]
+        constructor
+        · rintro ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, hk⟩
+        · rintro ⟨⟨rfl, rfl⟩, -⟩; exact ⟨rfl, rfl⟩
 
 /-- R14: the zones leave the command alone iff no stop zone is triggered and
-no slowdown zone with a ratio below 1 is triggered. -/
+no zone demands a ratio below 1. -/
 theorem zonesAction_eq_pass_iff (cfg : Config) (pts : List Point) :
     zonesAction cfg pts = .pass ↔ NoStop cfg.zones pts ∧ NoSlowdown cfg.zones pts := by
   rw [← firstStop_eq_none_iff, ← bestSlowdown_snd_eq_none_iff]
@@ -487,7 +638,9 @@ theorem zonesAction_eq_pass_iff (cfg : Config) (pts : List Point) :
   cases h : firstStop cfg pts with
   | some k' => simp
   | none =>
-    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩ <;> simp
+    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩
+    · simp
+    · by_cases hk : cfg.approachAt k' = true <;> simp [hk]
 
 /-- `stopSource` is never the answer of the zones; it is reserved for an
 invalid source (R8). -/
@@ -497,20 +650,23 @@ theorem zonesAction_ne_stopSource (cfg : Config) (pts : List Point) :
   cases h : firstStop cfg pts with
   | some k' => simp
   | none =>
-    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩ <;> simp
+    rcases hb : bestSlowdown cfg pts with ⟨r', _ | k'⟩
+    · simp
+    · by_cases hk : cfg.approachAt k' = true <;> simp [hk]
 
-/-- The action depends on the zones and the points only through the action of
-each zone, in order, and whether it is triggered. -/
+/-- The action depends on the zones and the points only through, for each
+zone in order: whether it is a triggered stop zone, the ratio it demands, and
+whether it is an approach zone. -/
 theorem zonesAction_eq_of_map (cfg cfg' : Config) (pts pts' : List Point)
-    (h : cfg.zones.map (fun z => (z.action, z.triggered pts)) =
-      cfg'.zones.map (fun z => (z.action, z.triggered pts'))) :
+    (h : cfg.zones.map (fun z => (z.isStop && z.triggered pts, z.demand pts, z.isApproach)) =
+      cfg'.zones.map (fun z => (z.isStop && z.triggered pts', z.demand pts', z.isApproach))) :
     zonesAction cfg pts = zonesAction cfg' pts' := by
   have hfirst : firstStop cfg pts = firstStop cfg' pts' := by
     rw [firstStop_eq_findIdx?, firstStop_eq_findIdx?]
     have key : ∀ (zs : List Zone) (q : List Point),
         zs.findIdx? (fun z => z.isStop && z.triggered q) =
-          (zs.map (fun z => (z.action, z.triggered q))).findIdx?
-            (fun a => (match a.1 with | .stop => true | .slowdown _ => false) && a.2) := by
+          (zs.map (fun z => (z.isStop && z.triggered q, z.demand q, z.isApproach))).findIdx?
+            (fun a => a.1) := by
       intro zs q
       rw [List.findIdx?_map]
       rfl
@@ -518,19 +674,26 @@ theorem zonesAction_eq_of_map (cfg cfg' : Config) (pts pts' : List Point)
   have hbest : bestSlowdown cfg pts = bestSlowdown cfg' pts' := by
     have key : ∀ (zs : List Zone) (q : List Point),
         zs.zipIdx.foldl (slowdownStep q) (F64.one, none) =
-          (zs.map (fun z => (z.action, z.triggered q))).zipIdx.foldl
-            (fun (best : Nat × Option Nat) (ai : (ZoneAction × Bool) × Nat) =>
-              match ai.1.1 with
-              | .stop => best
-              | .slowdown r => if ai.1.2 && decide (r < best.1) then (r, some ai.2) else best)
+          (zs.map (fun z => (z.isStop && z.triggered q, z.demand q, z.isApproach))).zipIdx.foldl
+            (fun (best : Nat × Option Nat) (ai : (Bool × Option Nat × Bool) × Nat) =>
+              match ai.1.2.1 with
+              | some r => if r < best.1 then (r, some ai.2) else best
+              | none => best)
             (F64.one, none) := by
       intro zs q
       rw [List.zipIdx_map, List.foldl_map]
       rfl
     unfold bestSlowdown
     rw [key, key, h]
+  have happ : ∀ k, cfg.approachAt k = cfg'.approachAt k := by
+    intro k
+    have hk := congrArg (fun l => l[k]?.map (fun a => a.2.2)) h
+    simp only [List.getElem?_map, Option.map_map] at hk
+    unfold Config.approachAt
+    cases h1 : cfg.zones[k]? <;> cases h2 : cfg'.zones[k]? <;> simp_all
   unfold zonesAction
   rw [hfirst, hbest]
+  simp only [happ]
 
 /-- The action depends on the points only through which zones they trigger. -/
 theorem zonesAction_congr (cfg : Config) (pts pts' : List Point)
@@ -539,7 +702,7 @@ theorem zonesAction_congr (cfg : Config) (pts pts' : List Point)
   apply zonesAction_eq_of_map
   apply List.map_congr_left
   intro z hz
-  rw [h z hz]
+  simp only [Zone.demand, h z hz]
 
 /-! ## The zones with their shapes filled in (N32, N34) -/
 
@@ -621,5 +784,81 @@ theorem withShapes_action (cfg : Config) (shapes : List (Option TopicShape)) (k 
     rcases (withShape_fields z0 (shapes.getD k none)).2.1 with h | ⟨h1, ⟨t, ht, hu⟩, h2⟩
     · exact Or.inl h
     · exact Or.inr ⟨h1, by unfold shapeUnusable; rw [ht]; exact hu, h2⟩
+
+/-! ## The zones with their claims filled in (N38) -/
+
+/-- A claim changes nothing of a zone that is not an approach zone. -/
+theorem withClaim_of_not_approach (z : Zone) (c : Nat) (h : z.isApproach = false) :
+    z.withClaim c = z := by
+  unfold Zone.withClaim
+  unfold Zone.isApproach at h
+  cases ha : z.action <;> simp_all
+
+/-- An approach zone takes the claim; nothing else of it changes. -/
+theorem withClaim_of_approach (z : Zone) (c c0 : Nat) (h : z.action = .approach c0) :
+    z.withClaim c = { z with action := .approach c } := by
+  simp [Zone.withClaim, h]
+
+/-- A claim changes neither the shape, the threshold nor the flag of a zone,
+nor what kind of zone it is. -/
+theorem withClaim_fields (z : Zone) (c : Nat) :
+    (z.withClaim c).shape = z.shape ∧ (z.withClaim c).minPoints = z.minPoints ∧
+      (z.withClaim c).enabled = z.enabled ∧ (z.withClaim c).isStop = z.isStop ∧
+      (z.withClaim c).isApproach = z.isApproach := by
+  unfold Zone.withClaim
+  cases ha : z.action <;> simp [Zone.isStop, Zone.isApproach, ha]
+
+/-- A claim does not change whether a zone is triggered. -/
+theorem withClaim_triggered (z : Zone) (c : Nat) (pts : List Point) :
+    (z.withClaim c).triggered pts = z.triggered pts := by
+  obtain ⟨h1, h2, h3, -, -⟩ := withClaim_fields z c
+  unfold Zone.triggered Zone.count
+  rw [h1, h2, h3]
+
+/-- A claim does not change the action of a stop zone or a slowdown zone. -/
+theorem withClaim_action_of_not_approach (z : Zone) (c : Nat) (h : z.isApproach = false) :
+    (z.withClaim c).action = z.action := by
+  rw [withClaim_of_not_approach z c h]
+
+theorem withClaims_length (cfg : Config) (claims : List Nat) :
+    (cfg.withClaims claims).zones.length = cfg.zones.length := by
+  simp [Config.withClaims]
+
+/-- Zone `k` of the configuration with claims is zone `k` with entry `k` of
+the claims, or with the pattern 0 if there is no such entry. -/
+theorem withClaims_getElem? (cfg : Config) (claims : List Nat) (k : Nat) :
+    (cfg.withClaims claims).zones[k]? =
+      cfg.zones[k]?.map (fun z => z.withClaim (claims.getD k 0)) := by
+  simp only [Config.withClaims, List.getElem?_map, List.getElem?_zipIdx]
+  cases cfg.zones[k]? <;> simp
+
+theorem withClaims_fields (cfg : Config) (claims : List Nat) :
+    (cfg.withClaims claims).sourceEnabled = cfg.sourceEnabled ∧
+      (cfg.withClaims claims).sourceTimeout = cfg.sourceTimeout ∧
+      (cfg.withClaims claims).stopPubTimeout = cfg.stopPubTimeout := ⟨rfl, rfl, rfl⟩
+
+theorem withClaims_approachAt (cfg : Config) (claims : List Nat) (k : Nat) :
+    (cfg.withClaims claims).approachAt k = cfg.approachAt k := by
+  unfold Config.approachAt
+  rw [withClaims_getElem?]
+  cases cfg.zones[k]? with
+  | none => rfl
+  | some z => simp [(withClaim_fields z _).2.2.2.2]
+
+/-- A configuration without approach zones is not changed by claims. -/
+theorem withClaims_of_no_approach (cfg : Config) (claims : List Nat)
+    (h : ∀ z ∈ cfg.zones, z.isApproach = false) : cfg.withClaims claims = cfg := by
+  have hz : (cfg.withClaims claims).zones = cfg.zones := by
+    apply List.ext_getElem?
+    intro k
+    rw [withClaims_getElem?]
+    cases hk : cfg.zones[k]? with
+    | none => rfl
+    | some z =>
+      simp only [Option.map_some, Option.some.injEq]
+      exact withClaim_of_not_approach z _ (h z (List.mem_of_getElem? hk))
+  cases cfg
+  rw [Config.withClaims, Config.mk.injEq]
+  exact ⟨hz, rfl, rfl, rfl⟩
 
 end ROSlean.CollisionMonitor

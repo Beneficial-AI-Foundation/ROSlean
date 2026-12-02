@@ -232,11 +232,155 @@ theorem nearBoundary_near (vs : List Point) (p : Point) (h : nearBoundary vs p =
 
 /-! ## Zones -/
 
+/-! ### A point outside the bounding box has an even number of crossings -/
+
+/-- An edge whose ends are not to the right of `p.x` is not crossed by the
+ray from `p` towards +x when `p` is to the right of both. -/
+private theorem crosses_false_of_right (p a b : Point) (ha : a.x < p.x) (hb : b.x < p.x) :
+    crosses p a b = false := by
+  unfold crosses
+  by_cases hs : (decide (p.y ≤ a.y) == decide (b.y < p.y)) = true
+  · simp only [hs, Bool.true_and]
+    simp only [beq_iff_eq, decide_eq_decide] at hs
+    split
+    · rename_i hd
+      have h1 : ¬ p.y ≤ a.y := fun h => by have := hs.mp h; omega
+      have h2 : ¬ b.y < p.y := fun h => h1 (hs.mpr h)
+      simp only [decide_eq_false_iff_not, not_lt]
+      nlinarith [mul_nonneg (sub_nonneg.mpr (le_of_lt (lt_of_not_ge h1)))
+        (sub_nonneg.mpr (le_of_lt (sub_lt_sub_right hb a.x))),
+        mul_nonneg (sub_nonneg.mpr (not_lt.mp h2)) (sub_nonneg.mpr (le_of_lt ha))]
+    · rename_i hd
+      by_cases h1 : p.y ≤ a.y
+      · have h2 : b.y < p.y := hs.mp h1
+        simp only [decide_eq_false_iff_not, not_lt]
+        nlinarith [mul_nonneg (sub_nonneg.mpr h1)
+          (sub_nonneg.mpr (le_of_lt (sub_lt_sub_right hb a.x))),
+          mul_nonneg (sub_nonneg.mpr (le_of_lt h2)) (sub_nonneg.mpr (le_of_lt ha))]
+      · have h2 : ¬ b.y < p.y := fun h => h1 (hs.mpr h)
+        omega
+  · simp only [Bool.not_eq_true] at hs
+    simp [hs]
+
+/-- An edge that passes the height of `p` is crossed by the ray from `p`
+towards +x when `p` is to the left of both its ends. -/
+private theorem crosses_of_left (p a b : Point) (ha : p.x < a.x) (hb : p.x < b.x) :
+    crosses p a b = (decide (p.y ≤ a.y) == decide (b.y < p.y)) := by
+  unfold crosses
+  by_cases hs : (decide (p.y ≤ a.y) == decide (b.y < p.y)) = true
+  · simp only [hs, Bool.true_and]
+    simp only [beq_iff_eq, decide_eq_decide] at hs
+    split
+    · rename_i hd
+      have h1 : ¬ p.y ≤ a.y := fun h => by have := hs.mp h; omega
+      have h2 : ¬ b.y < p.y := fun h => h1 (hs.mpr h)
+      simp only [decide_eq_true_eq]
+      nlinarith [mul_pos (sub_pos.mpr (lt_of_not_ge h1)) (sub_pos.mpr hb),
+        mul_nonneg (sub_nonneg.mpr (not_lt.mp h2)) (sub_nonneg.mpr (le_of_lt ha))]
+    · rename_i hd
+      by_cases h1 : p.y ≤ a.y
+      · have h2 : b.y < p.y := hs.mp h1
+        simp only [decide_eq_true_eq]
+        nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr (le_of_lt hb)),
+          mul_pos (sub_pos.mpr h2) (sub_pos.mpr ha)]
+      · have h2 : ¬ b.y < p.y := fun h => h1 (hs.mpr h)
+        omega
+  · simp only [Bool.not_eq_true] at hs
+    simp [hs]
+
+/-- Along a chain of points, the number of steps on which a flag changes is
+odd iff the flag differs between the first point and the last. -/
+private theorem countP_changes {α : Type} (f : α → Bool) (x : α) (vs : List α) :
+    ((x :: vs).zip vs).countP (fun e => f e.1 != f e.2) % 2 =
+      if f x != f (vs.getLast?.getD x) then 1 else 0 := by
+  induction vs generalizing x with
+  | nil => simp
+  | cons v vs ih =>
+    have hz : ((x :: v :: vs).zip (v :: vs)) = (x, v) :: ((v :: vs).zip vs) := rfl
+    have hl : (v :: vs).getLast?.getD x = vs.getLast?.getD v := by
+      cases vs with
+      | nil => rfl
+      | cons w ws =>
+        rw [List.getLast?_cons_cons]
+        cases h : (w :: ws).getLast? with
+        | none => simp at h
+        | some l => rfl
+    rw [hz, List.countP_cons, hl, Nat.add_mod, ih v]
+    cases f x <;> cases f v <;> cases f (vs.getLast?.getD v) <;> rfl
+
+/-- Around a closed polygon a flag of the vertices changes an even number of
+times. -/
+private theorem countP_changes_edges {f : Point → Bool} (vs : List Point) :
+    (edges vs).countP (fun e => f e.1 != f e.2) % 2 = 0 := by
+  unfold edges
+  cases hl : vs.getLast? with
+  | none => rfl
+  | some l =>
+    simp only
+    rw [countP_changes f l vs, hl]
+    simp
+
+/-- **A point outside the bounding box has an even number of crossings**, so
+it is not inside by upstream's rule (R10). To the right of the box, above it
+or below it there is no crossing at all; to the left of it every edge that
+passes the point's height is crossed, and around a closed polygon those are
+even in number. -/
+theorem crossings_even_of_not_has (vs : List Point) (p : Point)
+    (h : (boxOf vs).has p = false) :
+    (edges vs).countP (fun e => crosses p e.1 e.2) % 2 = 0 := by
+  have hbox : ∀ e ∈ edges vs,
+      ((boxOf vs).minX ≤ e.1.x ∧ e.1.x ≤ (boxOf vs).maxX ∧
+        (boxOf vs).minY ≤ e.1.y ∧ e.1.y ≤ (boxOf vs).maxY) ∧
+      ((boxOf vs).minX ≤ e.2.x ∧ e.2.x ≤ (boxOf vs).maxX ∧
+        (boxOf vs).minY ≤ e.2.y ∧ e.2.y ≤ (boxOf vs).maxY) := fun e he =>
+    ⟨boxOf_spec vs e.1 (mem_of_mem_edges vs e he).1, boxOf_spec vs e.2 (mem_of_mem_edges vs e he).2⟩
+  by_cases hleft : p.x < (boxOf vs).minX
+  · -- every edge that passes the height of `p` is crossed
+    have hc : (edges vs).countP (fun e => crosses p e.1 e.2) =
+        (edges vs).countP
+          (fun e => (fun v : Point => decide (p.y ≤ v.y)) e.1 !=
+            (fun v : Point => decide (p.y ≤ v.y)) e.2) := by
+      apply List.countP_congr
+      intro e he
+      obtain ⟨⟨a1, -, -, -⟩, ⟨b1, -, -, -⟩⟩ := hbox e he
+      rw [crosses_of_left p e.1 e.2 (by omega) (by omega)]
+      by_cases h1 : p.y ≤ e.1.y <;> by_cases h2 : p.y ≤ e.2.y <;>
+        simp [h1, h2, not_lt.mpr, lt_of_not_ge]
+    rw [hc]
+    exact countP_changes_edges (f := fun v : Point => decide (p.y ≤ v.y)) vs
+  · -- no edge is crossed
+    have hz : (edges vs).countP (fun e => crosses p e.1 e.2) = 0 := by
+      rw [List.countP_eq_zero]
+      intro e he
+      obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ := hbox e he
+      simp only [Box.has, Bool.and_eq_false_iff, decide_eq_false_iff_not, not_le] at h
+      rcases h with ((h | h) | h) | h
+      · exact absurd h hleft
+      · rw [crosses_false_of_right p e.1 e.2 (by omega) (by omega)]; simp
+      · unfold crosses
+        have : (decide (p.y ≤ e.1.y) == decide (e.2.y < p.y)) = false := by
+          simp only [beq_eq_false_iff_ne, ne_eq, decide_eq_decide]
+          omega
+        simp [this]
+      · unfold crosses
+        have : (decide (p.y ≤ e.1.y) == decide (e.2.y < p.y)) = false := by
+          simp only [beq_eq_false_iff_ne, ne_eq, decide_eq_decide]
+          omega
+        simp [this]
+    rw [hz]
+
 /-- The polygon test with the edges and the box computed beforehand is
 `Shape.contains`. -/
 theorem containsEdges_eq (vs : List Point) (p : Point) :
     containsEdges (edges vs) (boxOf vs) p = (Shape.polygon vs).contains p := by
   simp only [containsEdges, Shape.contains, insidePolygon]
+  have hin : ((boxOf vs).has p &&
+      (edges vs).countP (fun e => crosses p e.1 e.2) % 2 == 1) =
+      ((edges vs).countP (fun e => crosses p e.1 e.2) % 2 == 1) := by
+    cases hb : (boxOf vs).has p with
+    | true => rfl
+    | false => simp [crossings_even_of_not_has vs p hb]
+  rw [hin]
   congr 1
   cases hn : nearBoundary vs p with
   | false =>
@@ -276,13 +420,17 @@ theorem firstStopFast_eq (cfg : Config) (pts : Array Point) :
     firstStopFast cfg pts = firstStop cfg pts.toList := by
   simp only [firstStopFast, firstStop, triggeredFast_eq]
 
+theorem demandFast_eq (z : Zone) (pts : Array Point) :
+    z.demandFast pts = z.demand pts.toList := by
+  unfold Zone.demandFast Zone.demand
+  cases z.action <;> simp only [triggeredFast_eq]
+
 theorem slowdownStepFast_eq (pts : Array Point) :
     slowdownStepFast pts = slowdownStep pts.toList := by
   funext best zi
   unfold slowdownStepFast slowdownStep
-  cases zi.1.action with
-  | stop => rfl
-  | slowdown r => simp only [triggeredFast_eq]
+  rw [demandFast_eq]
+  cases zi.1.demand pts.toList <;> rfl
 
 theorem bestSlowdownFast_eq (cfg : Config) (pts : Array Point) :
     bestSlowdownFast cfg pts = bestSlowdown cfg pts.toList := by
@@ -305,9 +453,10 @@ time and velocity: if `f i` is the converted pair `g i` for every index,
 command event carrying the coordinates `g 0, …, g (n - 1)` (or none). -/
 theorem stepCmdFast_eq (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : Option Nat)
     (f : Nat → Point) (g : Nat → Coords) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat)
     (hf : ∀ i, f i = scanPointMm (g i)) :
-    stepCmdFast cfg st now v n f zoneVerts =
-      step cfg st (.cmd now v (n.map fun n => (List.range n).map g) zoneVerts) := by
+    stepCmdFast cfg st now v n f zoneVerts claims =
+      step cfg st (.cmd now v (n.map fun n => (List.range n).map g) zoneVerts claims) := by
   have hs := sourcePointsBy_eq cfg st now n f g hf
   cases h : sourcePoints cfg st now (n.map fun n => (List.range n).map g) with
   | none =>
@@ -477,20 +626,21 @@ theorem pointAt_eq (a : ByteArray) (i : Nat) : pointAt a i = scanPointMm (pairAt
 /-- **The fast command is `Monitor.apply`** on the command event that
 carries the coordinate pairs of the array (or none) and the zone vertices. -/
 theorem applyCmdFast_eq (m : Monitor) (now : Nat) (v : Twist) (hasPoints : Bool)
-    (points : ByteArray) (zoneVerts : List (Option (List Coords))) :
-    m.applyCmdFast now v hasPoints points zoneVerts =
-      m.apply (.cmd now v (if hasPoints then some (decodePairs points) else none) zoneVerts) := by
+    (points : ByteArray) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    m.applyCmdFast now v hasPoints points zoneVerts claims =
+      m.apply
+        (.cmd now v (if hasPoints then some (decodePairs points) else none) zoneVerts claims) := by
   unfold Monitor.applyCmdFast Monitor.apply
   rw [stepCmdFast_eq m.cfg m.st now v (if hasPoints then some (points.size / pairSize) else none)
-    (pointAt points) (pairAt points) zoneVerts (pointAt_eq points)]
+    (pointAt points) (pairAt points) zoneVerts claims (pointAt_eq points)]
   cases hasPoints <;> rfl
 
 /-- **The exported command call is `cmOnCmd`**, on every monitor and for all
 arguments: the same state, the same output, every field. -/
 theorem cmOnCmdFast_eq (m : Monitor) (now lx ly lz ax ay az : UInt64) (hasPoints : UInt8)
-    (points zoneVerts : ByteArray) :
-    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts =
-      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts := by
+    (points zoneVerts claims : ByteArray) :
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
+      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims := by
   unfold cmOnCmdFast cmOnCmd cmdEvent pointsOfRaw
   rw [applyCmdFast_eq]
 
@@ -499,8 +649,8 @@ def Call.execFast (m : Monitor) : Call → Monitor
   | .lifecycle t => cmOnLifecycle m t
   | .scan now stamp rmin rmax a => cmOnScan m now stamp rmin rmax a
   | .shape zone foreign hasVerts verts => cmOnShape m zone foreign hasVerts verts
-  | .cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
-    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts
+  | .cmd now lx ly lz ax ay az hasPoints points zoneVerts claims =>
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims
 
 /-- **What C calls is what the theorems are about.** Each exported call
 returns the monitor that the definition the theorems are stated on returns
@@ -511,8 +661,8 @@ theorem execFast_eq_exec : Call.execFast = Call.exec := by
   | lifecycle t => rfl
   | scan now stamp rmin rmax a => rfl
   | shape zone foreign hasVerts verts => rfl
-  | cmd now lx ly lz ax ay az hasPoints points zoneVerts =>
-    exact cmOnCmdFast_eq m now lx ly lz ax ay az hasPoints points zoneVerts
+  | cmd now lx ly lz ax ay az hasPoints points zoneVerts claims =>
+    exact cmOnCmdFast_eq m now lx ly lz ax ay az hasPoints points zoneVerts claims
 
 theorem execFast_eq (m : Monitor) (cs : List Call) :
     cs.foldl Call.execFast m = cs.foldl Call.exec m := by
@@ -523,15 +673,15 @@ call C makes: after any sequence of exported calls, the five numbers read
 after the exported command call determine the model's output for its
 event. -/
 theorem cm_readBack_after_fast (b : Builder) (cs : List Call) (now lx ly lz ax ay az : UInt64)
-    (hasPoints : UInt8) (points zoneVerts : ByteArray)
+    (hasPoints : UInt8) (points zoneVerts claims : ByteArray)
     (hok : cmOk (cmNew b) = true) (hz : b.zones.length ≤ 2 ^ 32) :
     let m := cmOnCmdFast (cs.foldl Call.execFast (cmNew b)) now lx ly lz ax ay az hasPoints points
-      zoneVerts
+      zoneVerts claims
     outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
         (cmOutReportZone m).toNat =
       (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
-        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts)).2 := by
+        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2 := by
   rw [execFast_eq, cmOnCmdFast_eq]
-  exact cm_readBack_after b cs now lx ly lz ax ay az hasPoints points zoneVerts hok hz
+  exact cm_readBack_after b cs now lx ly lz ax ay az hasPoints points zoneVerts claims hok hz
 
 end ROSlean.CollisionMonitor.FFI

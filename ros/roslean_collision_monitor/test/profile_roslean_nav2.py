@@ -41,6 +41,14 @@ ND6 = ('after a polygon message with a non-finite coordinate the zone has no sha
        'its action until a usable message arrives: a stop, where upstream passes')
 ND6_STATE = "the stop demanded since the NaN message never ended, so no state message"
 ND11 = 'the same refusal; the message also says that footprint_topic is read for approach only'
+# The approach action (SPEC_NAV2 section 14). Written from the specification
+# on 2026-12-01 and NOT yet run against the node.
+ND15 = ('an approach zone whose time_before_collision or simulation_time_step is not finite and '
+        'positive is refused at configuration; upstream runs with it')
+ND16 = ('a footprint message whose pose cannot be looked up is ignored and the zone keeps the '
+        'footprint it had (ND16, ND18); upstream takes the vertices as they are, in the '
+        "message's frame")
+ND16_STATE = 'the zero demanded since the first footprint never ended, so no state message'
 
 EXPECT = {
     'lifecycle-shutdown-active': {'diffs': {
@@ -68,8 +76,19 @@ EXPECT = {
                'from an invalid source')},
     'shift-interpolation': {'skip': (
         'ND1', 'points exactly on a zone boundary: the two nodes are not expected to agree')},
-    'footprint-approach-unchanged': {'skip': (
-        'D1', 'action_type approach is outside the subset; the node refuses it')},
+    'approach-zero-horizon': {'refused': ('ND15', ND15)},
+    'approach-negative-horizon': {'refused': ('ND15', ND15)},
+    'approach-footprint-no-pose': {'diffs': {
+        # The first footprint could be placed; the three that cannot be are
+        # ignored, so the reading inside the robot is answered with zero
+        # throughout and the state does not change.
+        'the same vertices in a frame without transform': dict(
+            tag='ND16', why=ND16, out=(0.0, 0.0, 0.0), state=None),
+        'a square around the origin in a frame without transform': dict(
+            tag='ND16', why=ND16_STATE, state=None),
+        'a footprint stamped 3 s after the newest odom sample': dict(
+            tag='ND16', why=ND16, out=(0.0, 0.0, 0.0), state=None),
+    }},
     'footprint-edit-stop': {'log': ('ND11', ND11, ['polygon_sub_topic'])},
     'footprint-edit-slowdown': {'log': ('ND11', ND11, ['polygon_sub_topic'])},
     'footprint-edit-example-file': {'log': ('ND11', ND11, ['polygon_sub_topic'])},

@@ -28,12 +28,12 @@
   <div class="wrap hero">
     <p class="eyebrow"><a href="./#packages">Packages</a> / Collision monitor</p>
     <h1>Collision monitor</h1>
-    <p class="lede">The collision monitor is the last check before a driving command reaches the motors. It watches one laser scanner. Around the robot it has zones, shaped as circles or polygons. When something shows up in a zone, the monitor slows the command down or replaces it with a stop. Otherwise it lets the command through. In one case, explained below, it sends nothing at all. It is a rebuild of part of the collision monitor of Nav2, a widely used navigation package for ROS robots, and Nav2 can start it like the original once the settings are changed.</p>
+    <p class="lede">The collision monitor is the last check before a driving command reaches the motors. It watches one laser scanner. Around the robot it has zones, shaped as circles or polygons. When something shows up in a zone, the monitor slows the command down or replaces it with a stop. Otherwise it lets the command through. In one case, explained below, it sends nothing at all. It is a rebuild of part of the collision monitor of Nav2, a widely used navigation package for ROS robots, and Nav2 can start it like the original, with Nav2's standard settings unchanged.</p>
   </div>
 
   <div class="wrap">
     <section id="about">
-      <p class="note">Nav2’s standard settings use a kind of zone called <code>approach</code>, which our version does not have. It must be replaced with a stop or slowdown zone. In simulation, stop zones also blocked the commands Nav2 uses to free a stuck robot, and the robot was left standing in three of six test drives. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
+      <p class="note">Nav2’s standard settings use a kind of zone called <code>approach</code>: the monitor predicts how soon the robot would hit something and slows it in proportion. Our version has it. The prediction is ordinary C++ and is trusted, not proved; Lean proves what the monitor does with the result (<a href="gaps.html#approach">what is and is not proved</a>). In simulation, Nav2 drove 16 test drives with our monitor and that zone, and none left the robot standing, as in 17 test drives with the original. With stop zones in its place the robot was left standing in 7 of 16, because stop zones also block the commands Nav2 uses to free a stuck robot. Nothing has run on a real robot. <a href="gaps.html#nav2">Nav2 setup and limits</a>.</p>
 
       <h3 id="cm-where">Where it sits</h3>
       <figure class="flow">
@@ -138,22 +138,26 @@
       <h3 id="cm-theorem">Two of the theorems</h3>
       <p>The first says exactly when the monitor demands a stop: when it cannot rely on the scanner, or when something is inside a stop zone. It cannot rely on the scanner when the scan is missing, too old, or cannot be placed relative to the robot. These checks apply only if the scanner is switched on in the settings and has a time limit above zero.</p>
 <pre><code><span class="k">theorem</span> evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat)
-    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) :
-    (evaluate cfg st now scanPts zoneVerts).isStop = true ↔
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) :
+    (evaluate cfg st now scanPts zoneVerts claims).isStop = true ↔
       sourcePoints cfg st now scanPts = none ∨
       ∃ pts, sourcePoints cfg st now scanPts = some pts ∧
-        ∃ z ∈ (liveConfig cfg st zoneVerts).zones, z.action = .stop ∧ z.triggered pts = true</code></pre>
-      <p>The second says the monitor never asks for more speed than it was given. Its decision is always one of three: let the command through unchanged, stop, or slow down by a factor from the settings that is below 1.</p>
+        ∃ z ∈ (liveConfig cfg st zoneVerts claims).zones,
+          z.action = .stop ∧ z.triggered pts = true</code></pre>
+      <p>The second says the monitor never asks for more speed than it was given. Its decision is always one of four: let the command through unchanged, stop, slow down by a factor from the settings that is below 1, or, for an approach zone, slow down by a factor below 1, whatever the C++ prediction handed over.</p>
 <pre><code><span class="k">theorem</span> no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
-      ∃ k r, a = .slowdown k r ∧ r &lt; F64.one ∧
-        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r</code></pre>
-      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L707"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 707 and 940. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
-      <p>While the speed it demands stays at zero, the monitor stops sending anything after a set time (<code>stop_pub_timeout</code>). A further theorem proves that the last speed it sent before going quiet was zero. Two limits apply. The slowdown itself is multiplied out by the C++ layer, which is not proved. And how far the robot travels before it stands still also depends on the sensors, the zones and the robot itself.</p>
+      (∃ k r, a = .slowdown k r ∧ r &lt; F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
+      ∃ k r, a = .approach k r ∧ r &lt; F64.one ∧
+        ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true</code></pre>
+      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L807"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 807 and 1072. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
+      <p>While the speed it demands stays at zero, the monitor stops sending anything after a set time (<code>stop_pub_timeout</code>). A further theorem proves that the last speed it sent before going quiet was zero. Two limits apply. The slowdown itself is multiplied out by the C++ layer, which is not proved; for an approach zone the C++ layer also computes the prediction that the factor comes from. And how far the robot travels before it stands still also depends on the sensors, the zones and the robot itself.</p>
 
       <h3>Tested beside the original</h3>
-      <p>We ran our version beside Nav2's on the same inputs. The fixed test sets ran 318 checks of the core and 289 checks with Nav2. In 300 randomly made zone cases, the two versions demanded a different speed 586 times. Every difference was within the stated limits, and each time ours was the more cautious one. In 300 randomly made Nav2 cases, both versions matched the reference model. Ours is slower: with 1,080 scanner readings and two polygon zones, handling one command typically took 48.9 millionths of a second, against 7.2 for the original. <a href="details.html#cm-correspondence">Test details</a>.</p>
+      <p>We ran our version beside Nav2's on the same inputs. The fixed test sets ran 318 checks of the core and 336 checks with Nav2. In 300 randomly made zone cases, the two versions demanded a different speed 586 times. Every difference was within the stated limits, and each time ours was the more cautious one. In 300 randomly made Nav2 cases, both versions matched the reference model. Ours is slower: with 1,080 scanner readings and two polygon zones, handling one command typically took 48.9 millionths of a second, against 7.2 for the original. <a href="details.html#cm-correspondence">Test details</a>.</p>
       <p class="note">Run on a Mac with an Apple processor and, in part, in Linux on the same machine. Not run on the common x86-64 processors, on a Linux computer of its own, or on a real robot.</p>
 
       <h3 id="cm-demo">The demo</h3>

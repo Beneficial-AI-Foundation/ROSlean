@@ -380,15 +380,17 @@ collision_monitor:
     # Changed: Nav2's zone `FootprintApproach` (`action_type: approach`, the
     # footprint from `/local_costmap/published_footprint`) is replaced by
     # fixed polygons. roslean_collision_monitor, which this package starts in
-    # the place of nav2_collision_monitor, provides `stop` and `slowdown`
-    # only and refuses a file with an `approach` zone. Everything else in the
-    # section is Nav2's: frames, topics, timeouts, the source.
+    # the place of nav2_collision_monitor, provides `approach` as well, and
+    # this package's default (zones:=approach) is Nav2's own file with that
+    # zone; this file is for those who want fixed zones, whose decision is
+    # proved in full. Everything else in the section is Nav2's: frames,
+    # topics, timeouts, the source.
     #
     # This file (zones:=slowdown) has one slowdown zone and NO STOP ZONE: the
     # monitor makes the robot slower near obstacles and never stops it.
     # Keeping the robot off obstacles is then left to Nav2's planner and
-    # controller. The default file of this package, nav2_params.yaml
-    # (zones:=stop_slowdown), has a stop zone as well; a stop zone answers
+    # controller. The file nav2_params_stop_slowdown.yaml
+    # (zones:=stop_slowdown) has a stop zone as well; a stop zone answers
     # every command with zero while it is occupied, also the turn that would
     # clear it, and under Nav2's planner a robot can end up standing for good
     # (docs/DROP_IN_COLLISION_MONITOR.md, option C).
