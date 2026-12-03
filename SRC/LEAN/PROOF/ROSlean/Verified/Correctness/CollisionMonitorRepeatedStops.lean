@@ -1,0 +1,37 @@
+import SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
+import ROSlean.CollisionMonitor.Trace
+import ROSlean.CollisionMonitor.Properties
+import ROSlean.CollisionMonitor.NoClock
+
+/-!
+Each primary spec of `SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
+proof library; a merged spec is the conjunction of several of them.
+-/
+
+theorem ROSlean.CollisionMonitor.Proved.zero_speed_is_repeated_for_the_stop_repeat_time :
+    ROSlean.CollisionMonitor.Spec.zero_speed_is_repeated_for_the_stop_repeat_time :=
+  ⟨@ROSlean.CollisionMonitor.zero_period,
+   @ROSlean.CollisionMonitor.velocity_of_within_stopPubTimeout⟩
+
+theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :
+    ROSlean.CollisionMonitor.Spec.movement_is_never_held_back :=
+  ⟨@ROSlean.CollisionMonitor.velocity_of_not_yieldsZero,
+   @ROSlean.CollisionMonitor.run_withheld_after_published⟩
+
+theorem ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop :
+    ROSlean.CollisionMonitor.FFI.Spec.no_clock_means_stop :=
+  ⟨@ROSlean.CollisionMonitor.noClock_velocity_isStop,
+   @ROSlean.CollisionMonitor.noClock_processed_iff,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_kind,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_kind_cases⟩
+
+theorem ROSlean.CollisionMonitor.FFI.Proved.after_the_clock_returns :
+    ROSlean.CollisionMonitor.FFI.Spec.after_the_clock_returns :=
+  ⟨@ROSlean.CollisionMonitor.velocity_after_noClock,
+   @ROSlean.CollisionMonitor.inv_noClock,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_keeps⟩
+
+theorem ROSlean.CollisionMonitor.Proved.clockless_commands_do_not_escape_the_other_guarantees :
+    ROSlean.CollisionMonitor.Spec.clockless_commands_do_not_escape_the_other_guarantees :=
+  ⟨@ROSlean.CollisionMonitor.mixed_next_velocity,
+   @ROSlean.CollisionMonitor.noClock_unreachable⟩

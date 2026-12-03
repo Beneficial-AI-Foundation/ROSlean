@@ -1,7 +1,7 @@
 name = "ROSlean"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["ROSlean"]
+defaultTargets = ["ROSleanSpec", "ROSlean"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -15,11 +15,25 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0-rc1"
 
-# The executable core (model and C interface) is a package of its own, so that
-# building a ROS node never needs Mathlib.
+# The Lean sources are in SRC/LEAN, in three layers. Each layer may depend only
+# on the ones above it:
+#
+#   CODE   the executable core (model and C interface). A package of its own
+#          with no dependencies, so that building a ROS node never needs
+#          Mathlib and no proof is linked into a node.
+#   SPEC   what is proved: the spec statements and the definitions they use.
+#          Depends on CODE (and Mathlib, for the real numbers), not on PROOF.
+#   PROOF  everything that exists only to prove the specs. Depends on both.
 [[require]]
 name = "ROSleanCore"
-path = "core"
+path = "SRC/LEAN/CODE"
+
+[[lean_lib]]
+name = "ROSleanSpec"
+srcDir = "SRC/LEAN/SPEC"
+roots = ["ROSleanSpec", "DEFS", "SECONDARY_SPECS", "SPECS_FOR_HUMANS"]
+globs = ["ROSleanSpec", "DEFS.+", "SECONDARY_SPECS.+", "SPECS_FOR_HUMANS.+"]
 
 [[lean_lib]]
 name = "ROSlean"
+srcDir = "SRC/LEAN/PROOF"

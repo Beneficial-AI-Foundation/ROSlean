@@ -4,7 +4,7 @@
 //
 // No function in this file decides whether a message is forwarded, which
 // zone is triggered or what is published. Those answers come from the
-// functions of core/ROSleanCore (FFI.lean, CollisionMonitorFFI.lean), compiled
+// functions of SRC/LEAN/CODE/ROSleanCore (FFI.lean, CollisionMonitorFFI.lean), compiled
 // to roslean_core.wasm, through the same C interface the ROS nodes call
 // (ros/roslean_core/include/roslean_core/ffi.h).
 //

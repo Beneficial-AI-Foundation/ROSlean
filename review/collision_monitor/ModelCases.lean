@@ -3,7 +3,7 @@ import ROSleanCore.CollisionMonitor
 /-!
 # Review cases for the collision monitor model (CM1/CM2)
 
-Each `example` is a fact about `core/ROSleanCore/CollisionMonitor.lean` that a
+Each `example` is a fact about `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean` that a
 finding in `docs/REVIEWS.md` ("CM1/CM2") rests on, checked by the kernel.
 None of them is a defect of the model against the SPEC's rules; they show
 behaviour that has no example, or that a property or a sentence of the SPEC

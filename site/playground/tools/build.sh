@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds site/playground/roslean_core.{js,wasm} from core/: the Lean core of
+# Builds site/playground/roslean_core.{js,wasm} from SRC/LEAN/CODE/: the Lean core of
 # the two nodes, compiled for the browser. See ../README.md.
 #
 # Needs on PATH: lake and lean (elan), emcc and em++ (an activated Emscripten
@@ -47,11 +47,11 @@ done
 
 # --- 1. the core, as C --------------------------------------------------
 echo "== lake build ROSleanCore"
-(cd "$ROOT/core" && lake build ROSleanCore)
-SYSROOT=$(cd "$ROOT/core" && lean --print-prefix)
-LEAN_VERSION=$(cd "$ROOT/core" && lean --version)
-LEAN_GITHASH=$(cd "$ROOT/core" && lean --githash)
-IR="$ROOT/core/.lake/build/ir"
+(cd "$ROOT/SRC/LEAN/CODE" && lake build ROSleanCore)
+SYSROOT=$(cd "$ROOT/SRC/LEAN/CODE" && lean --print-prefix)
+LEAN_VERSION=$(cd "$ROOT/SRC/LEAN/CODE" && lean --version)
+LEAN_GITHASH=$(cd "$ROOT/SRC/LEAN/CODE" && lean --githash)
+IR="$ROOT/SRC/LEAN/CODE/.lake/build/ir"
 
 # --- sources of the runtime ---------------------------------------------
 LEAN4_SRC=${LEAN4_SRC:-$WORK/lean4-src}

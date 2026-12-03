@@ -151,7 +151,7 @@
         hj.priority ≤ hi.priority) ∧
       (∀ k hk, cfg.inputs[k]? = some hk → k ≠ i → inputLive cfg st t k = true →
         hk.priority &lt; hi.priority ∨ (hk.priority = hi.priority ∧ i &lt; k))</code></pre>
-      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/Mux/Properties.lean#L122"><code>ROSlean/Mux/Properties.lean</code></a>. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
+      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L122"><code>SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean</code></a>. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
       <p>Two more theorems build on this one. <code>run_forward_iff_history</code> shows that the rule holds whatever happened earlier. <code>muxForward_after</code> shows that it holds at the point where the C++ layer calls the Lean code. It follows that an active lock blocks every source with a lower priority.</p>
       <p class="note">That our version behaves like the original <code>twist_mux</code> is tested by running the two side by side. It is not proved. The details page lists what is proved, what is tested and what is trusted.</p>
       <p class="note">For ROS users: the program runs as <code>ros2 run roslean_twist_mux twist_mux</code>.</p>

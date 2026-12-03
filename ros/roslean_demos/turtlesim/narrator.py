@@ -3,7 +3,7 @@
 
 Watches the inputs, the lock and the mux output. A message on the output is
 attributed to the input whose latest message it equals. The theorem names
-refer to ROSlean/Mux/Properties.lean and ROSlean/Mux/Trace.lean.
+refer to SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean and SRC/LEAN/PROOF/ROSlean/Mux/Trace.lean.
 
 Parameter `stamped` (default false): the topics carry TwistStamped.
 """

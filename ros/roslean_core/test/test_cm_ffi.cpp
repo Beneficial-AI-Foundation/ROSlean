@@ -2,7 +2,7 @@
 // without ROS. A mismatch between collision_monitor.hpp, ffi.h and the Lean
 // exports (argument order, widths, signedness, byte layout of a scan,
 // ownership) shows up as a wrong decision or a crash here. Expectations follow
-// docs/collision_monitor/SPEC.md and ROSlean/CollisionMonitor/Examples.lean.
+// docs/collision_monitor/SPEC.md and SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Examples.lean.
 //
 // The second half compares the conversions that Lean performs in integer
 // arithmetic (millimetres, nanoseconds) with reference computations in
@@ -1006,7 +1006,7 @@ int main()
   }
   {
     // The exported command call against the definition the theorems are
-    // stated on (proved equal in ROSlean/CollisionMonitor/Fast.lean): two
+    // stated on (proved equal in SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean): two
     // monitors with the same configuration get the same calls, one through
     // on_cmd and one through on_cmd_reference, and must give the same
     // answers. Points are drawn around the zone boundaries, on both sides

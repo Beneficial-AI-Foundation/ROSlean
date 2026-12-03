@@ -1,0 +1,54 @@
+# The Lean sources
+
+Three layers. Each may depend only on the ones above it.
+
+| Directory | What it holds | Depends on |
+| --- | --- | --- |
+| `CODE/` | The implementation: the executable models of the two nodes and their C interface (`ROSleanCore`). A lake package of its own, so that building a ROS node needs neither Mathlib nor any proof, and no proof is linked into a node. | nothing |
+| `SPEC/` | What is proved, without the proofs: each spec is a Lean statement (a `def … : Prop`) with a description in English. | `CODE` (and Mathlib, for the real numbers) |
+| `PROOF/` | Everything that exists only to prove the specs (the library `ROSlean`). | `CODE`, `SPEC` |
+
+`SPEC` and `PROOF` are two libraries of the lake package at the repository
+root (`lakefile.toml`). `lake build` at the root builds everything and so
+checks every proof.
+
+## SPEC
+
+| Path | Contents |
+| --- | --- |
+| `SPECS_FOR_HUMANS/<category>/<topic>.lean` | The **primary specs**: the statements a reader should care about. Each is preceded by `/-- PRIMARY SPEC: …`, a description meant for someone who does not program. The categories are `Security`, `Privacy` (both empty; their `README.md` says why), `Stability` (broken input never causes misbehaviour) and `Correctness`. |
+| `SECONDARY_SPECS/` | The **secondary specs**: proved statements that the proof of some other spec relies on, like lemmas behind a theorem. Nothing here needs to be read to know what the software guarantees. |
+| `DEFS/` | Definitions that the statements use and that are not part of the implementation (for example "the scan in force after these events"). |
+| `DEPENDENCY_GRAPH.md`, `.dot` | Which spec's proof uses which other spec. A spec that no other spec uses is primary; so are the promoted ones (below). |
+| `ROSleanSpec.lean` | Imports all of the above. The order of its `SPECS_FOR_HUMANS` imports is the reading order. |
+
+[`specs.csv`](../../specs.csv) at the repository root lists the primary specs
+as a table. It is written from the Lean files by `python3 scripts/specs_csv.py`;
+change a description in the Lean file and run the script, not the other way
+round.
+
+A primary spec often merges several closely related theorems into one
+statement (a conjunction), so that the list stays readable: 75 primary specs
+cover 188 theorems.
+
+Thirteen of the primary specs are *promoted*: they speak of a single message
+in an arbitrary situation (sections "One command at a time, in any
+situation"), and the specs about whole runs are proved from them. By the
+dependency graph alone they would be secondary; they are kept with the primary
+specs because they are the simplest statements of what happens to one message.
+`DEPENDENCY_GRAPH.md` marks them.
+
+## PROOF
+
+`ROSlean/Mux/` and `ROSlean/CollisionMonitor/` hold the theorems and their
+proofs. `ROSlean/Verified/` ties them to the specs: for every spec `X.Spec.name`
+there is a theorem `X.Proved.name : X.Spec.name`, so a spec whose statement no
+longer matches what is proved fails the build.
+
+## Adding or changing a spec
+
+1. State it in a file under `SPEC/SPECS_FOR_HUMANS/<category>/` as
+   `def name : Prop := …` in a namespace ending in `.Spec`, with a
+   `/-- PRIMARY SPEC: … -/` comment.
+2. Prove it in the matching file under `PROOF/ROSlean/Verified/<category>/`.
+3. Run `lake build` and `python3 scripts/specs_csv.py`.

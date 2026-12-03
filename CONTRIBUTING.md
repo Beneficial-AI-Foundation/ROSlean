@@ -31,11 +31,20 @@ and run the demos.
 
 ## Building
 
+Everything in one go (proofs first, then the ROS packages and the playground;
+`--help` lists the options):
+
+```sh
+scripts/build_all.sh --test
+```
+
+Or step by step:
+
 ```sh
 # The Lean side (no ROS, no pixi needed):
-lake build            # the Mathlib-free executable core (ROSleanCore)
+(cd SRC/LEAN/CODE && lake build)   # the Mathlib-free executable core (ROSleanCore)
 lake exe cache get    # Mathlib's build cache (first proof build only)
-lake build ROSlean    # the Mathlib-backed proofs about the core
+lake build ROSlean    # the specs (SRC/LEAN/SPEC) and the proofs of all of them
 
 # The ROS 2 side (needs pixi / ROS 2 Jazzy):
 pixi run build        # colcon build of the core + the ROS packages
@@ -67,17 +76,19 @@ Please run `pixi run test` locally before opening a PR that touches the node.
 Correctness here comes from machine-checked proofs, so the sources must stay free
 of proof escape hatches:
 
-- **No `sorry`, `admit` or `native_decide`.** The theorems in `ROSlean/Mux/` and
-  `ROSlean/CollisionMonitor/` are complete.
+- **No `sorry`, `admit` or `native_decide`.** The theorems in `SRC/LEAN/PROOF/ROSlean/Mux/` and
+  `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/` are complete.
 - The proofs rely only on Lean's three standard axioms — `propext`,
   `Classical.choice` and `Quot.sound`. Check with `#print axioms <theorem>` if
   you are unsure.
-- The executable core (`core/ROSleanCore/`) stays free of Mathlib, so building a
-  ROS node never needs it; keep new runtime code there and new proofs in
-  `ROSlean/`.
-- The playground on the project site runs `core/` compiled to WebAssembly, and
+- The executable core (`SRC/LEAN/CODE/ROSleanCore/`) stays free of Mathlib, so building a
+  ROS node never needs it; keep new runtime code there, new statements in
+  `SRC/LEAN/SPEC/` and new proofs in `SRC/LEAN/PROOF/`
+  ([`SRC/LEAN/README.md`](SRC/LEAN/README.md) says how the three fit together).
+  After changing a primary spec, run `python3 scripts/specs_csv.py`.
+- The playground on the project site runs `SRC/LEAN/CODE/` compiled to WebAssembly, and
   the compiled files are committed under `site/playground/`. If you change
-  `core/`, run `site/playground/tools/check_fresh.sh`; it fails when those files
+  `SRC/LEAN/CODE/`, run `site/playground/tools/check_fresh.sh`; it fails when those files
   no longer match, and `site/playground/README.md` says how to rebuild them.
 
 ## Submitting a change
@@ -94,7 +105,7 @@ of proof escape hatches:
 ## Cutting a release
 
 A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
-Lean's: the one in every `package.xml`, in `lakefile.toml`, `core/lakefile.toml`
+Lean's: the one in every `package.xml`, in `lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`
 and `pixi.toml`.
 
 1. In a pull request, set the new version in those files.

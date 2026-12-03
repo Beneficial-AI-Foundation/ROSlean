@@ -6,7 +6,7 @@
    "name": "ROSleanCore",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "core",
+   "dir": "SRC/LEAN/CODE",
    "copy": false,
    "configFile": "lakefile.toml"},
   {"url": "https://github.com/leanprover-community/mathlib4",

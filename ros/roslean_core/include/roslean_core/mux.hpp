@@ -1,4 +1,4 @@
-// C++ wrapper around the Lean twist_mux core (core/ROSleanCore/FFI.lean).
+// C++ wrapper around the Lean twist_mux core (SRC/LEAN/CODE/ROSleanCore/FFI.lean).
 //
 // Threading: a Mux or Builder must not be used from two threads at once (Lean
 // reference counts on these objects are not atomic). Under a multi-threaded
