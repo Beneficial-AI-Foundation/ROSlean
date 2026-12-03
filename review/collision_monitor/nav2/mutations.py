@@ -21,8 +21,8 @@ import subprocess
 import sys
 
 TRANSFORMS = 'ros/roslean_collision_monitor/include/roslean_collision_monitor/transforms.hpp'
-FAST = 'core/ROSleanCore/CollisionMonitorFast.lean'
-FFI = 'core/ROSleanCore/CollisionMonitorFFI.lean'
+FAST = 'SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean'
+FFI = 'SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean'
 
 # name: (file, old, new, what)
 MUTATIONS = {

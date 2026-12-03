@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.Properties
-import ROSlean.CollisionMonitor.Geometry
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.Geometry
 
 /-!
 # Collision monitor: lifecycle, shape messages, invariants

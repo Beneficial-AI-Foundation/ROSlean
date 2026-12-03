@@ -27,7 +27,7 @@ does not say".
 
 ## 3. The model after the extension
 
-Additions to `core/ROSleanCore/CollisionMonitor.lean`. Names are proposals;
+Additions to `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean`. Names are proposals;
 T05 may choose others but not other meanings. Everything stays `Nat`, `Int`,
 `Bool` and lists; no `Float`; `step` stays total.
 
@@ -40,7 +40,7 @@ a shape message is `acceptShape`; the report of an action is
 `Action.report`; `Output.velocity` and `Output.report` read an output. The
 points, the two conversions the model applies (`scanPointMm`,
 `vertexPointMm`) and the bit-pattern reading are in
-`core/ROSleanCore/CollisionMonitorPoint.lean`.
+`SRC/LEAN/CODE/ROSleanCore/CollisionMonitorPoint.lean`.
 
 ### 3.1 Data
 
@@ -657,7 +657,7 @@ here.)
 - **The array of zone vertices ends after the last zone that has
   vertices**; a zone it does not reach has none.
 
-Theorems for these calls (`ROSlean/CollisionMonitor/FFI.lean`, `Fast.lean`;
+Theorems for these calls (`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean`, `Fast.lean`;
 THEOREMS.md, "The C interface and the conversions"): a sequence of calls
 yields `run` of the corresponding events from the initial state
 (`foldl_exec_run`); the five numbers read back determine the model's
@@ -1015,7 +1015,7 @@ wrapper from three threads), `smoke_component_single`, `smoke_component_mt`.
 option B; **T05b** then moved the transform out of the model (option A):
 items 1 and 3 below describe what T05 built, not what the model has now.
 1. The data of 3.1 and the events of 3.2 in
-   `core/ROSleanCore/CollisionMonitor.lean`; `Xform.pointMm` and
+   `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean`; `Xform.pointMm` and
    `Xform.vertexMm` in a Mathlib-free file beside it, exact, with zero
    components handled without large shifts.
 2. The properties of section 4 and their lifts to `run`.
@@ -1289,7 +1289,7 @@ of trusted code compared with upstream's binary, not a theorem.
 
 ### 14.3 The model
 
-Built (`core/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
+Built (`SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean`), on 2026-11-30.
 
 - `ZoneAction.approach (claim : Nat)`; `Action.approach (zone ratio : Nat)`;
   `Report.approach (zone : Nat)`.
@@ -1332,7 +1332,7 @@ placed"; `Event.shape` with no vertices is ignored, as for every topic zone.
 
 ### 14.4 Properties
 
-Proved (`ROSlean/CollisionMonitor/`; no `sorry`, axioms `propext`,
+Proved (`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`; no `sorry`, axioms `propext`,
 `Classical.choice`, `Quot.sound`):
 
 | | Theorem | File |

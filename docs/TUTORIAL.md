@@ -74,7 +74,7 @@ pixi run prove
 
 The first run downloads Mathlib's compiled cache. It ends with
 `Build completed successfully`. A theorem that did not hold would be an
-error here. The statements are in `ROSlean/Mux/Properties.lean`; start with
+error here. The statements are in `SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean`; start with
 `forward_iff`.
 
 ## 6. The experiment
@@ -213,14 +213,14 @@ lock blocks only *strictly* lower priorities. The node warns about this at
 start-up.
 
 **Break a rule and watch the proofs object.** In
-`core/ROSleanCore/Mux.lean`, in `expired`, change `stamp + timeout < now` to
+`SRC/LEAN/CODE/ROSleanCore/Mux.lean`, in `expired`, change `stamp + timeout < now` to
 `stamp + timeout ≤ now`. Then:
 
 ```sh
 pixi run prove
 ```
 
-fails: first the worked examples in `ROSlean/Mux/Examples.lean` that sit
+fails: first the worked examples in `SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean` that sit
 exactly on a timeout boundary, and the theorems that state the boundary.
 Undo the change afterwards.
 

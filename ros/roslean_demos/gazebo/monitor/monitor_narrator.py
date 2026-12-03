@@ -15,7 +15,7 @@ older one equals the output.)
 
 The narrator sees topics only. It cannot see which zone the node named, so
 for a stop it tells the two possible causes apart by whether scans are
-arriving. The theorem names refer to ROSlean/CollisionMonitor/Properties.lean
+arriving. The theorem names refer to SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean
 and Trace.lean; docs/collision_monitor/THEOREMS.md states each one.
 
 Parameters, for the variant in which Nav2 starts the monitor

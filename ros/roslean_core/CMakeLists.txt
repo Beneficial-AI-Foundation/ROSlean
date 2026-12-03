@@ -21,19 +21,19 @@ find_package(ament_cmake REQUIRED)
 #          libroslean_core links Lean's own shared runtime, libleanshared.so,
 #          and a stripped copy of that is installed alongside (about 190 MB).
 
-# The lake package of the core: <root>/core, next to <root>/ros.
+# The lake package of the core: <root>/SRC/LEAN/CODE (<root>/ros is next to SRC).
 if(NOT ROSLEAN_ROOT)
-  get_filename_component(ROSLEAN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../core" REALPATH)
+  get_filename_component(ROSLEAN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../SRC/LEAN/CODE" REALPATH)
 endif()
 set(ROSLEAN_ROOT "${ROSLEAN_ROOT}" CACHE PATH "The ROSleanCore lake package")
 
-# The proofs (parent package) must be checked with the toolchain that compiles
+# The proofs (parent package, SRC/LEAN) must be checked with the toolchain that compiles
 # the core.
 if(EXISTS "${ROSLEAN_ROOT}/../lean-toolchain")
   file(READ "${ROSLEAN_ROOT}/lean-toolchain" _tc_core)
   file(READ "${ROSLEAN_ROOT}/../lean-toolchain" _tc_proofs)
   if(NOT _tc_core STREQUAL _tc_proofs)
-    message(FATAL_ERROR "core/lean-toolchain and lean-toolchain differ")
+    message(FATAL_ERROR "SRC/LEAN/CODE/lean-toolchain and SRC/LEAN/lean-toolchain differ")
   endif()
 endif()
 

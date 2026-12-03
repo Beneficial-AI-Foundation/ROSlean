@@ -13,8 +13,8 @@ hash_list() {
 
 # The Lean sources of the core and what fixes how they are compiled.
 hash_lean_sources() {
-  (cd "$ROOT" && ls core/lean-toolchain core/lakefile.toml core/lake-manifest.json \
-      core/ROSleanCore.lean core/ROSleanCore/*.lean) | hash_list
+  (cd "$ROOT" && ls SRC/LEAN/CODE/lean-toolchain SRC/LEAN/CODE/lakefile.toml SRC/LEAN/CODE/lake-manifest.json \
+      SRC/LEAN/CODE/ROSleanCore.lean SRC/LEAN/CODE/ROSleanCore/*.lean) | hash_list
 }
 
 # What is compiled and linked besides Lean's output and Lean's runtime, and
@@ -31,7 +31,7 @@ hash_glue() {
 
 # The C that Lean generated for the core (after `lake build`).
 hash_generated_c() {
-  (cd "$ROOT" && find core/.lake/build/ir -name '*.c') | hash_list
+  (cd "$ROOT" && find SRC/LEAN/CODE/.lake/build/ir -name '*.c') | hash_list
 }
 
 manifest_get() {

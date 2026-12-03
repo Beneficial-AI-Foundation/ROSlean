@@ -775,7 +775,7 @@ No `Float` occurs in the core. Three kinds of integers are used.
 | Slowdown ratio | `Nat`: binary64 bit pattern | None: bits copied |
 | `min_points` | `Nat` | Negative values become 0 (same behaviour, R11); refused outside the range of a 32-bit `int` (D10) |
 
-All conversions of the table are in `core/ROSleanCore/CollisionMonitorConvert.lean`.
+All conversions of the table are in `SRC/LEAN/CODE/ROSleanCore/CollisionMonitorConvert.lean`.
 They work on the exact rational number a pattern denotes, so "rounded up",
 "truncated" and "nearest" are meant exactly: there is no intermediate
 floating-point product whose own rounding would have to be allowed for.
@@ -786,7 +786,7 @@ and `F64.isZero` are the tests of R2 and R15, and for non-negative doubles the
 order of the patterns is the order of the values, which is all R13 needs.
 These definitions were compared with the hardware operations on random and
 special patterns, with no disagreement (`review/collision_monitor/Checks.lean`).
-`ROSlean/CollisionMonitor/Bits.lean` proves them against the IEEE-754 formula
+`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Bits.lean` proves them against the IEEE-754 formula
 for the number a pattern denotes (`F32.le` is `≤` on the denoted numbers and
 false for NaN; a pattern below `F64.one` denotes a number in `[0, 1)`); what
 stays trusted is listed in `THEOREMS.md`.
@@ -930,7 +930,7 @@ What remains trusted, i.e. is not covered by a theorem about `step`:
   `polygon_sub_topic`). The conversions themselves (radius, vertices, timeouts,
   `min_points`) and every refusal of a value are in Lean. For the radius,
   vertices and coordinates they are proved against the number a bit pattern
-  denotes (`ROSlean/CollisionMonitor/Convert.lean`). For timeouts, what is
+  denotes (`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Convert.lean`). For timeouts, what is
   proved is which values are refused; that an accepted value is upstream's
   nanosecond count is tested against `rclcpp::Duration` on 230,000 values
   (`smoke_timeouts.cpp`) and against `(int64_t)(seconds * 1e9)` on 300,000
@@ -1061,10 +1061,10 @@ amplification" for a hand-written multiplication is a project of its own.
 
 ## The model
 
-`core/ROSleanCore/CollisionMonitor.lean`, namespace
+`SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean`, namespace
 `ROSleanCore.CollisionMonitor`; points, bit patterns and the two
 conversions the model applies in
-`core/ROSleanCore/CollisionMonitorPoint.lean`. The design is SPEC_NAV2.md,
+`SRC/LEAN/CODE/ROSleanCore/CollisionMonitorPoint.lean`. The design is SPEC_NAV2.md,
 section 3; where a name or a detail differs from the proposal there, it is
 said here and corrected there.
 
@@ -1176,7 +1176,7 @@ section 14; the sections of this document written before that date speak of
 
 ## Properties
 
-Proved about `step` and lifted to `run` in `ROSlean/CollisionMonitor/`; the
+Proved about `step` and lifted to `run` in `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`; the
 theorem for each is named in [THEOREMS.md](THEOREMS.md). `cfg`, `st`, `now`,
 `v`, the coordinates are arbitrary unless restricted; no property needs
 `Config.ok` unless it says so. "The output of the command" is
@@ -1414,9 +1414,9 @@ and does not change the action.
 ## Shim boundary
 
 Lean's C interface passes scalars and Lean objects, never C structs. The
-interface follows the pattern of `core/ROSleanCore/FFI.lean`: an opaque
+interface follows the pattern of `SRC/LEAN/CODE/ROSleanCore/FFI.lean`: an opaque
 builder, an opaque monitor object holding configuration, state and the last
-output, and scalar queries. It is `core/ROSleanCore/CollisionMonitorFFI.lean`;
+output, and scalar queries. It is `SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean`;
 the C prototypes are in `ros/roslean_core/include/roslean_core/ffi.h` and are
 checked against the generated C at build time. Every Lean object argument is
 consumed (PLAN, lesson 8).
@@ -1716,13 +1716,13 @@ The sequence for one command is SPEC_NAV2.md, 8.3, as implemented:
 - **Two ways to compute a command (task T03).** `step` is written to be
   reasoned about and is slow when run as it stands. `roslean_cm_on_cmd` is
   `cmOnCmdFast`, which calls `stepCmdFast`
-  (`core/ROSleanCore/CollisionMonitorFast.lean`): a coordinate's eight
+  (`SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean`): a coordinate's eight
   bytes are read into a machine word and converted there (as a `Nat`, a
   pattern with the sign bit set is a big number in Lean's runtime), the
   points are produced once and in one pass, the edges of a polygon are
   computed once per zone and command, and the band test of D4 is made only
   for points within 2 mm of the polygon's bounding box.
-  `ROSlean/CollisionMonitor/Fast.lean` proves that this is the same
+  `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean` proves that this is the same
   function: `stepCmdFast_eq` (the fast step is `step` on the command event,
   for every configuration, state, time, velocity and coordinates) and
   `execFast_eq` (after any sequence of scan and command calls, from any
@@ -1800,7 +1800,7 @@ compare them with reference computations.
 
 ### Theorems about the interface
 
-`ROSlean/CollisionMonitor/FFI.lean` and `Convert.lean`; listed in
+`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean` and `Convert.lean`; listed in
 `THEOREMS.md`. In short: the configuration is what the builder calls say; a
 refused value makes the monitor not ok, and a monitor that is not ok stops
 every command, wherever in the sequence of builder calls the refused value

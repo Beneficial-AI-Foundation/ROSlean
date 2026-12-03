@@ -1,4 +1,4 @@
-import ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
 # Collision monitor: a command without a valid clock reading (D15)

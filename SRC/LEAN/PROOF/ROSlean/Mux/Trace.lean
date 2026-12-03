@@ -1,4 +1,4 @@
-import ROSlean.Mux.Properties
+import PROOF.ROSlean.Mux.Properties
 
 /-!
 # twist_mux over event sequences

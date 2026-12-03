@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.Basic
-import ROSlean.CollisionMonitor.Bits
+import PROOF.ROSlean.CollisionMonitor.Basic
+import PROOF.ROSlean.CollisionMonitor.Bits
 
 /-!
 # Properties of the collision monitor model: one command

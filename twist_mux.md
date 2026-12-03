@@ -24,14 +24,14 @@ proofs, or run a demo.
 2. [docs/SPEC.md](docs/SPEC.md): the rules R1–R16 as read from the upstream
    C++ source, and each place where this node deliberately differs (D2–D9).
    The Lean code and the tests cite these numbers.
-3. [`core/ROSleanCore/Mux.lean`](core/ROSleanCore/Mux.lean): the model, about 150
+3. [`SRC/LEAN/CODE/ROSleanCore/Mux.lean`](SRC/LEAN/CODE/ROSleanCore/Mux.lean): the model, about 150
    lines. `step` is the whole node. Then
-   [`ROSlean/Mux/Examples.lean`](ROSlean/Mux/Examples.lean) for worked
+   [`SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean`](SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean) for worked
    scenarios.
-4. [`ROSlean/Mux/Properties.lean`](ROSlean/Mux/Properties.lean): the
+4. [`SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean`](SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean): the
    theorems. Start at `forward_iff`; the rest are corollaries.
-   [`Trace.lean`](ROSlean/Mux/Trace.lean) lifts them to event sequences and
-   [`FFI.lean`](ROSlean/Mux/FFI.lean) ties them to the functions the node
+   [`Trace.lean`](SRC/LEAN/PROOF/ROSlean/Mux/Trace.lean) lifts them to event sequences and
+   [`FFI.lean`](SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean) ties them to the functions the node
    calls. The README has a table of theorem names and a list of what is
    *not* proved.
 5. [`ros/roslean_twist_mux/src/twist_mux_node.cpp`](ros/roslean_twist_mux/src/twist_mux_node.cpp):
@@ -43,19 +43,19 @@ proofs, or run a demo.
 
 | Path | Contents |
 | --- | --- |
-| `core/` | A Lean package of its own, without Mathlib: the model and its C interface (`core/ROSleanCore/`). This is what gets compiled and linked into the node. |
-| `ROSlean/` | Lean with Mathlib: theorems about `ROSleanCore`. Never linked into a node. |
+| `SRC/LEAN/CODE/` | A Lean package of its own, without Mathlib: the model and its C interface (`SRC/LEAN/CODE/ROSleanCore/`). This is what gets compiled and linked into the node. |
+| `SRC/LEAN/PROOF/ROSlean/` | Lean with Mathlib: theorems about `ROSleanCore`. Never linked into a node. |
 | `ros/roslean_core` | ROS package that builds the Lean library and wraps it for C++ (`mux.hpp`). |
 | `ros/roslean_twist_mux` | The node, its tests against upstream, and the demo. |
 | `ros/roslean_noop` | A node that calls one trivial Lean function: the smallest example of the Lean-to-ROS pipeline. |
 
 **Changing something.**
 
-- *A rule:* edit `step` or its helpers in `core/ROSleanCore/Mux.lean`, then run
+- *A rule:* edit `step` or its helpers in `SRC/LEAN/CODE/ROSleanCore/Mux.lean`, then run
   `pixi run prove` (the theorems that no longer hold will fail) and
   `pixi run test` (the comparison with upstream will show the difference).
   Record a deliberate difference in `docs/SPEC.md`.
-- *The C interface:* an `@[export]` in `core/ROSleanCore/FFI.lean` must be mirrored
+- *The C interface:* an `@[export]` in `SRC/LEAN/CODE/ROSleanCore/FFI.lean` must be mirrored
   by hand in `ros/roslean_core/include/roslean_core/ffi.h` and `mux.hpp`. The
   build fails if the C prototypes disagree with what Lean generated.
 - *A new verified node:* copy the pattern of `roslean_noop`: a Lean function

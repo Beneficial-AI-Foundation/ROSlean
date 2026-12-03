@@ -1,4 +1,4 @@
-import ROSlean.CollisionMonitor.Basic
+import PROOF.ROSlean.CollisionMonitor.Basic
 
 /-!
 # Collision monitor: the zone tests

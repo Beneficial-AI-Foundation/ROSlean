@@ -263,7 +263,7 @@ unless the human wants all packages of the repository.
 
 If the build fails in `roslean_core` with `lake` or `lean` not found, `PATH`
 lacks `~/.elan/bin`. If it fails there on a read-only source directory: the
-build writes `$ROSLEAN/core/.lake`; the checkout must be writable. Any other
+build writes `$ROSLEAN/SRC/LEAN/CODE/.lake`; the checkout must be writable. Any other
 failure: stop and report.
 
 ## 5. Dry run: let the node judge the parameters

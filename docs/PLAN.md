@@ -25,7 +25,7 @@ and are unchanged, so that references such as "PLAN, lesson 16" still hold.
 ## Architecture
 
 ```
-core/          A lake package with no dependencies. core/ROSleanCore is the
+core/          A lake package with no dependencies. SRC/LEAN/CODE/ROSleanCore is the
                executable model: Config, State, Event, step. Lake compiles it
                to C; `ros/roslean_core` builds that C into a shared library,
                which the node loads.
@@ -48,10 +48,10 @@ agent; the findings and what was done about them are in
 | --- | --- | --- | --- |
 | M0 | Pipeline spike | done | `ros/roslean_noop`: an `rclcpp` node calling a Lean function. |
 | M1 | Specification from the upstream source | done | `docs/SPEC.md`: rules R1–R16, differences D1–D9. |
-| M2 | Lean model | done | `core/ROSleanCore/Mux.lean`, examples in `ROSlean/Mux/Examples.lean`. |
-| M3 | FFI surface | done | `core/ROSleanCore/FFI.lean`, `ros/roslean_core` (C++ wrapper, build-time signature check, tests). |
+| M2 | Lean model | done | `SRC/LEAN/CODE/ROSleanCore/Mux.lean`, examples in `SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean`. |
+| M3 | FFI surface | done | `SRC/LEAN/CODE/ROSleanCore/FFI.lean`, `ros/roslean_core` (C++ wrapper, build-time signature check, tests). |
 | M4 | `roslean_twist_mux` node | done | Same parameter format, topics and QoS as upstream. Accepts every configuration upstream accepts except non-finite or huge timeouts (D5), including its example config with two inputs at priority 100. |
-| M5 | Proofs | done | `ROSlean/Mux/{Basic,Properties,Trace,FFI}.lean`; table in the README. |
+| M5 | Proofs | done | `SRC/LEAN/PROOF/ROSlean/Mux/{Basic,Properties,Trace,FFI}.lean`; table in the README. |
 | M6 | Comparison with upstream | done | Fixed scenarios with exact boundaries and a randomised differential test; no divergence outside D2. This replaces the recorded teleop/Nav2 session of the scope doc with scripted and random event sequences under simulated time. |
 | M7 | Demo | done | turtlesim: planner, teleop, e-stop lock, with a narrator naming theorems. |
 
@@ -117,9 +117,9 @@ an arm64 container in Docker on the same machine unless said otherwise.
 | | Milestone | Status | Result |
 | --- | --- | --- | --- |
 | CM1 | Specification from the upstream source | done | [`collision_monitor/SPEC.md`](collision_monitor/SPEC.md): rules R1–R19 for one scan source, circle and polygon zones, `stop` and `slowdown`; later N1–N36 for the Nav2 extension. Differences D1–D15 and ND1–ND13, trusted parts T1–T10, assumptions A1–A4. |
-| CM2 | Lean model | done | `core/ROSleanCore/CollisionMonitor.lean`: integer millimetres and nanoseconds, bit patterns for everything that is only compared, no `Float`. Review CM1/CM2: no rule contradicts the source; 18 findings, at the shim boundary and in the properties, answered. |
-| | Proofs | done | `ROSlean/CollisionMonitor/`: an if-and-only-if characterisation of each action and each output, the property table, trace theorems, the lifecycle, the margin, the conversions, the C interface end to end. [`collision_monitor/THEOREMS.md`](collision_monitor/THEOREMS.md). No `sorry`, no `native_decide`, the three standard axioms. |
-| CM3 | C interface | done | `core/ROSleanCore/CollisionMonitorFFI.lean`. Every parameter crosses as the bit pattern the shim read; conversions and refusals are in Lean. |
+| CM2 | Lean model | done | `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean`: integer millimetres and nanoseconds, bit patterns for everything that is only compared, no `Float`. Review CM1/CM2: no rule contradicts the source; 18 findings, at the shim boundary and in the properties, answered. |
+| | Proofs | done | `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`: an if-and-only-if characterisation of each action and each output, the property table, trace theorems, the lifecycle, the margin, the conversions, the C interface end to end. [`collision_monitor/THEOREMS.md`](collision_monitor/THEOREMS.md). No `sorry`, no `native_decide`, the three standard axioms. |
+| CM3 | C interface | done | `SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean`. Every parameter crosses as the bit pattern the shim read; conversions and refusals are in Lean. |
 | CM4 | Node | done | `ros/roslean_collision_monitor`. Review CM3/CM4: no conversion, refusal, ownership or signature defect; eight findings around the node. Fixed, and verified by T01: each fix removed in turn makes a test fail. |
 | | Upstream harness | done | `ros/roslean_collision_monitor/test/`, [`UPSTREAM_BEHAVIOUR.md`](collision_monitor/UPSTREAM_BEHAVIOUR.md): what upstream's binary does, written without sight of the SPEC. 55 scenarios with 277 checks and a random differential test against a reference model. |
 | | Gazebo demo behind the mux | done | `ros/roslean_demos/gazebo/monitor/`, [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md). The headless check passed in nine runs of nine. |

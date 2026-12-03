@@ -1,0 +1,35 @@
+name = "ROSlean"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["SPEC", "PROOF"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false # no Mathlib copyright headers here
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+# CODE: the executable core (model and C interface) is a Lake package of its
+# own, in CODE/, so that building a ROS node never needs Mathlib (the ROS build
+# runs `lake build ROSleanCore` in CODE/). Its module names (ROSleanCore.*) are
+# part of the C symbols the nodes link against, so they stay as they are.
+[[require]]
+name = "ROSleanCore"
+path = "CODE"
+
+# SPEC: the statements of the guarantees (imports CODE and Mathlib only).
+[[lean_lib]]
+name = "SPEC"
+roots = ["SPEC.ROSleanSpec"]
+
+# PROOF: the theorems about ROSleanCore (PROOF/ROSlean/) and the proofs of the
+# specs (PROOF/ROSleanProofs/). Never linked into a node.
+[[lean_lib]]
+name = "PROOF"
+roots = ["PROOF.ROSlean", "PROOF.ROSleanProofs"]

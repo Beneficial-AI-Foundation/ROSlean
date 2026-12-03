@@ -243,7 +243,7 @@ architecture with ROS 2 Jazzy and Nav2, provided it was built without
 190 MB. One path in the overlay is absolute, see
 [The collision detector](#the-collision-detector).
 
-The build writes into the checkout (`core/.lake`), so the source directory
+The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
 must be writable.
 
 If your workspace also contains the source of Nav2, colcon refuses to build

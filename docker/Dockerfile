@@ -31,11 +31,11 @@ ENV PATH=/root/.elan/bin:${PATH}
 
 WORKDIR /src
 # The Lean core is a package without dependencies: this layer downloads the
-# toolchain pinned in core/lean-toolchain and compiles the model to C. It is
+# toolchain pinned in SRC/LEAN/CODE/lean-toolchain and compiles the model to C. It is
 # rebuilt only when the Lean sources change. Mathlib is never needed here;
-# the proofs are checked separately (`lake build` in the repository root).
-COPY core core
-RUN cd core && lake build
+# the proofs are checked separately (`lake build` in SRC/LEAN).
+COPY SRC/LEAN/CODE SRC/LEAN/CODE
+RUN cd SRC/LEAN/CODE && lake build
 
 
 FROM toolchain AS builder

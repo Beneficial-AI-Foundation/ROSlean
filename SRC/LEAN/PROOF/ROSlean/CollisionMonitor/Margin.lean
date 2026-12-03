@@ -1,6 +1,6 @@
 import Mathlib.Tactic
 import ROSleanCore.CollisionMonitor
-import ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.Convert
 
 /-!
 # Collision monitor: the conversions of base-frame coordinates, and the margin

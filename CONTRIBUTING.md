@@ -32,10 +32,11 @@ and run the demos.
 ## Building
 
 ```sh
-# The Lean side (no ROS, no pixi needed):
-lake build            # the Mathlib-free executable core (ROSleanCore)
+# The Lean side (no ROS, no pixi needed), in SRC/LEAN:
+(cd SRC/LEAN/CODE && lake build)          # the Mathlib-free executable core (ROSleanCore)
+cd SRC/LEAN
 lake exe cache get    # Mathlib's build cache (first proof build only)
-lake build ROSlean    # the Mathlib-backed proofs about the core
+lake build            # the specs (SPEC) and the Mathlib-backed proofs (PROOF)
 
 # The ROS 2 side (needs pixi / ROS 2 Jazzy):
 pixi run build        # colcon build of the core + the ROS packages
@@ -67,17 +68,17 @@ Please run `pixi run test` locally before opening a PR that touches the node.
 Correctness here comes from machine-checked proofs, so the sources must stay free
 of proof escape hatches:
 
-- **No `sorry`, `admit` or `native_decide`.** The theorems in `ROSlean/Mux/` and
-  `ROSlean/CollisionMonitor/` are complete.
+- **No `sorry`, `admit` or `native_decide`.** The theorems in `SRC/LEAN/PROOF/ROSlean/Mux/` and
+  `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/` are complete.
 - The proofs rely only on Lean's three standard axioms — `propext`,
   `Classical.choice` and `Quot.sound`. Check with `#print axioms <theorem>` if
   you are unsure.
-- The executable core (`core/ROSleanCore/`) stays free of Mathlib, so building a
+- The executable core (`SRC/LEAN/CODE/ROSleanCore/`) stays free of Mathlib, so building a
   ROS node never needs it; keep new runtime code there and new proofs in
-  `ROSlean/`.
-- The playground on the project site runs `core/` compiled to WebAssembly, and
+  `SRC/LEAN/PROOF/`. A new guarantee is a spec in `SRC/LEAN/SPEC/` (see `AGENTS.md`).
+- The playground on the project site runs `SRC/LEAN/CODE/` compiled to WebAssembly, and
   the compiled files are committed under `site/playground/`. If you change
-  `core/`, run `site/playground/tools/check_fresh.sh`; it fails when those files
+  `SRC/LEAN/CODE/`, run `site/playground/tools/check_fresh.sh`; it fails when those files
   no longer match, and `site/playground/README.md` says how to rebuild them.
 
 ## Submitting a change
@@ -85,7 +86,7 @@ of proof escape hatches:
 1. **Branch** off `main` (or fork the repository).
 2. Keep each pull request focused, and add or update a spec/theorem for
    behaviour you change — tests are theorems here.
-3. Make sure `lake build ROSlean` (and `pixi run test`, when you touch the node)
+3. Make sure `lake build` in `SRC/LEAN` (and `pixi run test`, when you touch the node)
    pass, and that CI is green.
 4. Write a clear PR description: what changed, why, and how you verified it.
 5. By contributing, you agree your contribution is licensed under this
@@ -94,7 +95,7 @@ of proof escape hatches:
 ## Cutting a release
 
 A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
-Lean's: the one in every `package.xml`, in `lakefile.toml`, `core/lakefile.toml`
+Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`
 and `pixi.toml`.
 
 1. In a pull request, set the new version in those files.

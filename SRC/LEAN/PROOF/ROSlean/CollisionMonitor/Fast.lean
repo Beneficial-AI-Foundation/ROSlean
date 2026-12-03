@@ -1,10 +1,10 @@
-import ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.FFI
 import ROSleanCore.CollisionMonitorFast
 
 /-!
 # Collision monitor: the fast command path computes the same function
 
-`core/ROSleanCore/CollisionMonitorFast.lean` holds a second way to compute
+`SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean` holds a second way to compute
 what `step` computes for a command, and the C interface calls it
 (`cmOnCmdFast`, exported as `roslean_cm_on_cmd`). This file proves, function
 by function, that nothing changed:

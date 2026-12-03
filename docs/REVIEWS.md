@@ -66,7 +66,7 @@ No statement wrong or vacuous; only standard axioms.
 
 | Finding | Outcome |
 | --- | --- |
-| Nothing tied the C interface or `Config.validate` to the theorems | Fixed: `ROSlean/Mux/FFI.lean`, ending in `muxForward_after` |
+| Nothing tied the C interface or `Config.validate` to the theorems | Fixed: `SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean`, ending in `muxForward_after` |
 | No state-free characterisation | Fixed: `run_forward_iff_history` |
 | "The lock freezes everything" had no theorem; an input at 255 is never blocked | Fixed: `not_forward_of_top_lock`; shim warns on priority 255 |
 | `inputLive_boundary` docstring overclaimed | Fixed: replaced by `inputLive_iff_le` |

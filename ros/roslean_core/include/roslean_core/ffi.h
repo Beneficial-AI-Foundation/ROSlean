@@ -1,6 +1,6 @@
 /* C prototypes of the functions exported by the Lean library ROSleanCore.
  *
- * These mirror the `@[export]` declarations in core/ROSleanCore. They are
+ * These mirror the `@[export]` declarations in SRC/LEAN/CODE/ROSleanCore. They are
  * checked at build time: test/check_signatures.c includes this header and then
  * the C code Lean generated, so a mismatch is a compile error.
  *
@@ -67,7 +67,7 @@ lean_object * roslean_mux_on_input(lean_object * m, uint32_t i, uint64_t t_ns);
 lean_object * roslean_mux_on_lock(lean_object * m, uint32_t j, uint8_t value, uint64_t t_ns);
 uint8_t roslean_mux_forward(lean_object * m);
 
-/* Collision monitor (core/ROSleanCore/CollisionMonitorFFI.lean; the meaning of
+/* Collision monitor (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean; the meaning of
  * every argument is laid down in docs/collision_monitor/SPEC.md, "Shim
  * boundary", and SPEC_NAV2.md, section 8). Parameter values are passed as read: `double` values as their
  * bit patterns (`*_bits`, uint64_t), the numbers of a polygon's `points` as
@@ -141,7 +141,7 @@ lean_object * roslean_cm_on_cmd(
   uint64_t ang_x, uint64_t ang_y, uint64_t ang_z, uint8_t has_points, lean_object * points,
   lean_object * zone_verts, lean_object * claims);
 /* The definition the theorems are stated on; `roslean_cm_on_cmd` is proved to
- * return the same monitor (ROSlean/CollisionMonitor/Fast.lean). Slow. For
+ * return the same monitor (SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean). Slow. For
  * tests only. */
 lean_object * roslean_cm_on_cmd_reference(
   lean_object * m, uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,

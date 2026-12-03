@@ -27,8 +27,10 @@ site or its workflow.
 
 | Path | Contents |
 | --- | --- |
-| `core/` | A Lean package with no dependencies. `core/ROSleanCore/` holds the executable models (`Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean`, `CollisionMonitorFast.lean`) and their C interfaces (`FFI.lean`, `CollisionMonitorFFI.lean`). Compiled to C and linked into the library that the nodes load. |
-| `ROSlean/` | Lean + Mathlib (the root package, which requires `core`). Theorems about `ROSleanCore`, in `ROSlean/Mux/` and `ROSlean/CollisionMonitor/`. Never linked into a node. |
+| `SRC/LEAN/` | The Lean side, in the [VeriApps standard layout](AGENTS.md): `CODE/`, `SPEC/`, `PROOF/`. The root Lake project (Lean + Mathlib) is here; run `lake build` in this folder. |
+| `SRC/LEAN/CODE/` | A Lean package with no dependencies (formerly `core/`). `SRC/LEAN/CODE/ROSleanCore/` holds the executable models (`Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean`, `CollisionMonitorFast.lean`) and their C interfaces (`FFI.lean`, `CollisionMonitorFFI.lean`). Compiled to C and linked into the library that the nodes load. |
+| `SRC/LEAN/SPEC/` | The statements of the main guarantees, as named specs (`def … : Prop`) with plain-English descriptions: `ROSleanSpec/SPECS_FOR_HUMANS/<category>/` for the ones users see, `ROSleanSpec/SECONDARY_SPECS/` for those other specs build on. `specs.csv` at the root lists the first kind. |
+| `SRC/LEAN/PROOF/` | Lean + Mathlib (the root package, which requires `CODE`). Theorems about `ROSleanCore`, in `SRC/LEAN/PROOF/ROSlean/Mux/` and `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/` (formerly `ROSlean/`), and in `ROSleanProofs/` the proof of every spec, under the spec's name. Never linked into a node. |
 | `ros/roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs with it; C++ wrappers, FFI tests. |
 | `ros/roslean_twist_mux` | The mux node. A C++ shim with no arbitration logic: it reads parameters, subscribes, reads the clock and publishes. |
 | `ros/roslean_collision_monitor` | The collision monitor node, as an executable and as a component. A C++ shim: lifecycle, subscriptions, TF lookups and the transform of scan points (`include/…/transforms.hpp`), publishing. `test/` holds the harness that runs it beside upstream. |
@@ -229,7 +231,7 @@ of six the robot ended standing for good. See [Under Nav2](#under-nav2).
 
 ## twist_mux: what is proved
 
-All in `ROSlean/Mux/`, with no `sorry` and only Lean's three standard axioms.
+All in `SRC/LEAN/PROOF/ROSlean/Mux/`, with no `sorry` and only Lean's three standard axioms.
 
 | Property | Theorem | Statement |
 | --- | --- | --- |
@@ -298,7 +300,7 @@ the sensor, zone sizes, transforms, and base controller.
 
 ### What is proved
 
-All in `ROSlean/CollisionMonitor/`, with no `sorry`, no `native_decide` and
+All in `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`, with no `sorry`, no `native_decide` and
 only Lean's three standard axioms. "Command" means a velocity command that
 arrives while the node is active. The full list, with what each statement
 assumes, is [docs/collision_monitor/THEOREMS.md](docs/collision_monitor/THEOREMS.md).

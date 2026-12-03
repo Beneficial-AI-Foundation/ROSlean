@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.FFI
-import ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.Convert
 
 /-!
 # CM3/CM4 review: checks on the interface theorems

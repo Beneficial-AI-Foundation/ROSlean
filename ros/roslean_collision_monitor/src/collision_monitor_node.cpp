@@ -736,7 +736,7 @@ private:
     // The claims of the approach zones (T11). None for a command the core
     // answers without looking at the zones (plan 0, or the scan's transform
     // missing): its answer does not depend on them
-    // (ROSlean/CollisionMonitor/FFI.lean, step_cmd_of_plan_zero).
+    // (SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean, step_cmd_of_plan_zero).
     std::vector<uint8_t> claims;
     if (clock_valid_) {
       // Which transforms upstream would look up for this command is the
@@ -801,7 +801,7 @@ private:
     }
     if (answer == Answer::PublishUnknownKind) {
       // Unreachable: the kind is `kindOf` of the core's output
-      // (core/ROSleanCore/CollisionMonitorFFI.lean), a total function whose
+      // (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean), a total function whose
       // values are 0 to 5. Were a core and a shim of different versions ever
       // linked together, the answer the shim does not understand is treated
       // as a stop, not as silence: `planar` is all zeros.

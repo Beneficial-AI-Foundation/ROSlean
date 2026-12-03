@@ -209,7 +209,7 @@ std::vector<Event> make_events(const Options & o, std::mt19937_64 & rng)
 
 // -------------------------------------------------------------------- port
 
-// The model of core/ROSleanCore/Mux.lean in plain C++ (integer nanoseconds,
+// The model of SRC/LEAN/CODE/ROSleanCore/Mux.lean in plain C++ (integer nanoseconds,
 // R1-R12 of docs/SPEC.md). 128-bit sums, since Lean's are unbounded.
 class PortMux
 {

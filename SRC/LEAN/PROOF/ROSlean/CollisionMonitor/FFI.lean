@@ -1,9 +1,9 @@
 import Mathlib.Tactic
 import ROSleanCore.CollisionMonitorFFI
-import ROSlean.CollisionMonitor.Convert
-import ROSlean.CollisionMonitor.Properties
-import ROSlean.CollisionMonitor.Trace
-import ROSlean.CollisionMonitor.Margin
+import PROOF.ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.Margin
 
 /-!
 # The C interface computes the collision monitor model

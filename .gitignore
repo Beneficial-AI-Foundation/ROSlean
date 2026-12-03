@@ -1,11 +1,13 @@
 /.lake
+/SRC/LEAN/.lake
 /.pixi
 /build
 /install
 /build_overlay
 /install_overlay
 /log
-/core/.lake
+/SRC/LEAN/CODE/.lake
+/SRC/LEAN/.lake
 node_modules/
 __pycache__/
 

@@ -1,4 +1,4 @@
-import ROSlean.CollisionMonitor.Lifecycle
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
 # The collision monitor over event sequences

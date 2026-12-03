@@ -16,7 +16,7 @@
 //   T9  clock_message_usable   whether a /clock message is one rclcpp accepts
 //
 // What is *not* here, because Lean does it in integer arithmetic
-// (core/ROSleanCore/CollisionMonitorConvert.lean): metres to millimetres with
+// (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorConvert.lean): metres to millimetres with
 // its rounding direction and saturation, seconds to nanoseconds, the radius,
 // and every refusal of a value. This file contains no cast from a
 // floating-point value to an integer.

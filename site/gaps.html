@@ -59,7 +59,7 @@
         <table>
           <thead><tr><th>Kind</th><th>Meaning</th><th>Where to check it</th></tr></thead>
           <tbody>
-            <tr><td><span class="kind proved">Proved</span></td><td>A Lean theorem, named here. No <code>sorry</code>, no <code>native_decide</code>, only Lean's three standard axioms.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/THEOREMS.md">THEOREMS.md</a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/ROSlean/CollisionMonitor"><code>ROSlean/CollisionMonitor/</code></a></td></tr>
+            <tr><td><span class="kind proved">Proved</span></td><td>A Lean theorem, named here. No <code>sorry</code>, no <code>native_decide</code>, only Lean's three standard axioms.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/THEOREMS.md">THEOREMS.md</a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor"><code>SRC/LEAN/PROOF/ROSlean/CollisionMonitor/</code></a></td></tr>
             <tr><td><span class="kind">Tested</span></td><td>Observed on running binaries, with the test and its counts named.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/COMPARISON.md">COMPARISON.md</a></td></tr>
             <tr><td><span class="kind">Trusted</span></td><td>Neither proved nor fully tested. Each item is one of the numbered trusted parts of <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, T1 to T11.</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md#where-the-velocity-is-computed">SPEC.md</a>, "Where the velocity is computed"</td></tr>
           </tbody>
@@ -379,14 +379,14 @@ FootprintStop:
           </tbody>
         </table>
       </div>
-      <p>A stop is demanded from 5 s on and not one zero is published for it. The monitor withholds the 0.5 m/s commands. A base that holds its last command stays stopped if it receives no commands elsewhere. The sequence is an example in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Examples.lean"><code>Examples.lean</code></a>, checked by <code>decide</code>; upstream behaves the same in the scenarios <code>stop-publication</code> and <code>zero-input</code>.</p>
+      <p>A stop is demanded from 5 s on and not one zero is published for it. The monitor withholds the 0.5 m/s commands. A base that holds its last command stays stopped if it receives no commands elsewhere. The sequence is an example in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Examples.lean"><code>Examples.lean</code></a>, checked by <code>decide</code>; upstream behaves the same in the scenarios <code>stop-publication</code> and <code>zero-input</code>.</p>
       <div class="table">
         <table>
           <thead><tr><th>Statement</th><th>Status</th></tr></thead>
           <tbody>
             <tr><td>"Whenever a stop is demanded, zero is published."</td><td>False, for upstream and for this node. Not claimed.</td></tr>
-            <tr><td>When a stop is demanded, the node publishes zero or nothing, never a non-zero velocity.</td><td><span class="kind proved">Proved</span> <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L623"><code>stop</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Trace.lean#L395"><code>run_stop</code></a></td></tr>
-            <tr><td>In any run from start-up, when a velocity is withheld, the last velocity this node published was a zero.</td><td><span class="kind proved">Proved</span> <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Trace.lean#L925"><code>run_withheld_last_published_zero</code></a></td></tr>
+            <tr><td>When a stop is demanded, the node publishes zero or nothing, never a non-zero velocity.</td><td><span class="kind proved">Proved</span> <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L623"><code>stop</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L395"><code>run_stop</code></a></td></tr>
+            <tr><td>In any run from start-up, when a velocity is withheld, the last velocity this node published was a zero.</td><td><span class="kind proved">Proved</span> <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L925"><code>run_withheld_last_published_zero</code></a></td></tr>
           </tbody>
         </table>
       </div>

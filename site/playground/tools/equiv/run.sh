@@ -23,8 +23,8 @@ W=$(cd "$WORK/equiv" && pwd)
 # linked statically against the toolchain's own Init and runtime (with GMP
 # and mimalloc), the libraries the ROS package links on macOS
 # (ros/roslean_core/CMakeLists.txt). The Linux line is untested.
-IR="$ROOT/core/.lake/build/ir"
-SYSROOT=$(cd "$ROOT/core" && lean --print-prefix)
+IR="$ROOT/SRC/LEAN/CODE/.lake/build/ir"
+SYSROOT=$(cd "$ROOT/SRC/LEAN/CODE" && lean --print-prefix)
 if [ "$(uname)" = Darwin ]; then LIBS="-lc++ -Wl,-dead_strip"; else LIBS="-lstdc++ -lm -lpthread -ldl -Wl,--gc-sections"; fi
 # shellcheck disable=SC2046,SC2086
 ${CC:-cc} -O3 -DNDEBUG -ffp-contract=off -fdata-sections -ffunction-sections -w \
