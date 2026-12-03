@@ -50,16 +50,6 @@
       <p class="duo-sum">ROSlean rewrites ROS nodes, typically written in C++ and Python, in Lean.</p>
     </section>
 
-    <section id="goal">
-      <h2>How it works</h2>
-      <p>The proofs cover the part of each program that makes the decisions. They do not cover the code that connects it to the robot, the robot's other software, or the hardware. Both programs are built to take the place of existing programs for ROS.</p>
-      <ol class="pipeline">
-        <li><span class="tag">Write</span><b>Decisions in Lean</b>All decisions are made by a Lean function. The program uses the robot's state and the environment input, such as a driving command or a laser scan, to decide what to do.</li>
-        <li><span class="tag ok">Prove</span><b>Rules as theorems</b>A theorem captures the decision rules exactly. Lean checks that the code implements them correctly.</li>
-        <li><span class="tag">Run</span><b>A normal robot program</b>The Lean code is turned into a normal program. A thin layer of C++ code connects it to the rest of the robot.</li>
-      </ol>
-    </section>
-
     <section id="packages">
       <h2>The two programs</h2>
       <p>The first package ported to Lean is <em>twist_mux</em>: it decides which driving commands to pass on. It uses priorities to choose between sources like the navigation software and a joystick, ignores sources that haven’t sent a command recently, and can block commands when an emergency stop is active.
