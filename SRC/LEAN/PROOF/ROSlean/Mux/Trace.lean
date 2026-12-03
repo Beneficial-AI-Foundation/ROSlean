@@ -1,4 +1,5 @@
 import PROOF.ROSlean.Mux.Properties
+import SPEC.ROSleanSpec.Definitions.Mux
 
 /-!
 # twist_mux over event sequences
@@ -77,24 +78,6 @@ theorem run_forward_iff (cfg : Config) (st : State) (es : List Event) (n : Nat) 
       simp [step_lock_snd]
 
 /-! ## State as a function of history -/
-
-/-- Time of the last message on input `k` in `es`, or `d` if there is none. -/
-def lastInputStamp (k : Nat) : List Event → Nat → Nat
-  | [], d => d
-  | .input i t :: es, d => lastInputStamp k es (if i = k then t else d)
-  | .lock _ _ _ :: es, d => lastInputStamp k es d
-
-/-- Time of the last message on lock `k` in `es`, or `d` if there is none. -/
-def lastLockStamp (k : Nat) : List Event → Nat → Nat
-  | [], d => d
-  | .input _ _ :: es, d => lastLockStamp k es d
-  | .lock j _ t :: es, d => lastLockStamp k es (if j = k then t else d)
-
-/-- Value of the last message on lock `k` in `es`, or `d` if there is none. -/
-def lastLockValue (k : Nat) : List Event → Bool → Bool
-  | [], d => d
-  | .input _ _ :: es, d => lastLockValue k es d
-  | .lock j v _ :: es, d => lastLockValue k es (if j = k then v else d)
 
 private theorem step_inputStamp (cfg : Config) (st : State) (e : Event) (k : Nat)
     (hk : k < cfg.inputs.length) :
