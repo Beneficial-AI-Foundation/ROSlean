@@ -161,18 +161,18 @@
       <p class="note">Run on a Mac with an Apple processor and, in part, in Linux on the same machine. Not run on the common x86-64 processors, on a Linux computer of its own, or on a real robot.</p>
 
       <h3 id="cm-demo">The demo</h3>
-      <p>In the Gazebo simulator, a script drops a box in front of a moving robot. The monitor cuts the speed to 40% while the box is in the slowdown zone, and demands a stop when it is in the stop zone. The robot drives on when the box is removed.</p>
+      <p>In the Gazebo simulator, a script drops a box in front of a moving robot. The monitor cuts the speed to 40% while the box is in the slowdown zone, and demands a stop when it is in the stop zone. The robot drives on when the box is removed. The video then shows a second run of the same scenario, in which the monitor has one <code>approach</code> zone instead: it slows the robot more and more as the box gets nearer, until the robot is at rest.</p>
       <figure class="video">
         <video id="cm-video" controls playsinline preload="metadata" width="1920" height="1080"
-               poster="media/collision_monitor_generated.jpg" src="media/collision_monitor_generated.mp4"
+               poster="media/collision_monitor_approach_generated.jpg" src="media/collision_monitor_approach_generated.mp4"
                aria-describedby="cm-video-caption">
           Your browser cannot play this video. Download it:
-          <a href="media/collision_monitor_generated.mp4">3D replay</a>,
-          <a href="media/collision_monitor_gazebo.mp4">simulator footage</a>.
+          <a href="media/collision_monitor_approach_generated.mp4">3D replay of both runs</a>,
+          <a href="media/collision_monitor_gazebo.mp4">simulator footage of the first run</a>.
         </video>
         <figcaption>
-          <span id="cm-video-caption" aria-live="polite">A 3D replay drawn from the data recorded during a simulated run. The robot's path, the box, the points the scanner saw and every decision of the monitor are the recorded ones.</span>
-          <button id="cm-video-switch" type="button">Watch the original simulator footage</button>
+          <span id="cm-video-caption" aria-live="polite">A 3D replay drawn from the data recorded during two simulated runs: first with a stop and a slowdown zone, then with an approach zone. The robot's path, the box, the points the scanner saw and every decision of the monitor are the recorded ones.</span>
+          <button id="cm-video-switch" type="button">Watch the simulator footage of the first run</button>
         </figcaption>
       </figure>
       <p>In the Nav2 setup, Nav2 starts the Lean monitor with stop and slowdown zones. The box test passed ten times with our version and four times with the original. One earlier attempt failed while Nav2 was starting up.</p>
@@ -193,15 +193,17 @@
 </footer>
 <script>
 // Collision monitor video: the 3D replay by default; the button swaps in the Gazebo
-// footage of the same run (same length and timeline) and keeps the playback position.
+// footage of the first run. The replay starts with that run on the same timeline, so
+// the playback position is kept while it is within the footage; the second run was
+// recorded without the camera.
 (function () {
   var video = document.getElementById('cm-video');
   var button = document.getElementById('cm-video-switch');
   var caption = document.getElementById('cm-video-caption');
   var takes = {
-    generated: { file: 'media/collision_monitor_generated', caption: caption.textContent, other: 'Watch the original simulator footage' },
+    generated: { file: 'media/collision_monitor_approach_generated', caption: caption.textContent, other: 'Watch the simulator footage of the first run' },
     gazebo: { file: 'media/collision_monitor_gazebo',
-      caption: 'The original footage of the same run: a TurtleBot3 robot in the Gazebo simulator, filmed by a camera in the simulated world. The zones and the points the scanner saw are drawn on top.',
+      caption: 'The original footage of the first run (the second was recorded without the camera): a TurtleBot3 robot in the Gazebo simulator, filmed by a camera in the simulated world. The zones and the points the scanner saw are drawn on top.',
       other: 'Back to the 3D replay' }
   };
   var current = 'generated';
@@ -213,7 +215,7 @@
     video.src = take.file + '.mp4';
     if (at > 0) {
       video.addEventListener('loadedmetadata', function () {
-        video.currentTime = at;
+        if (at < video.duration - 0.5) video.currentTime = at;
         if (playing) video.play();
       }, { once: true });
     }
