@@ -1,2 +1,2 @@
-import SPEC.ROSleanSpec
-import PROOF.ROSlean
+import PROOF.ROSleanProofs.Mux
+import PROOF.ROSleanProofs.CollisionMonitor
