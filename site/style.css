@@ -290,3 +290,71 @@ blockquote.msg { margin: 0.4rem 0; padding: 0.5rem 0.8rem; background: var(--cod
 .lessons p { margin: 0; font-size: 0.95rem; }
 .lessons .lesson-limit { color: var(--muted); font-size: 0.9rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .lessons a { margin-top: auto; padding-top: 0.4rem; font-weight: 600; font-size: 0.95rem; }
+
+/* Hero picture: floats right of the opening text, which wraps around it; on
+   wide screens it hangs out into the margin. */
+.hero::after { content: ""; display: block; clear: both; }
+.hero h1 { margin-bottom: 1.5rem; }
+.hero .lede { margin-top: 0; }
+.hero-shot {
+  float: right; width: min(21rem, 48%); margin: 0.35rem 0 1rem 1.75rem;
+  shape-outside: margin-box;
+  animation: shot-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-shot a {
+  display: block; overflow: hidden; border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 18px 40px -12px rgb(20 33 43 / 0.45);
+  transform: rotate(1.6deg); transition: transform 0.35s ease, box-shadow 0.35s ease;
+}
+.hero-shot a:hover, .hero-shot a:focus-visible {
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 26px 48px -14px rgb(20 33 43 / 0.55);
+}
+.hero-shot img { display: block; width: 100%; height: auto; transition: transform 0.6s ease; }
+.hero-shot a:hover img { transform: scale(1.04); }
+.hero-shot figcaption {
+  margin-top: 0.9rem; padding-left: 0.7rem; border-left: 2px solid var(--accent);
+  font-size: 0.85rem; line-height: 1.45; color: var(--muted);
+}
+@keyframes shot-in { from { opacity: 0; transform: translateY(14px); } }
+@media (min-width: 1180px) {
+  .hero-shot { width: 25rem; margin-right: -11rem; }
+}
+@media (max-width: 640px) {
+  .hero-shot { float: none; width: 100%; margin: 0 0 1.5rem; }
+  .hero-shot a { transform: none; }
+}
+
+/* Who did what: three short lines instead of one long sentence */
+.roles {
+  clear: both; list-style: none; margin: 1.75rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem;
+}
+.roles li {
+  padding-top: 0.7rem; border-top: 2px solid var(--line);
+  font-size: 0.95rem; line-height: 1.45; color: var(--muted);
+}
+.roles li.ok { border-top-color: var(--proved); }
+.roles b { display: block; font: 600 1.05rem var(--font-display); color: var(--ink); margin-bottom: 0.15rem; }
+.roles li.ok b { color: var(--proved); }
+@media (max-width: 640px) { .roles { grid-template-columns: 1fr; gap: 0.9rem; } }
+
+/* ROS and Lean, side by side */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.25rem; }
+.duo > div { background: var(--surface); border: 1px solid var(--line); padding: 0.9rem 1rem; }
+.duo p { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+.duo .tag {
+  display: block; font: 600 1.25rem var(--font-display); letter-spacing: -0.01em;
+  color: var(--accent); margin-bottom: 0.3rem;
+}
+.duo .tag.ok { color: var(--proved); }
+.duo-sum { margin: 1rem 0 0; font-weight: 500; }
+@media (max-width: 640px) { .duo { grid-template-columns: 1fr; } }
+
+/* Sections that start below the fold fade in when scrolled to (index.html) */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-shot { animation: none; }
+  .hero-shot a, .hero-shot img { transition: none; }
+}

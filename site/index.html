@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -28,21 +28,29 @@
   <div class="wrap hero">
     <p class="eyebrow">Beneficial AI Foundation</p>
     <h1>Robotics software, with proved properties</h1>
+    <figure class="hero-shot">
+      <a href="collision_monitor.html"><img src="media/hero_robot.jpg" width="680" height="345" alt="A small round robot seen from above, driving towards an orange box. A yellow rectangle on the floor in front of the robot marks its slowdown zone, the box stands inside it, and a label over the robot reads: slowdown times 0.40."></a>
+      <figcaption>A box enters the slowdown zone, and the Lean collision monitor lowers the speed. From a replay of a simulated run.</figcaption>
+    </figure>
     <p class="lede">A robot may get driving commands from both its navigation software and a person with a joystick. Which command should it follow? And when should it slow down or stop for an obstacle?</p>
-    <p>ROSlean is a first small step towards <em>vericoding</em> for robotics: we rewrote robot's decision-making code in Lean, a language that can check mathematical proofs about how software behaves. 
-      People wrote or reviewed required properties, AI agents wrote the code and proofs that the code satisfies the properties. Crucially, those proofs were checked by Lean.
-      </p>
+    <p>ROSlean is a first small step towards <em>vericoding</em> for robotics: we rewrote robot's decision-making code in Lean, a language that can check mathematical proofs about how software behaves.</p>
+    <ul class="roles">
+      <li><b>People</b>wrote or reviewed the required properties.</li>
+      <li><b>AI agents</b>wrote the code, and the proofs that the code satisfies the properties.</li>
+      <li class="ok"><b>Lean</b>checked those proofs. This is the crucial part.</li>
+    </ul>
   </div>
 
   <div class="wrap">
-    <h2>ROS and Lean</h2>
-    <p>ROS, short for Robot Operating System, helps the different programs on a robot work together. In ROS, these programs are called nodes. 
-      Lean is a programming language in which one can state and prove formal properties (about mathematics or software). </p>
-    <p>ROSlean rewrites ROS nodes (typically written in C++ and Python) in Lean. 
-      </p>
-  </div>
+    <section id="ros-and-lean">
+      <h2>ROS and Lean</h2>
+      <div class="duo">
+        <div><span class="tag">ROS</span><p>Short for Robot Operating System. It helps the different programs on a robot work together. In ROS, these programs are called nodes.</p></div>
+        <div><span class="tag ok">Lean</span><p>A programming language in which one can state and prove formal properties, about mathematics or about software.</p></div>
+      </div>
+      <p class="duo-sum">ROSlean rewrites ROS nodes, typically written in C++ and Python, in Lean.</p>
+    </section>
 
-  <div class="wrap">
     <section id="goal">
       <h2>How it works</h2>
       <p>The proofs cover the part of each program that makes the decisions. They do not cover the code that connects it to the robot, the robot's other software, or the hardware. Both programs are built to take the place of existing programs for ROS.</p>
@@ -166,6 +174,20 @@
 </footer>
 
 <script>
+// Sections fade in as they are scrolled to. Without this script, or with
+// reduced motion, nothing is hidden.
+(function () {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('main section').forEach(function (el) {
+    if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('reveal'); io.observe(el); }
+  });
+})();
+
 // Info popovers: CSS opens them on hover and focus; this adds click to toggle,
 // Escape and outside click to close.
 document.querySelectorAll('.status').forEach(function (box) {
