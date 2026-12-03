@@ -1,0 +1,34 @@
+# Collision monitor configuration for the second part of the video: one
+# `approach` zone instead of the demo's stop and slowdown zones. Everything
+# else is ros/roslean_demos/gazebo/monitor/monitor.yaml, and everything in it
+# is upstream's format.
+#
+# The zone has the shape of the demo's stop zone. With `approach` the node
+# does not ask whether readings are inside it now: it moves the shape along
+# the commanded motion in steps of `simulation_time_step` and, if the shape
+# would contain `min_points` readings within `time_before_collision`, scales
+# the command so that this stays `time_before_collision` away. With readings
+# inside the shape already it publishes zero.
+cm_gate:
+  ros__parameters:
+    cmd_vel_in_topic: "cmd_vel_mux"
+    cmd_vel_out_topic: "cmd_vel_monitored"
+    enable_stamped_cmd_vel: true
+    source_timeout: 1.0
+    stop_pub_timeout: 1.0
+    base_shift_correction: false
+    base_frame_id: "base_footprint"
+    polygons: ["Approach"]
+    Approach:
+      type: "polygon"
+      points: "[[0.30, 0.14], [0.30, -0.14], [-0.14, -0.14], [-0.14, 0.14]]"
+      action_type: "approach"
+      time_before_collision: 2.0
+      simulation_time_step: 0.1
+      min_points: 4
+      enabled: true
+    observation_sources: ["scan"]
+    scan:
+      type: "scan"
+      topic: "scan"
+      enabled: true

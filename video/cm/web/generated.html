@@ -20,7 +20,10 @@
 </head>
 <body>
 <div id="stage"><div id="tag"></div></div>
-<script src="data.js"></script>
+<script>
+  // ?data=FILE: another run than data.js (see story.js).
+  document.write('<script src="' + (new URLSearchParams(location.search).get('data') || 'data.js') + '"><\/script>');
+</script>
 <script src="story.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -199,7 +202,7 @@ const robot = new THREE.Group(), wheels = [];
 base.add(robot);
 scene.add(base);
 
-// ---- The two zones, in the base frame, with the shapes of monitor.yaml ----
+// ---- The zones, in the base frame, with the shapes of the monitor's parameters ----
 // A filled polygon and its outline (a strip along each edge), flat on the floor.
 function outline(points, width) {
   const pos = [];
@@ -216,7 +219,7 @@ function outline(points, width) {
 }
 const zones = {};
 Object.entries(D.zones).forEach(([name, z], i) => {
-  const color = z.action === 'stop' ? COLORS.stop : COLORS.slow;
+  const color = { stop: COLORS.stop, slowdown: COLORS.slow, approach: COLORS.approach }[z.action];
   const shape = new THREE.Shape(z.points.map(([x, y]) => new THREE.Vector2(x, y)));
   const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), flat(color, 0.03));
   const edge = new THREE.Mesh(outline(z.points, 0.010), flat(color, 0.5));
@@ -337,7 +340,7 @@ const SIDE = D.box.yaw - Math.PI / 2 - 0.42;
 const routeCentre = ROUTE.reduce((s, p) => [s[0] + p[0] / ROUTE.length, s[1] + p[1] / ROUTE.length], [0, 0]);
 function placeCamera(k) {
   const t = k / FPS;
-  const close = smooth((t - 2.6) / 4.2) * (1 - smooth((t - (CARD.endStart - 1.2)) / 3.4));
+  const close = smooth((t - (PART === 'last' ? 0.2 : 2.6)) / 4.2) * (1 - smooth((t - (CARD.endStart - 1.2)) / 3.4));
   // While the box is there, look between the robot and the box.
   const boxed = 0.5 * window01(t, D.box.from - 0.6, D.box.to + 1.0, 1.6);
   const fx = mix(soft[k][0], D.box.x, boxed), fy = mix(soft[k][1], D.box.y, boxed);

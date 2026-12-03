@@ -9,7 +9,8 @@
   src: local('JetBrains Mono'),
        url('../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); }
 
-:root { --pass: #5aa9ff; --slow: #ffb42e; --stop: #ff5468; --silent: #aeb6c4; }
+:root { --pass: #5aa9ff; --slow: #ffb42e; --stop: #ff5468; --silent: #aeb6c4; --approach: #b592ff; }
+#caption .approach { color: var(--approach); }
 #caption .slow { color: var(--slow); }
 #caption .stop { color: var(--stop); }
 

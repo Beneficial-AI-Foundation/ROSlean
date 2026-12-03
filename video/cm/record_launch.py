@@ -18,6 +18,8 @@ Arguments:
   world:=PATH      world written by make_world.py
   out:=DIR         where the take is written
   camera:=false    the world has no camera: record messages only
+  config:=PATH     the monitor's parameters, if not the demo's monitor.yaml
+                   (monitor_approach.yaml for the second part of the video)
 """
 
 import os
@@ -53,6 +55,7 @@ def generate_launch_description():
         DeclareLaunchArgument('world'),
         DeclareLaunchArgument('out'),
         DeclareLaunchArgument('camera', default_value='true'),
+        DeclareLaunchArgument('config', default_value=os.path.join(cm, 'monitor.yaml')),
         AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', os.path.join(tb3, 'models')),
         ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', '-v1', LaunchConfiguration('world')]),
         Node(package='ros_gz_sim', executable='create',
@@ -70,7 +73,7 @@ def generate_launch_description():
              parameters=[os.path.join(mux, 'gazebo.yaml'), sim_time],
              remappings=[('cmd_vel_out', 'cmd_vel_mux')]),
         Node(package='roslean_collision_monitor', executable='collision_monitor', name=GATE,
-             parameters=[os.path.join(cm, 'monitor.yaml'), sim_time, {'state_topic': STATE_TOPIC}],
+             parameters=[LaunchConfiguration('config'), sim_time, {'state_topic': STATE_TOPIC}],
              output='screen'),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_' + GATE,

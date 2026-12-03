@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Turns a take (recorder.py) into web/data.js, which the two pages load.
 
-Usage: build_data.py TAKE_DIR [MONITOR_YAML]
+Usage: build_data.py TAKE_DIR [MONITOR_YAML [OUT_JS]]
+
+Without MONITOR_YAML the demo's monitor.yaml, and web/data.js. For the take
+with the approach zone: build_data.py TAKE cm/monitor_approach.yaml
+web/data_approach.js.
 
 What the pages show about the monitor is decided here, from the recorded
 messages only:
@@ -10,14 +14,16 @@ messages only:
   has the same header stamp (the monitor copies the header) and classified by
   comparing the two velocities, as the demo's monitor_narrator.py does:
   equal -> 'pass'; zero for a non-zero command -> 'stop'; the command times
-  one ratio -> 'slow'; a zero command passed on -> 'zero'.
+  one ratio -> 'slow', or 'approach' if the state topic names an approach
+  zone; a zero command passed on -> 'zero'.
 - A stretch in which non-zero commands arrive and nothing is published is
   'silent'.
 - The zone that is lit is the one the monitor's own state topic names.
 
 The take is refused (an assertion fails) if this record is inconsistent:
 an output without an input, an output that is none of the above, a ratio
-other than the configured one, an output that contradicts the state topic at
+other than the configured one (for an approach zone: other than a whole
+number of simulation steps over the horizon), an output that contradicts the state topic at
 that moment, a silence that is not inside a reported stop or does not follow
 a published zero, or a scenario that did not run once from drop to drive-on.
 Neither page computes what the monitor "should" do: the zones' shapes are
@@ -36,13 +42,14 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 import make_world  # noqa: E402
 
 LEAD = 19.5        # s of video before the box is dropped
+LEAD_APPROACH = 9.0   # the same for a take with an approach zone, which has no title card
 AFTER = 12.6       # s of the run shown after the box is removed; then the end card
 END_CARD = 7.4     # s
 FPS = 30
 SILENCE = 0.3      # s without an output, with commands arriving, counts as silent
 LIDAR_X = -0.032   # m, base_scan in base_footprint (turtlebot3_burger.urdf)
 SCAN_RADIUS = 2.6  # m: lidar points further from the robot are not drawn
-DO_NOTHING, STOP, SLOWDOWN = 0, 1, 2   # nav2_msgs/CollisionMonitorState.action_type
+DO_NOTHING, STOP, SLOWDOWN, APPROACH = 0, 1, 2, 3   # nav2_msgs/CollisionMonitorState.action_type
 
 take = sys.argv[1]
 config = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
@@ -55,10 +62,24 @@ zones = {}
 for name in params['polygons']:
     z = params[name]
     assert z['type'] == 'polygon' and z['enabled'], name
+    assert z['action_type'] in ('stop', 'slowdown', 'approach'), name
     zones[name] = {'points': json.loads(z['points']), 'action': z['action_type'],
                    'ratio': z.get('slowdown_ratio')}
+    if z['action_type'] == 'approach':
+        zones[name].update(horizon=z['time_before_collision'], step=z['simulation_time_step'])
 slow_ratios = {n: z['ratio'] for n, z in zones.items() if z['action'] == 'slowdown'}
 stop_zones = [n for n, z in zones.items() if z['action'] == 'stop']
+approach_zones = [n for n, z in zones.items() if z['action'] == 'approach']
+variant = 'approach' if approach_zones else 'zones'
+assert not (approach_zones and len(zones) > 1), 'an approach zone next to other zones is not drawn'
+
+
+def approach_ratio(zone, ratio):
+    """Is `ratio` a whole number of simulation steps, below the horizon, over the horizon?"""
+    z = zones[zone]
+    steps = ratio * z['horizon'] / z['step']
+    return abs(steps - round(steps)) < 1e-6 and 0 < round(steps) * z['step'] < z['horizon']
+
 
 # ---- The scenario's events ----
 events = {}
@@ -68,7 +89,7 @@ for e in T['events']:
     events[e['name']] = e
 assert list(events) == ['dropped', 'rest', 'removed', 'moving', 'end'], list(events)
 assert events['end']['ok'] and events['removed']['still'], 'the scenario did not succeed'
-t0 = events['dropped']['t'] - LEAD            # video time = simulated time - t0
+t0 = events['dropped']['t'] - (LEAD_APPROACH if approach_zones else LEAD)            # video time = simulated time - t0
 box = events['dropped']
 
 # ---- The monitor's output, message by message ----
@@ -90,12 +111,14 @@ def state_at(t):
 
 
 for _, action, zone in T['state']:
-    assert action in (DO_NOTHING, STOP, SLOWDOWN), f'state topic: action {action}'
+    assert action in (DO_NOTHING, STOP, SLOWDOWN, APPROACH), f'state topic: action {action}'
     assert (zone == '') if action == DO_NOTHING else (zone in zones), f'state topic: zone {zone!r}'
     if action == STOP:
         assert zones[zone]['action'] == 'stop'
     if action == SLOWDOWN:
         assert zones[zone]['action'] == 'slowdown'
+    if action == APPROACH:
+        assert zones[zone]['action'] == 'approach'
 
 out = []           # [t, kind, ratio, vx_in, wz_in, vx_out, wz_out]
 for t, sec, nsec, vx, vy, wz in T['out']:
@@ -121,13 +144,20 @@ for t, sec, nsec, vx, vy, wz in T['out']:
     if kind == 'pass':
         assert any(a == DO_NOTHING for a, _ in said), f'pass at {t} s, state topic says {said}'
     elif kind == 'stop':
-        assert any(a == STOP and z in stop_zones for a, z in said), \
+        # An approach zone with readings inside it also gives zero, and the
+        # state topic then names the approach zone.
+        assert any(a == STOP and z in stop_zones or a == APPROACH for a, z in said), \
             f'stop at {t} s, state topic says {said}'
     elif kind == 'slow':
         named = [z for a, z in said if a == SLOWDOWN]
-        assert named, f'slowdown at {t} s, state topic says {said}'
-        assert any(abs(ratio - slow_ratios[z]) < 1e-6 for z in named), \
-            f'ratio {ratio} at {t} s is not the configured one'
+        approaching = [z for a, z in said if a == APPROACH]
+        assert named or approaching, f'slowdown at {t} s, state topic says {said}'
+        if any(abs(ratio - slow_ratios[z]) < 1e-6 for z in named):
+            pass
+        else:
+            assert any(approach_ratio(z, ratio) for z in approaching), \
+                f'ratio {ratio} at {t} s is neither the configured one nor steps over the horizon'
+            kind = 'approach'
     out.append([t, kind, ratio, cmd[0], cmd[2], pub[0], pub[2]])
 out.sort(key=lambda r: r[0])
 
@@ -143,10 +173,12 @@ for a, b in zip(out_times, out_times[1:] + [commands[-1][0]]):
             f'silence from {a} s follows a published {last[1]}, not a zero'
         for t in arriving:
             action, zone = state_at(t)
-            assert action == STOP, f'silent at {t} s although the state topic does not say stop'
+            assert action in (STOP, APPROACH), \
+                f'silent at {t} s although the state topic does not say stop or approach'
         silent.append([arriving[0], b])
 kinds = [r[1] for r in out]
-assert 'slow' in kinds and 'stop' in kinds and silent, 'the take has no slowdown, stop or silence'
+slowing = 'approach' if approach_zones else 'slow'
+assert slowing in kinds and 'stop' in kinds and silent, f'the take has no {slowing}, stop or silence'
 assert all(abs(r[5]) <= abs(r[3]) + 1e-12 and abs(r[6]) <= abs(r[4]) + 1e-12 for r in out), \
     'an output is larger than its command'
 
@@ -157,7 +189,7 @@ def first(condition, after=-1e9):
 
 marks = {
     'drop': box['t'],
-    'slow': first(lambda r: r[1] == 'slow', box['t']),
+    'slow': first(lambda r: r[1] == slowing, box['t']),
     'stop': first(lambda r: r[1] == 'stop', box['t']),
     'silent': silent[0][0],
     'removed': events['removed']['t'],
@@ -189,7 +221,7 @@ for ts, ranges in zip(S['t'], S['ranges']):
 
 V = lambda t: round(t - t0, 4)   # noqa: E731
 data = {
-    't0': t0,
+    't0': t0, 'variant': variant,
     'endStart': round(end_start, 3), 'length': round(end_start + END_CARD, 3),
     'frameCount': round((end_start + END_CARD) * FPS),
     'marks': {k: V(t) for k, t in marks.items()},
@@ -217,13 +249,13 @@ if os.path.exists(frames):
         'yaw': math.atan2(ly - y, lx - x),
         'pitch': math.atan2(z - lz, math.hypot(lx - x, ly - y)),
     })
-path = os.path.join(HERE, 'web', 'data.js')
+path = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, 'web', 'data.js')
 with open(path, 'w') as f:
     f.write('window.DATA = ' + json.dumps(data, separators=(',', ':')) + ';\n')
 
 changes, prev = [], None
 for r in out:
-    label = r[1] if r[2] is None else f'slow x{r[2]:.2f}'
+    label = r[1] if r[2] is None else f'{r[1]} x{r[2]:.2f}'
     if label != prev:
         changes.append(f'{V(r[0]):.2f} {label}')
         prev = label

@@ -4,13 +4,47 @@
 // ../build_data.py; the times of the story are those of the recorded run
 // (DATA.marks), only the wording is here.
 
+// A page shows one run. The video with the approach zone is two runs, one
+// after the other (make_video_approach.sh): the page is drawn once with
+// ?part=first (the title card and the run, no end card) and once with
+// ?data=data_approach.js&part=last (the run and the end card, no title
+// card). ?hold leaves out the fade to black at the end. Without ?part a page
+// is a whole video with both cards.
+const QUERY = new URLSearchParams(location.search);
+const PART = QUERY.get('part');
+const VARIANT = window.DATA.variant || 'zones';   // 'zones': stop and slowdown; 'approach'
 const M = window.DATA.marks;      // drop, slow, stop, silent, removed, pass: video times
-const CARD = { titleEnd: 4.6, endStart: window.DATA.endStart };
-const LENGTH = window.DATA.length;
-const COLORS = { pass: '#5aa9ff', slow: '#ffb42e', stop: '#ff5468', silent: '#aeb6c4',
+const CARD = { titleEnd: PART === 'last' ? 0.2 : 4.6,
+               endStart: PART === 'first' ? M.removed + 6.4 : window.DATA.endStart };
+const LENGTH = PART === 'first' ? CARD.endStart + 2.2 : window.DATA.length;
+const COLORS = { pass: '#5aa9ff', slow: '#ffb42e', stop: '#ff5468', silent: '#aeb6c4', approach: '#b592ff',
                  lean: '#42dba0', off: '#566174', planner: '#5aa9ff' };
+const ZONE = Object.values(window.DATA.zones)[0];   // the approach zone, in the 'approach' variant
 
-const BEATS = [
+const BEATS = VARIANT === 'approach' ? [
+  { from: 1.0, to: M.drop - 0.5, kicker: 'The same patrol, another zone',
+    title: 'Now one approach zone.',
+    sub: 'The monitor moves the <span class="approach">zone</span> along the commanded motion and asks ' +
+         `whether it would reach what the lidar sees within ${ZONE.horizon} s.` },
+  { from: M.drop, to: M.slow - 0.3,
+    title: 'A box drops 1.2 m ahead.',
+    sub: 'The command still passes: no collision is predicted yet.' },
+  { from: M.slow, to: M.stop - 0.3,
+    title: `A collision is predicted in under ${ZONE.horizon} s.`,
+    sub: `The command is published times the predicted time over ${ZONE.horizon} s: the closer the box, the slower the robot.`,
+    thm: 'approach_claim_bound' },
+  { from: M.stop, to: M.removed - 0.3,
+    title: 'The box is inside the zone.',
+    sub: 'Zero is published, whatever the prediction says, and then nothing, as with a stop zone.',
+    thm: 'approach_static_stop' },
+  { from: M.removed, to: M.removed + 5.6,
+    title: 'The box is removed.',
+    sub: 'No collision is predicted. The command passes unchanged.',
+    thm: 'run_pass_through' },
+  { from: M.removed + 6.0, to: CARD.endStart - 0.6, kicker: 'What is proved',
+    title: 'What the node does with the prediction.',
+    sub: 'The prediction itself is Nav2’s simulation in C++: trusted, not proved. Lean proves that no prediction makes the robot faster.' },
+] : [
   { from: 5.2, to: 12.0,
     title: 'Two zones around the robot.',
     sub: '<span class="mono">collision_monitor</span> checks every velocity command against what the lidar sees ' +
@@ -40,7 +74,7 @@ const BEATS = [
   { from: M.removed + 6.0, to: CARD.endStart - 0.6, kicker: 'What is proved',
     title: 'Theorems about commands.',
     sub: 'They say which action the node takes for the points the lidar reports. They do not say that the robot cannot hit anything.' },
-];
+].filter((b) => b.to <= CARD.endStart);
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -83,6 +117,7 @@ function monitorState(t) {
 const stateColor = (s) => COLORS[s.kind] || COLORS.off;
 function stateLabel(s) {
   if (s.kind === 'slow') return 'SLOWDOWN ×' + s.ratio.toFixed(2);
+  if (s.kind === 'approach') return 'APPROACH ×' + s.ratio.toFixed(2);
   return { pass: 'PASS', stop: 'STOP', silent: 'SILENT', idle: 'NO COMMAND' }[s.kind];
 }
 
@@ -100,16 +135,23 @@ function buildStory(options = {}) {
     <div class="card" id="title">
       <div class="kicker"><i></i>ROSlean</div>
       <h1>A <em>verified</em><br>collision monitor</h1>
-      <div class="lede">Slow down, or stop? The stop and slowdown core of Nav2’s collision monitor, as a ROS 2 node whose logic is written, and proved, in Lean 4.</div>
+      <div class="lede">${PART === 'first'
+        ? 'Slow down, stop, or approach? Three actions of Nav2’s collision monitor, as a ROS 2 node whose logic is written, and proved, in Lean 4.'
+        : 'Slow down, or stop? The stop and slowdown core of Nav2’s collision monitor, as a ROS 2 node whose logic is written, and proved, in Lean 4.'}</div>
     </div>
     <div class="card" id="end">
       <h1>What was proved</h1>
       <ul>
         <li>${CHECK(34)}<b>Stop</b><span>A triggered stop zone gives a stop: zero is published, then nothing.</span></li>
-        <li>${CHECK(34)}<b>Slowdown</b><span>Only slowdown zones triggered: a slowdown by the smallest of their ratios.</span></li>
-        <li>${CHECK(34)}<b>No amplification</b><span>Every published action is pass, stop, or slowdown by a ratio below 1.</span></li>
+        <li>${CHECK(34)}<b>Slowdown</b><span>Only slowdown zones triggered: a slowdown by the smallest of their ratios.</span></li>` +
+        (VARIANT === 'approach'
+          ? `<li>${CHECK(34)}<b>Approach</b><span>Readings inside an approach zone: zero. Else a ratio at most the predicted one.</span></li>
+        <li>${CHECK(34)}<b>No amplification</b><span>Every published action is pass, stop, or scaling by a ratio below 1.</span></li>
       </ul>
-      <div class="note">These are statements about the commands the node publishes, not about the robot not hitting things. Computing the scan’s points and multiplying by the ratio are C++ and not proved.</div>
+      <div class="note">These are statements about the commands the node publishes, not about the robot not hitting things. Computing the scan’s points, predicting the collision for an approach zone and multiplying by the ratio are C++ and not proved.</div>`
+          : `<li>${CHECK(34)}<b>No amplification</b><span>Every published action is pass, stop, or slowdown by a ratio below 1.</span></li>
+      </ul>
+      <div class="note">These are statements about the commands the node publishes, not about the robot not hitting things. Computing the scan’s points and multiplying by the ratio are C++ and not proved.</div>`) + `
       <div class="foot"><span class="mono">github.com/Beneficial-AI-Foundation/ROSlean</span>
         <span>${options.footer || ''}</span></div>
     </div>
@@ -178,8 +220,8 @@ function buildStory(options = {}) {
                 : `<text class="value" x="520" y="107" style="fill:${color}">nothing</text>`);
     // The state, and what the monitor's own state topic last said.
     const what = { stop: 'zero published', silent: 'nothing published', pass: 'command unchanged',
-                   slow: '', idle: '' }[s.kind];
-    const action = ['do nothing', 'STOP', 'SLOWDOWN'];
+                   slow: '', approach: '', idle: '' }[s.kind];
+    const action = ['do nothing', 'STOP', 'SLOWDOWN', 'APPROACH'];
     h += `<circle cx="36" cy="170" r="8" fill="${color}"/>` +
          `<text class="state" x="56" y="178" style="fill:${color}">${stateLabel(s)}<tspan dx="12">${what}</tspan></text>` +
          `<text class="small" x="652" y="177" text-anchor="end">state topic: ` +
@@ -194,7 +236,8 @@ function buildStory(options = {}) {
     }
     h += `<rect x="${sx(t) - 1.5}" y="${STRIP.y - 4}" width="3" height="${STRIP.h + 8}" rx="1.5" fill="#f4f6fa"/>`;
     let lx = STRIP.x;
-    for (const [kind, name] of [['pass', 'PASS'], ['slow', 'SLOWDOWN'], ['stop', 'STOP'], ['silent', 'SILENT']]) {
+    for (const [kind, name] of [['pass', 'PASS'], VARIANT === 'approach' ? ['approach', 'APPROACH'] : ['slow', 'SLOWDOWN'],
+                                ['stop', 'STOP'], ['silent', 'SILENT']]) {
       h += `<rect x="${lx}" y="238" width="10" height="10" rx="2" fill="${COLORS[kind]}"${kind === 'silent' ? ' opacity="0.55"' : ''}/>` +
            `<text class="legend" x="${lx + 16}" y="247.5">${name}</text>`;
       lx += 34 + name.length * 9.4;
@@ -205,8 +248,8 @@ function buildStory(options = {}) {
 
   return function update(t) {
     const s = monitorState(t);
-    const title = window01(t, -1, CARD.titleEnd, 0.6);
-    const end = smooth((t - CARD.endStart) / 0.7);
+    const title = PART === 'last' ? 0 : window01(t, -1, CARD.titleEnd, 0.6);
+    const end = PART === 'first' ? 0 : smooth((t - CARD.endStart) / 0.7);
     const body = smooth((t - CARD.titleEnd - 0.2) / 0.6) * (1 - smooth((t - CARD.endStart + 0.5) / 0.5));
     el('title').style.opacity = title;
     el('title').style.transform = `translateY(${(1 - ease(t / 0.9)) * 22}px)`;
@@ -219,7 +262,9 @@ function buildStory(options = {}) {
     caption(t);
     panel(t, s);
     // Fade from and to black.
-    el('black').style.opacity = Math.max(1 - smooth(t / 0.5), smooth((t - (LENGTH - 0.6)) / 0.5));
+    el('black').style.opacity = Math.max(
+      PART === 'last' ? 0 : 1 - smooth(t / 0.5),
+      PART === 'first' || QUERY.has('hold') ? 0 : smooth((t - (LENGTH - 0.6)) / 0.5));
     return { state: s, body, color: stateColor(s) };
   };
 }

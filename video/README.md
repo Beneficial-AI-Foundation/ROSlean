@@ -84,11 +84,13 @@ record again.
 
 ## The collision monitor video
 
-[`collision_monitor_generated.mp4`](../site/media/collision_monitor_generated.mp4) and
-[`collision_monitor_gazebo.mp4`](../site/media/collision_monitor_gazebo.mp4) show one
-recorded run of the box scenario of
+A 3D replay and [`collision_monitor_gazebo.mp4`](../site/media/collision_monitor_gazebo.mp4)
+show one recorded run of the box scenario of
 [docs/TUTORIAL_COLLISION_MONITOR.md](../docs/TUTORIAL_COLLISION_MONITOR.md) (steps 2 and 3),
-the first as a 3D replay, the second as filmed in Gazebo. Their sources are in
+the first drawn from the recorded data, the second as filmed in Gazebo. The
+replay of this run alone (`collision_monitor_generated.mp4`) is no longer
+kept in the repository: the site shows it as the first part of
+[the video with the approach zone](#the-video-with-the-approach-zone). Their sources are in
 [`cm/`](cm/); they reuse `make_world.py`, `render.mjs` and `web/common.css` from here.
 
 ### What is real in them
@@ -149,6 +151,8 @@ Differences from the demo, for filming only:
 | `cm/web/story.js`, `cm/web/cm.css` | Storyboard, captions and the panel. |
 | `cm/web/generated.html`, `cm/web/gazebo.html` | The two pages. |
 | `cm/make_video.sh` | Draws the frames (`render.mjs`), encodes, writes the poster. |
+| `cm/monitor_approach.yaml` | The monitor's parameters for the run with the approach zone. |
+| `cm/make_video_approach.sh` | The video with the approach zone: both runs, joined. |
 
 ### Making them again
 
@@ -160,7 +164,7 @@ pixi run python video/cm/build_data.py /tmp/cm-take
 ln -sfn /tmp/cm-take/frames video/cm/web/frames
 (cd video && npm install && npm install --no-save playwright \
    @fontsource-variable/inter @fontsource-variable/jetbrains-mono)
-video/cm/make_video.sh video/cm/web/generated.html site/media/collision_monitor_generated.mp4
+video/cm/make_video.sh video/cm/web/generated.html /tmp/collision_monitor_generated.mp4   # the replay of this run alone; not kept in the repository
 video/cm/make_video.sh video/cm/web/gazebo.html site/media/collision_monitor_gazebo.mp4
 ```
 
@@ -172,3 +176,37 @@ all the replay needs. The story's times come from the take (`marks` in
 `data.js`); to change the wording, edit `BEATS` in `cm/web/story.js`. The
 pages use the fonts Inter and JetBrains Mono, installed ones if there are,
 else those in `node_modules`.
+
+### The video with the approach zone
+
+[`collision_monitor_approach_generated.mp4`](../site/media/collision_monitor_approach_generated.mp4)
+is the replay above without its end card, a dissolve, and the replay of a
+second run of the same scenario in which the monitor has one `approach` zone
+instead of the stop and the slowdown zone
+([`cm/monitor_approach.yaml`](cm/monitor_approach.yaml): the shape of the
+demo's stop zone, `time_before_collision: 2.0`, `simulation_time_step: 0.1`;
+everything else is the demo's `monitor.yaml`). Then the end card, with a line
+for approach. There is no Gazebo footage of the second run: it was recorded
+without the camera.
+
+What is real in it is as above, with these additions for the second run.
+`build_data.py` calls an output that is the command times one ratio
+APPROACH if the state topic names the approach zone, and refuses the take
+unless that ratio is a whole number of simulation steps over the horizon
+(0.05, 0.10, … 0.95 here). A zero while the state topic names the approach
+zone is shown as STOP: that is the zone with readings inside it. In the take
+used the robot came to rest with the box at the zone's edge, and the output
+alternated a few times between zero and the command times 0.05 before the
+monitor went silent; the video shows that as recorded.
+
+```sh
+pixi run bash video/cm/record.sh /tmp/cm-take-approach 0 0 1 video/cm/monitor_approach.yaml   # messages only, real time
+pixi run python video/cm/build_data.py /tmp/cm-take-approach video/cm/monitor_approach.yaml video/cm/web/data_approach.js
+pixi run bash video/cm/make_video_approach.sh site/media/collision_monitor_approach_generated.mp4 4 hold
+```
+
+`web/data.js` must be the first run's (as made above). `hold` ends the video
+on the end card; without it the video fades to black as the others do. The
+pages take the run and the part from the address
+(`generated.html?data=data_approach.js&part=last`); see the head of
+`cm/web/story.js`.
