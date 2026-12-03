@@ -153,7 +153,7 @@
         ∃ z, cfg.zones[k]? = some z ∧ z.action = .slowdown r) ∨
       ∃ k r, a = .approach k r ∧ r &lt; F64.one ∧
         ∃ z, cfg.zones[k]? = some z ∧ z.isApproach = true</code></pre>
-      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/ROSlean/CollisionMonitor/Properties.lean#L807"><code>ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 807 and 1072. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
+      <p class="caption"><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L807"><code>SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean</code></a>, lines 807 and 1072. Checked by Lean, with no unproved steps and no assumptions beyond the three that are standard in Lean.</p>
       <p>While the speed it demands stays at zero, the monitor stops sending anything after a set time (<code>stop_pub_timeout</code>). A further theorem proves that the last speed it sent before going quiet was zero. Two limits apply. The slowdown itself is multiplied out by the C++ layer, which is not proved; for an approach zone the C++ layer also computes the prediction that the factor comes from. And how far the robot travels before it stands still also depends on the sensors, the zones and the robot itself.</p>
 
       <h3>Tested beside the original</h3>

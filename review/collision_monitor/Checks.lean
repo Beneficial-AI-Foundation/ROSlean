@@ -3,7 +3,7 @@ import ROSleanCore.CollisionMonitor
 /-!
 # Review checks for the collision monitor model (CM1/CM2)
 
-Numerical comparison of `core/ROSleanCore/CollisionMonitor.lean` with the
+Numerical comparison of `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean` with the
 hardware floating-point operations and with a transcription of the upstream
 C++ zone tests into Lean `Float` (binary64) and `Float32`.
 

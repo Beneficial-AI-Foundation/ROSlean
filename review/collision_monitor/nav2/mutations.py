@@ -3,7 +3,7 @@
 
     mutations.py SCRATCH [NAME ...]
 
-SCRATCH is a scratch copy of the repository's `core/`, `lean-toolchain`,
+SCRATCH is a scratch copy of the repository's `SRC/LEAN/CODE/`, `lean-toolchain`,
 `ros/roslean_core` and `ros/roslean_collision_monitor`, already built once
 with `colcon build --base-paths ros --cmake-args -G Ninja` run inside
 SCRATCH (so that `build/` and `install/` are there). Nothing in the real
@@ -21,8 +21,8 @@ import subprocess
 import sys
 
 TRANSFORMS = 'ros/roslean_collision_monitor/include/roslean_collision_monitor/transforms.hpp'
-FAST = 'core/ROSleanCore/CollisionMonitorFast.lean'
-FFI = 'core/ROSleanCore/CollisionMonitorFFI.lean'
+FAST = 'SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean'
+FFI = 'SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean'
 
 # name: (file, old, new, what)
 MUTATIONS = {

@@ -1,5 +1,5 @@
 // C++ wrapper around the Lean collision monitor core
-// (core/ROSleanCore/CollisionMonitorFFI.lean). The meaning of every argument
+// (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean). The meaning of every argument
 // is laid down in docs/collision_monitor/SPEC.md, "Shim boundary", and
 // SPEC_NAV2.md, section 8.
 //
@@ -383,7 +383,7 @@ private:
   }
 
   /// `on_cmd` computed by the definition the theorems are stated on, which
-  /// is slow. The two are proved equal (ROSlean/CollisionMonitor/Fast.lean);
+  /// is slow. The two are proved equal (SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean);
   /// this call exists so that a test can compare them. Not for the node.
   Output on_cmd_reference(
     uint64_t now_ns, uint64_t lin_x, uint64_t lin_y, uint64_t lin_z,

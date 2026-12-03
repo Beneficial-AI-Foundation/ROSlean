@@ -1,0 +1,43 @@
+import SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff
+import ROSlean.CollisionMonitor.Trace
+import ROSlean.CollisionMonitor.Lifecycle
+import ROSlean.CollisionMonitor.Properties
+
+/-!
+Each primary spec of `SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff` holds. The proofs are the theorems of the
+proof library; a merged spec is the conjunction of several of them.
+-/
+
+theorem ROSlean.CollisionMonitor.Proved.silent_unless_switched_on :
+    ROSlean.CollisionMonitor.Spec.silent_unless_switched_on :=
+  ⟨@ROSlean.CollisionMonitor.run_silent_before_activate,
+   @ROSlean.CollisionMonitor.run_silent_after_deactivate,
+   @ROSlean.CollisionMonitor.run_silent_after_shutdown,
+   @ROSlean.CollisionMonitor.run_silent_of_no_activate,
+   @ROSlean.CollisionMonitor.step_of_finalized⟩
+
+theorem ROSlean.CollisionMonitor.Proved.first_command_after_switching_on_is_answered :
+    ROSlean.CollisionMonitor.Spec.first_command_after_switching_on_is_answered :=
+  @ROSlean.CollisionMonitor.run_after_activation
+
+theorem ROSlean.CollisionMonitor.Proved.command_while_switched_off_is_dropped :
+    ROSlean.CollisionMonitor.Spec.command_while_switched_off_is_dropped :=
+  @ROSlean.CollisionMonitor.step_cmd_of_not_active
+
+theorem ROSlean.CollisionMonitor.Proved.shape_message_changes_only_its_own_zone :
+    ROSlean.CollisionMonitor.Spec.shape_message_changes_only_its_own_zone :=
+  ⟨@ROSlean.CollisionMonitor.step_shape_changes,
+   @ROSlean.CollisionMonitor.step_shape_same,
+   @ROSlean.CollisionMonitor.shapes_after_accepted,
+   @ROSlean.CollisionMonitor.refresh_foreign,
+   @ROSlean.CollisionMonitor.zonesAction_withShapes_congr⟩
+
+theorem ROSlean.CollisionMonitor.Proved.unusable_shape_means_stop :
+    ROSlean.CollisionMonitor.Spec.unusable_shape_means_stop :=
+  ⟨@ROSlean.CollisionMonitor.run_stop_after_unusable,
+   @ROSlean.CollisionMonitor.acceptShape_unusable_iff,
+   @ROSlean.CollisionMonitor.triggered_unusable_of_triggered⟩
+
+theorem ROSlean.CollisionMonitor.Proved.zone_without_shape_never_acts :
+    ROSlean.CollisionMonitor.Spec.zone_without_shape_never_acts :=
+  @ROSlean.CollisionMonitor.run_output_of_no_shape

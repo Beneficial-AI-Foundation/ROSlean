@@ -70,7 +70,7 @@ runtime it uses and can be copied to another machine of the same OS and
 architecture with ROS 2 Jazzy, provided it was built without
 `--symlink-install`. On Linux this includes `libleanshared.so`, about 190 MB.
 
-The build writes into the checkout (`core/.lake`), so the source directory
+The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
 must be writable.
 
 If your workspace also contains the source of upstream `twist_mux`, colcon
@@ -235,7 +235,7 @@ copying the install tree to another machine; a merged install
   `use_stamped`, among other things, differs between distributions; this node
   follows 4.5.0.
 - **Building without Lean.** The C files that Lean generates (four, in
-  `core/.lake/build/ir/`) could be committed, but compiling them also needs
+  `SRC/LEAN/CODE/.lake/build/ir/`) could be committed, but compiling them also needs
   Lean's headers (`lean/lean.h`) and linking needs Lean's runtime: static
   libraries on macOS, `libleanshared.so` on Linux. A build without elan
   would have to vendor those per platform or build the runtime from Lean's

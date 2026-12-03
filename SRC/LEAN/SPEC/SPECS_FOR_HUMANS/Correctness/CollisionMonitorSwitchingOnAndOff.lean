@@ -1,0 +1,264 @@
+import DEFS.CollisionMonitor.Approach
+import DEFS.CollisionMonitor.Basic
+import DEFS.CollisionMonitor.Bits
+import DEFS.CollisionMonitor.Convert
+import DEFS.CollisionMonitor.FFI
+import DEFS.CollisionMonitor.Fast
+import DEFS.CollisionMonitor.Geometry
+import DEFS.CollisionMonitor.Lifecycle
+import DEFS.CollisionMonitor.Margin
+import DEFS.CollisionMonitor.NoClock
+import DEFS.CollisionMonitor.Trace
+
+set_option linter.unusedVariables false
+set_option linter.style.longLine false
+
+/-!
+# Collision monitor: switching on and off, and zones that change shape
+
+The collision monitor is a safety filter between whatever steers the robot and
+its motors. It keeps the latest laser scan of the surroundings and, for every
+driving command, answers in one of three ways: let the command through
+unchanged, slow it down by a factor, or order a stop. What it does depends on
+*zones*: areas around the robot (circles or polygons) drawn by whoever set the
+robot up. A zone is *triggered* when it is switched on, has a shape, and at
+least a set number of the scan's obstacle points lie inside it. A *stop zone*
+then demands a stop, a *slowdown zone* a slowdown by its factor (a number from
+0 up to, but not including, 1), and an *approach zone* limits speed according
+to how soon a collision is expected. Like other parts of the robot, the
+monitor is taken through stages: set up, switched on (active), switched off
+again, reset, shut down. Some zones get their shape from messages that arrive
+while the robot runs.
+-/
+
+/-!
+## Switched off means silent
+
+The monitor only ever speaks while it is switched on.
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: The monitor sends nothing at all unless it is switched on:
+nothing before it is first switched on, nothing between being switched off and
+being switched on again, and nothing ever again after it has been shut down,
+when no event changes anything any more. -/
+def silent_unless_switched_on : Prop :=
+  (∀ (cfg : Config)
+      (es : List Event)
+      (n : Nat)
+      (e : Event)
+      (he : es[n]? = some e)
+      (hno : ∀ m, m < n → es[m]? ≠ some .activate),
+    (run cfg (State.init cfg) es).2[n]? = some .silent) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (es : List Event)
+      (m n : Nat)
+      (e : Event)
+      (hmn : m < n)
+      (hm : es[m]? = some .deactivate)
+      (he : es[n]? = some e)
+      (hno : ∀ j, m < j → j < n → es[j]? ≠ some .activate),
+    (run cfg st es).2[n]? = some .silent) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (es : List Event)
+      (m n : Nat)
+      (e : Event)
+      (hmn : m < n)
+      (hm : es[m]? = some .shutdown)
+      (he : es[n]? = some e),
+    (run cfg st es).2[n]? = some .silent) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (es : List Event)
+      (hp : st.phase ≠ .active)
+      (h : ∀ e ∈ es, e ≠ .activate),
+    (run cfg st es).1.phase ≠ .active ∧ ∀ o ∈ (run cfg st es).2, o = .silent) ∧
+  (∀ (cfg : Config) (st : State) (e : Event) (h : st.phase = .finalized),
+    step cfg st e = (st, .silent))
+
+end ROSlean.CollisionMonitor.Spec
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: Right after the monitor is switched on, the next command
+made of ordinary numbers always gets an answer, including a stop: a stop is
+never held back just because stops had been repeated for a long time before
+the monitor was switched off. Its status report is sent too, unless the status
+is 'normal'. -/
+def first_command_after_switching_on_is_answered : Prop :=
+  ∀ (cfg : Config)
+      (es : List Event)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (hin : phaseAfter .unconfigured es = .inactive)
+      (hf : v.finite = true),
+    let st := (run cfg (State.init cfg) es).1
+    let st' := (run cfg (State.init cfg) (es ++ [.activate])).1
+    st'.phase = .active ∧
+      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg st now scanPts zoneVerts claims) ∧
+      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.report =
+        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
+        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
+
+end ROSlean.CollisionMonitor.Spec
+
+/-!
+## One command at a time, in any situation
+
+The specs above speak of whole runs since start-up. The ones in this section
+speak of a single command and hold in *any* situation, whatever is remembered
+at that moment, including situations that no run from start-up could produce.
+The whole-run specs are proved from these; they are listed here because they
+are the simplest statements of what happens to one command.
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: In any situation in which the monitor is not switched on, a
+driving command changes nothing the monitor remembers, and nothing is sent for
+it. -/
+def command_while_switched_off_is_dropped : Prop :=
+  ∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (h : st.phase ≠ .active),
+    step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent)
+
+end ROSlean.CollisionMonitor.Spec
+
+/-!
+## Zones whose shape arrives while running
+
+A zone can take its shape from messages, for example to follow the robot's
+changing outline.
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: A shape message changes something only if it is accepted. An
+accepted one replaces the shape of its own zone and leaves every other zone
+exactly as it was (and changes nothing if it carries the shape the zone
+already has). Updating a shape's position for a command moves its corners and
+nothing else. If the shapes of all zones but one are the same, the decision
+can differ only because that one zone is triggered differently or demands a
+different factor. -/
+def shape_message_changes_only_its_own_zone : Prop :=
+  (∀ (cfg : Config)
+      (st : State)
+      (k : Nat)
+      (verts : Option (List Coords))
+      (foreign : Bool)
+      (h : (step cfg st (.shape k verts foreign)).1 ≠ st),
+    ∃ sh, acceptShape cfg st k verts foreign = some sh) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (k : Nat)
+      (verts : Option (List Coords))
+      (foreign : Bool)
+      (sh : TopicShape)
+      (h : acceptShape cfg st k verts foreign = some sh)
+      (hs : st.shapes[k]? = some (some sh)),
+ (step cfg st (.shape k verts foreign)).1 = st) ∧
+  (∀ (st : State) (k : Nat) (sh : TopicShape),
+    (k < st.shapes.length → (st.shapes.set k (some sh))[k]? = some (some sh)) ∧
+      ∀ j, j ≠ k → (st.shapes.set k (some sh))[j]? = st.shapes[j]?) ∧
+  (∀ (sh : TopicShape) (verts : Option (List Coords)),
+    (sh.refresh verts).foreign = sh.foreign ∧
+      (sh.refresh verts).current.length = sh.current.length) ∧
+  (∀ (cfg : Config)
+      (shapes shapes' : List (Option TopicShape))
+      (k : Nat)
+      (pts : List Point)
+      (hother : ∀ j, j ≠ k → shapes.getD j none = shapes'.getD j none)
+      (hk : ∀ z z', (cfg.withShapes shapes).zones[k]? = some z →
+      (cfg.withShapes shapes').zones[k]? = some z' →
+      z.triggered pts = z'.triggered pts ∧ z.demand pts = z'.demand pts),
+    zonesAction (cfg.withShapes shapes) pts = zonesAction (cfg.withShapes shapes') pts)
+
+end ROSlean.CollisionMonitor.Spec
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: If a shape message for a switched-on stop zone has at least
+three corners but one of them is unusable (not an ordinary number, or about 1
+kilometre or more from the robot), the zone is marked unusable, and from then
+on every answer the monitor sends is a stop, until a later shape message for
+that zone is taken or the monitor is reset. Marking a zone unusable never
+makes it less cautious than any shape it could have had: whatever would have
+triggered it still does. -/
+def unusable_shape_means_stop : Prop :=
+  (∀ (cfg : Config)
+      (pre mid : List Event)
+      (e : Event)
+      (k : Nat)
+      (z0 : Zone)
+      (h0 : cfg.zones[k]? = some z0)
+      (ht : z0.shape = .topic)
+      (ha : z0.action = .stop)
+      (hen : z0.enabled = true)
+      (verts : Option (List Coords))
+      (foreign : Bool)
+      (sh : TopicShape)
+      (hacc : acceptShape cfg (run cfg (State.init cfg) pre).1 k verts foreign = some sh)
+      (hu : sh.unusable = true)
+      (hmid : ∀ e' ∈ mid, (∀ verts foreign, e' ≠ .shape k verts foreign) ∧ e' ≠ .cleanup)
+      (a : Action)
+      (h : (step cfg (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid)).1 e).2.velocity
+      = some a),
+ a.isStop = true) ∧
+  (∀ (cfg : Config) (st : State) (k : Nat) (verts : Option (List Coords)) (foreign : Bool),
+    (∃ sh, acceptShape cfg st k verts foreign = some sh ∧ sh.unusable = true) ↔
+      (st.phase = .inactive ∨ st.phase = .active) ∧
+      (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
+      ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
+        ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false) ∧
+  (∀ (z0 : Zone)
+      (o : Option TopicShape)
+      (t : TopicShape)
+      (pts : List Point)
+      (h : z0.shape = .topic)
+      (hu : t.unusable = true)
+      (ht : (z0.withShape o).triggered pts = true),
+    (z0.withShape (some t)).triggered pts = true)
+
+end ROSlean.CollisionMonitor.Spec
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: A caveat, kept from the original software: a zone that takes
+its shape from messages does nothing until the first such message is accepted
+(after start-up or a reset). It is named in no stop, no slowdown and no status
+report. So a stop zone that has not yet received a shape does not stop the
+robot. -/
+def zone_without_shape_never_acts : Prop :=
+  ∀ (cfg : Config)
+      (pre mid : List Event)
+      (e : Event)
+      (k : Nat)
+      (z0 : Zone)
+      (h0 : cfg.zones[k]? = some z0)
+      (ht : z0.shape = .topic)
+      (hpre : phaseAfter .unconfigured pre = .unconfigured)
+      (hmid : ∀ e' ∈ mid, ∀ verts foreign, e' ≠ .shape k verts foreign),
+    let o := (step cfg (run cfg (State.init cfg) (pre ++ mid)).1 e).2
+    o.velocity ≠ some (.stopZone k) ∧ (∀ r, o.velocity ≠ some (.slowdown k r)) ∧
+      o.report ≠ some (.stop k) ∧ o.report ≠ some (.slowdown k)
+
+end ROSlean.CollisionMonitor.Spec

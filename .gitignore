@@ -5,7 +5,7 @@
 /build_overlay
 /install_overlay
 /log
-/core/.lake
+/SRC/LEAN/CODE/.lake
 node_modules/
 __pycache__/
 

@@ -1,5 +1,5 @@
 // Exercises the C++ wrapper against the Lean core, without ROS. The scenarios
-// repeat ROSlean/Mux/Examples.lean, so a mismatch between the declarations in
+// repeat SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean, so a mismatch between the declarations in
 // mux.hpp and the Lean exports (argument order, widths, ownership) shows up
 // as a wrong decision or a crash here.
 

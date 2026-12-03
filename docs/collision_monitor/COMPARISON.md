@@ -554,7 +554,7 @@ test that was expected to fail; both tests are ordinary tests now.
    source, whatever the configuration, the stored scan and the zones; the
    zero is not withheld after `stop_pub_timeout`. With the next usable
    `/clock` message commands are evaluated as before. Proved
-   (`ROSlean/CollisionMonitor/NoClock.lean`): the answer is that stop
+   (`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/NoClock.lean`): the answer is that stop
    (`noClock_velocity`), nothing but `prevZero` and `prevReport` changes
    (`noClock_state`), no later decision changes
    (`evaluate_after_noClock`), and the first command with a clock again has
@@ -596,10 +596,10 @@ test that was expected to fail; both tests are ordinary tests now.
    That these were the causes is supported by what removing them gained
    (below), not by a profile.
 
-   *The fix.* `core/ROSleanCore/CollisionMonitorFast.lean` is a second way
+   *The fix.* `SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean` is a second way
    to compute the same function, and the C interface calls it. Each part is
    proved equal to the definition it replaces
-   (`ROSlean/CollisionMonitor/Fast.lean`; THEOREMS.md, "The command path
+   (`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean`; THEOREMS.md, "The command path
    that C calls"): a coordinate's eight bytes are read into a machine word
    and converted there, sign and magnitude apart (`coordMm64_eq`,
    `word64At_toNat`); a scan call keeps the scan's bytes and no longer

@@ -14,8 +14,8 @@ One command installs the nodes on a machine with ROS 2 Jazzy. No Lean, no compil
 
 | | Build | Run |
 | --- | --- | --- |
-| Lean toolchain (`lean-toolchain`: 4.37.0-rc1; 3.3 GB unpacked on macOS) | yes: `lake build` in `core/` writes nine C files (about 1.1 MB); the C compiler then needs `include/lean/lean.h` and the runtime libraries from the same toolchain | no |
-| Mathlib, the top-level Lean package | no; proofs only (`docker/Dockerfile` copies `core/` alone) | no |
+| Lean toolchain (`lean-toolchain`: 4.37.0-rc1; 3.3 GB unpacked on macOS) | yes: `lake build` in `SRC/LEAN/CODE/` writes nine C files (about 1.1 MB); the C compiler then needs `include/lean/lean.h` and the runtime libraries from the same toolchain | no |
+| Mathlib, the top-level Lean package | no; proofs only (`docker/Dockerfile` copies `SRC/LEAN/CODE/` alone) | no |
 | Lean's runtime | linked | in the install tree. macOS: static, inside `libroslean_core` (the package is 2.4 MB). Linux: a stripped copy of `libleanshared.so` beside it, 194 MB |
 | ROS 2 Jazzy; for the monitor, Nav2 (`nav2_util`, `nav2_msgs`, tf2, lifecycle) | yes | yes |
 

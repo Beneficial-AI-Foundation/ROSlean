@@ -126,7 +126,7 @@ upstream's sources.
 
 If the build fails in `roslean_core` with `lake` or `lean` not found, `PATH`
 lacks `~/.elan/bin`. If it fails there on a read-only source directory: the
-build writes `$ROSLEAN/core/.lake`; the checkout must be writable. Any other failure: stop and report.
+build writes `$ROSLEAN/SRC/LEAN/CODE/.lake`; the checkout must be writable. Any other failure: stop and report.
 
 ## 4. Option A: overlay, no edits
 

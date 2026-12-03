@@ -27,8 +27,8 @@ RUN curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-to
 ENV PATH=/root/.elan/bin:${PATH}
 
 WORKDIR /src
-COPY core core
-RUN cd core && lake build
+COPY SRC/LEAN/CODE SRC/LEAN/CODE
+RUN cd SRC/LEAN/CODE && lake build
 
 COPY ros ros
 COPY bench/roslean_bench bench/roslean_bench

@@ -29,7 +29,7 @@ A stop is demanded from 5 s on and not one zero is published for it: the idle ze
 
 The robot does not move. The 0.5 m/s commands are withheld, and the last thing the base received was a zero.
 
-The sequence is an example in `ROSlean/CollisionMonitor/Examples.lean`, checked by `decide`. Upstream behaves the same in our scenarios `stop-publication` and `zero-input`.
+The sequence is an example in `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Examples.lean`, checked by `decide`. Upstream behaves the same in our scenarios `stop-publication` and `zero-input`.
 
 ## What the theorems say because of it
 

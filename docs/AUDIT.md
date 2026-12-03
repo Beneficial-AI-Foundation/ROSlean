@@ -481,7 +481,7 @@ all 35 `.lean` files of the repository (root, `core/`, `ROSlean/`,
 | `extern` | 0 | |
 
 Looked for in addition: `@[export …]`, 40 declarations in
-`core/ROSleanCore/FFI.lean` (7), `CollisionMonitorFFI.lean` (32) and
+`SRC/LEAN/CODE/ROSleanCore/FFI.lean` (7), `CollisionMonitorFFI.lean` (32) and
 `Noop.lean` (1): the C interface, Lean functions given a C name, which is
 what the README describes; `opaque` (two hits, both the word in a
 comment); `partial` (one hit, the word in a comment). So no declaration of
