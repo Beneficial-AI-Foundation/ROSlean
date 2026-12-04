@@ -20,6 +20,11 @@ the modules of `SPEC` and `PROOF` start with their folder (`SPEC.DEFS.Mux.Trace`
 (`ROSlean.Mux.Spec.forwarding_rule`). VeriLib, which certifies the specs,
 reads the project this way.
 
+From this folder, after `lake build`:
+
+    lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
+    python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean   # axioms of the specs.csv proofs
+
 ## SPEC
 
 | Path | Contents |
