@@ -1,0 +1,79 @@
+# What VeriLib needs to certify ROSlean. VeriLib reads this file from the released commit, checks
+# every proof in the Lake project SRC/LEAN and issues a certificate for the specs in specs.csv.
+#
+# ROSlean is listed like a library: there are no downloads, so there is no [build] section, no
+# [platform.*] section and no output. Its products are ROS 2 packages (roslean_twist_mux,
+# roslean_collision_monitor), whose build needs ROS 2 and colcon through pixi, which VeriLib's
+# builders do not have; the release workflow builds them. Mathlib would also have to be compiled
+# from source, twice per platform, for an offline build.
+#
+# It says WHAT is needed, never where to get it: no URLs.
+
+[app]
+slug = "roslean"
+version = "0.1.0"
+lean_toolchain = "leanprover/lean4:v4.37.0-rc1"   # must equal SRC/LEAN/lean-toolchain
+
+# The Lean code the certificate is about. SRC/LEAN/lakefile.toml is the root lakefile's project seen
+# from SRC/LEAN (see its header). CODE (package ROSleanCore, no Mathlib) is required by path; the
+# specs (ROSleanSpec) and the proofs (ROSlean) are libraries of the project itself.
+[lean]
+src_dir = "SRC/LEAN"
+modules = ["ROSleanCore", "ROSleanSpec", "ROSlean"]
+
+# Lake dependencies at the revs in SRC/LEAN/lake-manifest.json: GitHub's archive of each commit
+# (<repository>/archive/<rev>.tar.gz). Mathlib and the packages it brings: not yet pinned by VeriLib.
+
+[[source]]
+name = "mathlib"
+version = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+file = "mathlib-31ce06eaadf4a200c0e1407c5f10953cf606b8f8.tar.gz"
+sha256 = "c24516bf18a4ea24d2c54e1c80e020ea57370bbeac4de72c449d0bad9d3b9b1b"
+
+[[source]]
+name = "plausible"
+version = "0d8633efc105d6b15b59a8103614ae0291ee8827"
+file = "plausible-0d8633efc105d6b15b59a8103614ae0291ee8827.tar.gz"
+sha256 = "2a025bff221019f74f595034500b732fe1fafaf953c9ccaa8741bf6fa35053e1"
+
+[[source]]
+name = "LeanSearchClient"
+version = "146200e1ecbf7397e361475b5c0905adc5fe0670"
+file = "LeanSearchClient-146200e1ecbf7397e361475b5c0905adc5fe0670.tar.gz"
+sha256 = "c670c742ae5a8154b299f9d87f5a845e3d03a1a5e9fbd46d0b6a2607d0c2325c"
+
+[[source]]
+name = "importGraph"
+version = "cf947504529b8e2ee114e852133d13e4ac923e9b"
+file = "import-graph-cf947504529b8e2ee114e852133d13e4ac923e9b.tar.gz"
+sha256 = "42f54f6656f1322418ac70f3e6f5a3411608b9cc00069a95d0de9c6d2b8b9de9"
+
+[[source]]
+name = "proofwidgets"
+version = "197b8bdfd8bbfea6dff6ac04170a710b231c3aaa"
+file = "ProofWidgets4-197b8bdfd8bbfea6dff6ac04170a710b231c3aaa.tar.gz"
+sha256 = "4f78acfef78dbf6482e4706fd502f71cb38942ac778cb9c42352bb01c87cd289"
+
+[[source]]
+name = "aesop"
+version = "637fdbb8689a3387a82568b07355231f892144d7"
+file = "aesop-637fdbb8689a3387a82568b07355231f892144d7.tar.gz"
+sha256 = "264661b3eb90e4d4f8041938b2a6202cf97841759442c311fe73cc4cbcb6e55b"
+
+[[source]]
+name = "Qq"
+version = "ad0c9f87cfe7b41b93446472004724a1646a22f4"
+file = "quote4-ad0c9f87cfe7b41b93446472004724a1646a22f4.tar.gz"
+sha256 = "84c7d3aabe842cb06767c3816cbc6ccd1d631d29881675e59c4f4fbc5de0cb2c"
+
+[[source]]
+name = "batteries"
+version = "87486d547af639cb39c01f0d2f8025aa47d7dde1"
+file = "batteries-87486d547af639cb39c01f0d2f8025aa47d7dde1.tar.gz"
+sha256 = "fedd25d5137e31bbb6041a9457ccba1193d9bc6829405fe8c9d5e71eb6fdb215"
+
+[[source]]
+name = "Cli"
+version = "c830de39b67d5d447d854a4e390fff9bb0a9c897"
+file = "lean4-cli-c830de39b67d5d447d854a4e390fff9bb0a9c897.tar.gz"
+sha256 = "d61a1ea4516528604a5413429445b4db8e5669bab3663535bae7ec06bf86a69d"
