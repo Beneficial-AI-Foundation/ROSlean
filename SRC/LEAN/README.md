@@ -12,6 +12,17 @@ Three layers. Each may depend only on the ones above it.
 root (`lakefile.toml`). `lake build` at the root builds everything and so
 checks every proof.
 
+`SRC/LEAN/lakefile.toml` is the same project seen from this folder, for
+VeriLib, whose analysis looks for module `A.B` in `A/B.lean` and does not
+follow `srcDir`. The links `DEFS`, `SECONDARY_SPECS`, `SPECS_FOR_HUMANS`,
+`ROSleanSpec.lean` (to `SPEC/`) and `ROSlean`, `ROSlean.lean` (to `PROOF/`)
+put every module at its module path. Nothing else builds from it; keep its
+Mathlib, `lean-toolchain` and `lake-manifest.json` in step with the root ones.
+From this folder, after `lake build`:
+
+    lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
+    python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean ROSlean   # axioms of the specs.csv proofs
+
 ## SPEC
 
 | Path | Contents |
