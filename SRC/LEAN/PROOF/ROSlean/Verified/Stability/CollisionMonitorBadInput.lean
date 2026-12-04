@@ -1,15 +1,15 @@
-import SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput
-import ROSlean.CollisionMonitor.FFI
-import ROSlean.CollisionMonitor.Convert
-import ROSlean.CollisionMonitor.Properties
-import ROSlean.CollisionMonitor.Bits
-import ROSlean.CollisionMonitor.Trace
-import ROSlean.CollisionMonitor.Geometry
-import ROSlean.CollisionMonitor.Lifecycle
-import ROSlean.CollisionMonitor.Margin
+import SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput
+import PROOF.ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.Bits
+import PROOF.ROSlean.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.Geometry
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
+import PROOF.ROSlean.CollisionMonitor.Margin
 
 /-!
-Each primary spec of `SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput` holds. The proofs are the theorems of the
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

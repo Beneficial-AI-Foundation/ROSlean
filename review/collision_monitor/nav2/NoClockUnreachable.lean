@@ -1,6 +1,6 @@
-import ROSlean.CollisionMonitor.NoClock
-import ROSlean.CollisionMonitor.Fast
-import ROSlean.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.NoClock
+import PROOF.ROSlean.CollisionMonitor.Fast
+import PROOF.ROSlean.CollisionMonitor.Trace
 
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 open ROSlean.CollisionMonitor ROSlean.CollisionMonitor.FFI

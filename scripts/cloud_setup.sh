@@ -37,11 +37,11 @@ else
 fi
 took
 
-# --- Lean toolchain named in lean-toolchain ---------------------------------
+# --- Lean toolchain named in SRC/LEAN/lean-toolchain ------------------------
 # elan downloads from releases.lean-lang.org. Where the network policy blocks
 # that host, the same release is taken from github.com and unpacked into the
 # directory elan would have used.
-toolchain="$(tr -d '[:space:]' < lean-toolchain)"   # leanprover/lean4:v4.37.0-rc1
+toolchain="$(tr -d '[:space:]' < SRC/LEAN/lean-toolchain)"   # leanprover/lean4:v4.37.0-rc1
 version="${toolchain##*:}"                           # v4.37.0-rc1
 tc_dir="$HOME/.elan/toolchains/$(printf '%s' "$toolchain" | sed 's|/|--|; s|:|---|')"
 if [ -x "$tc_dir/bin/lake" ]; then
@@ -68,7 +68,7 @@ else
   rm -rf "$tmp"; trap - EXIT
   say "lean: toolchain $toolchain installed from github.com"
 fi
-say "lean: $(lake --version)"
+say "lean: $(cd SRC/LEAN && lake --version)"
 took
 
 # --- pixi -------------------------------------------------------------------
@@ -95,14 +95,14 @@ took
 if [ "${SKIP_MATHLIB_CACHE:-0}" = 1 ]; then
   say "mathlib cache: skipped (SKIP_MATHLIB_CACHE=1)"
 elif curl -sS -o /dev/null --max-time 20 https://cache.mathlib.org/ 2>/dev/null; then
-  say "mathlib cache: lake exe cache get (downloads only what is missing)"
-  lake exe cache get
+  say "mathlib cache: lake exe cache get in SRC/LEAN (downloads only what is missing)"
+  (cd SRC/LEAN && lake exe cache get)
   say "mathlib cache: done"
 else
   say "mathlib cache: cache.mathlib.org is unreachable from here; NOT downloaded."
   say "mathlib cache: fetching the Lean dependencies' sources instead (git, github.com)"
   # Clones the packages of lake-manifest.json; changes nothing if present.
-  lake env true >/dev/null
+  (cd SRC/LEAN && lake env true >/dev/null)
   say "mathlib cache: 'lake build' will compile the needed part of Mathlib from source (slow, once)."
 fi
 took

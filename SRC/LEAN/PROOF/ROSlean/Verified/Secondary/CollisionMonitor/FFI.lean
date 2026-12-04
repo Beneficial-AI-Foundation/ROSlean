@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.FFI
-import ROSlean.CollisionMonitor.FFI
+import SPEC.SECONDARY_SPECS.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

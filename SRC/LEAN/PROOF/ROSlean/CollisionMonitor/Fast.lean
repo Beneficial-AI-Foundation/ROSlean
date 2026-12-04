@@ -1,6 +1,6 @@
-import ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.FFI
 import ROSleanCore.CollisionMonitorFast
-import DEFS.CollisionMonitor.Fast
+import SPEC.DEFS.CollisionMonitor.Fast
 
 /-!
 # Collision monitor: the fast command path computes the same function

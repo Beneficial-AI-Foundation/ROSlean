@@ -35,7 +35,7 @@ def english(file_name):
 
 
 def rows():
-    imported = re.findall(r'^import SPECS_FOR_HUMANS\.(\w+)\.(\w+)$',
+    imported = re.findall(r'^import SPEC\.SPECS_FOR_HUMANS\.(\w+)\.(\w+)$',
                           (SPEC / 'ROSleanSpec.lean').read_text(), re.M)
     on_disk = {(p.parent.name, p.stem) for p in (SPEC / 'SPECS_FOR_HUMANS').glob('*/*.lean')}
     if on_disk != set(imported):

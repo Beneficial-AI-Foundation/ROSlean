@@ -1,10 +1,10 @@
-import SPECS_FOR_HUMANS.Correctness.CollisionMonitorGeometry
-import ROSlean.CollisionMonitor.Convert
-import ROSlean.CollisionMonitor.Margin
-import ROSlean.CollisionMonitor.Geometry
+import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorGeometry
+import PROOF.ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.Margin
+import PROOF.ROSlean.CollisionMonitor.Geometry
 
 /-!
-Each primary spec of `SPECS_FOR_HUMANS.Correctness.CollisionMonitorGeometry` holds. The proofs are the theorems of the
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorGeometry` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

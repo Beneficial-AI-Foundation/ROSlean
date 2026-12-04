@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.NoClock
-import ROSlean.CollisionMonitor.NoClock
+import SPEC.SECONDARY_SPECS.CollisionMonitor.NoClock
+import PROOF.ROSlean.CollisionMonitor.NoClock
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.NoClock` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.NoClock` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

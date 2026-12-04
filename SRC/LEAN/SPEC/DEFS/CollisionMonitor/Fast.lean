@@ -1,6 +1,6 @@
 import ROSleanCore
 import Mathlib.Tactic
-import DEFS.CollisionMonitor.FFI
+import SPEC.DEFS.CollisionMonitor.FFI
 
 /-!
 # Definitions used by the specs: `CollisionMonitor.Fast`

@@ -1,4 +1,4 @@
-import ROSlean.Mux.Basic
+import PROOF.ROSlean.Mux.Basic
 
 /-!
 # Properties of the twist_mux model

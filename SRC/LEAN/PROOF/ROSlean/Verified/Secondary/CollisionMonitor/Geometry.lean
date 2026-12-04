@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.Geometry
-import ROSlean.CollisionMonitor.Geometry
+import SPEC.SECONDARY_SPECS.CollisionMonitor.Geometry
+import PROOF.ROSlean.CollisionMonitor.Geometry
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.Geometry` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Geometry` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 
