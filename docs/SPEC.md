@@ -161,3 +161,7 @@ Upstream's own tests do not pin the arbitration rules: only
 fixed scenarios with exact boundaries (`test/scenario.py`) and randomised
 configurations and event sequences (`test/random_diff.py`), both run against
 upstream and ROSlean on the same messages.
+
+What upstream's system test sends and expects, including the priority test
+that is commented out, is run on both nodes as well
+(`test/upstream_system_test.py`; [UPSTREAM_TESTS.md](UPSTREAM_TESTS.md)).

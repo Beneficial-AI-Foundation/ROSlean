@@ -219,6 +219,9 @@ def run_case(tag, cfg, events, exes, settle=0.04, extra_params=(), expect_wait=1
             if final != dec[side]:
                 res['problems'].append(f'late messages on {side}: {dec[side]} -> {final}')
             res[side] = ''.join(str(min(c, 9)) for c in dec[side])
+        # Everything each node published, whatever it answered to (a message
+        # without a command behind it shows only here).
+        res['received'] = {side: sum(len(v) for v in d.got[side].values()) for side in 'ab'}
         res['model'] = ''.join('1' if x else '0' for x in mdec)
         res['fmodel'] = ''.join('1' if x else '0' for x in fdec)
         for side, p in zip('ab', procs):
