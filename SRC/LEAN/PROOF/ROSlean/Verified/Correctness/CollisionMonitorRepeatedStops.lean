@@ -1,10 +1,10 @@
-import SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
-import ROSlean.CollisionMonitor.Trace
-import ROSlean.CollisionMonitor.Properties
-import ROSlean.CollisionMonitor.NoClock
+import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
+import PROOF.ROSlean.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.NoClock
 
 /-!
-Each primary spec of `SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

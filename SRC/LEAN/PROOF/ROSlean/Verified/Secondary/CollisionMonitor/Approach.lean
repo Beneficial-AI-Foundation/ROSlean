@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.Approach
-import ROSlean.CollisionMonitor.Approach
+import SPEC.SECONDARY_SPECS.CollisionMonitor.Approach
+import PROOF.ROSlean.CollisionMonitor.Approach
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.Approach` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Approach` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

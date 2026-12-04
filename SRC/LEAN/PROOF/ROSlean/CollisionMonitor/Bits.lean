@@ -1,6 +1,6 @@
 import Mathlib.Tactic
 import ROSleanCore.CollisionMonitor
-import DEFS.CollisionMonitor.Bits
+import SPEC.DEFS.CollisionMonitor.Bits
 
 /-!
 # Collision monitor: the IEEE-754 bit-pattern helpers

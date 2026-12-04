@@ -1,14 +1,14 @@
-import DEFS.CollisionMonitor.Approach
-import DEFS.CollisionMonitor.Basic
-import DEFS.CollisionMonitor.Bits
-import DEFS.CollisionMonitor.Convert
-import DEFS.CollisionMonitor.FFI
-import DEFS.CollisionMonitor.Fast
-import DEFS.CollisionMonitor.Geometry
-import DEFS.CollisionMonitor.Lifecycle
-import DEFS.CollisionMonitor.Margin
-import DEFS.CollisionMonitor.NoClock
-import DEFS.CollisionMonitor.Trace
+import SPEC.DEFS.CollisionMonitor.Approach
+import SPEC.DEFS.CollisionMonitor.Basic
+import SPEC.DEFS.CollisionMonitor.Bits
+import SPEC.DEFS.CollisionMonitor.Convert
+import SPEC.DEFS.CollisionMonitor.FFI
+import SPEC.DEFS.CollisionMonitor.Fast
+import SPEC.DEFS.CollisionMonitor.Geometry
+import SPEC.DEFS.CollisionMonitor.Lifecycle
+import SPEC.DEFS.CollisionMonitor.Margin
+import SPEC.DEFS.CollisionMonitor.NoClock
+import SPEC.DEFS.CollisionMonitor.Trace
 
 set_option linter.unusedVariables false
 set_option linter.style.longLine false

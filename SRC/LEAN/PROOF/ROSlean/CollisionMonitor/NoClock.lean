@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.FFI
-import DEFS.CollisionMonitor.NoClock
+import PROOF.ROSlean.CollisionMonitor.FFI
+import SPEC.DEFS.CollisionMonitor.NoClock
 
 /-!
 # Collision monitor: a command without a valid clock reading (D15)

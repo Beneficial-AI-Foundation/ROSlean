@@ -1,12 +1,12 @@
-import ROSlean.CollisionMonitor.FFI
-import ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.FFI
+import PROOF.ROSlean.CollisionMonitor.Convert
 
 /-!
 # CM3/CM4 review: checks on the interface theorems
 
-Run from the repository root, after `lake build ROSlean`:
+Run from `SRC/LEAN`, after `lake build ROSlean` there:
 
-    lake env lean review/collision_monitor/InterfaceChecks.lean
+    lake env lean ../../review/collision_monitor/InterfaceChecks.lean
 
 1. The axioms behind the interface theorems.
 2. The interface functions evaluated on call sequences the trace theorems did

@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.Bits
-import ROSlean.CollisionMonitor.Bits
+import SPEC.SECONDARY_SPECS.CollisionMonitor.Bits
+import PROOF.ROSlean.CollisionMonitor.Bits
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.Bits` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Bits` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

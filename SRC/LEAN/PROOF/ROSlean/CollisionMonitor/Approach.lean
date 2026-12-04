@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.Lifecycle
-import DEFS.CollisionMonitor.Approach
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
+import SPEC.DEFS.CollisionMonitor.Approach
 
 /-!
 # Collision monitor: the claims of approach zones

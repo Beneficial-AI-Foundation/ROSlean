@@ -43,9 +43,9 @@ need lake "install elan: https://lean-lang.org/install"
 step "Lean core (SRC/LEAN/CODE)"
 (cd SRC/LEAN/CODE && lake build)
 step "Mathlib build cache"
-lake exe cache get
-step "Specs and proofs (lake build ROSlean)"
-lake build ROSlean
+(cd SRC/LEAN && lake exe cache get)
+step "Specs and proofs (lake build ROSlean in SRC/LEAN)"
+(cd SRC/LEAN && lake build ROSlean)
 step "specs.csv matches the specs"
 python3 scripts/specs_csv.py --check
 step "Version numbers agree"

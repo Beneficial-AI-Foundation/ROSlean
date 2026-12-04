@@ -1,8 +1,8 @@
 import Mathlib.Tactic
 import ROSleanCore.CollisionMonitorConvert
-import ROSlean.CollisionMonitor.Geometry
-import ROSlean.CollisionMonitor.Bits
-import DEFS.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.Geometry
+import PROOF.ROSlean.CollisionMonitor.Bits
+import SPEC.DEFS.CollisionMonitor.Convert
 
 /-!
 # Collision monitor: the conversions at the boundary
