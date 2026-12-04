@@ -6,6 +6,7 @@
 /install_overlay
 /log
 /SRC/LEAN/CODE/.lake
+/SRC/LEAN/.lake
 node_modules/
 __pycache__/
 

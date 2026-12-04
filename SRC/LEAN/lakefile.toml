@@ -1,0 +1,42 @@
+# The same Lean project as the lakefile at the repository root, seen from
+# SRC/LEAN, for VeriLib (veriapps-build.toml points it here).
+#
+# VeriLib's analysis looks for module A.B in the file A/B.lean under the folder
+# of the lakefile, and does not follow `srcDir`. The root lakefile keeps the
+# specs and proofs under SRC/LEAN/SPEC and SRC/LEAN/PROOF through `srcDir`, so
+# the links next to this file put every module at its module path without
+# moving a file:
+#
+#   DEFS, SECONDARY_SPECS, SPECS_FOR_HUMANS, ROSleanSpec.lean  ->  SPEC/...
+#   ROSlean, ROSlean.lean                                      ->  PROOF/...
+#
+# Nothing else uses this file: CI, the ROS build and `pixi run prove` build from
+# the root lakefile. Keep the two in step: the same libraries, Lean options and
+# Mathlib, `lean-toolchain` identical to the root one, and `lake-manifest.json`
+# a copy of the root one with ROSleanCore at `CODE`.
+name = "ROSlean"
+defaultTargets = ["ROSleanSpec", "ROSlean"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false # no Mathlib copyright headers here
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+[[require]]
+name = "ROSleanCore"
+path = "CODE"
+
+[[lean_lib]]
+name = "ROSleanSpec"
+roots = ["ROSleanSpec", "DEFS", "SECONDARY_SPECS", "SPECS_FOR_HUMANS"]
+globs = ["ROSleanSpec", "DEFS.+", "SECONDARY_SPECS.+", "SPECS_FOR_HUMANS.+"]
+
+[[lean_lib]]
+name = "ROSlean"
