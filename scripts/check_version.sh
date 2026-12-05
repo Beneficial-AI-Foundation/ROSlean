@@ -38,7 +38,7 @@ check() { # file, version found in it
 toml_version() { sed -n 's/^version *= *"\(.*\)".*/\1/p' "$1" | head -n 1; }
 xml_version() { sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$1" | head -n 1; }
 
-for f in SRC/LEAN/lakefile.toml SRC/LEAN/CODE/lakefile.toml pixi.toml; do
+for f in SRC/LEAN/lakefile.toml SRC/LEAN/CODE/lakefile.toml pixi.toml veriapps-build.toml; do
   check "$f" "$(toml_version "$f")"
 done
 while IFS= read -r f; do

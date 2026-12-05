@@ -7,9 +7,9 @@ Numerical comparison of `SRC/LEAN/CODE/ROSleanCore/CollisionMonitor.lean` with t
 hardware floating-point operations and with a transcription of the upstream
 C++ zone tests into Lean `Float` (binary64) and `Float32`.
 
-Run from `core/`:
+Run from `SRC/LEAN/CODE`:
 
-    lake env lean --run ../review/collision_monitor/Checks.lean
+    lake env lean --run ../../../review/collision_monitor/Checks.lean
 
 Nothing here is a proof. Each section prints what it compared and how many
 disagreements it found; a section that is expected to find none says so.
@@ -361,7 +361,7 @@ def upSlowdown (v : V3) (rs : Array Float) : V3 × Option Nat := Id.run do
 
 def modelSlowdown (v : V3) (rs : Array Float) : V3 × Action :=
   let cfg : Config :=
-    { zones := rs.toList.map fun r => ⟨.circle 1, .slowdown r.toBits.toNat, 0, true⟩
+    { zones := rs.toList.map fun r => ⟨.fixed (.circle 1), .slowdown r.toBits.toNat, 0, true⟩
       sourceEnabled := true, sourceTimeout := 0, stopPubTimeout := 0 }
   match zonesAction cfg [] with
   | .slowdown k r => (v.scale (Float.ofBits r.toUInt64), .slowdown k r)

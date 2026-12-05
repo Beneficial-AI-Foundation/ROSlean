@@ -48,8 +48,14 @@ step "Specs and proofs (lake build ROSlean in SRC/LEAN)"
 (cd SRC/LEAN && lake build ROSlean)
 step "specs.csv matches the specs"
 python3 scripts/specs_csv.py --check
+step "Spec graph (SRC/LEAN/SPEC/dependencies.json) is up to date"
+(cd SRC/LEAN && lake env lean --run ../../scripts/SpecGraph.lean >/dev/null && git diff --exit-code -- SPEC/dependencies.json) && echo ok
+step "Proofs of the specs in specs.csv use only the standard axioms"
+(cd SRC/LEAN && python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean)
 step "Version numbers agree"
 bash scripts/check_version.sh >/dev/null && echo ok
+step "veriapps-build.toml agrees with the Lake project"
+python3 scripts/check_veriapps.py
 
 # --- 2. ROS packages ----------------------------------------------------
 if [ "$do_ros" = 1 ]; then

@@ -25,6 +25,16 @@ From this folder, after `lake build`:
     lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
     python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean   # axioms of the specs.csv proofs
 
+CI runs both on every push, and fails if `SPEC/dependencies.json` is not what
+the first one writes. `python3 scripts/check_veriapps.py` (at the repository
+root) fails if `veriapps-build.toml` no longer matches this project's version,
+toolchain or `lake-manifest.json`; the release workflow runs it.
+
+This folder is the Lean project, not the repository root: run `lake` here, and
+open this folder (or a file in it) in an editor, so that the Lean server finds
+`lean-toolchain` and `lakefile.toml`. A `.lake` folder at the repository root
+is left over from before the project moved here and can be deleted.
+
 ## SPEC
 
 | Path | Contents |

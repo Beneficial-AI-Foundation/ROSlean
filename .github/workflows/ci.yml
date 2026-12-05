@@ -35,3 +35,16 @@ jobs:
           lake-package-directory: SRC/LEAN
           use-mathlib-cache: true
           use-github-cache: true
+
+      # What the certificate rests on, checked against the proofs just built
+      # (SRC/LEAN/README.md).
+      - name: specs.csv matches the specs
+        run: python3 scripts/specs_csv.py --check
+      - name: Spec graph (SPEC/dependencies.json) is up to date
+        working-directory: SRC/LEAN
+        run: |
+          lake env lean --run ../../scripts/SpecGraph.lean
+          git diff --exit-code -- SPEC/dependencies.json
+      - name: Proofs of the specs in specs.csv use only the standard axioms
+        working-directory: SRC/LEAN
+        run: python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean

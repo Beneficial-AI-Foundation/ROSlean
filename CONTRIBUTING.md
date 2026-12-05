@@ -107,13 +107,19 @@ of proof escape hatches:
 ## Cutting a release
 
 A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
-Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`
-and `pixi.toml`.
+Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`,
+`pixi.toml` and `veriapps-build.toml`.
 
 1. In a pull request, set the new version in those files.
    `scripts/check_version.sh` lists them and fails if they disagree.
+   `python3 scripts/check_veriapps.py --hashes` fails if `veriapps-build.toml`
+   has fallen behind the toolchain or `SRC/LEAN/lake-manifest.json` (after a
+   Mathlib update, for example).
 2. After the merge, tag that commit and push the tag:
    `git tag -a v0.2.0 -m "ROSlean 0.2.0" && git push origin v0.2.0`.
+3. Have VeriLib certify that tag, and add the link to the certificate to the
+   GitHub release. A certificate is about one commit: cite it only together
+   with the tag it was issued for.
 
 The tag starts `.github/workflows/release.yml`. It checks that the tag and the
 files agree, builds the proofs, and builds `docker/Dockerfile` with its tests on
