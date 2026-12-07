@@ -21,8 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # elan + the toolchain pinned in lean-toolchain, with the Mathlib cache
-      # (`lake exe cache get`) and the .lake build cache. This builds the
+      # elan + the toolchain pinned in SRC/LEAN/lean-toolchain, with the Mathlib cache
+      # (`lake exe cache get`) and the SRC/LEAN/.lake build cache. This builds the
       # Mathlib-free executable core (ROSleanCore) and the Mathlib-backed proofs
       # in SRC/LEAN/PROOF/ — the same work as `pixi run prove`. It needs neither pixi
       # nor a ROS 2 installation.
@@ -32,5 +32,19 @@ jobs:
           auto-config: false
           build: true
           build-args: "ROSlean"
+          lake-package-directory: SRC/LEAN
           use-mathlib-cache: true
           use-github-cache: true
+
+      # What the certificate rests on, checked against the proofs just built
+      # (SRC/LEAN/README.md).
+      - name: specs.csv matches the specs
+        run: python3 scripts/specs_csv.py --check
+      - name: Spec graph (SPEC/dependencies.json) is up to date
+        working-directory: SRC/LEAN
+        run: |
+          lake env lean --run ../../scripts/SpecGraph.lean
+          git diff --exit-code -- SPEC/dependencies.json
+      - name: Proofs of the specs in specs.csv use only the standard axioms
+        working-directory: SRC/LEAN
+        run: python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean

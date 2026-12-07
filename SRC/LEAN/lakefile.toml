@@ -15,8 +15,8 @@ name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0-rc1"
 
-# The Lean sources are in SRC/LEAN, in three layers. Each layer may depend only
-# on the ones above it:
+# The Lake project is SRC/LEAN, in three layers. Each layer may depend only on
+# the ones above it:
 #
 #   CODE   the executable core (model and C interface). A package of its own
 #          with no dependencies, so that building a ROS node never needs
@@ -24,16 +24,21 @@ rev = "v4.37.0-rc1"
 #   SPEC   what is proved: the spec statements and the definitions they use.
 #          Depends on CODE (and Mathlib, for the real numbers), not on PROOF.
 #   PROOF  everything that exists only to prove the specs. Depends on both.
+#
+# No srcDir: module A.B is the file A/B.lean next to this lakefile, so the
+# modules of SPEC and PROOF start with their folder (SPEC.DEFS..., PROOF.ROSlean...).
+# The namespaces are unchanged. VeriLib, which certifies the specs, reads the
+# project this way.
 [[require]]
 name = "ROSleanCore"
-path = "SRC/LEAN/CODE"
+path = "CODE"
 
 [[lean_lib]]
 name = "ROSleanSpec"
-srcDir = "SRC/LEAN/SPEC"
-roots = ["ROSleanSpec", "DEFS", "SECONDARY_SPECS", "SPECS_FOR_HUMANS"]
-globs = ["ROSleanSpec", "DEFS.+", "SECONDARY_SPECS.+", "SPECS_FOR_HUMANS.+"]
+roots = ["SPEC.ROSleanSpec"]
+globs = ["SPEC.+"]
 
 [[lean_lib]]
 name = "ROSlean"
-srcDir = "SRC/LEAN/PROOF"
+roots = ["PROOF.ROSlean"]
+globs = ["PROOF.+"]

@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.Lifecycle
-import DEFS.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
+import SPEC.DEFS.CollisionMonitor.Trace
 
 /-!
 # The collision monitor over event sequences

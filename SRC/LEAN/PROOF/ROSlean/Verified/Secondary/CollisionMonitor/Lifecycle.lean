@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.Lifecycle
-import ROSlean.CollisionMonitor.Lifecycle
+import SPEC.SECONDARY_SPECS.CollisionMonitor.Lifecycle
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.Lifecycle` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Lifecycle` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

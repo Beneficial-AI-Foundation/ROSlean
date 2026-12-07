@@ -1,9 +1,9 @@
-import SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram
-import ROSlean.CollisionMonitor.Fast
-import ROSlean.CollisionMonitor.FFI
+import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram
+import PROOF.ROSlean.CollisionMonitor.Fast
+import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each primary spec of `SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram` holds. The proofs are the theorems of the
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

@@ -29,7 +29,7 @@ site or its workflow.
 | --- | --- |
 | `SRC/LEAN/CODE/` | A Lean package with no dependencies. `SRC/LEAN/CODE/ROSleanCore/` holds the executable models (`Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean`, `CollisionMonitorFast.lean`) and their C interfaces (`FFI.lean`, `CollisionMonitorFFI.lean`). Compiled to C and linked into the library that the nodes load. |
 | `SRC/LEAN/SPEC/` | What is proved, stated without proofs: Lean + Mathlib, depends on `CODE` only. `SPECS_FOR_HUMANS/` holds the specs a reader should care about, in plain English and in Lean, sorted into `Security`, `Privacy`, `Stability` and `Correctness`; `SECONDARY_SPECS/` holds the stepping stones their proofs rest on; `DEFS/` the definitions the statements use. [`SRC/LEAN/README.md`](SRC/LEAN/README.md), [`specs.csv`](specs.csv). |
-| `SRC/LEAN/PROOF/` | Lean + Mathlib (the root package, which requires `SRC/LEAN/CODE` and `SRC/LEAN/SPEC`). Theorems about `ROSleanCore`, in `SRC/LEAN/PROOF/ROSlean/Mux/` and `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`; `ROSlean/Verified/` proves every spec of `SPEC` from them. Never linked into a node. |
+| `SRC/LEAN/PROOF/` | Lean + Mathlib (the library `ROSlean` of the Lake project `SRC/LEAN`, which requires `SRC/LEAN/CODE` by path and holds `SRC/LEAN/SPEC` as its other library). Theorems about `ROSleanCore`, in `SRC/LEAN/PROOF/ROSlean/Mux/` and `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`; `ROSlean/Verified/` proves every spec of `SPEC` from them. Never linked into a node. |
 | `ros/roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs with it; C++ wrappers, FFI tests. |
 | `ros/roslean_twist_mux` | The mux node. A C++ shim with no arbitration logic: it reads parameters, subscribes, reads the clock and publishes. |
 | `ros/roslean_collision_monitor` | The collision monitor node, as an executable and as a component. A C++ shim: lifecycle, subscriptions, TF lookups and the transform of scan points (`include/…/transforms.hpp`), publishing. `test/` holds the harness that runs it beside upstream. |
@@ -40,7 +40,7 @@ site or its workflow.
 | `ros/roslean_noop` | Minimal node that calls a Lean function; the original pipeline check. |
 | `docker/` | Linux build and run-time image, both nodes. |
 | `bench/` | Benchmarks against upstream (`pixi run bench`, `pixi run bench-cm`), their results, and the Linux image in which the collision monitor comparison was run (`bench/cm_linux/`). Not part of the normal build. |
-| `review/` | Scripts and Lean files of the independent reviews of the collision monitor. |
+| `review/` | Scripts and Lean files of the independent reviews of the collision monitor. They record the state at the time of each review. Five Lean files that no longer compiled against the current model and proofs were removed; `docs/REVIEWS.md` still names them, and they are in the history up to commit `64bac87`. |
 | `findings/` | Notes on single questions. `stop_pub_timeout_theorem.md`: why a demanded stop is not always published. |
 | `tasks/` | The briefs, plan and reports of the sessions that built the collision monitor. |
 | `site/`, `video/` | The project page, and the scripts that made its video. |

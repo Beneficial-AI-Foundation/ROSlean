@@ -1,4 +1,4 @@
-import ROSlean.Mux.Trace
+import PROOF.ROSlean.Mux.Trace
 import ROSleanCore.FFI
 
 /-!

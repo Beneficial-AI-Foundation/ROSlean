@@ -15,7 +15,7 @@ to move.
 ## Prerequisites
 
 - [`elan`](https://github.com/leanprover/elan), the Lean toolchain manager. It
-  reads `lean-toolchain` and fetches the exact Lean/Lake version this project
+  reads `SRC/LEAN/lean-toolchain` (and `SRC/LEAN/CODE/lean-toolchain`, the same) and fetches the exact Lean/Lake version this project
   uses, so you don't install Lean by hand:
 
   ```sh
@@ -43,8 +43,10 @@ Or step by step:
 ```sh
 # The Lean side (no ROS, no pixi needed):
 (cd SRC/LEAN/CODE && lake build)   # the Mathlib-free executable core (ROSleanCore)
+cd SRC/LEAN           # the Lake project of the specs and proofs
 lake exe cache get    # Mathlib's build cache (first proof build only)
 lake build ROSlean    # the specs (SRC/LEAN/SPEC) and the proofs of all of them
+cd ../..
 
 # The ROS 2 side (needs pixi / ROS 2 Jazzy):
 pixi run build        # colcon build of the core + the ROS packages
@@ -96,7 +98,7 @@ of proof escape hatches:
 1. **Branch** off `main` (or fork the repository).
 2. Keep each pull request focused, and add or update a spec/theorem for
    behaviour you change — tests are theorems here.
-3. Make sure `lake build ROSlean` (and `pixi run test`, when you touch the node)
+3. Make sure `lake build ROSlean` in `SRC/LEAN` (and `pixi run test`, when you touch the node)
    pass, and that CI is green.
 4. Write a clear PR description: what changed, why, and how you verified it.
 5. By contributing, you agree your contribution is licensed under this
@@ -105,13 +107,19 @@ of proof escape hatches:
 ## Cutting a release
 
 A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
-Lean's: the one in every `package.xml`, in `lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`
-and `pixi.toml`.
+Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`,
+`pixi.toml` and `veriapps-build.toml`.
 
 1. In a pull request, set the new version in those files.
    `scripts/check_version.sh` lists them and fails if they disagree.
+   `python3 scripts/check_veriapps.py --hashes` fails if `veriapps-build.toml`
+   has fallen behind the toolchain or `SRC/LEAN/lake-manifest.json` (after a
+   Mathlib update, for example).
 2. After the merge, tag that commit and push the tag:
    `git tag -a v0.2.0 -m "ROSlean 0.2.0" && git push origin v0.2.0`.
+3. Have VeriLib certify that tag, and add the link to the certificate to the
+   GitHub release. A certificate is about one commit: cite it only together
+   with the tag it was issued for.
 
 The tag starts `.github/workflows/release.yml`. It checks that the tag and the
 files agree, builds the proofs, and builds `docker/Dockerfile` with its tests on

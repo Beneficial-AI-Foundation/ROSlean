@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.CollisionMonitor.Margin
-import ROSlean.CollisionMonitor.Margin
+import SPEC.SECONDARY_SPECS.CollisionMonitor.Margin
+import PROOF.ROSlean.CollisionMonitor.Margin
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 

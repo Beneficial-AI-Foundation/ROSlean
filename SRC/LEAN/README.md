@@ -8,9 +8,32 @@ Three layers. Each may depend only on the ones above it.
 | `SPEC/` | What is proved, without the proofs: each spec is a Lean statement (a `def … : Prop`) with a description in English. | `CODE` (and Mathlib, for the real numbers) |
 | `PROOF/` | Everything that exists only to prove the specs (the library `ROSlean`). | `CODE`, `SPEC` |
 
-`SPEC` and `PROOF` are two libraries of the lake package at the repository
-root (`lakefile.toml`). `lake build` at the root builds everything and so
-checks every proof.
+This folder is the Lake project (`lakefile.toml`, `lake-manifest.json`,
+`lean-toolchain`). `SPEC` and `PROOF` are two of its libraries, `ROSleanSpec`
+and `ROSlean`; `CODE` is a package of its own that it requires by path.
+`lake build` here builds everything and so checks every proof.
+
+There is no `srcDir`: module `A.B` is the file `A/B.lean` in this folder, so
+the modules of `SPEC` and `PROOF` start with their folder (`SPEC.DEFS.Mux.Trace`,
+`SPEC.SPECS_FOR_HUMANS.Correctness.TwistMux`, `PROOF.ROSlean.Mux.Basic`,
+`import PROOF.ROSlean.Verified`). The namespaces do not include the folder
+(`ROSlean.Mux.Spec.forwarding_rule`). VeriLib, which certifies the specs,
+reads the project this way.
+
+From this folder, after `lake build`:
+
+    lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
+    python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean   # axioms of the specs.csv proofs
+
+CI runs both on every push, and fails if `SPEC/dependencies.json` is not what
+the first one writes. `python3 scripts/check_veriapps.py` (at the repository
+root) fails if `veriapps-build.toml` no longer matches this project's version,
+toolchain or `lake-manifest.json`; the release workflow runs it.
+
+This folder is the Lean project, not the repository root: run `lake` here, and
+open this folder (or a file in it) in an editor, so that the Lean server finds
+`lean-toolchain` and `lakefile.toml`. A `.lake` folder at the repository root
+is left over from before the project moved here and can be deleted.
 
 ## SPEC
 
@@ -51,4 +74,5 @@ longer matches what is proved fails the build.
    `def name : Prop := …` in a namespace ending in `.Spec`, with a
    `/-- PRIMARY SPEC: … -/` comment.
 2. Prove it in the matching file under `PROOF/ROSlean/Verified/<category>/`.
-3. Run `lake build` and `python3 scripts/specs_csv.py`.
+3. Run `lake build` in this folder and `python3 scripts/specs_csv.py` at the
+   repository root.

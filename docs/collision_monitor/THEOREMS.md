@@ -1,6 +1,6 @@
 # Collision monitor: the main theorems
 
-Run `lake build` from the repository root to check the proofs. The
+Run `lake build` in `SRC/LEAN` to check the proofs. The
 proofs use Lean’s three standard axioms: `propext`, `Classical.choice`,
 and `Quot.sound`. The [audit](../AUDIT.md) lists the axiom checks.
 

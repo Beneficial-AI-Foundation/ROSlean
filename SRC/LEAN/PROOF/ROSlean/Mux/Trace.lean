@@ -1,5 +1,5 @@
-import ROSlean.Mux.Properties
-import DEFS.Mux.Trace
+import PROOF.ROSlean.Mux.Properties
+import SPEC.DEFS.Mux.Trace
 
 /-!
 # twist_mux over event sequences

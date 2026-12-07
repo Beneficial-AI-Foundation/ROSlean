@@ -194,7 +194,7 @@ You need ROS 2 Jazzy with Nav2 (`nav2_util`, `nav2_msgs`, `nav2_common`,
 `nav2_lifecycle_manager`; with `ros-jazzy-navigation2` you have them),
 `colcon`, a C/C++ compiler, and [elan](https://github.com/leanprover/elan),
 the Lean version manager. elan installs into `~/.elan` without root. The
-first build downloads the Lean toolchain named in `lean-toolchain`. Mathlib
+first build downloads the Lean toolchain named in `SRC/LEAN/CODE/lean-toolchain`. Mathlib
 is not needed.
 
 ```sh

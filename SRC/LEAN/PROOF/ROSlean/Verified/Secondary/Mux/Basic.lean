@@ -1,8 +1,8 @@
-import SECONDARY_SPECS.Mux.Basic
-import ROSlean.Mux.Basic
+import SPEC.SECONDARY_SPECS.Mux.Basic
+import PROOF.ROSlean.Mux.Basic
 
 /-!
-Each secondary spec of `SECONDARY_SPECS.Mux.Basic` holds: it is exactly the statement of the
+Each secondary spec of `SPEC.SECONDARY_SPECS.Mux.Basic` holds: it is exactly the statement of the
 theorem of the same name in the proof library.
 -/
 
