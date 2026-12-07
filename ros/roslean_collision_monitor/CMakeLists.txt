@@ -118,6 +118,15 @@ if(BUILD_TESTING)
   target_link_libraries(smoke_transforms ${_transform_libraries})
   add_test(NAME smoke_transforms COMMAND smoke_transforms)
 
+  # Upstream's own unit tests (kinematics, points inside a shape, collision
+  # time, the points of a scan) with upstream's numbers, on the code that
+  # computes the same here: approach.hpp, transforms.hpp and the Lean core.
+  # docs/UPSTREAM_TESTS.md.
+  add_executable(upstream_units test/upstream_units.cpp)
+  target_include_directories(upstream_units PRIVATE include)
+  target_link_libraries(upstream_units roslean_core::roslean_core ${_transform_libraries})
+  add_test(NAME upstream_units COMMAND upstream_units)
+
   # The core's timeouts against rclcpp::Duration, which upstream uses.
   add_executable(smoke_timeouts test/smoke_timeouts.cpp)
   target_link_libraries(smoke_timeouts rclcpp::rclcpp roslean_core::roslean_core)
@@ -302,6 +311,22 @@ if(BUILD_TESTING)
   add_test(NAME roslean_nav2_bond
     COMMAND "${Python3_EXECUTABLE}" "${_test}/bond_manager.py" "${_lean}")
   set_tests_properties(roslean_nav2_bond PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=144" TIMEOUT 300)
+  # ---- Upstream's own tests (docs/UPSTREAM_TESTS.md) ------------------------
+  # The tests of nav2_collision_monitor's node, polygons and scan source,
+  # rewritten for a node behind its topics. On upstream's binary they show
+  # that the rewriting kept upstream's expectations; on the ROSlean node they
+  # are the test. About two minutes each.
+  if(nav2_collision_monitor_FOUND)
+    add_test(NAME upstream_own_tests
+      COMMAND "${Python3_EXECUTABLE}" "${_test}/upstream_node_tests.py" ${_upstream})
+    set_tests_properties(upstream_own_tests PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=150"
+      TIMEOUT 1800 LABELS long)
+  endif()
+  add_test(NAME roslean_upstream_own_tests
+    COMMAND "${Python3_EXECUTABLE}" "${_test}/upstream_node_tests.py" "${_lean}" --roslean)
+  set_tests_properties(roslean_upstream_own_tests PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=151"
+    TIMEOUT 1800 LABELS long)
+
   if(nav2_collision_monitor_FOUND)
     # Beside upstream on the same messages; both must give the model's answer.
     add_test(NAME roslean_nav2_random

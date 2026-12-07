@@ -67,6 +67,14 @@ if(BUILD_TESTING)
     # LABELS long: left out of `pixi run test-quick` (takes minutes).
     set_tests_properties(random_diff PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=88" TIMEOUT 2400
       LABELS long)
+    # Upstream's own system test (test/system.test.py and, for the priority
+    # test that is commented out there, test/system_blackbox.py), both nodes
+    # side by side. docs/UPSTREAM_TESTS.md.
+    add_test(NAME upstream_system_test
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/upstream_system_test.py"
+        "$<TARGET_FILE:twist_mux>" "twist_mux/twist_mux")
+    set_tests_properties(upstream_system_test PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=86"
+      TIMEOUT 600)
   endif()
 endif()
 
