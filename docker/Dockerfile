@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-nav2-collision-monitor ros-${ROS_DISTRO}-nav2-lifecycle-manager \
     && rm -rf /var/lib/apt/lists/*
 
-# elan installs the toolchain pinned in lean-toolchain on first use.
+# elan installs the toolchain pinned in SRC/LEAN/CODE/lean-toolchain on first use.
 RUN curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
 ENV PATH=/root/.elan/bin:${PATH}
 
@@ -33,7 +33,7 @@ WORKDIR /src
 # The Lean core is a package without dependencies: this layer downloads the
 # toolchain pinned in SRC/LEAN/CODE/lean-toolchain and compiles the model to C. It is
 # rebuilt only when the Lean sources change. Mathlib is never needed here;
-# the proofs are checked separately (`lake build` in the repository root).
+# the proofs are checked separately (`lake build` in SRC/LEAN).
 COPY SRC/LEAN/CODE SRC/LEAN/CODE
 RUN cd SRC/LEAN/CODE && lake build
 

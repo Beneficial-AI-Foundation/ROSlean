@@ -1,6 +1,6 @@
 import ROSleanCore
 import Mathlib.Tactic
-import DEFS.CollisionMonitor.Convert
+import SPEC.DEFS.CollisionMonitor.Convert
 
 /-!
 # Definitions used by the specs: `CollisionMonitor.FFI`

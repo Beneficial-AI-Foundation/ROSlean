@@ -1,5 +1,6 @@
 .git
 .lake
+SRC/LEAN/.lake
 .pixi
 build
 install

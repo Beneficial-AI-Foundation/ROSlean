@@ -235,7 +235,7 @@ Expected last lines: `Summary: 2 packages finished` (`roslean_core` and
 (`roslean_core`, `roslean_collision_monitor`); with option
 C, `Summary: 3 packages finished` (those two and `roslean_nav2_bringup`).
 The first
-build downloads the Lean toolchain pinned in `$ROSLEAN/lean-toolchain`; it
+build downloads the Lean toolchain pinned in `$ROSLEAN/SRC/LEAN/CODE/lean-toolchain`; it
 needs network access. Warnings from `install_name_tool` on macOS are
 harmless.
 

@@ -45,7 +45,7 @@ used when upstream is installed; see [Differences](#differences-from-upstream).
 You need ROS 2 Jazzy, `colcon`, a C/C++ compiler, and
 [elan](https://github.com/leanprover/elan), the Lean version manager. elan
 installs into `~/.elan` without root. The first build downloads the Lean
-toolchain named in `lean-toolchain`. Mathlib is not needed.
+toolchain named in `SRC/LEAN/CODE/lean-toolchain`. Mathlib is not needed.
 
 ```sh
 curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none

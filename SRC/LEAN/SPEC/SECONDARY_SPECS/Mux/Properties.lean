@@ -1,4 +1,4 @@
-import DEFS.Mux.Trace
+import SPEC.DEFS.Mux.Trace
 
 set_option linter.unusedVariables false
 

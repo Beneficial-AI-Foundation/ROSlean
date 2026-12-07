@@ -1,10 +1,10 @@
-import SPECS_FOR_HUMANS.Correctness.TwistMux
-import ROSlean.Mux.Trace
-import ROSlean.Mux.Properties
-import ROSlean.Mux.FFI
+import SPEC.SPECS_FOR_HUMANS.Correctness.TwistMux
+import PROOF.ROSlean.Mux.Trace
+import PROOF.ROSlean.Mux.Properties
+import PROOF.ROSlean.Mux.FFI
 
 /-!
-Each primary spec of `SPECS_FOR_HUMANS.Correctness.TwistMux` holds. The proofs are the theorems of the
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.TwistMux` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

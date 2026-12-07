@@ -1,6 +1,6 @@
 import Mathlib.Tactic
 import ROSleanCore.CollisionMonitor
-import DEFS.CollisionMonitor.Basic
+import SPEC.DEFS.CollisionMonitor.Basic
 
 /-!
 # Collision monitor: the selection of the action

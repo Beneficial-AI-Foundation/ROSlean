@@ -28,13 +28,13 @@ if(NOT ROSLEAN_ROOT)
 endif()
 set(ROSLEAN_ROOT "${ROSLEAN_ROOT}" CACHE PATH "The ROSleanCore lake package")
 
-# The proofs (the package at the repository root, three levels up) must be
-# checked with the toolchain that compiles the core.
-if(EXISTS "${ROSLEAN_ROOT}/../../../lean-toolchain")
+# The proofs (the package in SRC/LEAN, one level up) must be checked with the
+# toolchain that compiles the core.
+if(EXISTS "${ROSLEAN_ROOT}/../lean-toolchain")
   file(READ "${ROSLEAN_ROOT}/lean-toolchain" _tc_core)
-  file(READ "${ROSLEAN_ROOT}/../../../lean-toolchain" _tc_proofs)
+  file(READ "${ROSLEAN_ROOT}/../lean-toolchain" _tc_proofs)
   if(NOT _tc_core STREQUAL _tc_proofs)
-    message(FATAL_ERROR "SRC/LEAN/CODE/lean-toolchain and lean-toolchain differ")
+    message(FATAL_ERROR "SRC/LEAN/CODE/lean-toolchain and SRC/LEAN/lean-toolchain differ")
   endif()
 endif()
 

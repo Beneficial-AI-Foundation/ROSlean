@@ -1,5 +1,5 @@
-import ROSlean.CollisionMonitor.Basic
-import DEFS.CollisionMonitor.Geometry
+import PROOF.ROSlean.CollisionMonitor.Basic
+import SPEC.DEFS.CollisionMonitor.Geometry
 
 /-!
 # Collision monitor: the zone tests

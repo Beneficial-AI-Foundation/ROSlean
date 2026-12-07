@@ -1,6 +1,6 @@
 import ROSleanCore
 import Mathlib.Tactic
-import DEFS.CollisionMonitor.Lifecycle
+import SPEC.DEFS.CollisionMonitor.Lifecycle
 
 /-!
 # Definitions used by the specs: `CollisionMonitor.Trace`

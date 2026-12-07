@@ -19,6 +19,11 @@ on:
       - 'docker/**'
       - '.dockerignore'
       - 'scripts/check_version.sh'
+      - 'scripts/check_veriapps.py'
+      - 'veriapps-build.toml'
+      - 'SRC/LEAN/lakefile.toml'
+      - 'SRC/LEAN/lake-manifest.json'
+      - 'SRC/LEAN/lean-toolchain'
 
 concurrency:
   group: release-${{ github.ref }}
@@ -41,6 +46,10 @@ jobs:
         env:
           TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
         run: scripts/check_version.sh $TAG
+      # veriapps-build.toml repeats the version, the toolchain and the revs of
+      # the Lake dependencies; VeriLib certifies the tagged commit from it.
+      - name: veriapps-build.toml agrees with the Lake project
+        run: python3 scripts/check_veriapps.py --hashes
 
   prove:
     name: build library + proofs
@@ -54,6 +63,7 @@ jobs:
           auto-config: false
           build: true
           build-args: "ROSlean"
+          lake-package-directory: SRC/LEAN
           use-mathlib-cache: true
           use-github-cache: true
 
@@ -161,8 +171,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           version="${TAG#v}"
-          toolchain="$(cat lean-toolchain)"
-          mathlib="$(jq -r '.packages[] | select(.name == "mathlib") | .rev' lake-manifest.json)"
+          toolchain="$(cat SRC/LEAN/lean-toolchain)"
+          mathlib="$(jq -r '.packages[] | select(.name == "mathlib") | .rev' SRC/LEAN/lake-manifest.json)"
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           ## Container image
 
@@ -176,7 +186,7 @@ jobs:
 
           In [the workflow run that published it]($RUN_URL), on commit ${GITHUB_SHA}:
 
-          - \`lake build ROSlean\`: the executable core and every proof about it, with Lean \`${toolchain#leanprover/lean4:}\` and Mathlib \`${mathlib}\`.
+          - \`lake build ROSlean\` in \`SRC/LEAN\`: the executable core and every proof about it, with Lean \`${toolchain#leanprover/lean4:}\` and Mathlib \`${mathlib}\`.
           - The ROS packages were built and their tests run inside the image build, on amd64 and on arm64, and the install tree was checked to be free of references to the Lean toolchain and the sources.
 
           Not run here: the tests that need a simulator or \`nav2_bringup\` (see CONTRIBUTING.md, "Testing").
