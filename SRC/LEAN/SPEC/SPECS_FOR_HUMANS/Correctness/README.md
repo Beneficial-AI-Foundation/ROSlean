@@ -51,4 +51,4 @@ the exported functions (checked against Lean's generated C at build time, except
 middleware. No `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque` code, no `native_decide`,
 and no axioms beyond Lean's `propext`, `Classical.choice` and `Quot.sound`. The trusted parts T1
 to T11 are listed in [`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md)
-("Where the velocity is computed") and in the [README](../../../../../README.md).
+("Where the velocity is computed") and summarized in [PROVED.md](../../../../../PROVED.md).

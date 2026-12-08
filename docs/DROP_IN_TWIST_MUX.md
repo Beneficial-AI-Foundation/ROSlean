@@ -205,7 +205,7 @@ user can meet:
 The decisions (which message is forwarded) are otherwise the same in every
 comparison run so far: fixed scenarios and a randomised differential test
 against upstream, part of `pixi run test`. That the model matches upstream is
-tested, not proved; see "What is proved" in the [README](../README.md).
+tested, not proved; see "What is not proved" in [PROVED.md](../PROVED.md).
 
 ## What was tested
 

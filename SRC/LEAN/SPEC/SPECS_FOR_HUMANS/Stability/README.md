@@ -35,5 +35,5 @@ clock and transforms and publish what the core decides; the declared C signature
 functions; ROS, tf2 and the middleware. No `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
 code, no `native_decide`, and no axioms beyond Lean's `propext`, `Classical.choice` and
 `Quot.sound`. The full list of trusted parts, T1 to T11, is in
-[`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md) and in the
-[README](../../../../../README.md).
+[`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md); a summary is in
+[PROVED.md](../../../../../PROVED.md).

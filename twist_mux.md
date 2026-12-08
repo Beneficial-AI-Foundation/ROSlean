@@ -13,7 +13,7 @@ Lean decides which velocity messages to forward. C++ handles parameters,
 topics, and the clock. The upstream YAML format works with the
 [documented differences](docs/SPEC.md#deliberate-differences-in-roslean).
 
-Start with the [README](README.md#quick-start) to build, test, check the
+Start with the [README](README.md#installation) to build, test, check the
 proofs, or run a demo.
 
 **Reading order.**

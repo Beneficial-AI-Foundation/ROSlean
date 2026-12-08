@@ -3,14 +3,90 @@
 Thanks for your interest in contributing. ROSlean builds ROS 2 nodes whose
 decision logic is written and proved in Lean 4. There are two so far: a
 `twist_mux`-compatible velocity multiplexer and the stop and slowdown core of
-Nav2's collision monitor. This guide covers how to build it,
-the standards we hold the proofs to, and how to send a change. It follows the
+Nav2's collision monitor. This guide covers how the
+repository is organized, how to build it, how to package a new node, the
+standards we hold the proofs to, and how to send a change. It follows the
 shared contribution standard used across the
 [Beneficial AI Foundation](https://github.com/Beneficial-AI-Foundation) Lean
 projects.
 
 This repository is in an exploratory, still unstable phase — expect interfaces
 to move.
+
+## How the repository is organized
+
+A node has three parts, and the directories follow them:
+
+1. **The Lean core** makes every decision. It is a pure function from events
+   (a message arrived, the clock reads this) to answers (forward it, stop,
+   slow by this ratio). It is compiled to C.
+2. **The specs and proofs** state what the core guarantees and prove it. They
+   are checked by `lake build` and never linked into a node.
+3. **The C++ shim** is the ROS node. It reads parameters, subscribes, reads
+   the clock and TF, calls the core once per event, and publishes what the
+   core answers. It decides nothing.
+
+```
+SRC/LEAN/            the Lake project: run lake here, open this folder in an editor
+  CODE/              the Lean core (package ROSleanCore, no dependencies)
+  SPEC/              what is proved, without the proofs
+  PROOF/             the proofs (library ROSlean, needs Mathlib)
+ros/                 the ROS 2 packages that pixi run build builds
+overlay/             the same nodes under upstream's package names
+docs/                specifications in prose, theorem lists, tutorials, drop-in guides
+site/                the project website and the browser simulator
+docker/  bench/  scripts/  .github/workflows/
+```
+
+### Lean: `SRC/LEAN/`
+
+| Path | Contents |
+| --- | --- |
+| `CODE/ROSleanCore/` | The executable models: `Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean` and `CollisionMonitorFast.lean`. Their C interfaces: `FFI.lean` (mux) and `CollisionMonitorFFI.lean`, whose functions carry `@[export roslean_…]`. `Noop.lean` is the smallest example. No Mathlib, so that building a node never needs it. |
+| `SPEC/SPECS_FOR_HUMANS/` | The primary specs: the statements a reader should care about, each a Lean `def … : Prop` with a description in plain English. Sorted into `Security`, `Privacy`, `Stability` and `Correctness`. [PROVED.md](PROVED.md) is the guided tour. |
+| `SPEC/SECONDARY_SPECS/` | Proved statements that the proofs of other specs rest on. |
+| `SPEC/DEFS/` | Definitions the statements use and the implementation does not, such as "the scan in force after these events". |
+| `SPEC/DEPENDENCY_GRAPH.md`, `SPEC/dependencies.json` | Which spec's proof uses which other spec. Written by `scripts/SpecGraph.lean`. |
+| `PROOF/ROSlean/Mux/`, `PROOF/ROSlean/CollisionMonitor/` | The theorems about the core and their proofs. |
+| `PROOF/ROSlean/Verified/` | For every spec `X.Spec.name` a theorem `X.Proved.name : X.Spec.name`. A spec whose statement no longer matches what is proved fails the build. |
+
+[`SRC/LEAN/README.md`](SRC/LEAN/README.md) has the details: module names, the
+difference between primary, secondary and promoted specs, and how to add a
+spec. [`specs.csv`](specs.csv) at the root lists the primary specs as a
+table; `scripts/specs_csv.py` writes it from the Lean files.
+
+### ROS packages: `ros/`
+
+| Package | Contents |
+| --- | --- |
+| `roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs next to it. `include/roslean_core/ffi.h` declares the exported functions; `mux.hpp`, `collision_monitor.hpp` and `runtime.hpp` are the C++ wrappers. Every node depends on this package. |
+| `roslean_twist_mux` | The mux node: `src/twist_mux_node.cpp`, upstream's launch file and config files, tests that run it beside upstream. |
+| `roslean_collision_monitor` | The collision monitor, as an executable and as a component. The shim also holds the transform of scan points (`transforms.hpp`) and the approach simulation (`approach.hpp`), both trusted and not proved. `test/` is the harness that runs it beside upstream. |
+| `roslean_nav2_bringup` | Launch and parameter files that start Nav2 with the collision monitor above. No node. |
+| `roslean_demos` | Every demo and every simulator dependency: turtlesim, and a TurtleBot3 in Gazebo with and without Nav2. No node. The node packages do not depend on it. |
+| `roslean_noop` | A minimal node that calls one Lean function. The template for a new node. |
+
+### Overlays: `overlay/`
+
+`overlay/twist_mux` and `overlay/opt_in/nav2_collision_monitor` build the
+same two nodes as packages with upstream's names, so that launch files which
+name the upstream package start the Lean node without an edit. They are kept
+out of `ros/` because the tests compare with the upstream packages of those
+names. `pixi run build-overlay` builds them into `install_overlay/`. The
+second one is skipped by colcon unless its directory is named; its
+`COLCON_IGNORE` says why. The drop-in guides in `docs/` describe their use.
+
+### Everything else
+
+| Path | Contents |
+| --- | --- |
+| `docs/` | Per node: the specification in prose (`SPEC.md`), the theorem list (`THEOREMS.md`), tutorials, the drop-in guides, the comparison with upstream. Also the fresh-machine audit and the review findings. |
+| `site/` | The website, published as it is by GitHub Pages. `site/playground/` is the browser simulator: the Lean core compiled to WebAssembly, with the compiled files committed. |
+| `docker/` | The image with both nodes on Ubuntu 24.04, and `check_install.sh`, which fails if the install tree still refers to the Lean toolchain. |
+| `bench/` | Benchmarks against upstream and their recorded results. Not part of the normal build. |
+| `scripts/` | `build_all.sh` (everything in order), and the checks CI runs: `specs_csv.py`, `SpecGraph.lean`, `check_axioms.py`, `check_version.sh`, `check_veriapps.py`. |
+| `veriapps-build.toml` | What VeriLib needs to certify a release. |
+| `review/`, `findings/`, `issues/`, `tasks/`, `video/` | Records: scripts of the independent reviews, notes on single questions, open issues, the briefs and reports of the sessions that built the collision monitor, and the scripts behind the site's videos. |
 
 ## Prerequisites
 
@@ -72,6 +148,98 @@ request — the equivalent of `pixi run prove`. It does **not** run the ROS 2
 integration (`pixi run test`, the C++ shims, the comparisons with upstream
 `twist_mux` and `nav2_collision_monitor`): that needs a full ROS 2 Jazzy install, which CI does not stand up.
 Please run `pixi run test` locally before opening a PR that touches the node.
+
+## Packaging a new node
+
+`ros/roslean_noop` with `SRC/LEAN/CODE/ROSleanCore/Noop.lean` is the whole
+path in its smallest form: one Lean function, exported to C, called from an
+rclcpp node. Copy from it. The steps for a node called `foo`:
+
+### 1. Write the core in Lean
+
+Add `SRC/LEAN/CODE/ROSleanCore/Foo.lean` with the model: a configuration, a
+state, and a function that takes one event and returns the new state and the
+answer. Import it in `SRC/LEAN/CODE/ROSleanCore.lean`. Keep it free of
+Mathlib, `partial`, `unsafe` and `@[extern]`.
+
+Decide here what the shim hands over. The less the shim computes, the more
+the proofs cover: pass parameter values as read (a `double` as its bit
+pattern, for example) and let Lean convert and refuse them.
+
+### 2. Export a C interface
+
+Put the exported functions in `SRC/LEAN/CODE/ROSleanCore/FooFFI.lean`, each
+with `@[export roslean_foo_…]`. `FFI.lean` is the model to follow: a builder
+for the configuration, one function per kind of event, and queries for the
+answer, with opaque objects and scalars only.
+
+- The name must start with `roslean_`. The library exports only `roslean_*`
+  (`ros/roslean_core/cmake/exports.map` on Linux, a linker option on macOS).
+- Exported functions consume their object arguments. A caller that keeps
+  using an object after a query must `lean_inc` it first.
+- Lean passes `Int64` as `uint64_t`. Cast at the call site.
+
+### 3. Add it to `roslean_core`
+
+- In `ros/roslean_core/CMakeLists.txt`, add `ROSleanCore/Foo` and
+  `ROSleanCore/FooFFI` to `ROSLEAN_MODULES`.
+- Declare the functions in `ros/roslean_core/include/roslean_core/ffi.h`. The
+  build compiles Lean's generated C against this header and fails if a
+  signature disagrees (signedness of `Int64` aside).
+- Optionally add a C++ wrapper, `include/roslean_core/foo.hpp`, that owns the
+  Lean objects and hides reference counting, as `mux.hpp` does, and a test
+  beside `test/test_mux_ffi.cpp`.
+
+### 4. Create the ROS package
+
+`ros/roslean_foo/` with:
+
+- `package.xml`: `<depend>roslean_core</depend>` and the ROS packages the
+  shim uses. The `<version>` must be the project's; `scripts/check_version.sh`
+  checks every `package.xml`.
+- `CMakeLists.txt`, copied from `ros/roslean_noop/CMakeLists.txt`:
+  `find_package(roslean_core REQUIRED)`, link `roslean_core::roslean_core`,
+  and keep the `INSTALL_RPATH` lines. They let the executable find
+  `libroslean_core` relative to itself, so the install tree works wherever it
+  is copied.
+- `src/foo_node.cpp`: call `roslean::initialize()` before `rclcpp::init`, then
+  call the core once per message, in order, and publish what it answers. Two
+  threads must never be inside the core with the same object at once: use a
+  single-threaded executor, or one mutually exclusive callback group.
+- `config/` and `launch/` if the node has them, installed to
+  `share/roslean_foo`.
+
+`pixi run build` finds the package by itself, since it builds everything
+under `ros/`. Add new ROS dependencies to `pixi.toml`.
+
+### 5. State and prove what it guarantees
+
+Statements go in `SRC/LEAN/SPEC/`, proofs in `SRC/LEAN/PROOF/`, and
+[`SRC/LEAN/README.md`](SRC/LEAN/README.md) says how to add a spec. Prove one
+statement about the exported functions themselves ("the decision the node
+reads from the C interface is the model's"), as `running_program_follows_the_rule`
+does for the mux. Without it the proofs are about a model the node may not run.
+Then run `python3 scripts/specs_csv.py`, and add the node to
+[PROVED.md](PROVED.md).
+
+Write down what the shim is trusted to do. Each thing it computes is
+something no theorem covers.
+
+### 6. Test and ship it
+
+- Tests under `ros/roslean_foo/test/`, registered in its `CMakeLists.txt`.
+  If the node replaces an upstream one, run both on the same inputs and
+  compare, as the two existing nodes do. Label the long ones `long` so that
+  `pixi run test-quick` skips them.
+- Docker: add the apt dependencies to both stages of `docker/Dockerfile` and
+  the executable to the `nodes` list in `docker/check_install.sh`.
+- Browser simulator: `site/playground/tools/build.sh` exports every function
+  named in `ffi.h`, so a rebuild picks the new ones up. Any change under
+  `SRC/LEAN/CODE/` makes the committed WebAssembly files stale; see
+  [Proof discipline](#proof-discipline).
+- If the node should start under an upstream package's name, add a package
+  to `overlay/` as `overlay/twist_mux` does.
+- Add the install and run commands to [README.md](README.md).
 
 ## Proof discipline
 
