@@ -369,6 +369,9 @@ def settings_keep_their_order : Prop :=
     (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧
   (∀ (b : Builder) (p t : Int64),
     (builderAddInput b p t).inputs = b.inputs ++ [handleOfRaw p t] ∧
-    (builderAddInput b p t).locks = b.locks)
+    (builderAddInput b p t).locks = b.locks) ∧
+  (∀ (b : Builder) (p t : Int64),
+    (builderAddLock b p t).locks = b.locks ++ [handleOfRaw p t] ∧
+    (builderAddLock b p t).inputs = b.inputs)
 
 end ROSlean.Mux.Spec

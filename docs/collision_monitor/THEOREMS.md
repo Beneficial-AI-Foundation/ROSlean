@@ -119,6 +119,7 @@ there are no points (N27).
 
 Combined, they say when each velocity occurs:
 [`velocity_eq_pass_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L541), [`velocity_eq_slowdown_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L556),
+[`velocity_eq_approach_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1473),
 [`velocity_eq_stopZone_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L572), [`velocity_eq_stopSource_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L585).
 
 Because these are equivalences, they also give the "only if" directions that

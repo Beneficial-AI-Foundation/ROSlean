@@ -43,7 +43,10 @@ switched on, the command consists of ordinary numbers, the scan data is
 usable, and no zone demands a stop or a slowdown. It slows the command by a
 zone's factor exactly when, in the same situation, no stop zone is triggered
 and that zone is the triggered slowdown zone with the strongest slowdown (the
-earliest in the list if several tie). It orders a stop on behalf of a zone
+earliest in the list if several tie). It limits the command by an approach
+zone's factor exactly when, in the same situation, no stop zone is triggered
+and that approach zone demands the smallest factor of all zones (the earliest
+in the list if several tie). It orders a stop on behalf of a zone
 exactly when that zone is the first triggered stop zone in the list. It orders
 a stop for unusable scan data exactly when the scanner check is on and there
 is no scan, the scan is too old, or the positions of its readings are missing.
@@ -77,6 +80,21 @@ def answer_rule : Prop :=
       (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
         NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
         IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r) ∧
+      ¬ ((v.planarZero = true ∨ F64.isZero r = true) ∧ st.prevZero = true ∧
+        st.stopStamp + cfg.stopPubTimeout < now)) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (k r : Nat),
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some (.approach k r) ↔
+      st.phase = .active ∧ v.finite = true ∧
+      (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r) ∧
       ¬ ((v.planarZero = true ∨ F64.isZero r = true) ∧ st.prevZero = true ∧
         st.stopStamp + cfg.stopPubTimeout < now)) ∧
   (∀ (cfg : Config)

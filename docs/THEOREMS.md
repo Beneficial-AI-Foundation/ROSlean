@@ -93,7 +93,7 @@ model.
 | Theorem | Statement |
 | --- | --- |
 | [`muxForward_after`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L107) | **End to end.** Build a mux from the handles the node added, feed it any sequence of events, deliver a message: the decision the node reads is the model's decision for exactly those handles and events. |
-| [`ofRaw_inputs`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L30), [`builderAddInput_inputs`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L62) | The configuration is the handles in the order they were added, with nothing dropped or reordered. The order decides ties. |
+| [`ofRaw_inputs`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L30), [`builderAddInput_inputs`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L62), [`builderAddLock_locks`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L67) | The configuration is the handles in the order they were added, with nothing dropped or reordered. The order decides ties. |
 | [`ofRaw_priority_le`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L39) | Every priority in a built configuration is at most 255 (R1). |
 | [`handleOfRaw_priority_of_nonpos`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L49), [`handleOfRaw_timeout_of_nonpos`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L53) | A zero or negative priority becomes 0 (never selected); a zero or negative timeout disables expiry (R2). |
 

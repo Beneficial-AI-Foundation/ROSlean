@@ -72,13 +72,13 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`passed_on_command_respects_priorities_and_locks`**, `Mux.lockActive_iff`
 * **`running_program_follows_the_rule`** (`Mux.muxForward_after`)
   → *(no other spec)*
-* **`settings_keep_their_order`** (parts: `Mux.ofRaw_inputs`, `Mux.builderAddInput_inputs`)
+* **`settings_keep_their_order`** (parts: `Mux.ofRaw_inputs`, `Mux.builderAddInput_inputs`, `Mux.builderAddLock_locks`)
   → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision
 
-* **`answer_rule`** (parts: `CollisionMonitor.velocity_eq_pass_iff`, `CollisionMonitor.velocity_eq_slowdown_iff`, `CollisionMonitor.velocity_eq_stopZone_iff`, `CollisionMonitor.velocity_eq_stopSource_iff`)
-  → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.evaluate_eq_slowdown_iff`, `CollisionMonitor.evaluate_eq_stopSource_iff`, `CollisionMonitor.evaluate_eq_stopZone_iff`
+* **`answer_rule`** (parts: `CollisionMonitor.velocity_eq_pass_iff`, `CollisionMonitor.velocity_eq_slowdown_iff`, `CollisionMonitor.velocity_eq_approach_iff`, `CollisionMonitor.velocity_eq_stopZone_iff`, `CollisionMonitor.velocity_eq_stopSource_iff`)
+  → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.evaluate_eq_slowdown_iff`, `CollisionMonitor.evaluate_eq_stopSource_iff`, `CollisionMonitor.evaluate_eq_stopZone_iff`
 * **`obstacle_in_stop_zone_means_stop`** (`CollisionMonitor.run_stop`)
   → **`stop_for_one_command`**, `CollisionMonitor.liveConfig_of_fixed`, `CollisionMonitor.run_phase`, `CollisionMonitor.run_sourcePoints_eq_some_iff`
 * **`stop_beats_slowdown`** (`CollisionMonitor.stop_not_pass_or_slowdown`)

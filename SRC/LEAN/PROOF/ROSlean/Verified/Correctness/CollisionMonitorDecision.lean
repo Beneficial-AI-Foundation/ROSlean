@@ -12,6 +12,7 @@ theorem ROSlean.CollisionMonitor.Proved.answer_rule :
     ROSlean.CollisionMonitor.Spec.answer_rule :=
   ⟨@ROSlean.CollisionMonitor.velocity_eq_pass_iff,
    @ROSlean.CollisionMonitor.velocity_eq_slowdown_iff,
+   @ROSlean.CollisionMonitor.velocity_eq_approach_iff,
    @ROSlean.CollisionMonitor.velocity_eq_stopZone_iff,
    @ROSlean.CollisionMonitor.velocity_eq_stopSource_iff⟩
 

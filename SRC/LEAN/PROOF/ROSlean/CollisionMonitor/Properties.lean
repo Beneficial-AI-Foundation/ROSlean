@@ -1466,4 +1466,21 @@ theorem evaluate_isStop_mono (cfg : Config) (st : State) (now : Nat)
     | slowdown k r => simp [hact, Action.isStop] at hs
     | approach k r => simp [hact, Action.isStop] at hs
 
+/-- **`approach k r` is published** iff the node is active, the command is
+finite, the source is valid, no stop zone is triggered, `k` is the best
+approach zone with ratio `r`, and the result is not a zero that R15
+suppresses. -/
+theorem velocity_eq_approach_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) (k r : Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some (.approach k r) ↔
+      st.phase = .active ∧ v.finite = true ∧
+      (∃ pts, sourcePoints cfg st now scanPts = some pts ∧
+        NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
+        IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r) ∧
+      ¬ ((v.planarZero = true ∨ F64.isZero r = true) ∧ st.prevZero = true ∧
+        st.stopStamp + cfg.stopPubTimeout < now) := by
+  rw [velocity_eq_some_iff, evaluate_eq_approach_iff]
+  simp [Action.yieldsZero]
+
 end ROSlean.CollisionMonitor
