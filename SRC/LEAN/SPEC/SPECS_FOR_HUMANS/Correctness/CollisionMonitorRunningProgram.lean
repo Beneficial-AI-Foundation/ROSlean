@@ -82,51 +82,6 @@ end ROSlean.CollisionMonitor.FFI.Spec
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: Each kind of request is turned into exactly the
-corresponding event of the description: switching requests by their code (0
-set up, 1 switch on, 2 switch off, 3 reset, 4 shut down), a scan with its
-readings, a zone shape with its corners, a command with its six numbers in the
-fixed order. The stage reported back uses a distinct code for each stage.
-'Send nothing' is reported exactly when the description stays silent, and
-'handled, but hold the speed back' exactly when it holds back. -/
-def each_request_is_one_described_event : Prop :=
-  (∀ (m : Monitor) (t : UInt8) (e : Event) (h : lifecycleEvent t = some e),
-    cmOnLifecycle m t = m.apply e) ∧
-  (∀ (m : Monitor) (now : UInt64) (stamp : Int64) (rmin rmax : UInt32) (a : ByteArray),
-    cmOnScan m now stamp rmin rmax a = m.apply (.scan now.toNat (scanOfRaw stamp rmin rmax a))) ∧
-  (∀ (m : Monitor) (zone : UInt32) (foreign hasVerts : UInt8) (verts : ByteArray),
-    cmOnShape m zone foreign hasVerts verts =
-      { m.apply (.shape zone.toNat (if hasVerts != 0 then some (decodePairs verts) else none)
-          (foreign != 0)) with
-        accepted := m.ok &&
-          (acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0)).isSome }) ∧
-  (∀ (m : Monitor)
-      (now lx ly lz ax ay az : UInt64)
-      (hasPoints : UInt8)
-      (points zoneVerts claims : ByteArray),
-    cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims =
-      m.apply (.cmd now.toNat ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩
-        (if hasPoints != 0 then some (decodePairs points) else none)
-        (decodeZoneVerts zoneVerts) (decodeClaims claims))) ∧
-  (∀ (m : Monitor) (es : List Event) (h : m.ok = true),
-    (es.foldl Monitor.apply m).cfg = m.cfg ∧ (es.foldl Monitor.apply m).ok = true ∧
-    (es.foldl Monitor.apply m).st = (run m.cfg m.st es).1) ∧
-  (lifecycleEvent 0 = some .configure ∧ lifecycleEvent 1 = some .activate ∧
-      lifecycleEvent 2 = some .deactivate ∧ lifecycleEvent 3 = some .cleanup ∧
-      lifecycleEvent 4 = some .shutdown) ∧
-  (∀ (m : Monitor),
-    (cmPhase m = 0 ↔ m.st.phase = .unconfigured) ∧ (cmPhase m = 1 ↔ m.st.phase = .inactive) ∧
-      (cmPhase m = 2 ↔ m.st.phase = .active) ∧ (cmPhase m = 3 ↔ m.st.phase = .finalized)) ∧
-  (∀ (o : Output),
- kindOf o = 0 ↔ o = .silent) ∧
-  (∀ (o : Output),
- kindOf o = 5 ↔ ∃ rep, o = .answer none rep)
-
-end ROSlean.CollisionMonitor.FFI.Spec
-
-namespace ROSlean.CollisionMonitor.FFI.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
-
 /-- PRIMARY SPEC: After a zone-shape request, the program reports truthfully
 whether it was accepted. If it was, exactly that zone's shape was replaced and
 nothing else changed, and the 'unusable shape' flag is raised exactly when the
@@ -159,9 +114,9 @@ def shape_request_reports_what_happened : Prop :=
 end ROSlean.CollisionMonitor.FFI.Spec
 
 /-!
-## Settings and data arrive intact
+## Settings arrive intact
 
-Nothing is lost, reordered or reinterpreted on the way in.
+No setting is lost, reordered or reinterpreted on the way in.
 -/
 
 namespace ROSlean.CollisionMonitor.FFI.Spec
@@ -228,44 +183,6 @@ def settings_are_recorded_as_given : Prop :=
                 accepted := false }) ∧
   (∀ (b : Builder) (h : cmOk (cmNew b) = true),
  (cmNew b).cfg.ok = true)
-
-end ROSlean.CollisionMonitor.FFI.Spec
-
-namespace ROSlean.CollisionMonitor.FFI.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
-
-/-- PRIMARY SPEC: Laser readings, positions and zone corners are handed over
-packed into raw bytes. Unpacking returns exactly what was packed, in the same
-order, provided each number fits its slot. -/
-def data_survives_the_handover : Prop :=
-  (∀ (rs : List Nat) (h : ∀ r ∈ rs, r < 2 ^ 32),
-    decodeBeams (encodeRanges rs) = rs.map (fun r => { range := r })) ∧
-  (∀ (cs : List Coords) (h : ∀ c ∈ cs, c.1 < 2 ^ 64 ∧ c.2 < 2 ^ 64),
-    decodePairs (encodePairs cs) = cs) ∧
-  (∀ (zs : List (Option (List Coords))) (h : ∀ z ∈ zs, ZoneEntryFits z),
- decodeZoneVerts (encodeZoneVerts zs) = zs)
-
-end ROSlean.CollisionMonitor.FFI.Spec
-
-namespace ROSlean.CollisionMonitor.FFI.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
-
-/-- PRIMARY SPEC: The positions that come with a command are used only if
-there is exactly one per reading of the stored scan. Then the obstacle points
-are the positions of the valid readings, in order: the first position belongs
-to the first reading, and so on. -/
-def positions_are_matched_to_readings_one_to_one : Prop :=
-  (∀ (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteArray),
-    (scanOfRaw stamp rmin rmax ranges).fits (decodePairs points) = true ↔
-      points.size / 16 = ranges.size / 4) ∧
-  (∀ (stamp : Int64)
-      (rmin rmax : UInt32)
-      (ranges points : ByteArray)
-      (h : points.size / 16 = ranges.size / 4),
-    (scanOfRaw stamp rmin rmax ranges).points (decodePairs points) =
-      ((List.range (ranges.size / rangeSize)).filter
-        (fun i => (scanOfRaw stamp rmin rmax ranges).validBeam (beamAt ranges i))).map
-        (fun i => scanPointMm (pairAt points i)))
 
 end ROSlean.CollisionMonitor.FFI.Spec
 

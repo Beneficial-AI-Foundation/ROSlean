@@ -101,65 +101,6 @@ def exec_marked_of_refused : Prop :=
   ∀ (b : Builder) (c : BuilderCall) (h : c.Refused),
     Marked (c.exec b)
 
-/-- SECONDARY SPEC. A byte array of any length is a scan of `size / 4`
-readings; a trailing partial record is ignored. -/
-def decodeBeams_length : Prop :=
-  ∀ (a : ByteArray),
- (decodeBeams a).length = a.size / 4
-
-/-- SECONDARY SPEC. A byte array of any length is `size / 16` coordinate
-pairs. -/
-def decodePairs_length : Prop :=
-  ∀ (a : ByteArray),
- (decodePairs a).length = a.size / 16
-
-/-- SECONDARY SPEC. Reading `i` of the decoded scan is record `i` of the
-array. -/
-def getElem_decodeBeams : Prop :=
-  ∀ (a : ByteArray) (i : Nat) (h : i < (decodeBeams a).length),
-    (decodeBeams a)[i] = beamAt a i
-
-/-- SECONDARY SPEC. Pair `i` of the decoded coordinates is that of record `i`
-of the array. -/
-def getElem_decodePairs : Prop :=
-  ∀ (a : ByteArray) (i : Nat) (h : i < (decodePairs a).length),
-    (decodePairs a)[i] = pairAt a i
-
-/-- SECONDARY SPEC. The bytes of a number denote it, up to the size of the
-field. -/
-def leNat_leBytes : Prop :=
-  ∀ (k n : Nat),
- leNat (leBytes k n) = n % 256 ^ k
-
-/-- SECONDARY SPEC. Reading `i` of an encoded scan is range `i`. -/
-def u32At_encodeRanges : Prop :=
-  ∀ (rs : List Nat) (h : ∀ r ∈ rs, r < 2 ^ 32) (i : Nat) (h2 : i < rs.length),
- u32At (encodeRanges rs) (rangeSize * i) = rs[i]
-
-/-- SECONDARY SPEC. The two fields of pair `i` of an encoded list of pairs are
-those of pair `i`. -/
-def pairAt_encodePairs : Prop :=
-  ∀ (cs : List Coords)
-      (h : ∀ c ∈ cs, c.1 < 2 ^ 64 ∧ c.2 < 2 ^ 64)
-      (i : Nat)
-      (h2 : i < cs.length),
- pairAt (encodePairs cs) i = cs[i]
-
-/-- SECONDARY SPEC. Reading back the bytes written for a list of coordinate
-pairs returns those pairs, whatever bytes follow. -/
-def takePairs_flatMap : Prop :=
-  ∀ (vs : List Coords) (rest : List UInt8) (h : ∀ c ∈ vs, c.1 < 2 ^ 64 ∧ c.2 < 2 ^ 64),
-    takePairs vs.length (vs.flatMap pairBytes ++ rest) = vs
-
-/-- SECONDARY SPEC. Reading back the bytes written for a list of zone entries
-returns that list, given enough steps and entries that fit their fields. -/
-def parseZoneVerts_flatMap : Prop :=
-  ∀ (zs : List (Option (List Coords)))
-      (fuel : Nat)
-      (hfuel : zs.length ≤ fuel)
-      (h : ∀ z ∈ zs, ZoneEntryFits z),
-    parseZoneVerts fuel (zs.flatMap zoneEntryBytes) = zs
-
 /-- SECONDARY SPEC. An ok monitor does what `step` says. -/
 def apply_of_ok : Prop :=
   ∀ (m : Monitor) (e : Event) (h : m.ok = true),
@@ -174,11 +115,6 @@ def apply_st_of_not_ok : Prop :=
       (he : (∃ now s, e = .scan now s) ∨ (∃ k verts foreign, e = .shape k verts foreign) ∨
       ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims),
     (m.apply e).st = m.st
-
-/-- SECONDARY SPEC. Every other code is no event. -/
-def lifecycleEvent_eq_none : Prop :=
-  ∀ (t : UInt8) (h : 4 < t),
- lifecycleEvent t = none
 
 /-- SECONDARY SPEC. **What "accepted" means.** The query after a shape call
 returns true iff the monitor is ok and the model accepts the message

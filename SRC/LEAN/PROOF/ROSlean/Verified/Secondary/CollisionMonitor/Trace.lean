@@ -34,22 +34,6 @@ theorem ROSlean.CollisionMonitor.Proved.reachable_inv :
     ROSlean.CollisionMonitor.Spec.reachable_inv :=
   @ROSlean.CollisionMonitor.reachable_inv
 
-theorem ROSlean.CollisionMonitor.Proved.run_scan :
-    ROSlean.CollisionMonitor.Spec.run_scan :=
-  @ROSlean.CollisionMonitor.run_scan
-
-theorem ROSlean.CollisionMonitor.Proved.lastScan_append :
-    ROSlean.CollisionMonitor.Spec.lastScan_append :=
-  @ROSlean.CollisionMonitor.lastScan_append
-
-theorem ROSlean.CollisionMonitor.Proved.run_sourcePoints_eq_some_iff :
-    ROSlean.CollisionMonitor.Spec.run_sourcePoints_eq_some_iff :=
-  @ROSlean.CollisionMonitor.run_sourcePoints_eq_some_iff
-
-theorem ROSlean.CollisionMonitor.Proved.liveConfig_of_fixed :
-    ROSlean.CollisionMonitor.Spec.liveConfig_of_fixed :=
-  @ROSlean.CollisionMonitor.liveConfig_of_fixed
-
 theorem ROSlean.CollisionMonitor.Proved.step_no_shape :
     ROSlean.CollisionMonitor.Spec.step_no_shape :=
   @ROSlean.CollisionMonitor.step_no_shape

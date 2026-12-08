@@ -8,15 +8,12 @@ Broken or unreasonable input never makes the software misbehave.
   (zero or negative) are made harmless, and no priority in use is ever above 255.
 - **Collision monitor bad input (`CollisionMonitorBadInput`).** Unusable settings are refused as a
   whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser
-  readings, driving commands that are not numbers, points far away and malformed raw data never
-  change a decision.
+  readings, driving commands that are not numbers and points far away never change a decision.
 - The model's functions are total: Lean accepts them without `partial` or `unsafe`. This is a
   property of the definitions, not a named spec.
 
-`non_numeric_command_is_dropped` (section "One command at a time, in any situation") is one of the
-promoted specs: `faulty_readings_are_ignored` and `non_numeric_command_leaves_no_trace` are proved
-from it, but they speak of whole runs, and it is the simplest statement of what happens to one
-command ([`SRC/LEAN/README.md`](../../../README.md)).
+`non_numeric_command_is_dropped` is one of the promoted specs: `faulty_readings_are_ignored` is
+proved from it, and it is the simplest statement of what happens to one command ([`SRC/LEAN/README.md`](../../../README.md)).
 
 ## Not proved here (open obligations)
 

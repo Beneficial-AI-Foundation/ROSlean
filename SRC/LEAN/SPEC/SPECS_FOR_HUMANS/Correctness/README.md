@@ -4,12 +4,13 @@ The two nodes decide what their descriptions say.
 
 ## What is proved here
 
-- **Twist mux (`TwistMux`).** Exactly which command is passed on to the motors, after any history
-  of messages and at every moment, its consequences (locks, fresher and stronger sources, time
-  limits), and that the program that runs on the robot decides as the description does.
+- **Twist mux (`TwistMux`).** Exactly which command is passed on to the motors after any history
+  of messages, its consequences (locks, fresher and stronger sources), and that the program that
+  runs on the robot decides as the description does.
 - **Collision monitor.**
-  - `CollisionMonitorDecision`: when a command is let through, slowed down or stopped; never
-    faster, never weaker; the details of the answer.
+  - `CollisionMonitorDecision`: when a command is let through, slowed down or stopped, and
+    what follows for one command in any situation: a stop, a slowdown that is strong enough,
+    never faster, and never more permissive with more obstacle points.
   - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data.
   - `CollisionMonitorApproachZones`: an approach zone's estimate can never make the monitor less
     safe.
@@ -21,10 +22,11 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorNumberFormats`: special values in the standard number formats are read as
     the standard prescribes.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description
-    says, and settings and data arrive intact.
+    says, and settings arrive intact.
 
-The 12 specs in the sections "One message at a time, in any situation" and "One command at a time,
-in any situation" are promoted (a thirteenth is in Stability): the specs about whole runs are proved from them, so by the dependency
+Four specs here are promoted (a fifth is in Stability): `answer_for_one_command`,
+`stop_for_one_command`, `slowdown_is_strong_enough_for_one_command` and
+`command_while_switched_off_is_dropped`. The proofs of other specs use them, so by the dependency
 graph alone they would be secondary. They are kept with the primary specs because they are the
 simplest statements of what happens to one message
 ([`SRC/LEAN/README.md`](../../../README.md), [`DEPENDENCY_GRAPH.md`](../../DEPENDENCY_GRAPH.md)).

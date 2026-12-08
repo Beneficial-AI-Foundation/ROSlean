@@ -162,3 +162,17 @@ Texts to update by hand: the counts "75 / 188 / 13 / 12" in `SRC/LEAN/README.md`
 - The decisions above are recorded here.
 - `scripts/build_all.sh --skip-ros --skip-playground` passes.
 - `PROVED.md` and the READMEs state the new counts, and no document names a spec that no longer exists.
+
+## Decisions and outcome (2026-12-08)
+
+Decided by the owner on a worksheet built from this list, with one change of principle: where two specs say the same thing, the shorter or more general statement stays, even where the audit above preferred the whole-run one. The list went from 75 primary specs to 50, and from 204 secondary specs to 191.
+
+- **Deleted (22):** `zone_named_in_the_answer_is_unique`, `answer_has_a_speed_part_and_a_status_part`, `time_limit_includes_its_last_instant`, `monitor_never_speeds_the_robot_up`, `obstacle_in_stop_zone_means_stop`, `clear_surroundings_mean_unchanged_command`, `slowdown_is_strong_enough_for_every_zone`, `old_or_missing_scan_means_stop`, `missing_positions_mean_stop`, `more_obstacles_never_relax_the_answer`, `forwarding_rule_at_every_moment`, `stale_source_never_blocks`, `stop_beats_slowdown`, `non_numeric_command_leaves_no_trace`, `answer_depends_only_on_obstacle_points`, `latest_scan_is_the_one_used`, `zone_that_needs_no_points`, `comparisons_follow_the_standard`, `each_request_is_one_described_event`, `data_survives_the_handover`, `positions_are_matched_to_readings_one_to_one`, `raw_data_is_read_safely`.
+- **Kept, against the audit:** the six one-command specs `never_speeds_up_for_one_event`, `stop_for_one_command`, `clear_surroundings_for_one_command`, `slowdown_is_strong_enough_for_one_command`, `unusable_scan_data_for_one_command`, `more_obstacle_points_never_lift_a_stop`. Their whole-run twins are the ones deleted.
+- **Demoted to secondary (3):** `forwarding_rule_for_one_command`, `passed_on_command_respects_priorities_and_locks`, `silent_lock_blocks_in_any_situation`.
+- **Deleted instead of demoted (1):** `strongest_fresh_source_gets_through`. Its only user was `stale_source_never_blocks`, so after that deletion the graph script would not accept it as secondary.
+- **Promoted (1):** the secondary `lt_one_iff` became the primary `below_one_means_from_zero_up_to_one` in `CollisionMonitorNumberFormats.lean`. With `monitor_never_speeds_the_robot_up` gone it is where a reader learns what a factor "below 1" means as a number.
+- **Secondary specs deleted because nothing uses them any more (16):** `decodeBeams_length`, `decodePairs_length`, `getElem_decodeBeams`, `getElem_decodePairs`, `lifecycleEvent_eq_none`, `pairAt_encodePairs`, `parseZoneVerts_flatMap`, `u32At_encodeRanges`, `takePairs_flatMap`, `leNat_leBytes`, `lastScan_append`, `le_iff_of_nonneg`, `liveConfig_of_fixed`, `run_sourcePoints_eq_some_iff`, `run_scan`, and `strongest_fresh_source_gets_through` above. The theorems stay in the proof library; only the spec statements and their `Proved` wrappers are gone.
+- **No third class** was added to `scripts/SpecGraph.lean`.
+- **Gaps:** `answer_rule` now has a clause for `.approach`, and `settings_keep_their_order` one for `builderAddLock`. The other gaps listed above are open.
+- **Not done:** `run_phase` and `run_scan` were not promoted as bridge specs (left undecided), so no primary spec states that what the monitor remembers matches the message history.

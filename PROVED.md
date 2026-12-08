@@ -1,7 +1,7 @@
 # What is proved
 
 This is a guided tour of the specifications that are meant to be read by
-people. There are 75 of them, in eleven files under
+people. There are 50 of them, in eleven files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). Each is
 a Lean statement with a description in plain English above it, and each has a
 proof that Lean checks on every build.
@@ -35,15 +35,15 @@ def emergency_lock_blocks_everything : Prop :=
   the Lean that is proved. If the two disagree, the Lean is what holds.
 - The files are written to be read top to bottom. Each starts with what the
   node is for and the words it uses (source, lock, zone, fresh, triggered).
-- [`specs.csv`](specs.csv) has all 75 descriptions as one table, without the
+- [`specs.csv`](specs.csv) has all 50 descriptions as one table, without the
   Lean.
 - A spec named `X.Spec.name` is proved by the theorem `X.Proved.name` in
   [`SRC/LEAN/PROOF/ROSlean/Verified/`](SRC/LEAN/PROOF/ROSlean/Verified/). You
   do not need to read a proof to trust it. That is Lean's job.
 
 Sections called "One command at a time, in any situation" hold the simplest
-form of a claim: what happens to a single message, whatever came before. The
-specs about whole runs are proved from them.
+form of a claim: what happens to a single message, whatever came before. Where
+a spec about whole runs says the same, it is proved from them.
 
 ## Why these statements matter
 
@@ -78,7 +78,7 @@ navigation, a joystick, an emergency stop.
 
 | File | Specs | What it tells you |
 | --- | ---: | --- |
-| [`Correctness/TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | 13 | **The rule**: a command is passed on exactly when its source is configured, no engaged lock outranks it, and no fresher source of higher priority exists (`forwarding_rule`). It is an "exactly when", so it also says the mux never blocks without cause. Then the consequences an integrator relies on: a lock blocks weaker sources, a lock whose sender has died blocks too, a stale source never holds another back. Last, `running_program_follows_the_rule`: the compiled function the node calls decides as the rule says. |
+| [`Correctness/TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | 6 | **The rule**: a command is passed on exactly when its source is configured, no engaged lock outranks it, and no fresher source of higher priority exists (`forwarding_rule`). It is an "exactly when", so it also says the mux never blocks without cause. Then the consequences an integrator relies on: a lock blocks weaker sources, a lock whose sender has died blocks too, and a stronger fresh source wins. Last, `running_program_follows_the_rule`: the compiled function the node calls decides as the rule says. |
 | [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | Priorities and time limits of zero or less are made harmless, and no priority in use is above 255. |
 
 Worth knowing before you configure one: a lock blocks only sources of
@@ -94,15 +94,15 @@ answers with a stop.
 
 | File | Specs | What it tells you |
 | --- | ---: | --- |
-| [`Correctness/CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) | 17 | **The rule** (`answer_rule`): exactly when a command is let through, slowed by which factor, or stopped. Then the properties that make it a safety function: an obstacle in a stop zone means stop, stop beats slowdown, the monitor never speeds the robot up, a slowdown is strong enough for every zone that asks for one, and seeing more obstacles never relaxes the answer. |
-| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 5 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
+| [`Correctness/CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) | 7 | **The rule** (`answer_rule`): exactly when a command is let through, slowed by which factor, or stopped. Then the properties that make it a safety function, each for one command in any situation: a triggered stop zone means stop, the monitor never speeds the robot up, a slowdown is strong enough for every zone that asks for one, and more obstacle points never relax the answer. |
+| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 2 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
 | [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 6 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop. One caveat: such a zone does nothing before its first shape arrives. |
 | [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop. |
 | [`Correctness/CollisionMonitorGeometry.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorGeometry.lean) | 4 | The core works in whole millimetres. Rounding never loses an obstacle: a point inside a zone as configured, or on its edge, is counted as inside. |
-| [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes. |
-| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 7 | The compiled program, fed raw bytes through its C interface, answers as the rule says, and settings and data arrive intact. This ties the other specs to the code that runs. |
-| [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 9 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers, far-away points and malformed raw data never change a decision. |
+| [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from 0 up to 1. |
+| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 4 | The compiled program, fed raw bytes through its C interface, answers as the rule says, and settings arrive intact. This ties the other specs to the code that runs. |
+| [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
 ### Security and Privacy
 
@@ -172,7 +172,7 @@ checks on every push.
   [collision monitor](docs/collision_monitor/THEOREMS.md).
 - The stepping stones behind the primary specs:
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 75 primary specs
-  cover 188 theorems.
+  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 primary specs
+  cover 135 theorems.
 - How the Lean sources are laid out, and how to add a spec:
   [SRC/LEAN/README.md](SRC/LEAN/README.md).

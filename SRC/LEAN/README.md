@@ -51,12 +51,11 @@ change a description in the Lean file and run the script, not the other way
 round.
 
 A primary spec often merges several closely related theorems into one
-statement (a conjunction), so that the list stays readable: 75 primary specs
-cover 188 theorems.
+statement (a conjunction), so that the list stays readable: 50 primary specs
+cover 135 theorems.
 
-Thirteen of the primary specs are *promoted*: they speak of a single message
-in an arbitrary situation (sections "One command at a time, in any
-situation"), and the specs about whole runs are proved from them. By the
+Five of the primary specs are *promoted*: they speak of a single message
+in an arbitrary situation, and the proofs of other specs use them. By the
 dependency graph alone they would be secondary; they are kept with the primary
 specs because they are the simplest statements of what happens to one message.
 `DEPENDENCY_GRAPH.md` marks them.
