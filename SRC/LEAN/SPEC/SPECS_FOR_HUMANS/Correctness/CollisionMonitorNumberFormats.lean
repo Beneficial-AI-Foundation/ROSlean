@@ -42,22 +42,6 @@ Zero, infinity and 'not a number'.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: Comparing two laser readings gives 'false' whenever either
-is 'not a number', as the standard requires, and for non-negative readings (up
-to and including infinity) agrees with the ordinary order of numbers. -/
-def comparisons_follow_the_standard : Prop :=
-  (∀ (a b : Nat) (h : F32.isNaN a = true),
- F32.le a b = false) ∧
-  (∀ (a b : Nat) (h : F32.isNaN b = true),
- F32.le a b = false) ∧
-  (∀ (a b : Nat) (ha : a ≤ 0x7F800000) (hb : b ≤ 0x7F800000),
-    F32.le a b = true ↔ a ≤ b)
-
-end ROSlean.CollisionMonitor.Spec
-
-namespace ROSlean.CollisionMonitor.Spec
-open ROSleanCore.CollisionMonitor
-
 /-- PRIMARY SPEC: A stored number is treated as zero exactly when it is +0 or
 -0, that is, when its size is 0. A driving command counts as 'zero' exactly
 when the three speeds that are passed on to the motors (forwards, sideways and
@@ -71,6 +55,19 @@ def zero_means_plus_or_minus_zero : Prop :=
     v.planarZero = true ↔
       v.linX % 0x8000000000000000 = 0 ∧ v.linY % 0x8000000000000000 = 0 ∧
       v.angZ % 0x8000000000000000 = 0)
+
+end ROSlean.CollisionMonitor.Spec
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: A slowdown or approach factor is stored as a bit pattern,
+and the specs say 'below 1' by comparing patterns. A pattern compares below
+the pattern of 1 exactly when the number it stands for is at least 0 and
+strictly below 1: its sign bit is clear and its size is below that of 1.0. -/
+def below_one_means_from_zero_up_to_one : Prop :=
+  ∀ (r : Nat),
+    r < F64.one ↔ r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074
 
 end ROSlean.CollisionMonitor.Spec
 

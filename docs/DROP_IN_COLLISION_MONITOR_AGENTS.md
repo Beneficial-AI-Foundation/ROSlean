@@ -15,7 +15,7 @@ node and that zone in a simulator on 2026-12-01 (16 tours, beside 17 with
 stock Nav2), never on a robot: tell the
 human both ([DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md),
 the note at its top). **Changed on 2026-12-02:** the bring-up package
-(option C) starts Nav2 with Nav2's own parameter file, that is with the
+(step 7) starts Nav2 with Nav2's own parameter file, that is with the
 `approach` zone, by default. The steps below were written before that date; where
 one of them treats `approach` as refused, it says so. Step 2 checks the user's
 parameters, before anything is changed. If that check finds something, you
@@ -52,46 +52,42 @@ Stop before changing anything, and ask, in each of these cases:
    used; since 2026-12-01 the node accepts it, so say that it is the file
    in use and go on with it in step 2).
 3. `$ROS_DISTRO` is not `jazzy` (step 1).
-4. The workspace contains the source of Nav2's `nav2_collision_monitor`
-   (step 3). Two packages of one name cannot be built together; option A is
-   then not available without the human's decision.
-5. Some package compiles against upstream's library or headers:
-   `find_package(nav2_collision_monitor` in a `CMakeLists.txt`, or
-   `#include "nav2_collision_monitor/…"` (step 3). The overlay exports
-   neither. Option B remains possible.
-6. Something calls the service `collision_monitor/toggle`, sets parameters
+4. Something calls the service `collision_monitor/toggle`, sets parameters
    of the collision monitor at run time (`ros2 param set`, a parameter
    client, `enabled` of a zone or source), or subscribes to
    `collision_monitor/collision_points_marker` (step 3). The node has none
    of these.
-7. The collision monitor is started by something that does not source
-   `$WS/install` (a systemd unit, a vendor start-up script, a container
-   image). Option A has no effect there.
-8. `elan` is not installed and you are not allowed to install software into
+5. The collision monitor is started by a launch file that is not in
+   `$WS/src` and is not `nav2_bringup`'s (a vendor's bring-up package
+   installed under `/opt/ros`, a vendor start-up script, a container
+   image), or by something that does not source `$WS/install` (a systemd
+   unit). The package name cannot be changed there. ROS 2 has no way to
+   make one package name stand for another, so the way is a copy of that
+   launch file (or of the bring-up package) in `$WS/src`, edited as in
+   step 6, and a start-up that sources `$WS/install` and launches the copy.
+   Whether to do that is the human's decision.
+6. `elan` is not installed and you are not allowed to install software into
    the user's home directory (step 4).
-9. The node's `configure` transition fails (steps 5 and 8). The node prints
+7. The node's `configure` transition fails (steps 5 and 8). The node prints
    one error line that names every refused parameter. Report it. Do not
    change the user's configuration to make it pass.
-10. The bring-up runs composed (`use_composition:=True`, the default of
-    `bringup_launch.py`) and the human has not been told that the
-    stand-alone executable is the form with every property claimed (as a
-    component the node ends with its container on a `/clock` message with a
-    negative time, as upstream's does). Recommend `use_composition:=False`;
-    the choice is the human's.
-11. The human wants the change on a physical robot. Nothing here was tested
-    on hardware; say so.
-12. The human has not chosen between option A (overlay), option B
-    (renamed package) and option C (the bring-up package, step 7a). Option
-    A changes which node every Nav2 bring-up launched from that workspace
-    starts, not only the one you were asked about. (Before 2026-12-01 a
-    bring-up with Nav2's default parameters then no longer came up; the
-    node now accepts them; no such bring-up through the overlay has been
-    run since.) Option C is for a
-    human who starts Nav2 with `nav2_bringup`'s own launch files and has no
-    zones of their own: by default (since 2026-12-02) it uses Nav2's own
-    parameter file with Nav2's `approach` zone. Explain that and ask.
-13. Option C, and the human has not been told that with the default,
-    `zones:=approach`, the prediction of a collision is trusted C++ and not
+8. The bring-up runs composed (`use_composition:=True`, the default of
+   `bringup_launch.py`) and the human has not been told that the
+   stand-alone executable is the form with every property claimed (as a
+   component the node ends with its container on a `/clock` message with a
+   negative time, as upstream's does). Recommend `use_composition:=False`;
+   the choice is the human's.
+9. The human wants the change on a physical robot. Nothing here was tested
+   on hardware; say so.
+10. The human has not chosen between changing the package name (step 6) and
+    the bring-up package (step 7). Changing the package name is for a
+    bring-up that has launch files of its own, or copies of Nav2's, in
+    `$WS/src`. The bring-up package is for a human who starts Nav2 with
+    `nav2_bringup`'s own launch files and has no zones of their own: by
+    default (since 2026-12-02) it uses Nav2's own parameter file with
+    Nav2's `approach` zone. Explain that and ask.
+11. The bring-up package, and the human has not been told that with the
+    default, `zones:=approach`, the prediction of a collision is trusted C++ and not
     proved; that `zones:=stop_slowdown` selects a file with a stop zone,
     with the consequence of case 1 (under a planner the robot can end up
     standing for good; 7 tours of 16 on 2026-12-01); that `zones:=slowdown`
@@ -112,9 +108,11 @@ uname -sm                                           # tested: "Darwin arm64"
 
 If `ros2 pkg prefix nav2_collision_monitor` fails, upstream is not
 installed. That is allowed; then the collision detector will not be
-available (note it in your report). If the path it prints is inside `$WS`
-and `ros2 pkg xml nav2_collision_monitor -t version` prints `0.1.0`, the
-overlay is already built and sourced: say so and go to step 8.
+available (note it in your report). If the path it prints is inside `$WS`,
+something in the workspace has the name of Nav2's package (Nav2's source,
+or an old build of the package that this repository shipped under that
+name until 2026-12-08): say so, and find out with the human which node
+their bring-up starts today.
 
 Record the current interface, to compare in step 8. With the user's
 collision monitor running and active as they normally start it:
@@ -172,36 +170,38 @@ launch files; step 5 is the check that counts.
 
 ```sh
 cd $WS
-colcon list | awk '$1 == "nav2_collision_monitor"' | grep -v '/ROSlean/'       # expected: no output
 grep -rnI --include=package.xml 'nav2_collision_monitor' src | grep -v '/ROSlean/'
 grep -rnI --include='*.py' --include='*.xml' --include='*.yaml' --include='*.yml' \
   -e 'nav2_collision_monitor' -e 'collision_detector' src | grep -v '/ROSlean/'
-grep -rnI --include='CMakeLists.txt' --include='*.cmake' --include='*.cpp' --include='*.hpp' --include='*.h' \
-  -e 'nav2_collision_monitor' src | grep -v '/ROSlean/'
 grep -rnI -e 'collision_monitor/toggle' -e 'collision_points_marker' -e 'nav2_msgs/srv/Toggle' -e 'srv import Toggle' src | grep -v '/ROSlean/'
 grep -rnI -e 'use_composition' -e 'bringup_launch.py' -e 'navigation_launch.py' src | grep -v '/ROSlean/'
 ```
 
 Interpretation:
 
-- First command prints a line: stop (case 4).
 - Launch files with `package='nav2_collision_monitor'` and
   `executable='collision_monitor'`, with
   `plugin='nav2_collision_monitor::CollisionMonitor'`, or with
   `get_package_share_directory('nav2_collision_monitor')` /
-  `FindPackageShare('nav2_collision_monitor')`: these are the places option B
-  edits. Option A edits none.
+  `FindPackageShare('nav2_collision_monitor')`: these are the places step 6
+  edits.
 - `collision_detector` (executable, plugin `…::CollisionDetector`, or
   `collision_detector_node.launch.py`): the detector. It stays upstream's;
   never change its package name. Note that it is in use.
-- The CMake/C++ grep prints something: stop (case 5).
 - The toggle/marker grep prints something that concerns the collision
-  monitor: stop (case 6).
+  monitor: stop (case 4).
 - The last grep tells you how Nav2 is started. If the collision monitor is
   started by `nav2_bringup`'s own launch files (installed under `/opt/ros`,
-  not in `src`), option A applies without edits; option B requires copies of
-  `navigation_launch.py` and of whatever includes it in `src`, which is the
-  human's decision. Note the value of `use_composition` (case 10).
+  not in `src`), there is nothing in `src` to edit: either the bring-up
+  package is launched in their place (step 7), or copies of
+  `navigation_launch.py` and of whatever includes it are made in `src` and
+  edited (step 6), which is the human's decision (case 10). If it is
+  started by another installed bring-up: case 5. Note the value of
+  `use_composition` (case 8).
+
+The workspace may contain packages that compile against upstream's library
+or headers (`find_package(nav2_collision_monitor)`): no package of this
+repository has upstream's name, and upstream's package is not hidden.
 
 ## 4. Get and build
 
@@ -221,41 +221,18 @@ Then:
 ```sh
 cd $WS/src && git clone https://github.com/Beneficial-AI-Foundation/ROSlean.git
 cd $WS && source /opt/ros/jazzy/setup.bash
-# option A:
-colcon build --base-paths src src/ROSlean/overlay/opt_in/nav2_collision_monitor \
-  --packages-up-to nav2_collision_monitor
-# option B:
-# colcon build --packages-up-to roslean_collision_monitor
-# option C:
+colcon build --packages-up-to roslean_collision_monitor
+# for the bring-up package (step 7), instead:
 # colcon build --packages-up-to roslean_nav2_bringup
 ```
 
-Expected last lines: `Summary: 2 packages finished` (`roslean_core` and
-`nav2_collision_monitor`); with option B, `Summary: 2 packages finished`
-(`roslean_core`, `roslean_collision_monitor`); with option
-C, `Summary: 3 packages finished` (those two and `roslean_nav2_bringup`).
+Expected last lines: `Summary: 2 packages finished`
+(`roslean_core`, `roslean_collision_monitor`); for the bring-up
+package, `Summary: 3 packages finished` (those two and `roslean_nav2_bringup`).
 The first
 build downloads the Lean toolchain pinned in `$ROSLEAN/SRC/LEAN/CODE/lean-toolchain`; it
 needs network access. Warnings from `install_name_tool` on macOS are
 harmless.
-
-The overlay is built only by the command of option A, which names its
-directory: `$ROSLEAN/overlay/opt_in/COLCON_IGNORE` keeps colcon from finding
-it otherwise. Do not delete that file. A later `colcon build` in `$WS`
-neither removes nor rebuilds the overlay; after updating `$ROSLEAN`, repeat
-the command.
-
-With option A, the configure output must contain
-
-```
--- nav2_collision_monitor (ROSlean overlay): the component nav2_collision_monitor::CollisionDetector is upstream's, /opt/ros/jazzy/lib/libcollision_detector_core.so
-```
-
-(`colcon build --event-handlers console_direct+` shows it; it is also in
-`$WS/log/latest_build/nav2_collision_monitor/stdout.log`). A CMake warning
-`upstream nav2_collision_monitor was not found` instead means the detector's
-component will not be loadable while the overlay is sourced; report it if
-step 3 found the detector in use.
 
 Do not use `--symlink-install` if the install tree is to be copied to
 another machine. Do not run `colcon build` without `--packages-up-to`
@@ -275,7 +252,7 @@ activated, so it publishes no velocity.
 ```sh
 source /opt/ros/jazzy/setup.bash && source $WS/install/setup.bash
 export ROS_DOMAIN_ID=99                 # any domain the robot does not use
-PKG=nav2_collision_monitor              # option B: roslean_collision_monitor
+PKG=roslean_collision_monitor
 $(ros2 pkg prefix $PKG)/lib/$PKG/collision_monitor --ros-args --params-file FILE.yaml > /tmp/cm_dry.log 2>&1 &
 pid=$!
 sleep 4
@@ -292,17 +269,15 @@ Expected: `Transitioning successful`, `inactive [2]`, and no output from the
 [ERROR] [...] [collision_monitor]: 2 parameters refused: parameter '…': …; parameter '…': …
 ```
 
-mean the file is refused: stop (case 9). (The count and the parameters are
+mean the file is refused: stop (case 7). (The count and the parameters are
 those of your file; the example is the form of the line.) If the user's node runs in a
 namespace or under another name, add `-r __ns:=/their_ns` or
 `-r __node:=their_name` so that the same section of the file is read, and
 use that name in the `ros2 lifecycle` command.
 
-## 6. Option A: overlay, no edits
+## 6. Change the package name where the monitor is started
 
-Nothing to edit. Go to step 8.
-
-## 7. Option B: rename the package where the monitor is started
+Do this step or step 7, as the human chose (case 10).
 
 For each place found in step 3, and only for the collision monitor itself:
 
@@ -320,13 +295,13 @@ yaml file, anything that starts `collision_detector`.
 
 Rebuild the packages you edited (`colcon build --packages-select <names>`).
 
-## 7a. Option C: the bring-up package
+## 7. The bring-up package
 
-Nothing to edit. Where the human started `ros2 launch nav2_bringup
+In the place of step 6. Nothing to edit. Where the human started `ros2 launch nav2_bringup
 bringup_launch.py …` or `navigation_launch.py …`, the command becomes
 `ros2 launch roslean_nav2_bringup …` with the same arguments. Differences
 to tell the human, from
-[DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#option-c-the-bring-up-package):
+[DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#the-bring-up-package):
 `use_composition` defaults to `False` in both files; without `params_file`
 the file chosen by `zones` is used (`zones:=approach`, the default since
 2026-12-02: `nav2_bringup`'s own `nav2_params.yaml`, not edited;
@@ -368,28 +343,11 @@ In a new shell:
 
 ```sh
 source /opt/ros/jazzy/setup.bash && source $WS/install/setup.bash
-```
-
-Option A:
-
-```sh
-ros2 pkg prefix nav2_collision_monitor            # expected: $WS/install/nav2_collision_monitor
-ros2 pkg executables nav2_collision_monitor       # expected: two lines: collision_detector, collision_monitor
-ros2 pkg xml nav2_collision_monitor -t version    # expected: 0.1.0
-ros2 component types | grep -A2 '^nav2_collision_monitor'
-# expected:   nav2_collision_monitor::CollisionMonitor
-#             nav2_collision_monitor::CollisionDetector     (missing if upstream was not found in step 4)
-ros2 launch nav2_collision_monitor collision_monitor_node.launch.py --show-args
-# expected arguments: namespace, use_sim_time, params_file, use_composition, container_name
-```
-
-Option B:
-
-```sh
 ros2 pkg executables roslean_collision_monitor    # expected: two lines: check_params.py, collision_monitor
 ros2 component types | grep -A1 '^roslean_collision_monitor'   # expected: roslean_collision_monitor::CollisionMonitorNode
-ros2 launch roslean_collision_monitor collision_monitor_node.launch.py --show-args   # the same five arguments
-ros2 pkg prefix nav2_collision_monitor            # expected: NOT inside $WS (the overlay must not have been built)
+ros2 launch roslean_collision_monitor collision_monitor_node.launch.py --show-args
+# expected arguments: namespace, use_sim_time, params_file, use_composition, container_name
+ros2 pkg prefix nav2_collision_monitor            # expected: as in step 1, not inside $WS
 ```
 
 Start the bring-up the way the user starts it. Expected in its output:
@@ -411,21 +369,22 @@ Configuring` and `[<name>]: Creating …` lines. Composed, the container also
 writes
 
 ```
-[nav2_container]: Load Library: $WS/install/nav2_collision_monitor/lib/libroslean_collision_monitor_overlay.so
-[nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<nav2_collision_monitor::CollisionMonitor>
+[nav2_container]: Load Library: $WS/install/roslean_collision_monitor/lib/libcollision_monitor_component.so
+[nav2_container]: Found class: rclcpp_components::NodeFactoryTemplate<roslean_collision_monitor::CollisionMonitorNode>
 ```
 
-(option B: `…/roslean_collision_monitor/lib/libcollision_monitor_component.so`
-and `…<roslean_collision_monitor::CollisionMonitorNode>`). If the library is
-`libcollision_monitor_core.so`, upstream's node was loaded: the launching
-shell does not have `$WS/install` sourced (case 7).
+(`.dylib` on macOS). If the library is
+`libcollision_monitor_core.so`, or the lines `Configuring` and `Creating …`
+appear, upstream's node was started: a place that names
+`nav2_collision_monitor` was not edited, or the launch file that ran is not
+the one you edited (case 5).
 
 A line `[route_server]: Created route operation CollisionMonitor of type
 nav2_route::CollisionMonitor` is unrelated: a plugin of `nav2_route`.
 
 A line `[ERROR] [...] [collision_monitor]: … refused: …` followed by the
 lifecycle manager's `Failed to change state for node: collision_monitor` and
-`Failed to bring up all requested nodes. Aborting bringup.`: stop (case 9).
+`Failed to bring up all requested nodes. Aborting bringup.`: stop (case 7).
 
 Then, in another shell with the same environment:
 
@@ -467,27 +426,17 @@ minutes):
 
 ```sh
 ROS_DOMAIN_ID=99 python3 $ROSLEAN/ros/roslean_collision_monitor/test/smoke_node.py \
-  $WS/install/nav2_collision_monitor/lib/nav2_collision_monitor/collision_monitor
+  $WS/install/roslean_collision_monitor/lib/roslean_collision_monitor/collision_monitor
 ```
 
-(option B: `$WS/install/roslean_collision_monitor/lib/roslean_collision_monitor/collision_monitor`).
 Expected last line: `0 failure(s)`.
 
 ## 9. Roll back
 
-Option A:
-
-```sh
-rm -rf $WS/install/nav2_collision_monitor $WS/build/nav2_collision_monitor
-# new shell, source as before
-ros2 pkg prefix nav2_collision_monitor      # expected: /opt/ros/jazzy (or wherever upstream is)
-ros2 pkg xml nav2_collision_monitor -t version   # expected: 1.3.x
-```
-
-Option B: revert the edits of step 7 (`git diff` in each edited repository
+After step 6: revert the edits (`git diff` in each edited repository
 shows them) and rebuild those packages.
 
-Option C: launch `nav2_bringup` again in the place of
+After step 7: launch `nav2_bringup` again in the place of
 `roslean_nav2_bringup`.
 
 Removing everything: additionally delete `$WS/src/ROSlean`,
@@ -498,8 +447,9 @@ keep or revert: upstream's node accepts both versions of the file.
 ## 10. What to report to the human
 
 - The output of the parameter check (step 2) and of the dry run (step 5).
-- Which option, which files were edited (option B) or that none were.
-- Option C: which value of `zones` and which file is used. With
+- Which way was taken (the package name, step 6, or the bring-up package,
+  step 7), and which files were edited or that none were.
+- With the bring-up package: which value of `zones` and which file is used. With
   `stop_slowdown` or `slowdown`: that the coordinates are an example, and
   what the stop zone means under a planner (or, with `zones:=slowdown`,
   that there is no stop zone).

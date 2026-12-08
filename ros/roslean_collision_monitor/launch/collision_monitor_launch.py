@@ -12,7 +12,7 @@ collision_monitor_node.launch.py, next to this one.
 To use the node inside nav2_bringup instead, see
 docs/DROP_IN_COLLISION_MONITOR.md: in a copy of navigation_launch.py replace
 package 'nav2_collision_monitor' by 'roslean_collision_monitor' (the
-executable is `collision_monitor` in both), or build the overlay package.
+executable is `collision_monitor` in both).
 """
 
 import os

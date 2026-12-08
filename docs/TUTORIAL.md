@@ -2,7 +2,8 @@
 
 Build the Lean-backed `twist_mux` and use turtlesim to see how it handles
 planner commands, keyboard input, and a stop lock. See the
-[README](../README.md#quick-start) for disk space and platform results.
+[README](../README.md#installation) for other ways to install and the
+[audit](AUDIT.md) for disk space and platform results.
 
 ## 1. Install the two tools
 

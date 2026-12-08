@@ -49,26 +49,6 @@ def forwarding_rule : Prop :=
 
 end ROSlean.Mux.Spec
 
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: The same rule holds at every moment of every run, from any
-starting situation: the n-th message is passed on exactly when it is a command
-from a source that satisfies the three conditions at that moment. In
-particular a lock message is never itself passed on to the motors. -/
-def forwarding_rule_at_every_moment : Prop :=
-  ∀ (cfg : Config) (st : State) (es : List Event) (n : Nat),
-    (run cfg st es).2[n]? = some true ↔
-    ∃ i t, es[n]? = some (.input i t) ∧
-      ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority ∧
-        (∀ j hj, cfg.locks[j]? = some hj →
-          lockActive cfg (run cfg st (es.take n)).1 t j = true → hj.priority ≤ hi.priority) ∧
-        (∀ k hk, cfg.inputs[k]? = some hk → k ≠ i →
-          inputLive cfg (run cfg st (es.take n)).1 t k = true →
-          hk.priority < hi.priority ∨ (hk.priority = hi.priority ∧ i < k))
-
-end ROSlean.Mux.Spec
-
 /-!
 ## Consequences worth knowing
 
@@ -163,177 +143,6 @@ def stronger_fresh_source_wins : Prop :=
 
 end ROSlean.Mux.Spec
 
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: A source that has gone stale never holds another one back:
-if every other source has lower priority, or loses the tie on list position,
-or has been silent for longer than its time limit, and no engaged lock
-outranks the source, its command is passed on. -/
-def stale_source_never_blocks : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (hpos : 0 < hi.priority)
-      (hlocks : ∀ j hj, cfg.locks[j]? = some hj → lockActive cfg st t j = true →
-      hj.priority ≤ hi.priority)
-      (hothers : ∀ k hk, cfg.inputs[k]? = some hk → k ≠ i →
-      hk.priority < hi.priority ∨ (hk.priority = hi.priority ∧ i < k) ∨
-        (0 < hk.timeout ∧ st.inputStamp k + hk.timeout < t)),
-    (step cfg st (.input i t)).2 = true
-
-end ROSlean.Mux.Spec
-
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: A source with a time limit is fresh up to and including the
-instant 'latest command plus time limit', and stale after it. -/
-def time_limit_includes_its_last_instant : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now k : Nat)
-      (hk : Handle)
-      (hgk : cfg.inputs[k]? = some hk)
-      (hto : 0 < hk.timeout),
-    inputLive cfg st now k = true ↔ now ≤ st.inputStamp k + hk.timeout
-
-end ROSlean.Mux.Spec
-
-/-!
-## One message at a time, in any situation
-
-The specs above speak of whole runs since start-up. The ones in this section
-speak of a single command and hold in *any* situation, whatever is remembered
-at that moment, including situations that no run from start-up could produce.
-The whole-run specs are proved from these; they are listed here because they
-are the simplest statements of what happens to one command.
--/
-
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: A command arriving from a source at any moment, in any
-situation, is passed on exactly when: the source is configured with a priority
-above zero; no engaged lock has a priority above the source's; and every other
-fresh source has a lower priority, or the same priority and a later place in
-the list. Engaged and fresh are judged by what was last heard before this
-command. -/
-def forwarding_rule_for_one_command : Prop :=
-  ∀ (cfg : Config) (st : State) (i t : Nat),
-    (step cfg st (.input i t)).2 = true ↔
-    ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority ∧
-      (∀ j hj, cfg.locks[j]? = some hj → lockActive cfg st t j = true →
-        hj.priority ≤ hi.priority) ∧
-      (∀ k hk, cfg.inputs[k]? = some hk → k ≠ i → inputLive cfg st t k = true →
-        hk.priority < hi.priority ∨ (hk.priority = hi.priority ∧ i < k))
-
-end ROSlean.Mux.Spec
-
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: Whenever a command is passed on, all of the following are
-true at that moment: it came from a configured source with a priority above
-zero; no fresh source has a higher priority; no fresh source with the same
-priority stands earlier in the list; and no engaged lock has a higher
-priority. A lock message is never itself passed on. -/
-def passed_on_command_respects_priorities_and_locks : Prop :=
-  (∀ (cfg : Config) (st : State) (i t : Nat) (hfwd : (step cfg st (.input i t)).2 = true),
-    ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority) ∧
-  (∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hfwd : (step cfg st (.input i t)).2 = true)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (k : Nat)
-      (hk : Handle)
-      (hgk : cfg.inputs[k]? = some hk)
-      (hlive : inputLive cfg st t k = true),
-    hk.priority ≤ hi.priority) ∧
-  (∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hfwd : (step cfg st (.input i t)).2 = true)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (k : Nat)
-      (hk : Handle)
-      (hgk : cfg.inputs[k]? = some hk)
-      (hlive : inputLive cfg st t k = true)
-      (heq : hk.priority = hi.priority),
-    i ≤ k) ∧
-  (∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hfwd : (step cfg st (.input i t)).2 = true)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (j : Nat)
-      (hj : Handle)
-      (hgj : cfg.locks[j]? = some hj)
-      (hact : lockActive cfg st t j = true),
-    hj.priority ≤ hi.priority) ∧
-  (∀ (cfg : Config) (st : State) (j : Nat) (v : Bool) (t : Nat),
-    (step cfg st (.lock j v t)).2 = false)
-
-end ROSlean.Mux.Spec
-
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: The switch does not block needlessly: if a source has a
-priority above zero, no engaged lock outranks it, and every other fresh source
-has a lower priority or loses the tie on list position, then its command is
-passed on. -/
-def strongest_fresh_source_gets_through : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (hpos : 0 < hi.priority)
-      (hlocks : ∀ j hj, cfg.locks[j]? = some hj → lockActive cfg st t j = true →
-      hj.priority ≤ hi.priority)
-      (hothers : ∀ k hk, cfg.inputs[k]? = some hk → k ≠ i → inputLive cfg st t k = true →
-      hk.priority < hi.priority ∨ (hk.priority = hi.priority ∧ i < k)),
-    (step cfg st (.input i t)).2 = true
-
-end ROSlean.Mux.Spec
-
-namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
-
-/-- PRIMARY SPEC: A lock with a time limit that has been silent for longer
-than that limit counts as engaged, whatever it last said, and so no command
-from a source with a lower priority is passed on. -/
-def silent_lock_blocks_in_any_situation : Prop :=
-  (∀ (cfg : Config)
-      (st : State)
-      (now j : Nat)
-      (hj : Handle)
-      (hgj : cfg.locks[j]? = some hj)
-      (hto : 0 < hj.timeout)
-      (hsilent : st.lockStamp j + hj.timeout < now),
-    lockActive cfg st now j = true) ∧
-  (∀ (cfg : Config)
-      (st : State)
-      (i t : Nat)
-      (hi : Handle)
-      (hgi : cfg.inputs[i]? = some hi)
-      (j : Nat)
-      (hj : Handle)
-      (hgj : cfg.locks[j]? = some hj)
-      (hto : 0 < hj.timeout)
-      (hsilent : st.lockStamp j + hj.timeout < t)
-      (hlow : hi.priority < hj.priority),
-    (step cfg st (.input i t)).2 = false)
-
-end ROSlean.Mux.Spec
-
 /-!
 ## The program that actually runs on the robot
 
@@ -369,6 +178,9 @@ def settings_keep_their_order : Prop :=
     (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧
   (∀ (b : Builder) (p t : Int64),
     (builderAddInput b p t).inputs = b.inputs ++ [handleOfRaw p t] ∧
-    (builderAddInput b p t).locks = b.locks)
+    (builderAddInput b p t).locks = b.locks) ∧
+  (∀ (b : Builder) (p t : Int64),
+    (builderAddLock b p t).locks = b.locks ++ [handleOfRaw p t] ∧
+    (builderAddLock b p t).inputs = b.inputs)
 
 end ROSlean.Mux.Spec

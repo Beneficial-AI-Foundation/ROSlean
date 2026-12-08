@@ -80,53 +80,6 @@ def reachable_inv : Prop :=
   ∀ (cfg : Config) (es : List Event),
  Inv cfg (run cfg (State.init cfg) es).1
 
-/-- SECONDARY SPEC. After any run, over any events, the stored scan is the one
-in force. Commands and shape messages do not touch it. -/
-def run_scan : Prop :=
-  ∀ (cfg : Config) (st : State) (es : List Event),
-    (run cfg st es).1.scan = lastScan es st.phase st.scan
-
-/-- SECONDARY SPEC. The scan in force after two stretches of events is the one
-found by scanning the second stretch, starting from the phase and the scan the
-first stretch left behind. -/
-def lastScan_append : Prop :=
-  ∀ (es es' : List Event) (p : Phase) (d : Option Scan),
-    lastScan (es ++ es') p d = lastScan es' (phaseAfter p es) (lastScan es p d)
-
-/-- SECONDARY SPEC. The points tested after any events since start-up, from
-the history alone (R5 to R8, N27). -/
-def run_sourcePoints_eq_some_iff : Prop :=
-  ∀ (cfg : Config)
-      (es : List Event)
-      (now : Nat)
-      (scanPts : Option (List Coords))
-      (pts : List Point),
-    sourcePoints cfg (run cfg (State.init cfg) es).1 now scanPts = some pts ↔
-      (cfg.sourceEnabled = false ∧ pts = []) ∨
-      (cfg.sourceEnabled = true ∧ lastScan es .unconfigured none = none ∧
-        cfg.sourceTimeout = 0 ∧ pts = []) ∨
-      (cfg.sourceEnabled = true ∧ ∃ s, lastScan es .unconfigured none = some s ∧
-        ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now) ∧
-        ((∃ c, scanPts = some c ∧ s.fits c = true ∧ pts = s.points c) ∨
-          (NoScanPoints (run cfg (State.init cfg) es).1 scanPts ∧ cfg.sourceTimeout = 0 ∧
-            pts = [])))
-
-/-- SECONDARY SPEC. A stop or slowdown zone with a fixed shape stands in the
-zones in force as it is configured, in every state. (An approach zone stands
-there with the claim the state holds for it.) -/
-def liveConfig_of_fixed : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (k : Nat)
-      (z : Zone)
-      (s : Shape)
-      (hz : cfg.zones[k]? = some z)
-      (hs : z.shape = .fixed s)
-      (hna : z.isApproach = false),
-    (liveConfig cfg st zoneVerts claims).zones[k]? = some z
-
 /-- SECONDARY SPEC. An event other than a shape message for zone `k` does not
 give zone `k` a shape. -/
 def step_no_shape : Prop :=

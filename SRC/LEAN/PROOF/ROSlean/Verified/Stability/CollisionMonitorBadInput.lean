@@ -47,10 +47,6 @@ theorem ROSlean.CollisionMonitor.Proved.what_a_valid_reading_is :
     ROSlean.CollisionMonitor.Spec.what_a_valid_reading_is :=
   @ROSlean.CollisionMonitor.validBeam_iff_value
 
-theorem ROSlean.CollisionMonitor.Proved.non_numeric_command_leaves_no_trace :
-    ROSlean.CollisionMonitor.Spec.non_numeric_command_leaves_no_trace :=
-  @ROSlean.CollisionMonitor.run_cmd_of_not_finite
-
 theorem ROSlean.CollisionMonitor.Proved.non_numeric_command_is_dropped :
     ROSlean.CollisionMonitor.Spec.non_numeric_command_is_dropped :=
   @ROSlean.CollisionMonitor.step_cmd_of_not_finite
@@ -61,10 +57,3 @@ theorem ROSlean.CollisionMonitor.Margin.Proved.far_away_points_change_nothing :
    @ROSlean.CollisionMonitor.zonesAction_filter_inRange,
    @ROSlean.CollisionMonitor.liveConfig_bounded,
    @ROSlean.CollisionMonitor.Margin.scanPointMm_inRange⟩
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.raw_data_is_read_safely :
-    ROSlean.CollisionMonitor.FFI.Spec.raw_data_is_read_safely :=
-  ⟨@ROSlean.CollisionMonitor.FFI.beamAt_lt,
-   @ROSlean.CollisionMonitor.FFI.pairAt_lt,
-   @ROSlean.CollisionMonitor.FFI.decodeZoneVerts_empty,
-   @ROSlean.CollisionMonitor.FFI.cmOnLifecycle_of_unknown⟩

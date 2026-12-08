@@ -80,21 +80,7 @@ def resolve(node):
     package, executable = node.split('/')
     from ament_index_python.packages import get_package_prefix
     prefix = get_package_prefix(package)
-    refuse_overlay(package, prefix)
     return os.path.join(prefix, 'lib', package, executable)
-
-
-def refuse_overlay(package, prefix):
-    """Ends the test if `package` is the ROSlean overlay of that name.
-
-    overlay/nav2_collision_monitor of this repository is the Lean-backed node
-    under upstream's package name and installs the file checked here. A test
-    that asks for upstream's node by its package name would otherwise compare
-    the Lean-backed node with itself and pass.
-    """
-    if os.path.isfile(os.path.join(prefix, 'share', package, 'ROSLEAN_OVERLAY')):
-        sys.exit(f'{package} at {prefix} is the ROSlean overlay, not upstream: run the tests '
-                 'in an environment in which the overlay is not sourced')
 
 
 def scan_msg(spec, now_ns, default_frame):

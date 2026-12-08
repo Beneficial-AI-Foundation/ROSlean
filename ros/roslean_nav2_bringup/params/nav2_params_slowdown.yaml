@@ -393,7 +393,7 @@ collision_monitor:
     # (zones:=stop_slowdown) has a stop zone as well; a stop zone answers
     # every command with zero while it is occupied, also the turn that would
     # clear it, and under Nav2's planner a robot can end up standing for good
-    # (docs/DROP_IN_COLLISION_MONITOR.md, option C).
+    # (docs/DROP_IN_COLLISION_MONITOR.md, "The bring-up package").
     #
     # THE COORDINATES ARE AN EXAMPLE. They are margins around the footprint
     # the rest of this file assumes, a circle of radius 0.22 m about

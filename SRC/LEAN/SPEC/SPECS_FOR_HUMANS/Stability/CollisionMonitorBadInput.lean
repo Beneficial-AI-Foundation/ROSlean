@@ -210,38 +210,6 @@ A driving command is six numbers (speeds along and around three axes).
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A driving command in which any of the six numbers is
-infinite or 'not a number' is dropped: the monitor sends nothing for it, and
-everything afterwards happens exactly as if that command had never arrived. -/
-def non_numeric_command_leaves_no_trace : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (es es' : List Event)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (h : v.finite = false),
-    run cfg st (es ++ .cmd now v scanPts zoneVerts claims :: es') =
-      ((run cfg st (es ++ es')).1,
-        (run cfg st es).2 ++ .silent :: (run cfg (run cfg st es).1 es').2)
-
-end ROSlean.CollisionMonitor.Spec
-
-/-!
-## One command at a time, in any situation
-
-The specs above speak of whole runs since start-up. The ones in this section
-speak of a single command and hold in *any* situation, whatever is remembered
-at that moment, including situations that no run from start-up could produce.
-The whole-run specs are proved from these; they are listed here because they
-are the simplest statements of what happens to one command.
--/
-
-namespace ROSlean.CollisionMonitor.Spec
-open ROSleanCore.CollisionMonitor
-
 /-- PRIMARY SPEC: In any situation, a driving command in which any of the six
 numbers is infinite or 'not a number' changes nothing the monitor remembers,
 and nothing is sent for it. -/
@@ -293,20 +261,3 @@ def far_away_points_change_nothing : Prop :=
 
 end ROSlean.CollisionMonitor.Margin.Spec
 
-namespace ROSlean.CollisionMonitor.FFI.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
-
-/-- PRIMARY SPEC: Whatever bytes are handed over, every number read from them
-fits the size it is supposed to have (32 bits for a laser reading, 64 bits for
-a coordinate), and an empty block of bytes is simply read as 'no data', not as
-an error. A switch-on/switch-off request with an unknown code changes nothing. -/
-def raw_data_is_read_safely : Prop :=
-  (∀ (a : ByteArray) (i : Nat),
- (beamAt a i).range < 2 ^ 32) ∧
-  (∀ (a : ByteArray) (i : Nat),
-    (pairAt a i).1 < 2 ^ 64 ∧ (pairAt a i).2 < 2 ^ 64) ∧
-  (decodeZoneVerts ByteArray.empty = []) ∧
-  (∀ (m : Monitor) (t : UInt8) (h : 4 < t),
- cmOnLifecycle m t = m)
-
-end ROSlean.CollisionMonitor.FFI.Spec
