@@ -5,5 +5,3 @@ SRC/LEAN/.lake
 build
 install
 log
-build_overlay
-install_overlay

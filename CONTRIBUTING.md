@@ -32,7 +32,6 @@ SRC/LEAN/            the Lake project: run lake here, open this folder in an edi
   SPEC/              what is proved, without the proofs
   PROOF/             the proofs (library ROSlean, needs Mathlib)
 ros/                 the ROS 2 packages that pixi run build builds
-overlay/             the same nodes under upstream's package names
 docs/                specifications in prose, theorem lists, tutorials, drop-in guides
 site/                the project website and the browser simulator
 docker/  bench/  scripts/  .github/workflows/
@@ -65,16 +64,6 @@ table; `scripts/specs_csv.py` writes it from the Lean files.
 | `roslean_nav2_bringup` | Launch and parameter files that start Nav2 with the collision monitor above. No node. |
 | `roslean_demos` | Every demo and every simulator dependency: turtlesim, and a TurtleBot3 in Gazebo with and without Nav2. No node. The node packages do not depend on it. |
 | `roslean_noop` | A minimal node that calls one Lean function. The template for a new node. |
-
-### Overlays: `overlay/`
-
-`overlay/twist_mux` and `overlay/opt_in/nav2_collision_monitor` build the
-same two nodes as packages with upstream's names, so that launch files which
-name the upstream package start the Lean node without an edit. They are kept
-out of `ros/` because the tests compare with the upstream packages of those
-names. `pixi run build-overlay` builds them into `install_overlay/`. The
-second one is skipped by colcon unless its directory is named; its
-`COLCON_IGNORE` says why. The drop-in guides in `docs/` describe their use.
 
 ### Everything else
 
@@ -237,8 +226,10 @@ something no theorem covers.
   named in `ffi.h`, so a rebuild picks the new ones up. Any change under
   `SRC/LEAN/CODE/` makes the committed WebAssembly files stale; see
   [Proof discipline](#proof-discipline).
-- If the node should start under an upstream package's name, add a package
-  to `overlay/` as `overlay/twist_mux` does.
+- If the node replaces an upstream one, keep upstream's executable, node,
+  parameter and launch file names, so that a user changes only the package
+  name. Do not give the package upstream's name: which node runs should be
+  visible in the launch file.
 - Add the install and run commands to [README.md](README.md).
 
 ## Proof discipline

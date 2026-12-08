@@ -64,8 +64,7 @@ rosdep install -y --ignore-src -t buildtool -t build -t build_export -t exec \
                src/ROSlean/ros/roslean_collision_monitor
 
 # Build, then make the packages visible to ros2
-colcon build --base-paths src/ROSlean/ros \
-  --packages-up-to roslean_twist_mux roslean_collision_monitor
+colcon build --packages-up-to roslean_twist_mux roslean_collision_monitor
 source install/setup.bash
 ```
 
@@ -94,8 +93,7 @@ export PATH="$HOME/.elan/bin:$PATH"
 cd ~/ros2_ws/src
 git clone https://github.com/Beneficial-AI-Foundation/ROSlean.git
 cd ~/ros2_ws
-colcon build --base-paths src/ROSlean/ros \
-  --packages-up-to roslean_twist_mux roslean_collision_monitor
+colcon build --packages-up-to roslean_twist_mux roslean_collision_monitor
 source install/setup.bash    # setup.zsh in zsh
 ```
 
@@ -123,13 +121,12 @@ x86-64 was not run this time.
 
 #### Things to know
 
-- **Keep `--base-paths src/ROSlean/ros`.** The repository also holds
-  `overlay/twist_mux`, a package *named* `twist_mux` that shadows upstream's.
-  Without that option colcon builds it too, and `ros2 run twist_mux twist_mux`
-  then starts the Lean node. That is useful when you want it and a surprise
-  when you do not.
-- **Replacing the upstream nodes in a robot's bring-up**, with or without
-  editing launch files: [docs/DROP_IN_TWIST_MUX.md](docs/DROP_IN_TWIST_MUX.md)
+- **Nothing is replaced behind your back.** The packages have names of their
+  own, so upstream `twist_mux` and `nav2_collision_monitor` keep working next
+  to them. A launch file starts the Lean node only where it names
+  `roslean_twist_mux` or `roslean_collision_monitor`.
+- **Replacing the upstream nodes in a robot's bring-up** is a change of the
+  package name in the launch file: [docs/DROP_IN_TWIST_MUX.md](docs/DROP_IN_TWIST_MUX.md)
   and [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md).
   Read the second one before you rely on the collision monitor: it lists the
   configurations the node refuses.
@@ -149,8 +146,10 @@ x86-64 was not run this time.
   docker run --rm --network host ghcr.io/beneficial-ai-foundation/roslean:latest
   ```
 
-  That starts the mux with the example parameters. `docker/Dockerfile` builds
-  the same image locally.
+  That starts the mux with the example parameters. The image holds ROS 2
+  Jazzy and the two nodes, and no simulator: use it to run a node next to a
+  ROS system on a Linux host, or to try one with your own parameter file.
+  `docker/Dockerfile` builds the same image locally.
 - **pixi.** In a clone of this repository, `pixi run build` installs ROS 2
   Jazzy, Nav2 and Gazebo into `.pixi/` and builds everything, including the
   demos. Allow 21 to 24 GB if you run every step. The tutorials start from there:
