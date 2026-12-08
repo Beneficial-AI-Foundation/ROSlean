@@ -12,14 +12,11 @@ physical robot.
 
 ## What you get
 
-Two packages provide the same node (the same source file, compiled twice):
+One package, `roslean_twist_mux` (`ros/roslean_twist_mux`), provides the
+node. To use it you change the package name where the mux is started, one
+line per place; your launch files then say which node runs.
 
-| Package | In | Use it when |
-| --- | --- | --- |
-| `twist_mux` | `overlay/twist_mux` | You want to change nothing. Built in your workspace, it shadows upstream's package of the same name. |
-| `roslean_twist_mux` | `ros/roslean_twist_mux` | You prefer to see in your launch files which node runs. You change the package name, one line per place. |
-
-What is the same as upstream 4.5.0 in both:
+What is the same as upstream 4.5.0:
 
 - the executable name, `twist_mux`, and the node name, `twist_mux`;
 - the parameters: `use_stamped`, `topics.<name>.{topic,timeout,priority}`,
@@ -38,6 +35,11 @@ What is not there: the `/diagnostics` publisher, and the helper nodes
 `twist_marker` and `joystick_relay.py`. For the helpers, upstream's own are
 used when upstream is installed; see [Differences](#differences-from-upstream).
 
+Until 2026-12-08 the repository also shipped this node as a package named
+`twist_mux`, which took the place of upstream's package when it was built in
+a workspace. It was removed so that which node runs is always visible in the
+launch file. It is in the git history, last present at commit `d190f19`.
+
 ## Install
 
 ### From source, in your workspace
@@ -55,15 +57,13 @@ cd ~/ws/src
 git clone https://github.com/Beneficial-AI-Foundation/ROSlean.git
 cd ~/ws
 source /opt/ros/jazzy/setup.bash
-colcon build --packages-up-to twist_mux          # roslean_core and twist_mux
+colcon build --packages-up-to roslean_twist_mux   # roslean_core and roslean_twist_mux
 source install/setup.bash
 ```
 
-For the renamed package instead of the overlay, build
-`--packages-up-to roslean_twist_mux`. Both packages depend only on `rclcpp`,
-`geometry_msgs`, `std_msgs`, `launch_ros` and `ament_index_python`; the demos
-and their dependencies (turtlesim, Gazebo, Nav2) are in the package
-`roslean_demos`.
+The package depends only on `roslean_core`, `rclcpp`, `geometry_msgs`,
+`std_msgs`, `launch_ros` and `ament_index_python`; the demos and their
+dependencies (turtlesim, Gazebo, Nav2) are in the package `roslean_demos`.
 
 Lean is needed to build, not to run. The install tree contains the Lean
 runtime it uses and can be copied to another machine of the same OS and
@@ -73,23 +73,23 @@ architecture with ROS 2 Jazzy, provided it was built without
 The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
 must be writable.
 
-If your workspace also contains the source of upstream `twist_mux`, colcon
-refuses to build two packages of the same name. Remove one, or put a
-`COLCON_IGNORE` file in one of them.
+No package of this repository has the name of an upstream package, so the
+workspace may also contain the source of upstream `twist_mux`.
 
 ### Docker
 
 ```sh
 docker build -f docker/Dockerfile -t roslean-twist-mux .
 docker run --rm --network host -v $PWD/my.yaml:/cfg.yaml roslean-twist-mux \
-  ros2 run twist_mux twist_mux --ros-args --params-file /cfg.yaml
-docker run --rm --network host roslean-twist-mux ros2 launch twist_mux twist_mux_launch.py
+  ros2 run roslean_twist_mux twist_mux --ros-args --params-file /cfg.yaml
+docker run --rm --network host roslean-twist-mux ros2 launch roslean_twist_mux twist_mux_launch.py
 ```
 
 The image has ROS 2 Jazzy from apt, upstream `ros-jazzy-twist-mux` (for the
-helper nodes), and both packages of this repository. Its entrypoint sources
-this repository's install tree last, so `twist_mux` there means the
-Lean-backed node. There is no published image; you build it.
+helper nodes), and the packages of this repository. In it, as everywhere,
+`ros2 run twist_mux twist_mux` is upstream's node and
+`ros2 run roslean_twist_mux twist_mux` is the Lean-backed one. There is no
+published image; you build it.
 
 ### Binary packages
 
@@ -98,34 +98,8 @@ There is none: no `.deb`, no conda package. What one would take is in
 
 ## The change to make
 
-### Option A: change nothing (overlay)
-
-Source your workspace after ROS, as you do already. From then on these start
-the Lean-backed node:
-
-```sh
-ros2 run twist_mux twist_mux --ros-args --params-file my_mux.yaml
-ros2 launch twist_mux twist_mux_launch.py config_topics:=my_topics.yaml config_locks:=my_locks.yaml
-```
-
-and so does any launch file of yours or of a robot bring-up package that says
-
-```python
-Node(package='twist_mux', executable='twist_mux', ...)
-```
-
-or includes `twist_mux_launch.py` from `get_package_share_directory('twist_mux')`.
-No file is edited. The condition is that the process that launches has the
-workspace sourced: a systemd unit or a robot's start-up script that sources
-only `/opt/ros/jazzy/setup.bash` keeps starting upstream.
-
-`ros2 run twist_mux twist_marker` and `ros2 run twist_mux joystick_relay.py`
-keep working if upstream is installed underneath: the overlay installs small
-scripts under these names that find upstream's executable in the other
-prefixes of `AMENT_PREFIX_PATH` and replace themselves with it. Without
-upstream they exit with code 1 and a message.
-
-### Option B: change the package name
+Change the package name where the mux is started. There is no other way:
+ROS 2 cannot make one package name stand for another.
 
 | Where | Before | After |
 | --- | --- | --- |
@@ -143,24 +117,31 @@ the node name, which is still `twist_mux`.
 nodes from the package `twist_mux` if one is installed, and prints a line and
 leaves them out if not.
 
-### A robot bring-up
+The process that launches must have your workspace sourced. If it has not
+(a systemd unit or a start-up script that sources only
+`/opt/ros/jazzy/setup.bash`), the launch fails because the package
+`roslean_twist_mux` is not found; it does not start upstream's node instead.
+
+### A launch file you cannot edit
 
 Bring-up packages that use `twist_mux` (Clearpath's and TurtleBot 4's do, as
 far as I remember; I did not check their current sources) start it with a
 `Node(package='twist_mux', executable='twist_mux', ...)` action with their own
-yaml file and a remapping of `cmd_vel_out`. With option A you build the
-overlay in the workspace from which the bring-up is launched and edit
-nothing. With option B you edit that one `Node` action, in a copy of the
-bring-up package in your workspace.
+yaml file and a remapping of `cmd_vel_out`. Such a launch file, installed
+under `/opt/ros` by a vendor's package, cannot be changed in place. Copy it
+(or the whole bring-up package) into a package of your own in your
+workspace, edit that one `Node` action in the copy, and launch the copy. If
+another installed launch file includes the one you copied, it still includes
+the installed one: copy that file too, or write a launch file of your own
+that includes your copy.
 
 Nav2 itself does not start a `twist_mux`.
 
 ## Check which node is running
 
 ```sh
-ros2 pkg prefix twist_mux                 # option A: your workspace, not /opt/ros/jazzy
 ros2 node info /twist_mux | grep diagnostics   # no output: the Lean-backed node
-ps -o command= -C twist_mux               # Linux: the path of the executable
+ps -o command= -C twist_mux               # Linux: the path of the executable, …/lib/roslean_twist_mux/twist_mux
 ```
 
 At start-up, the Lean-backed node writes `Lock handler 'locks.…' subscribed to
@@ -168,13 +149,11 @@ topic …` for each lock; upstream writes `Topic handler 'locks.…'`.
 
 ## Go back
 
-- Option A: do not source the workspace, or delete `install/twist_mux` and
-  `build/twist_mux` and open a new shell, or put a `COLCON_IGNORE` file in
-  `src/ROSlean/overlay/twist_mux` before the next clean build. Then
-  `ros2 pkg prefix twist_mux` prints `/opt/ros/jazzy` again.
-- Option B: change the package name back.
+Change the package name back, in each place where you changed it.
 
-Upstream's package is never modified or removed by either option.
+Upstream's package is never modified, removed or hidden: with this
+repository built and sourced, `ros2 run twist_mux twist_mux` still starts
+upstream's node.
 
 ## Differences from upstream
 
@@ -195,10 +174,6 @@ user can meet:
   upstream aborts (SIGABRT).
 - **Exact timeout boundaries** (D2, D4): decisions can differ from upstream's
   when a message arrives within about a microsecond of an input's timeout.
-- **No C++ headers.** Upstream installs `include/twist_mux/*.hpp`. The overlay
-  does not, so a package that compiles against them does not build against
-  the overlay. `find_package(twist_mux)` itself succeeds.
-- **Version.** The overlay's `package.xml` says 0.1.0, not 4.5.0.
 - **The ROS 1 launch file** `twist_mux.launch` that upstream still installs is
   not copied. It is not usable with `ros2 launch`.
 
@@ -213,21 +188,19 @@ On 2026-11-25, with upstream `twist_mux` 4.5.0:
 
 | What | macOS arm64, ROS from RoboStack (pixi) | Linux arm64, Ubuntu 24.04, ROS from apt (Docker) |
 | --- | --- | --- |
-| `ros2 run twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`, overlay sourced: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | run, without the QoS comparison |
-| The same with `ros2 run roslean_twist_mux twist_mux` | run | not run |
-| `ros2 launch twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true`, overlay sourced: same arguments, nodes and topics as upstream's launch file (except `/diagnostics`) | run | run |
-| `ros2 launch roslean_twist_mux twist_mux_launch.py`, same arguments | run | not run |
-| An unedited launch file with `Node(package='twist_mux', ...)`, a namespace, `use_stamped: false` and a remapping, before and after sourcing the overlay | run | not run |
-| `colcon build --packages-up-to twist_mux` in a separate workspace that contains a copy of this repository | run | run |
-| `twist_marker` through the overlay's forwarding script | run | run |
-| `joystick_relay.py` through the overlay's forwarding script | starts upstream's script, which fails in this environment with and without the overlay (its `#!/usr/bin/python3` line selects the system Python, not the environment's) | run |
+| `ros2 run roslean_twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | not run |
+| `ros2 launch roslean_twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true` | run | not run |
+| Upstream's `joystick_relay.py` | fails in this environment (its `#!/usr/bin/python3` line selects the system Python, not the environment's) | run, through the forwarding script of the package named `twist_mux` (since removed) |
 | The repository's tests (`pixi run test`; in Docker the build runs them) | run | run |
 
 Not tested: Linux x86-64 for anything on this page (the node itself was built
 and tested there earlier, see the README); any ROS distribution other than
 Jazzy; a real robot bring-up package; `rosdep install` on these packages;
 copying the install tree to another machine; a merged install
-(`colcon build --merge-install`).
+(`colcon build --merge-install`); `colcon build --packages-up-to
+roslean_twist_mux` in a separate workspace that contains a copy of this
+repository (the same was run on both platforms for the package named
+`twist_mux`, since removed).
 
 ## What is not done
 
@@ -247,8 +220,7 @@ copying the install tree to another machine; a merged install
   network access for the Lean toolchain unless it is installed beforehand.
   A release
   through the ROS build farm is not possible as long as Lean is not available
-  there. The overlay package cannot be a `.deb` installed into
-  `/opt/ros/jazzy`: its files would collide with `ros-jazzy-twist-mux`.
+  there.
 - **A conda package (RoboStack).** Needs a Lean toolchain as a build
   dependency in the recipe. Not tried.
 - **`/diagnostics`.** Would be C++ outside the proved core; not written.

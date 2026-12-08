@@ -8,8 +8,8 @@
 >   `simulation_time_step` and `footprint_topic`. Nav2's own
 >   `nav2_params.yaml` configures as it is (tested: scenario
 >   `footprint-approach-unchanged`). The edit of the zones described below
->   is no longer needed to make the node configure; options A and B (which
->   node is started) are unchanged.
+>   is no longer needed to make the node configure; how the node is started
+>   in the place of upstream's is unchanged.
 > - **What `approach` is here.** The prediction of a collision is a
 >   simulation that runs in C++ (`approach.hpp`, upstream's code of Nav2
 >   1.3.12 statement for statement) and is trusted, not proved. Lean proves
@@ -34,7 +34,7 @@
 > - **What has not been done.** A run in which both nodes get the same
 >   inputs inside the loop; any run on a physical robot; the measurement of
 >   the node's cost on robot hardware.
-> - **Changed on 2026-12-02: the bring-up package (option C) starts Nav2
+> - **Changed on 2026-12-02: the bring-up package starts Nav2
 >   with Nav2's own parameters**, that is with the `approach` zone. The stop
 >   and slowdown zones it started before are still selectable
 >   (`zones:=stop_slowdown`, `zones:=slowdown`). Sections that describe a
@@ -79,7 +79,7 @@ for a coding agent is in
 
 If you have no bring-up of your own yet and want Nav2 started with this node
 by one command, that is
-[option C, the bring-up package](#option-c-the-bring-up-package). Since
+[the bring-up package](#the-bring-up-package). Since
 2026-12-02 it uses Nav2's own parameter file, with the `approach` zone.
 
 The repository is in an exploratory phase. What was actually run is listed
@@ -88,20 +88,24 @@ physical robot.
 
 ## What you get
 
-Two packages provide the same node (the same source file, compiled twice):
+One package, `roslean_collision_monitor` (`ros/roslean_collision_monitor`),
+provides the node. To use it you change the package name where the monitor
+is started (and, for a composed bring-up, the plugin name); your launch
+files then say which node runs.
 
-| Package | In | Use it when |
-| --- | --- | --- |
-| `nav2_collision_monitor` | `overlay/opt_in/nav2_collision_monitor` | You want to edit no launch file. Built in your workspace, which takes a build command that names it, it shadows upstream's package of the same name: Nav2's `navigation_launch.py` and every other launch file that names `nav2_collision_monitor` then start the Lean-backed node. |
-| `roslean_collision_monitor` | `ros/roslean_collision_monitor` | You prefer to see in your launch files which node runs. You change the package name (and, for a composed bring-up, the plugin name). |
-
-A third package, `roslean_nav2_bringup` (`ros/roslean_nav2_bringup`), has
+A second package, `roslean_nav2_bringup` (`ros/roslean_nav2_bringup`), has
 no node. It has the launch files that start Nav2 with the node of
 `roslean_collision_monitor`, by default on Nav2's own parameter file, and
 two parameter files with fixed zones:
-[option C](#option-c-the-bring-up-package).
+[the bring-up package](#the-bring-up-package).
 
-What is the same as upstream 1.3.12 in both:
+Until 2026-12-08 the repository also shipped this node as a package named
+`nav2_collision_monitor`, which took the place of Nav2's package when it
+was built in a workspace. It was removed so that which node runs is always
+visible in the launch file. It is in the git history, last present at
+commit `d190f19`.
+
+What is the same as upstream 1.3.12:
 
 - the executable name, `collision_monitor`, and the node name,
   `collision_monitor`;
@@ -124,12 +128,12 @@ What is the same as upstream 1.3.12 in both:
   example, with the same active zone (`PolygonStop`) and source, without the
   example zones and the example source that this node would refuse.
 
-The overlay package also has upstream's component name,
-`nav2_collision_monitor::CollisionMonitor`, which is what Nav2 loads with
-`use_composition:=True`. `roslean_collision_monitor` has the component under
-its own name, `roslean_collision_monitor::CollisionMonitorNode`.
+The component has its own name,
+`roslean_collision_monitor::CollisionMonitorNode`, not upstream's
+`nav2_collision_monitor::CollisionMonitor`, which is what Nav2's launch
+files load with `use_composition:=True`.
 
-What is not there, in either package: the `~/toggle` service, changing
+What is not there: the `~/toggle` service, changing
 parameters while the node runs, the `~/collision_points_marker` topic, and
 everything listed at the top of this page. The collision detector
 (`collision_detector`) is not reimplemented; see
@@ -167,7 +171,6 @@ ros2 run roslean_collision_monitor collision_monitor --ros-args --params-file my
 ros2 lifecycle set /collision_monitor configure
 ```
 
-(with the overlay: `ros2 run nav2_collision_monitor collision_monitor`).
 `Transitioning successful` means the file is accepted. `Transitioning
 failed` comes with one error line in the node's output that names every
 refused parameter. Stop the node afterwards (`kill %1`). A node that is
@@ -205,25 +208,11 @@ cd ~/ws/src
 git clone https://github.com/Beneficial-AI-Foundation/ROSlean.git
 cd ~/ws
 source /opt/ros/jazzy/setup.bash
-# option A: roslean_core and the overlay
-colcon build --base-paths src src/ROSlean/overlay/opt_in/nav2_collision_monitor \
-  --packages-up-to nav2_collision_monitor
+colcon build --packages-up-to roslean_collision_monitor   # roslean_core, roslean_collision_monitor
 source install/setup.bash
 ```
 
-The overlay is not found by colcon unless its directory is named, as above:
-`overlay/opt_in` has a `COLCON_IGNORE` file. A plain `colcon build` in a
-workspace that contains this repository therefore never replaces Nav2's
-collision monitor; it also does not rebuild the overlay after a change, so
-repeat the command above for that.
-
-For the renamed package instead of the overlay (option B):
-
-```sh
-colcon build --packages-up-to roslean_collision_monitor   # roslean_core, roslean_collision_monitor
-```
-
-For the bring-up package (option C):
+For the bring-up package:
 
 ```sh
 colcon build --packages-up-to roslean_nav2_bringup   # the two above and roslean_nav2_bringup
@@ -233,31 +222,28 @@ colcon build --packages-up-to roslean_nav2_bringup   # the two above and roslean
 names, as test dependencies, upstream's `nav2_collision_monitor` and
 `nav2_bringup` (one test reads Nav2's parameter file). The demos, with the
 simulator and the TurtleBot3 packages, are in a package of their own,
-`roslean_demos`, which none of the commands above builds. The overlay
-package depends only on what the node needs.
+`roslean_demos`, which none of the commands above builds.
 
 Lean is needed to build, not to run. The install tree contains the Lean
 runtime it uses and can be copied to another machine of the same OS and
 architecture with ROS 2 Jazzy and Nav2, provided it was built without
 `--symlink-install`. On Linux this includes `libleanshared.so`, about
-190 MB. One path in the overlay is absolute, see
-[The collision detector](#the-collision-detector).
+190 MB.
 
 The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
 must be writable.
 
-If your workspace also contains the source of Nav2, colcon refuses to build
-two packages named `nav2_collision_monitor`. Use option B, or put a
-`COLCON_IGNORE` file in Nav2's `nav2_collision_monitor` directory.
+No package of this repository has the name of a Nav2 package, so the
+workspace may also contain the source of Nav2. That was not tried.
 
 ### Docker
 
-`docker/Dockerfile` builds an image with `roslean_collision_monitor`
-(option B) and Nav2's lifecycle manager; in it,
+`docker/Dockerfile` builds an image with `roslean_collision_monitor` and
+Nav2's lifecycle manager; in it,
 `ros2 launch roslean_collision_monitor collision_monitor_launch.py` starts
-the node. The image has neither the overlay package nor `nav2_common`,
-which `collision_monitor_node.launch.py` imports; what would be added is in
-[What is not done](#what-is-not-done).
+the node. The image does not have `nav2_common`, which
+`collision_monitor_node.launch.py` imports (`ros-jazzy-nav2-common` would
+add it), nor the rest of Nav2.
 
 ### Binary packages
 
@@ -265,58 +251,17 @@ There is none: no `.deb`, no conda package.
 
 ## The change to make
 
-### Option A: edit no launch file (overlay)
+There are two ways:
 
-Source your workspace after ROS, as you do already. From then on these start
-the Lean-backed node:
+- [change the package name](#change-the-package-name) where the monitor is
+  started, on the command line or in your launch files;
+- or, if you start Nav2 with `nav2_bringup`'s own launch files, launch
+  [the bring-up package](#the-bring-up-package) in their place.
 
-```sh
-ros2 run nav2_collision_monitor collision_monitor --ros-args --params-file my_params.yaml
-ros2 launch nav2_collision_monitor collision_monitor_node.launch.py params_file:=my_params.yaml use_composition:=False
-ros2 launch nav2_bringup navigation_launch.py params_file:=my_nav2_params.yaml
-ros2 launch nav2_bringup bringup_launch.py params_file:=my_nav2_params.yaml map:=my_map.yaml use_composition:=False
-```
+There is no way that leaves every launch file as it is: ROS 2 cannot make
+one package name stand for another.
 
-(the first three were run; `bringup_launch.py` includes `navigation_launch.py`
-and was not run as a whole, see [What was tested](#what-was-tested)), and so
-does any launch file of yours or of a robot bring-up package that says
-
-```python
-Node(package='nav2_collision_monitor', executable='collision_monitor', ...)
-ComposableNode(package='nav2_collision_monitor', plugin='nav2_collision_monitor::CollisionMonitor', ...)
-```
-
-No launch file is edited. What you must know before choosing this:
-
-- **It applies to everything launched from that shell.** Every bring-up
-  started with the workspace sourced gets the Lean-backed node, also one that
-  uses Nav2's default parameters (which the node accepts since 2026-12-01).
-  A systemd unit or a start-up script that sources only
-  `/opt/ros/jazzy/setup.bash` keeps starting upstream.
-- **Composition.** With `use_composition:=True` (the default of
-  `bringup_launch.py` and of `collision_monitor_node.launch.py`; the default
-  of `navigation_launch.py` is `False`) Nav2 loads the node as a component
-  into `nav2_container`. That works with the overlay. The stand-alone
-  executable is the form that has every property claimed for the node: only
-  it survives a `/clock` message with a negative time
-  ([SPEC.md](collision_monitor/SPEC.md#deliberate-differences-in-roslean),
-  D15 and ND10; upstream's node survives it in neither form). Prefer
-  `use_composition:=False`.
-- **No library and no headers.** Upstream's package exports the libraries
-  `collision_monitor_core` and `collision_detector_core` and the headers
-  `nav2_collision_monitor/*.hpp` to CMake. The overlay exports nothing. A
-  package that does `find_package(nav2_collision_monitor)` and links or
-  includes them does not build while the overlay is sourced. Among the
-  packages installed with Nav2 1.3.12 here, none does: only the metapackage
-  `navigation2` names `nav2_collision_monitor` in its `package.xml`, as a
-  run-time dependency, and no installed library or executable other than
-  upstream's own two nodes links against the two libraries. Upstream's libraries
-  themselves stay where they are and are not hidden: the overlay's library
-  has another file name.
-- **The collision detector** keeps working if upstream is installed
-  underneath; see [The collision detector](#the-collision-detector).
-
-### Option B: change the package name
+### Change the package name
 
 | Where | Before | After |
 | --- | --- | --- |
@@ -333,19 +278,46 @@ for the change of node: their top-level key is the node name, which is still
 `collision_monitor`. Leave `package='nav2_collision_monitor'` on anything
 that starts `collision_detector`.
 
+The process that launches must have your workspace sourced. If it has not
+(a systemd unit or a start-up script that sources only
+`/opt/ros/jazzy/setup.bash`), the launch fails because the package
+`roslean_collision_monitor` is not found; it does not start upstream's node
+instead.
+
+**A launch file you cannot edit.** A launch file installed under `/opt/ros`
+(Nav2's, or a vendor's bring-up) cannot be changed in place. Copy it into a
+package of your own in your workspace, change the places above in the copy,
+and launch the copy. If another installed launch file includes the one you
+copied, it still includes the installed one: copy that file too, or write a
+launch file of your own that includes your copy.
+
 For Nav2's own bring-up this means a copy of
 `nav2_bringup/launch/navigation_launch.py` with the two places above
 changed (the `Node` action for `use_composition:=False`, the
-`ComposableNode` for `True`), and, because `bringup_launch.py` names the
+`ComposableNode`, package and plugin, for `True`), and, because
+`bringup_launch.py` names the
 installed `navigation_launch.py`, a copy of that file too or a launch file
 of your own that includes the two. The diff of the one line is in
 [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), section 7.1.
+[The bring-up package](#the-bring-up-package) does this for you, without
+copies.
+
+**Composition.** With `use_composition:=True` (the default of Nav2's
+`bringup_launch.py` and of `collision_monitor_node.launch.py`; the default
+of `navigation_launch.py` is `False`) the node is loaded as a component
+into `nav2_container`. That works, under the plugin name
+`roslean_collision_monitor::CollisionMonitorNode`. The stand-alone
+executable is the form that has every property claimed for the node: only
+it survives a `/clock` message with a negative time
+([SPEC.md](collision_monitor/SPEC.md#deliberate-differences-in-roslean),
+D15 and ND10; upstream's node survives it in neither form). Prefer
+`use_composition:=False`.
 
 `ros2 launch roslean_collision_monitor collision_monitor_launch.py` is an
 older, shorter launch file of this package (the node and a lifecycle
 manager, no composition); it stays.
 
-### Option C: the bring-up package
+### The bring-up package
 
 **What it starts by default (since 2026-12-02).** Nav2 with Nav2's own
 parameter file, `nav2_bringup`'s installed `nav2_params.yaml`, not edited.
@@ -585,8 +557,8 @@ simulator is among the dependencies.
 is kept as the record of what the node did before, and its heading is kept
 because other documents link to it.
 
-With either option, Nav2's unedited `nav2_params.yaml` gives this, and it is
-what should happen:
+Nav2's unedited `nav2_params.yaml` gave this, and it was what should
+happen:
 
 ```
 [lifecycle_manager_navigation]: Configuring velocity_smoother
@@ -602,8 +574,9 @@ what should happen:
 [lifecycle_manager_navigation]: Failed to bring up all requested nodes. Aborting bringup.
 ```
 
-(`ros2 launch nav2_bringup navigation_launch.py` with the overlay sourced
-and no `params_file`; the error is one line, wrapped here.) The node stays
+(`ros2 launch nav2_bringup navigation_launch.py` with no `params_file`,
+through the package named `nav2_collision_monitor`, since removed; the
+error is one line, wrapped here.) The node stays
 unconfigured and its process stays up. The lifecycle manager gives up: the
 six nodes before `collision_monitor` in its list have been configured and
 none is activated, and the nodes after it (`bt_navigator`,
@@ -619,29 +592,15 @@ detector (`collision_detector`, component
 `nav2_collision_monitor::CollisionDetector`, launch file
 `collision_detector_node.launch.py`). This repository has no such node.
 
-With option B nothing changes for it. With option A the overlay hides
-upstream's package, so it carries three forwarders:
-
-- `ros2 run nav2_collision_monitor collision_detector` runs a script that
-  finds upstream's executable in the other prefixes of `AMENT_PREFIX_PATH`
-  and replaces itself with it. Without upstream it exits with code 1 and a
-  message.
-- `ros2 launch nav2_collision_monitor collision_detector_node.launch.py`
-  includes upstream's launch file of that name, with upstream's default
-  parameter file.
-- The component `nav2_collision_monitor::CollisionDetector` is listed in the
-  overlay's entry of the component index with the **absolute path** of
-  upstream's library, as found when the overlay was built. If upstream was
-  not installed then, or is moved afterwards, the component cannot be loaded
-  while the overlay is sourced; rebuild the overlay.
+Nothing changes for it: it is upstream's, started from the package
+`nav2_collision_monitor` as before, which this repository does not hide.
+Leave its package name as it is.
 
 ## Check which node is running
 
 ```sh
-ros2 pkg prefix nav2_collision_monitor      # option A: your workspace, not /opt/ros/jazzy
-ros2 pkg xml nav2_collision_monitor -t version    # option A: 0.1.0; upstream: 1.3.12
 ros2 node info /collision_monitor | grep -e collision_points_marker -e toggle   # no output: the Lean-backed node
-ps -o command= -C collision_monitor         # Linux, not composed: the path of the executable
+ps -o command= -C collision_monitor         # Linux, not composed: the path of the executable, …/lib/roslean_collision_monitor/collision_monitor
 ```
 
 When it is configured, the Lean-backed node writes one line,
@@ -652,9 +611,9 @@ When it is configured, the Lean-backed node writes one line,
 
 where upstream writes `Configuring` and a line `[<name>]: Creating …` for
 each source and zone. In a composed bring-up the container names the library
-it loads: `Load Library: …/libroslean_collision_monitor_overlay.so` (the
-overlay), `…/libcollision_monitor_component.so` (`roslean_collision_monitor`)
-or `…/libcollision_monitor_core.so` (upstream); `.dylib` on macOS.
+it loads: `Load Library: …/libcollision_monitor_component.so`
+(`roslean_collision_monitor`) or `…/libcollision_monitor_core.so`
+(upstream); `.dylib` on macOS.
 
 `ros2 param list /collision_monitor` differs too: this node lists the
 parameters your file sets, upstream lists the ones it reads, including those
@@ -665,19 +624,17 @@ your file leaves at their defaults (`<zone>.max_points`,
 
 Nav2's route server logs `Created route operation CollisionMonitor of type
 nav2_route::CollisionMonitor`. That is a plugin of `nav2_route` with the same
-class name, not this node, and neither option touches it.
+class name, not this node, and nothing here touches it.
 
 ## Go back
 
-- Option A: do not source the workspace, or delete
-  `install/nav2_collision_monitor` and `build/nav2_collision_monitor` and
-  open a new shell. Then `ros2 pkg prefix nav2_collision_monitor` prints
-  `/opt/ros/jazzy` again. A later `colcon build` does not bring the overlay
-  back, because it is built only when its directory is named.
-- Option B: change the names back.
-- Option C: launch `nav2_bringup` instead of `roslean_nav2_bringup`.
+- If you changed the package name: change the names back.
+- If you launch the bring-up package: launch `nav2_bringup` instead of
+  `roslean_nav2_bringup`.
 
-Upstream's package is never modified or removed by either option. The edit
+Upstream's package is never modified, removed or hidden: with this
+repository built and sourced, `ros2 run nav2_collision_monitor
+collision_monitor` still starts upstream's node. The edit
 of the parameters (a stop zone in the place of `approach`), if you made it,
 is separate: it is in your file, and upstream's node accepts the edited file as well as the
 original.
@@ -704,14 +661,9 @@ They are not repeated here. Where to read them:
 
 Differences of the packaging only:
 
-- **Version.** The overlay's `package.xml` says 0.1.0, not 1.3.12.
-- **Dependencies.** Upstream's package depends on `nav2_costmap_2d`,
-  `visualization_msgs` and `std_msgs`; the overlay does not, and it depends
-  on `roslean_core`.
-- **No exported library, no headers** (option A, above).
-- **Two names for one component** in the overlay's library: upstream's and
-  `roslean_collision_monitor::CollisionMonitorNode`. `ros2 component types`
-  lists upstream's.
+- **The package and the component have other names:**
+  `roslean_collision_monitor` and
+  `roslean_collision_monitor::CollisionMonitorNode`.
 - **The example parameter file** lacks upstream's unused example zones
   (`PolygonLimit`, `FootprintApproach`, `VelocityPolygonStop`) and the
   unused `pointcloud` source.
@@ -731,16 +683,10 @@ the node and formed the bond with it, not that a robot was protected.
 
 | What | Result |
 | --- | --- |
-| `ros2 run <package> collision_monitor` with a file of one stop polygon, one slowdown polygon and one slowdown circle on one scan; `configure`, `activate`, `deactivate`, `cleanup` by `ros2 lifecycle set`: upstream, `roslean_collision_monitor`, the overlay | All transitions successful in all three. `ros2 node info`: the two Lean-backed packages identical; against upstream, `~/collision_points_marker` and `~/toggle` are missing and nothing else differs (topics, types, bond, lifecycle services). `ros2 topic info -v` of the output topic: identical QoS. `ros2 param list`: as described under [Check which node is running](#check-which-node-is-running) |
-| `ros2 launch <package> collision_monitor_node.launch.py use_composition:=False`, with that file and with the package's default file: upstream (that file only), `roslean_collision_monitor`, the overlay | Lifecycle manager: `Managed nodes are active`; node active and bonded |
-| The same launch file with `use_composition:=True` and a `nav2_container` started by hand: `roslean_collision_monitor`, the overlay | Component loaded under each package's plugin name; active and bonded |
-| `ros2 launch nav2_bringup navigation_launch.py`, unedited, with `nav2_params.yaml` in which the zone is the fixed stop polygon of SPEC_NAV2.md 8.6, `use_composition:=False`: upstream only, then with the overlay sourced | Upstream: `collision_monitor` is upstream's executable, all managed nodes active. Overlay: `collision_monitor` is the overlay's executable, all managed nodes active, bonded. Repeated with the overlay built in a separate workspace without `--symlink-install` |
-| The same with `use_composition:=True` and a `nav2_container` started as `bringup_launch.py` starts it | Upstream: `libcollision_monitor_core` loaded. Overlay: `libroslean_collision_monitor_overlay` loaded for `nav2_collision_monitor::CollisionMonitor`; all managed nodes active, bonded |
-| `ros2 launch nav2_bringup navigation_launch.py`, unedited, with Nav2's unedited `nav2_params.yaml`, overlay sourced, with and without composition | Refused as shown under [Nav2's default parameters](#nav2s-default-parameters-the-expected-refusal); node `unconfigured`; bring-up aborted |
-| This repository's `smoke_node.py` (pass-through, slowdown, stop, refused configurations, under simulated time) and `bond_manager.py` (bond with Nav2's lifecycle manager, the manager's reaction to the node's death) on the overlay's executable | 0 failures |
-| The collision detector through the overlay: `ros2 run`, `collision_detector_node.launch.py use_composition:=False`, `ros2 component load` of `nav2_collision_monitor::CollisionDetector` | Upstream's executable runs; the node becomes active; upstream's library is loaded |
-| `colcon build` in a separate workspace that contains a copy of this repository: the command of option A; then the command of option B | 2 packages; 3 packages (the third was `roslean_twist_mux`, while the demos were in `roslean_collision_monitor`; not repeated since). A plain `colcon list` does not show the overlay |
-| The guard of the tests: `roslean_collision_monitor` configured with the overlay sourced; a test script asked for `nav2_collision_monitor/collision_monitor` with the overlay sourced | CMake warns and registers no test against upstream; the script exits with a message |
+| `ros2 run <package> collision_monitor` with a file of one stop polygon, one slowdown polygon and one slowdown circle on one scan; `configure`, `activate`, `deactivate`, `cleanup` by `ros2 lifecycle set`: upstream, `roslean_collision_monitor`, and the package named `nav2_collision_monitor` (the overlay package, since removed) | All transitions successful in all three. `ros2 node info`: the two Lean-backed packages identical; against upstream, `~/collision_points_marker` and `~/toggle` are missing and nothing else differs (topics, types, bond, lifecycle services). `ros2 topic info -v` of the output topic: identical QoS. `ros2 param list`: as described under [Check which node is running](#check-which-node-is-running) |
+| `ros2 launch <package> collision_monitor_node.launch.py use_composition:=False`, with that file and with the package's default file: upstream (that file only), `roslean_collision_monitor`, and the overlay package (since removed) | Lifecycle manager: `Managed nodes are active`; node active and bonded |
+| The same launch file with `use_composition:=True` and a `nav2_container` started by hand: `roslean_collision_monitor`, and the overlay package (since removed) | Component loaded under each package's plugin name; active and bonded |
+| `colcon build --packages-up-to roslean_collision_monitor` in a separate workspace that contains a copy of this repository | 3 packages (the third was `roslean_twist_mux`, while the demos were in `roslean_collision_monitor`; not repeated since) |
 | `check_params.py` on Nav2's `nav2_params.yaml` and `nav2_multirobot_params_1.yaml`, upstream's `collision_monitor_params.yaml`, and the parameter files of this repository | Refusal reported for the first two, none for the others, as the node decides |
 | `roslean_nav2_bringup`: `ros2 launch roslean_nav2_bringup navigation_launch.py`, with each of the two parameter files, each with `use_composition` `False` (default) and `True` (with a `nav2_container` started by hand) | `[roslean_nav2_bringup] collision monitor: roslean_collision_monitor; parameters: …; nothing unsupported found`; `Managed nodes are active`; the node's `Monitoring …` line with 1 and 2 zones; stand-alone: the process is `…/lib/roslean_collision_monitor/collision_monitor`, `active`, bonded; composed: `Load Library: …/libcollision_monitor_component.dylib` |
 | `ros2 launch roslean_nav2_bringup bringup_launch.py map:=…` with the demo's map (static transforms, no scan): with the slowdown file; with `use_composition:=True` and the stop and slowdown file; `slam:=True` without a map | `lifecycle_manager_localization` (with `slam:=True`: `lifecycle_manager_slam`) and `lifecycle_manager_navigation`: `Managed nodes are active`; the monitor as in the row above |
@@ -755,13 +701,11 @@ the node and formed the bond with it, not that a robot was protected.
 | On 2026-12-01: Nav2 driving the tour in the simulated apartment, 300 simulated seconds per run, through the demo's launch file (`nav2_observe.py tour`, an edited copy of `navigation_launch.py`, not `roslean_nav2_bringup`): 17 runs with upstream's node and `approach`, 16 with this node and `approach`, 16 with this node and stop + slowdown | The table of 2026-12-01 under [Which zones, and what was measured](#which-zones-and-what-was-measured); `bench/results/cm_tour/` |
 | On 2026-12-02, after the footprint was placed as upstream places it and the bring-up default was changed: the scenario suite of the Nav2 extension on this node; the random comparison of this node and upstream's against the reference model (`random_nav2.py`); `pixi run test-quick` | 0 failures in 336 checks, 57 scenario runs, 1 not run (`shift-interpolation`); differences ND4 2, ND5 1, ND6 4, ND11 3, ND15 2, ND16 3. 0 of 40 cases disagree, 2,096 commands (1,103 + 993), no case retried. 20 tests, 0 failures. The long suite (`pixi run test`, 32 tests) was not run again |
 | The same day: one tour with Nav2 started by `bringup_launch.py` of `roslean_nav2_bringup`, this node, the `approach` zone, the demo's TurtleBot3 parameters given as `params_file`, 300 simulated seconds | 7 places, 33.07 m, no hold by the monitor (0.0 s); the paragraph "One tour through this package" under [Which zones, and what was measured](#which-zones-and-what-was-measured) |
-| The repository's tests (`pixi run test`), after the change, the overlay not sourced | 28 of 29 passed, among them all 25 of `roslean_collision_monitor`. The one failure was the `scenario` test of `roslean_twist_mux`, which this change does not touch: one message was missing while another program had the machine at a load of about 40; run again alone it passed twice. In an earlier run of the short set (`pixi run test-quick`), `upstream_probes`, which drives upstream's node alone, failed on a source timeout probe; repeated, it failed once more and passed four times |
+| The repository's tests (`pixi run test`), after the change | 28 of 29 passed, among them all 25 of `roslean_collision_monitor`. The one failure was the `scenario` test of `roslean_twist_mux`, which this change does not touch: one message was missing while another program had the machine at a load of about 40; run again alone it passed twice. In an earlier run of the short set (`pixi run test-quick`), `upstream_probes`, which drives upstream's node alone, failed on a source timeout probe; repeated, it failed once more and passed four times |
 
 Not tested: Linux (the node itself and its tests were run on Linux arm64
-earlier, see the [README](../README.md); the overlay package, the new launch
+earlier, see the [README](../README.md); the new launch
 file and this procedure were not); any ROS distribution other than Jazzy;
-Nav2's own `bringup_launch.py` as a whole through the overlay (it starts
-localisation and needs a map; the one of `roslean_nav2_bringup` was run);
 of `roslean_nav2_bringup`: its own default file (`nav2_bringup`'s
 `nav2_params.yaml`, for a robot of radius 0.22 m) with a robot or a
 simulator (the one tour through its launch files, on 2026-12-02, was given
@@ -770,9 +714,7 @@ through the demo's launch file), `slam:=True` with a scan, a namespace, `use_res
 package's own parameter files (the example zones for a radius of 0.22 m)
 with a robot or a simulator, the stop zone in the simulator through
 this package, any `nav2_bringup` other than 1.3.12;
-Nav2 with a simulator or a robot through the overlay (the simulated runs of
-the tutorial use the renamed package and an edited copy of
-`navigation_launch.py`); a namespaced bring-up; `rosdep install` on these
+a namespaced bring-up; `rosdep install` on these
 packages; copying the install tree to another machine; a merged install
 (`colcon build --merge-install`); a workspace that contains Nav2's sources;
 the Docker image.
@@ -796,23 +738,10 @@ the Docker image.
   sources, `~/toggle`, run-time parameters. What each would take:
   [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section 12.
 - **The collision detector.** Not reimplemented; upstream's is used.
-- **The overlay in the Docker image.** `docker/Dockerfile` builds
-  `roslean_collision_monitor` and runs its tests against apt's
-  `ros-jazzy-nav2-collision-monitor`. To add the overlay: after the tests
-  (they compare with the package called `nav2_collision_monitor`, which until
-  then must be upstream's), `COPY overlay overlay` and
-  `colcon build --base-paths overlay/opt_in/nav2_collision_monitor
-  --build-base build_overlay --install-base /opt/roslean`; in the final
-  image, install `ros-jazzy-nav2-common` (for
-  `collision_monitor_node.launch.py`), `ros-jazzy-nav2-collision-monitor`
-  (for the detector) and whatever of Nav2 is to be launched. Not written and
-  not run.
 - **Other ROS distributions.** Only Jazzy; the node follows
   `nav2_collision_monitor` 1.3.12.
 - **Building without Lean, a `.deb`, a conda package.** Not tried. Compiling
   the C that Lean generates also needs Lean's headers and its runtime, so a
   build without elan would have to carry those per platform; a release
   through the ROS build farm is not possible as long as Lean is not
-  available there. The overlay package cannot be a `.deb` installed into
-  `/opt/ros/jazzy`: its files would collide with
-  `ros-jazzy-nav2-collision-monitor`.
+  available there.

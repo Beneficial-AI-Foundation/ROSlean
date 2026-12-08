@@ -85,7 +85,7 @@ cm-gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ro
 cm-gazebo-bringup = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py \"$@\"' --", depends-on = ["build"] }
 cm-gazebo-bringup-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py driver:=patrol scenario:=true zones:=stop \"$@\"' --", depends-on = ["build"] }
 # Nav2 started by the package roslean_nav2_bringup, which has the Lean monitor wired in
-# (docs/DROP_IN_COLLISION_MONITOR.md, option C). nav2-bringup: the launch file alone, for a robot
+# (docs/DROP_IN_COLLISION_MONITOR.md, "The bring-up package"). nav2-bringup: the launch file alone, for a robot
 # or a simulator that is already running (pixi run nav2-bringup map:=MAP.yaml); its default,
 # zones:=approach, is Nav2's own parameter file with Nav2's approach zone, and
 # zones:=stop_slowdown or zones:=slowdown select the package's files with fixed zones.

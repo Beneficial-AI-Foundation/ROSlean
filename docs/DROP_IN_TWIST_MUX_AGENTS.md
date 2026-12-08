@@ -15,27 +15,27 @@ outside `$WS`. Do not use `sudo`.
 Stop before changing anything, and ask, in each of these cases:
 
 1. `$ROS_DISTRO` is not `jazzy` (step 1).
-2. The workspace contains the source of upstream `twist_mux` (step 2). Two
-   packages of one name cannot be built together; which one to keep is the
-   human's decision.
-3. Something reads `/diagnostics` and expects an entry from `twist_mux`, for
+2. Something reads `/diagnostics` and expects an entry from `twist_mux`, for
    example a `diagnostic_aggregator` analyzer configuration that names it
    (step 2). The Lean-backed node does not publish diagnostics.
-4. Some package compiles against upstream's headers (`#include <twist_mux/…>`)
-   (step 2). The overlay installs no headers.
-5. A parameter file sets `diagnostic_updater.*` for the mux and the human
+3. A parameter file sets `diagnostic_updater.*` for the mux and the human
    relies on it. The node accepts and ignores it.
-6. `elan` is not installed and you are not allowed to install software into
+4. `elan` is not installed and you are not allowed to install software into
    the user's home directory (step 3).
-7. The node exits at start-up with a FATAL line (step 6). Typical causes: a
+5. The node exits at start-up with a FATAL line (step 5). Typical causes: a
    timeout that is NaN, infinite or ≥ 9.2e9 s (refused on purpose, SPEC D5);
    a timeout written as an integer (`0` instead of `0.0`) or a missing field
    (refused by upstream as well). Do not "fix" the user's configuration
    without asking, except for nothing: report the line.
-8. The mux is started by something that does not source `$WS/install`
-   (a systemd unit, a vendor start-up script, a container image). Option A
-   below has no effect there.
-9. The human wants the change on a physical robot. Nothing here was tested on
+6. The mux is started by a launch file that is not in `$WS/src` (a bring-up
+   package installed under `/opt/ros`, a vendor start-up script, a container
+   image), or by something that does not source `$WS/install` (a systemd
+   unit). The package name cannot be changed there. ROS 2 has no way to make
+   one package name stand for another, so the way is a copy of that launch
+   file (or of the bring-up package) in `$WS/src`, edited as in step 4, and
+   a start-up that sources `$WS/install` and launches the copy. Whether to
+   do that is the human's decision.
+7. The human wants the change on a physical robot. Nothing here was tested on
    hardware; say so.
 
 ## 1. Preconditions
@@ -51,7 +51,7 @@ If `ros2 pkg prefix twist_mux` fails, upstream is not installed. That is
 allowed; then `twist_marker` and `joystick_relay.py` will not be available
 (note it in your report).
 
-Record the current interface, to compare in step 6. With the user's mux
+Record the current interface, to compare in step 5. With the user's mux
 running as they normally start it:
 
 ```sh
@@ -65,30 +65,30 @@ If you cannot run it (no robot, no simulation), skip this and say so.
 
 ```sh
 cd $WS
-colcon list | awk '$1 == "twist_mux"'                                  # expected: no output
 grep -rnI --include=package.xml 'twist_mux' src | grep -v '/ROSlean/'
 grep -rnI --include='*.py' --include='*.xml' --include='*.yaml' --include='*.yml' \
   -e "twist_mux" src | grep -v '/ROSlean/'
-grep -rnI --include='*.cpp' --include='*.hpp' --include='*.h' 'twist_mux/' src | grep -v '/ROSlean/'
 grep -rnI --include='*.yaml' --include='*.yml' -e 'diagnostic' src | grep -i -e mux -e analyzers | grep -v '/ROSlean/'
 ```
 
 Interpretation:
 
-- First command prints a line: stop (case 2).
 - Launch files with `package='twist_mux'` and `executable='twist_mux'`, or
   with `get_package_share_directory('twist_mux')` / `FindPackageShare('twist_mux')`:
-  these are the places option B edits. Option A edits none.
+  these are the places step 4 edits.
 - `executable='twist_marker'` or `'joystick_relay.py'`: helper nodes. They
   stay upstream's; never change their package name.
 - yaml files whose top-level key is `twist_mux` or `/**`: parameter files.
-  They are not edited by either option.
-- The C++ grep prints an include of `twist_mux/…`: stop (case 4).
-- The diagnostics grep prints something that concerns the mux: stop (case 3).
+  They are not edited.
+- The diagnostics grep prints something that concerns the mux: stop (case 2).
 
 Bring-up packages installed from binaries (under `/opt/ros`) are not in
-`src`. If the mux is started from one of them, option A still applies; option
-B requires a copy of that package in `src`, which is the human's decision.
+`src`. If the mux is started from one of them, the change requires a copy of
+that package, or of its launch file, in `src`: stop (case 6).
+
+The workspace may contain the source of upstream `twist_mux`, and packages
+that compile against its headers: no package of this repository has
+upstream's name, and upstream's package is not hidden.
 
 ## 3. Get and build
 
@@ -108,12 +108,11 @@ Then:
 ```sh
 cd $WS/src && git clone https://github.com/Beneficial-AI-Foundation/ROSlean.git
 cd $WS && source /opt/ros/jazzy/setup.bash
-colcon build --packages-up-to twist_mux              # option A
-# colcon build --packages-up-to roslean_twist_mux   # option B
+colcon build --packages-up-to roslean_twist_mux
 ```
 
 Expected last lines: `Summary: 2 packages finished` (`roslean_core`,
-`twist_mux`); with option B, `roslean_core` and `roslean_twist_mux`. The first
+`roslean_twist_mux`). The first
 build downloads the Lean toolchain pinned in `$ROSLEAN/SRC/LEAN/CODE/lean-toolchain`; it
 needs network access. Warnings from `install_name_tool` on macOS are
 harmless.
@@ -128,11 +127,7 @@ If the build fails in `roslean_core` with `lake` or `lean` not found, `PATH`
 lacks `~/.elan/bin`. If it fails there on a read-only source directory: the
 build writes `$ROSLEAN/SRC/LEAN/CODE/.lake`; the checkout must be writable. Any other failure: stop and report.
 
-## 4. Option A: overlay, no edits
-
-Nothing to edit. Go to step 6.
-
-## 5. Option B: rename the package where the mux is started
+## 4. Change the package name where the mux is started
 
 For each place found in step 2, and only for the mux itself:
 
@@ -149,33 +144,20 @@ Do not change: `executable='twist_mux'`, `name=…`, `namespace=…`,
 
 Rebuild the packages you edited (`colcon build --packages-select <names>`).
 
-## 6. Verify
+## 5. Verify
 
 In a new shell:
 
 ```sh
 source /opt/ros/jazzy/setup.bash && source $WS/install/setup.bash
-```
-
-Option A:
-
-```sh
-ros2 pkg prefix twist_mux            # expected: $WS/install/twist_mux
-ros2 pkg executables twist_mux       # expected: three lines: joystick_relay.py, twist_marker, twist_mux
-ros2 pkg xml twist_mux -t version    # expected: 0.1.0
-ros2 launch twist_mux twist_mux_launch.py --show-args
-# expected arguments: config_locks, config_topics, config_joy, cmd_vel_out, use_sim_time
-```
-
-Option B:
-
-```sh
 ros2 pkg executables roslean_twist_mux      # expected: roslean_twist_mux twist_mux
-ros2 launch roslean_twist_mux twist_mux_launch.py --show-args   # the same five arguments
+ros2 launch roslean_twist_mux twist_mux_launch.py --show-args
+# expected arguments: config_locks, config_topics, config_joy, cmd_vel_out, use_sim_time
+ros2 pkg prefix twist_mux                   # expected: as in step 1 (upstream's, not inside $WS)
 ```
 
-Start the mux the way the user starts it (their launch file, or
-`ros2 run <package> twist_mux --ros-args --params-file <their yaml>`). Expected
+Start the mux the way the user starts it (their edited launch file, or
+`ros2 run roslean_twist_mux twist_mux --ros-args --params-file <their yaml>`). Expected
 in its output, once per input and per lock:
 
 ```
@@ -185,7 +167,11 @@ in its output, once per input and per lock:
 
 `Lock handler` is the sign of the Lean-backed node; upstream writes
 `Topic handler 'locks.…'`. A line `[FATAL] [...] [twist_mux]: …` followed by
-exit code 1: stop (case 7).
+exit code 1: stop (case 5).
+
+If `Topic handler 'locks.…'` appears instead, upstream's node was started:
+a place that names `twist_mux` was not edited, or the launch file that ran
+is not the one you edited (case 6).
 
 Then, in another shell with the same environment:
 
@@ -207,7 +193,7 @@ diff /tmp/mux_params_before.yaml /tmp/mux_params_after.yaml
 
 Expected: only the block `diagnostic_updater:` (`period`, `use_fqn`) is
 missing after. If the user's file sets `diagnostic_updater.*`, it is still
-listed; that is case 5.
+listed; that is case 3.
 
 Any other difference: stop and report it.
 
@@ -231,28 +217,19 @@ Do this only where publishing on these topics cannot move a robot: the
 output topic must not be connected to a base driver. If you are not sure,
 skip it and say so.
 
-## 7. Roll back
+## 6. Roll back
 
-Option A:
-
-```sh
-rm -rf $WS/install/twist_mux $WS/build/twist_mux
-touch $WS/src/ROSlean/overlay/twist_mux/COLCON_IGNORE
-# new shell, source as before
-ros2 pkg prefix twist_mux      # expected: /opt/ros/jazzy (or wherever upstream is)
-```
-
-Option B: revert the edits of step 5 (`git diff` in each edited repository
-shows them) and rebuild those packages.
+Revert the edits of step 4 (`git diff` in each edited repository shows
+them) and rebuild those packages.
 
 Removing everything: additionally delete `$WS/src/ROSlean`,
 `$WS/install/roslean_*`, `$WS/build/roslean_*`. `~/.elan` is left to the
 human.
 
-## 8. What to report to the human
+## 7. What to report to the human
 
-- Which option, which files were edited (option B) or that none were.
-- The outputs of the checks in step 6, including the two diffs.
+- Which files were edited.
+- The outputs of the checks in step 5, including the two diffs.
 - That `/diagnostics` is no longer published by the mux.
 - Whether the helper nodes are in use and that they are still upstream's.
 - Which checks were skipped and why.
