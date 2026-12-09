@@ -1,4 +1,5 @@
 import SPEC.DEFS.Mux.Trace
+import SPEC.DEFS.Mux.FFI
 
 set_option linter.unusedVariables false
 
@@ -155,12 +156,16 @@ open ROSleanCore.Mux ROSleanCore.FFI
 
 /-- PRIMARY SPEC: The decision the running program reports for a command is
 exactly the decision of the rule, for the sources and locks it was set up with
-and the messages it has received so far. -/
+and the messages it has received so far. The messages are those delivered by
+the two functions the robot's software actually calls, one for a command and
+one for a lock message, each call working on what the call before it left
+behind. -/
 def running_program_follows_the_rule : Prop :=
-  ∀ (b : Builder) (es : List Event) (i : UInt32) (t : UInt64),
-    muxForward (muxOnInput (es.foldl Mux.apply (muxNew b)) i t) =
+  ∀ (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
       (step (Config.ofRaw b.inputs b.locks)
-        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks)) es).1
+        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
+          (cs.map Call.event)).1
         (.input i.toNat t.toNat)).2
 
 end ROSlean.Mux.Spec

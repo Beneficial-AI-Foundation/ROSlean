@@ -9,6 +9,7 @@ import SPEC.DEFS.CollisionMonitor.Lifecycle
 import SPEC.DEFS.CollisionMonitor.Margin
 import SPEC.DEFS.CollisionMonitor.NoClock
 import SPEC.DEFS.CollisionMonitor.Trace
+import SPEC.DEFS.Mux.FFI
 import SPEC.DEFS.Mux.Trace
 import SPEC.SECONDARY_SPECS.CollisionMonitor.Approach
 import SPEC.SECONDARY_SPECS.CollisionMonitor.Basic

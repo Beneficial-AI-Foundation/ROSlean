@@ -130,7 +130,7 @@
       </div>
 
       <h3>The code that runs</h3>
-      <p>The node calls exported wrappers, not <code>step</code> directly. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L107"><code>muxForward_after</code></a> closes that gap: build a mux from the handles the node added, feed it any sequence of events, deliver a message, and the decision the node reads is the model's decision for exactly those handles and events. Companion theorems show the configuration keeps the handles in the order added, clamps priorities to 255, and treats a zero or negative timeout as "never expires".</p>
+      <p>The node calls exported wrappers, not <code>step</code> directly. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L121"><code>muxForward_after</code></a> closes that gap: build a mux from the handles the node added, make any sequence of calls to the exported input and lock functions, deliver a message, and the decision the node reads is the model's decision for exactly those handles and events. Companion theorems show the configuration keeps the handles in the order added, clamps priorities to 255, and treats a zero or negative timeout as "never expires".</p>
 
       <h3>Not proved</h3>
       <div class="table">

@@ -112,7 +112,9 @@ For fully trusting the Lean node, one may want other assurances. The main ones a
   nothing on in that case, as upstream's does. Stopping is left to the base.
 - **That an accepted configuration protects anything.** The monitor accepts
   no zones, a disabled source, or a circle of radius 0.
-- The Lean compiler and runtime, ROS, tf2 and the middleware.
+- **Trusted components**: The correctness of Lean compiler and runtime, ROS, tf2 and the middleware. 
+
+To give an example of how things can still go wrong despite the existing proofs: Lean checks what the collision monitor decides and whether the mux forwards a command. Whether the drive controller receives and acts on those decisions in time depends on ROS delivery and the controller’s timeout.
 
 ## Check it yourself
 
