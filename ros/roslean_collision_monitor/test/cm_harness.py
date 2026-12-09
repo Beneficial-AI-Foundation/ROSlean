@@ -264,19 +264,48 @@ class Driver(Node):
             rclpy.spin_once(self, timeout_sec=0.05)
         raise RuntimeError(f'{side.name}: neither lifecycle services nor a subscription appeared')
 
-    def change_state(self, side, transition, timeout=20.0):
-        client = self.create_client(ChangeState, f'/{side.name}/change_state')
-        try:
-            if not client.wait_for_service(timeout_sec=timeout):
-                raise RuntimeError(f'{side.name}: no change_state service')
-            req = ChangeState.Request()
-            req.transition.id = transition
-            future = client.call_async(req)
-            if not self.spin_until(future.done, timeout):
-                raise RuntimeError(f'{side.name}: transition {transition} timed out')
-            return future.result().success
-        finally:
-            self.destroy_client(client)
+    # For each transition, the state it starts from and the state it ends in
+    # when it succeeds (the labels of lifecycle_msgs/State).
+    TRANSITION_STATES = {
+        Transition.TRANSITION_CONFIGURE: ('unconfigured', 'inactive'),
+        Transition.TRANSITION_ACTIVATE: ('inactive', 'active'),
+        Transition.TRANSITION_DEACTIVATE: ('active', 'inactive'),
+        Transition.TRANSITION_CLEANUP: ('inactive', 'unconfigured'),
+    }
+
+    def change_state(self, side, transition, timeout=20.0, attempts=3):
+        """Asks for a lifecycle transition; True if the node made it.
+
+        A request sent just after the service was discovered, or its answer,
+        can be lost: the call then never completes, though the node is well.
+        So when no answer comes within `timeout`, the node is asked for its
+        state. In the state the transition ends in, the answer was lost and
+        the transition was made. In the state it starts from, the request is
+        sent again: either it was lost, or the node refused it and will refuse
+        it again. In any other state, and after `attempts` requests, the
+        transition has timed out.
+        """
+        before, after = self.TRANSITION_STATES.get(transition, (None, None))
+        for attempt in range(1, attempts + 1):
+            client = self.create_client(ChangeState, f'/{side.name}/change_state')
+            try:
+                if not client.wait_for_service(timeout_sec=timeout):
+                    raise RuntimeError(f'{side.name}: no change_state service')
+                req = ChangeState.Request()
+                req.transition.id = transition
+                future = client.call_async(req)
+                if self.spin_until(future.done, timeout):
+                    return future.result().success
+            finally:
+                self.destroy_client(client)
+            state = self.get_state(side)
+            print(f'note  {side.name}: no answer to transition {transition} within {timeout:g} s '
+                  f'(request {attempt} of {attempts}); the node is {state}', flush=True)
+            if after is not None and state == after:
+                return True
+            if before is None or state != before:
+                break
+        raise RuntimeError(f'{side.name}: transition {transition} timed out')
 
     def bring_up(self, side, mode='auto'):
         """Returns 'active', or 'refused' if the node rejects its configuration.

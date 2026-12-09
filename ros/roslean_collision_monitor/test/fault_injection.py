@@ -22,7 +22,7 @@ Options:
   --settle S       wall seconds per event (default 0.2)
   --big            also run the cases with very large scans (they need
                    seconds each and a lot of memory)
-  --logs DIR       keep the nodes' output
+  --logs DIR       keep the nodes' output there (default: a new directory in /tmp)
 
 Both nodes run with zones.yaml, zones StopCircle (0.5 m, stop) and
 SlowCircle (1.0 m, ratio 0.5), min_points 3, source_timeout 0.5 s,
@@ -33,6 +33,7 @@ import argparse
 import math
 import os
 import sys
+import tempfile
 
 import rclpy
 from rosgraph_msgs.msg import Clock
@@ -422,10 +423,11 @@ def show(a):
 def run_case(name, steps, exes, opts):
     sides = [Side(exe, f'cm_fault_{k}', f'fault_out_{k}', None) for k, exe in enumerate(exes)]
     for k, side in enumerate(sides):
-        log = os.path.join(opts.logs, f'{name}_{k}.log') if opts.logs else None
+        log = os.path.join(opts.logs, f'{name}_{k}.log')
         side.start(os.path.join(HERE, 'zones.yaml'), ['polygons:=[StopCircle,SlowCircle]'], log)
     d = Driver('fault_driver', sides, False)
     lines = []
+    error = False
     try:
         for side in sides:
             if d.bring_up(side) != 'active':
@@ -488,6 +490,7 @@ def run_case(name, steps, exes, opts):
                       else f'the node has exited with code {code}'))
     except RuntimeError as e:
         lines.append((False, str(e)))
+        error = True
     finally:
         for side in sides:
             side.stop()
@@ -495,6 +498,14 @@ def run_case(name, steps, exes, opts):
     print(f'--- {name}')
     for ok, text in lines:
         print(f"{'ok  ' if ok else 'FAIL'}  {text}")
+    if error:
+        # The case could not be run. What the nodes wrote is the only record
+        # of why, and the directory may be gone with the build that ran this.
+        for k, side in enumerate(sides):
+            print(f'      output of {side.name} ({side.exe}):')
+            with open(os.path.join(opts.logs, f'{name}_{k}.log'), errors='replace') as f:
+                for line in f.read().splitlines()[-40:]:
+                    print(f'        {line}')
     sys.stdout.flush()
     return len(lines), sum(not ok for ok, _ in lines)
 
@@ -523,6 +534,8 @@ def main():
     names = [n for n in names if n not in skip]
     if opts.logs:
         os.makedirs(opts.logs, exist_ok=True)
+    else:
+        opts.logs = tempfile.mkdtemp(prefix='roslean_cm_fault_')
     exes = [resolve(opts.node)] + ([resolve(opts.upstream)] if opts.upstream else [])
     print('node: ' + exes[0] + (f'\nupstream: {exes[1]}' if opts.upstream else ''))
     rclpy.init()
