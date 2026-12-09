@@ -2,7 +2,7 @@
 // form roslean::ScanPointsMonitor takes (range pattern, 4 bytes; x and y in
 // metres as binary64 patterns, 8 bytes each; little-endian). The point of a
 // reading is computed by the node's own code (transforms.hpp): the
-// scan-frame point of R3, and its image under `tf` if one is given. Without
+// scan-frame point, and its image under `tf` if one is given. Without
 // one the scan-frame point is written as it is (a scan in the base frame;
 // the node applies the identity there, which changes no value but the sign
 // of a zero).

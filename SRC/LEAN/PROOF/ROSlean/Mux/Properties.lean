@@ -4,7 +4,7 @@ import PROOF.ROSlean.Mux.Basic
 # Properties of the twist_mux model
 
 The property table of `twist_mux.md`, as theorems about `ROSleanCore.Mux.step`
-and `ROSleanCore.Mux.run`. Rule numbers refer to `docs/twist_mux/SPEC.md`.
+and `ROSleanCore.Mux.run`.
 
 The central result is `forward_iff`: the decision for a message on input `i`
 is a function of the state *before* the message and of the arrival time, and
@@ -13,12 +13,12 @@ it is `true` exactly when
 * `i` is a configured input with positive priority,
 * no locked lock has a priority above `i`'s, and
 * every other live input has strictly lower priority, or the same priority
-  and a later position in the input list (upstream's tie-break, R10).
+  and a later position in the input list (upstream's tie-break).
 
 Everything else is a corollary or lifts this to event sequences.
 
 All theorems hold for an arbitrary state and arbitrary times: nothing is
-assumed about the clock being monotonic (A2).
+assumed about the clock being monotonic.
 -/
 
 namespace ROSlean.Mux
@@ -27,7 +27,7 @@ open ROSleanCore.Mux
 
 /-! ## Reading the definitions -/
 
-/-- R6: a lock is locked iff it is configured and has expired or its last
+/-- A lock is locked iff it is configured and has expired or its last
 value is `true`. -/
 theorem lockActive_iff (cfg : Config) (st : State) (now j : Nat) :
     lockActive cfg st now j = true ↔
@@ -38,7 +38,7 @@ theorem lockActive_iff (cfg : Config) (st : State) (now j : Nat) :
   | none => simp
   | some hj => simp [expired_iff]
 
-/-- R4: an input is live iff it is configured and has not expired. -/
+/-- An input is live iff it is configured and has not expired. -/
 theorem inputLive_iff (cfg : Config) (st : State) (now k : Nat) :
     inputLive cfg st now k = true ↔
     ∃ hk, cfg.inputs[k]? = some hk ∧ ¬ (0 < hk.timeout ∧ st.inputStamp k + hk.timeout < now) := by
@@ -51,7 +51,7 @@ theorem inputLive_iff (cfg : Config) (st : State) (now k : Nat) :
       not_and]
     omega
 
-/-- R2: an input whose timeout is 0 is always live. -/
+/-- An input whose timeout is 0 is always live. -/
 theorem inputLive_of_timeout_zero (cfg : Config) (st : State) (now k : Nat) (hk : Handle)
     (hget : cfg.inputs[k]? = some hk) (h0 : hk.timeout = 0) : inputLive cfg st now k = true :=
   (inputLive_iff ..).mpr ⟨hk, hget, by omega⟩
@@ -84,7 +84,7 @@ theorem step_lock_of_not_lt (cfg : Config) (st : State) (j : Nat) (v : Bool) (t 
     (hj : ¬ j < cfg.locks.length) : step cfg st (.lock j v t) = (st, false) := by
   simp [step, hj]
 
-/-- R12: a lock message is never forwarded. -/
+/-- A lock message is never forwarded. -/
 theorem step_lock_snd (cfg : Config) (st : State) (j : Nat) (v : Bool) (t : Nat) :
     (step cfg st (.lock j v t)).2 = false := by
   by_cases hj : j < cfg.locks.length
@@ -118,7 +118,7 @@ private theorem inputLive_recvInput_of_ne (cfg : Config) (st : State) (i t now k
 `i` is a configured input with positive priority, no locked lock outranks it,
 and every other live input has strictly lower priority, or equal priority and
 a later position in the input list. Locks and liveness are those of the state
-before the message (R4–R11). -/
+before the message. -/
 theorem forward_iff (cfg : Config) (st : State) (i t : Nat) :
     (step cfg st (.input i t)).2 = true ↔
     ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority ∧
@@ -149,7 +149,7 @@ theorem forward_iff (cfg : Config) (st : State) (i t : Nat) :
 /-! ## The property table -/
 
 /-- **Provenance.** Only a message on a configured input with positive
-priority is ever forwarded (R9). The message itself never enters the model, so
+priority is ever forwarded. The message itself never enters the model, so
 it is forwarded unchanged by construction. -/
 theorem forward_configured (cfg : Config) (st : State) (i t : Nat)
     (hfwd : (step cfg st (.input i t)).2 = true) :
@@ -158,7 +158,7 @@ theorem forward_configured (cfg : Config) (st : State) (i t : Nat)
   exact ⟨hi, hget, hpos⟩
 
 /-- **Priority.** A message on input `i` is forwarded only if no live input
-has higher priority (R8, R9). -/
+has higher priority. -/
 theorem forward_priority (cfg : Config) (st : State) (i t : Nat)
     (hfwd : (step cfg st (.input i t)).2 = true)
     (hi : Handle) (hgi : cfg.inputs[i]? = some hi)
@@ -172,7 +172,7 @@ theorem forward_priority (cfg : Config) (st : State) (i t : Nat)
   · rcases hothers k hk hgk hne hlive with h | h <;> omega
 
 /-- **Tie-break.** Among live inputs of equal priority only the first in list
-order is forwarded (R10). -/
+order is forwarded. -/
 theorem forward_first_of_equal (cfg : Config) (st : State) (i t : Nat)
     (hfwd : (step cfg st (.input i t)).2 = true)
     (hi : Handle) (hgi : cfg.inputs[i]? = some hi)
@@ -186,7 +186,7 @@ theorem forward_first_of_equal (cfg : Config) (st : State) (i t : Nat)
   · rcases hothers k hk hgk hne hlive with h | h <;> omega
 
 /-- **Lock.** A message on input `i` is forwarded only if no locked lock has
-priority greater than `i`'s (R6–R8). -/
+priority greater than `i`'s. -/
 theorem forward_lock (cfg : Config) (st : State) (i t : Nat)
     (hfwd : (step cfg st (.input i t)).2 = true)
     (hi : Handle) (hgi : cfg.inputs[i]? = some hi)
@@ -204,7 +204,7 @@ theorem lockActive_of_value (cfg : Config) (st : State) (now j : Nat) (hj : Hand
   (lockActive_iff ..).mpr ⟨hj, hgj, Or.inr hval⟩
 
 /-- **Dead lock publisher.** A lock with a timeout whose publisher has been
-silent for longer than the timeout is locked, whatever its last value (R6). -/
+silent for longer than the timeout is locked, whatever its last value. -/
 theorem lockActive_of_silent (cfg : Config) (st : State) (now j : Nat) (hj : Handle)
     (hgj : cfg.locks[j]? = some hj) (hto : 0 < hj.timeout)
     (hsilent : st.lockStamp j + hj.timeout < now) :
@@ -226,7 +226,7 @@ theorem not_forward_of_silent_lock (cfg : Config) (st : State) (i t : Nat)
 
 /-- **Liveness.** If input `i` has positive priority, no locked lock outranks
 it, and every other live input has lower priority, or equal priority and a
-later position in the list, then its message is forwarded (R9–R11). -/
+later position in the list, then its message is forwarded. -/
 theorem forward_of_highest_live (cfg : Config) (st : State) (i t : Nat)
     (hi : Handle) (hgi : cfg.inputs[i]? = some hi) (hpos : 0 < hi.priority)
     (hlocks : ∀ j hj, cfg.locks[j]? = some hj → lockActive cfg st t j = true →
@@ -238,8 +238,7 @@ theorem forward_of_highest_live (cfg : Config) (st : State) (i t : Nat)
 
 /-- **Expiry.** An input that has timed out never suppresses another input:
 if every other input has lower priority, or loses the tie-break, or has
-expired, and no locked lock outranks `i`, then `i`'s message is forwarded
-(R4, R8). -/
+expired, and no locked lock outranks `i`, then `i`'s message is forwarded. -/
 theorem forward_of_others_expired (cfg : Config) (st : State) (i t : Nat)
     (hi : Handle) (hgi : cfg.inputs[i]? = some hi) (hpos : 0 < hi.priority)
     (hlocks : ∀ j hj, cfg.locks[j]? = some hj → lockActive cfg st t j = true →
@@ -258,7 +257,7 @@ theorem forward_of_others_expired (cfg : Config) (st : State) (i t : Nat)
     exact absurd h hnot
 
 /-- An input with a timeout is live exactly up to and including
-`stamp + timeout` (R4, strict comparison). -/
+`stamp + timeout` (the comparison for expiry is strict). -/
 theorem inputLive_iff_le (cfg : Config) (st : State) (now k : Nat) (hk : Handle)
     (hgk : cfg.inputs[k]? = some hk) (hto : 0 < hk.timeout) :
     inputLive cfg st now k = true ↔ now ≤ st.inputStamp k + hk.timeout := by
@@ -268,7 +267,7 @@ theorem inputLive_iff_le (cfg : Config) (st : State) (now k : Nat) (hk : Handle)
 priority strictly above every input's and its last value is `true`, no message
 is forwarded. This is what an e-stop lock relies on; note that it needs the
 lock to be *strictly* above all inputs, and priorities are clamped to 255, so
-an input at 255 can never be frozen (R8, R10a). -/
+an input at 255 can never be frozen. -/
 theorem not_forward_of_top_lock (cfg : Config) (st : State) (j : Nat) (hj : Handle)
     (hgj : cfg.locks[j]? = some hj) (hval : st.lockValue j = true)
     (htop : ∀ (k : Nat) (hk : Handle), cfg.inputs[k]? = some hk → hk.priority < hj.priority)

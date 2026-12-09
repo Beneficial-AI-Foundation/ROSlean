@@ -11,7 +11,7 @@ was built. If you are new to the repository, read the next section first.
 
 Lean decides which velocity messages to forward. C++ handles parameters,
 topics, and the clock. The upstream YAML format works with the
-[documented differences](docs/twist_mux/SPEC.md#deliberate-differences-in-roslean).
+[documented differences](docs/twist_mux/differences.md#differences-from-upstream).
 
 Start with the [README](README.md#installation) to build, test, check the
 proofs, or run a demo.
@@ -21,9 +21,10 @@ proofs, or run a demo.
 0. [docs/TUTORIAL.md](docs/TUTORIAL.md) if you want to run it first: from an empty machine to the turtlesim experiment. [docs/TUTORIAL_GAZEBO.md](docs/TUTORIAL_GAZEBO.md) does the same in Gazebo with a TurtleBot3 and Nav2.
 1. The rest of this file: why `twist_mux`, what the package does, what was to
    be proved.
-2. [docs/twist_mux/SPEC.md](docs/twist_mux/SPEC.md): the rules R1–R16 as read from the upstream
-   C++ source, and each place where this node deliberately differs (D2–D9).
-   The Lean code and the tests cite these numbers.
+2. [docs/twist_mux/differences.md](docs/twist_mux/differences.md): each place where this node
+   deliberately differs from upstream (D2–D9), what is left out and what is trusted.
+   The Lean code and the tests cite the D numbers. The rules as read from the upstream
+   C++ source are a development record: [.dev/twist_mux/SPEC.md](.dev/twist_mux/SPEC.md).
 3. [`SRC/LEAN/CODE/ROSleanCore/Mux.lean`](SRC/LEAN/CODE/ROSleanCore/Mux.lean): the model, about 150
    lines. `step` is the whole node. Then
    [`SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean`](SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean) for worked
@@ -36,8 +37,8 @@ proofs, or run a demo.
    *not* proved.
 5. [`ros/roslean_twist_mux/src/twist_mux_node.cpp`](ros/roslean_twist_mux/src/twist_mux_node.cpp):
    the C++ shim, about 200 lines.
-6. [docs/PLAN.md](docs/PLAN.md) for the build set-up and its lessons, and
-   [docs/REVIEWS.md](docs/REVIEWS.md) for what independent reviews found.
+6. [.dev/PLAN.md](.dev/PLAN.md) for the build set-up and its lessons, and
+   [.dev/REVIEWS.md](.dev/REVIEWS.md) for what independent reviews found.
 
 **Where things live.**
 
@@ -55,7 +56,7 @@ proofs, or run a demo.
 - *A rule:* edit `step` or its helpers in `SRC/LEAN/CODE/ROSleanCore/Mux.lean`, then run
   `pixi run prove` (the theorems that no longer hold will fail) and
   `pixi run test` (the comparison with upstream will show the difference).
-  Record a deliberate difference in `docs/twist_mux/SPEC.md`.
+  Record a deliberate difference in `docs/twist_mux/differences.md`.
 - *The C interface:* an `@[export]` in `SRC/LEAN/CODE/ROSleanCore/FFI.lean` must be mirrored
   by hand in `ros/roslean_core/include/roslean_core/ffi.h` and `mux.hpp`. The
   build fails if the C prototypes disagree with what Lean generated.
@@ -88,7 +89,7 @@ It is also the right first build regardless of ranking, as set out in the [main 
 | Output | The selected message, republished unchanged. |
 | When it decides | In the input callbacks, each time a message arrives. There is no timer. |
 
-Three things are left open by the documentation and were settled from the C++ source ([docs/twist_mux/SPEC.md](docs/twist_mux/SPEC.md)):
+Three things are left open by the documentation and were settled from the C++ source ([.dev/twist_mux/SPEC.md](.dev/twist_mux/SPEC.md)):
 
 - **Equal priorities.** The first live input in the node's handle list wins. That list is in ASCII order of the handle names (upper case before lower case), not the order in the YAML file.
 - **Lock against an input of equal priority.** Not blocked; a lock blocks only strictly lower priorities.
@@ -120,11 +121,11 @@ The Lean model uses one pure function to update state and make forwarding decisi
 
 ### A finding worth stating up front
 
-Because the original decides only when a message arrives, it publishes nothing when every input goes silent. It does not send a stop command. Stopping then depends on the base driver's own watchdog. The Lean version matches this and states the assumption (SPEC, A3). Adding a timer and a proved "silence leads to zero" rule remains an option; it has not been started.
+Because the original decides only when a message arrives, it publishes nothing when every input goes silent. It does not send a stop command. Stopping then depends on the base driver's own watchdog. The Lean version matches this and states the assumption ([differences.md](docs/twist_mux/differences.md#assumptions)). Adding a timer and a proved "silence leads to zero" rule remains an option; it has not been started.
 
 ## Build plan
 
-As a standalone project this is about four days for two people; most of that is the shim and build set-up, which every later Lean node reuses. This is the plan as first written; [docs/PLAN.md](docs/PLAN.md) records what was done. Two departures: the spike and the demo use turtlesim, not Gazebo and Nav2, and step 6 runs both nodes live on the same scripted and randomised messages under simulated time, not a recorded session.
+As a standalone project this is about four days for two people; most of that is the shim and build set-up, which every later Lean node reuses. This is the plan as first written; [.dev/PLAN.md](.dev/PLAN.md) records what was done. Two departures: the spike and the demo use turtlesim, not Gazebo and Nav2, and step 6 runs both nodes live on the same scripted and randomised messages under simulated time, not a recorded session.
 
 1. **Read the C++ source** and write the three open rules down as plain sentences. Half a day.
 2. **Spike the pipeline:** a Lean function exported to C, linked into a C++ ROS node, driving a robot in Gazebo. One to two days.

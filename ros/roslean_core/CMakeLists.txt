@@ -131,7 +131,7 @@ else()
   set(_leanshared "${CMAKE_CURRENT_BINARY_DIR}/libleanshared.so")
   # CMAKE_STRIP is not found in a pixi (conda) environment on Linux: its
   # binutils have prefixed names only (`aarch64-conda-linux-gnu-strip`), next
-  # to the compiler (audit T12, finding 1). The name is taken from the
+  # to the compiler. The name is taken from the
   # compiler's. Without any strip the library is copied as it is: larger,
   # otherwise the same.
   set(_strip "${CMAKE_STRIP}")
@@ -205,7 +205,7 @@ if(BUILD_TESTING)
   # same IEEE operations on every platform.
   target_compile_options(test_cm_ffi PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
   # The test uses std::thread. With an older glibc (the pixi environment's
-  # sysroot has 2.28) pthread is a library of its own (audit T12, finding 2).
+  # sysroot has 2.28) pthread is a library of its own.
   find_package(Threads REQUIRED)
   target_link_libraries(test_cm_ffi roslean_core Threads::Threads)
   add_test(NAME test_cm_ffi COMMAND test_cm_ffi)

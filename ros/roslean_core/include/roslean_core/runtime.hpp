@@ -58,7 +58,7 @@ struct LeanThread
 /// Throws on every call if initialisation failed.
 ///
 /// The Lean runtime requires `lean_initialize_thread()` in every thread that
-/// runs Lean code and was not created by Lean (review CM5, finding 5). In
+/// runs Lean code and was not created by Lean. In
 /// the toolchain this repository pins (4.37.0-rc1, built with mimalloc) that
 /// function only reads an environment variable and `lean_finalize_thread`
 /// is empty (read from the disassembly of libleanrt.a); a toolchain built

@@ -178,8 +178,8 @@ command with a stop. Link 2 does not apply to it, and does not need to.
 are decoded from the three byte arrays the C++ passes in. The theorems hold
 for whatever bytes arrive. That the bytes are the scan's points in the
 robot's frame, and the true time to collision, is the C++'s work and is not
-proved (T2, T6 and T11 in
-[SPEC.md](collision_monitor/SPEC.md)).
+proved
+([differences.md](collision_monitor/differences.md#what-is-trusted)).
 
 
 
@@ -236,8 +236,8 @@ These are the places where the chain is thinner than the strictest possible vers
 
   What is assumed: one call per message, in arrival order, with one clock
   reading, from a thread the Lean runtime knows; and that the node publishes
-  what the answer says. The collision monitor's trusted items are listed as
-  T1 to T11 in [SPEC.md](collision_monitor/SPEC.md).
+  what the answer says. What is trusted in the collision monitor is listed
+  in [differences.md](collision_monitor/differences.md#what-is-trusted).
 
 ## Checking this yourself
 

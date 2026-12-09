@@ -173,7 +173,7 @@ class Side:
                 # Nav2 lifecycle nodes: no bond with a lifecycle manager.
                 '-p', 'bond_heartbeat_period:=0.0']
         # A node without a state topic (state_topic None) is not given the
-        # parameter at all: the ROSlean node refuses it (SPEC, D13).
+        # parameter at all: the ROSlean node refuses it (D13).
         if self.state_topic:
             args += ['-p', f'state_topic:={self.state_topic}']
         for p in params:

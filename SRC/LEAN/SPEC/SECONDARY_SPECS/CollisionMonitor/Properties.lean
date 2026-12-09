@@ -42,9 +42,9 @@ def evaluate_congr : Prop :=
       (hs : st.shapes = st'.shapes),
     evaluate cfg st now scanPts zoneVerts claims = evaluate cfg st' now scanPts zoneVerts claims
 
-/-- SECONDARY SPEC. **When a stop for an invalid source is demanded (R8,
-N27).** Iff the source is invalid: enabled, with a non-zero timeout, and no
-scan stored, or the stored scan too old, or no usable coordinates for it. -/
+/-- SECONDARY SPEC. **When a stop for an invalid source is demanded.**
+Iff the source is invalid: enabled, with a non-zero timeout, and no scan
+stored, or the stored scan too old, or no usable coordinates for it. -/
 def evaluate_eq_stopSource_iff : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -54,7 +54,7 @@ def evaluate_eq_stopSource_iff : Prop :=
       (claims : List Nat),
     evaluate cfg st now scanPts zoneVerts claims = .stopSource ↔ SourceInvalid cfg st now scanPts
 
-/-- SECONDARY SPEC. **When a stop by zone `k` is demanded (R12).** Iff the
+/-- SECONDARY SPEC. **When a stop by zone `k` is demanded.** Iff the
 source is valid and `k` is the first stop zone triggered by the points tested. -/
 def evaluate_eq_stopZone_iff : Prop :=
   ∀ (cfg : Config)
@@ -69,7 +69,7 @@ def evaluate_eq_stopZone_iff : Prop :=
         IsFirstStop (liveConfig cfg st zoneVerts claims).zones pts k
 
 /-- SECONDARY SPEC. **When a slowdown by ratio `r`, named after zone `k`, is
-demanded (R12, R13).** Iff the source is valid, no stop zone is triggered, and
+demanded.** Iff the source is valid, no stop zone is triggered, and
 `k` is the first triggered slowdown zone with the smallest ratio pattern, `r`,
 which is below the pattern of 1.0. -/
 def evaluate_eq_slowdown_iff : Prop :=
@@ -86,7 +86,7 @@ def evaluate_eq_slowdown_iff : Prop :=
         IsBestSlowdown (liveConfig cfg st zoneVerts claims).zones pts k r
 
 /-- SECONDARY SPEC. **When an approach by ratio `r`, named after zone `k`, is
-demanded (R12, N39).** Iff the source is valid, no stop zone is triggered, and
+demanded.** Iff the source is valid, no stop zone is triggered, and
 `k` is an approach zone and the first zone that demands the smallest ratio
 pattern, `r`, which is below the pattern of 1.0. -/
 def evaluate_eq_approach_iff : Prop :=
@@ -102,7 +102,7 @@ def evaluate_eq_approach_iff : Prop :=
         NoStop (liveConfig cfg st zoneVerts claims).zones pts ∧
         IsBestApproach (liveConfig cfg st zoneVerts claims).zones pts k r
 
-/-- SECONDARY SPEC. **When the command is left alone (R14).** Iff the source
+/-- SECONDARY SPEC. **When the command is left alone.** Iff the source
 is valid, no stop zone is triggered, and no zone demands a ratio below 1: no
 slowdown zone with a ratio below 1 is triggered, and no approach zone that is
 enabled and has a shape is triggered or has a claim other than 1.0. -/
@@ -132,7 +132,7 @@ def shapeUnusable_refreshShapes : Prop :=
       (k : Nat),
     shapeUnusable (refreshShapes cfg shapes zoneVerts) k = shapeUnusable shapes k
 
-/-- SECONDARY SPEC. **A processed command (E8).** In the active phase a finite
+/-- SECONDARY SPEC. **A processed command.** In the active phase a finite
 command changes the state and is answered as follows, with `a` the demanded
 action. -/
 def step_cmd : Prop :=
@@ -172,7 +172,7 @@ def step_cmd_scan : Prop :=
     (step cfg st (.cmd now v scanPts zoneVerts claims)).1.scan = st.scan ∧
       (step cfg st (.cmd now v scanPts zoneVerts claims)).1.phase = st.phase
 
-/-- SECONDARY SPEC. R15: after a processed command, `prevZero` says whether
+/-- SECONDARY SPEC. After a processed command, `prevZero` says whether
 the velocity demanded for it was zero, published or not. -/
 def step_cmd_prevZero : Prop :=
   ∀ (cfg : Config)
@@ -187,7 +187,7 @@ def step_cmd_prevZero : Prop :=
     (step cfg st (.cmd now v scanPts zoneVerts claims)).1.prevZero =
       (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v
 
-/-- SECONDARY SPEC. R15: after a processed command, the stop stamp is `now` if
+/-- SECONDARY SPEC. After a processed command, the stop stamp is `now` if
 the demanded velocity is zero and the previous one was not; otherwise it is
 unchanged. -/
 def step_cmd_stopStamp : Prop :=
@@ -205,7 +205,7 @@ def step_cmd_stopStamp : Prop :=
           then now
       else st.stopStamp
 
-/-- SECONDARY SPEC. E8 step 4: after a processed command the shapes are the
+/-- SECONDARY SPEC. After a processed command the shapes are the
 refreshed ones, or unchanged if the source was invalid. -/
 def step_cmd_shapes : Prop :=
   ∀ (cfg : Config)
@@ -221,8 +221,8 @@ def step_cmd_shapes : Prop :=
       shapesAfter cfg st now scanPts zoneVerts
 
 /-- SECONDARY SPEC. **Processed (iff), for a command.** The output of a
-command is `silent` iff the node is not active (N4) or the command is not
-finite (R2). -/
+command is `silent` iff the node is not active or the command is not
+finite. -/
 def output_eq_silent_iff : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -234,7 +234,7 @@ def output_eq_silent_iff : Prop :=
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2 = .silent ↔
       st.phase ≠ .active ∨ v.finite = false
 
-/-- SECONDARY SPEC. **Velocity of a processed command (R15).** The demanded
+/-- SECONDARY SPEC. **Velocity of a processed command.** The demanded
 action, unless the velocity it yields is zero, the velocity demanded for the
 previous command was zero too, and the stop stamp is more than
 `stop_pub_timeout` before `now`: then none. -/
@@ -253,7 +253,7 @@ def velocity_cmd : Prop :=
         st.stopStamp + cfg.stopPubTimeout < now then none
       else some (evaluate cfg st now scanPts zoneVerts claims)
 
-/-- SECONDARY SPEC. **Report of a processed command (N13).** What the action
+/-- SECONDARY SPEC. **Report of a processed command.** What the action
 reports, unless that is what the previous processed command reported: then
 none. The velocity does not enter: a report is made also when the velocity is
 withheld. -/
@@ -285,7 +285,7 @@ def velocity_eq_none_or : Prop :=
       (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
         some (evaluate cfg st now scanPts zoneVerts claims)
 
-/-- SECONDARY SPEC. R15: the first zero after a non-zero velocity is always
+/-- SECONDARY SPEC. The first zero after a non-zero velocity is always
 published. -/
 def velocity_of_not_prevZero : Prop :=
   ∀ (cfg : Config)
@@ -367,7 +367,7 @@ def points_eq : Prop :=
 
 /-- SECONDARY SPEC. **The number of points is decided by the stored scan.** If
 the command's coordinates fit the scan, the scan has exactly as many points as
-it has valid readings (R4), whatever the coordinates are. The shim cannot add
+it has valid readings, whatever the coordinates are. The shim cannot add
 a point or drop one. -/
 def points_length : Prop :=
   ∀ (s : Scan) (c : List Coords) (h : s.fits c = true),

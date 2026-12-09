@@ -5,30 +5,32 @@
 
 The ROSlean collision monitor (`ros/roslean_collision_monitor`) run through
 the black-box harness that pins down upstream's `nav2_collision_monitor`
-(`ros/roslean_collision_monitor/test/`, findings in
-[UPSTREAM_BEHAVIOUR.md](UPSTREAM_BEHAVIOUR.md)), beside upstream's binary on
-random cases, under fault injection, and under load. Rule numbers `R…`,
-differences `D…` and trusted items `T…` are those of [SPEC.md](SPEC.md).
+(`ros/roslean_collision_monitor/test/`; its findings are a development
+record,
+[UPSTREAM_BEHAVIOUR.md](../../.dev/collision_monitor/UPSTREAM_BEHAVIOUR.md)),
+beside upstream's binary on random cases, under fault injection, and under
+load. The differences `D…` and `ND…` are those of
+[differences.md](differences.md).
 
-**Latest behavior results.** See [the final comparison](#after-the-fixes-of-the-review-cm5-task-t09) for the lifecycle node: 318 core checks, 289 Nav2 checks, 109 fault checks, and two randomized suites. The [fresh-machine audit](../AUDIT.md) covers the full ROS suite and a repeat of the command benchmark.
+**Latest behavior results.** See [the final comparison](#after-the-fixes-of-the-review-of-the-nav2-extension) for the lifecycle node: 318 core checks, 289 Nav2 checks, 109 fault checks, and two randomized suites. The [fresh-machine audit](../../.dev/AUDIT.md) covers the full ROS suite and a repeat of the command benchmark.
 
 **Earlier measurements.** The summary below describes the original comparison and the follow-up command-path optimization.
 
 - *Behaviour.* In every fixed scenario and every random case the Lean node
-  differs from upstream only where the SPEC says it does. No divergence in
+  differs from upstream only in the numbered differences. No divergence in
   the unsafe direction was found: in 65,056 commands of 720 random cases,
   run on each of two platforms, and in 34 million point tests against the
   core on each, upstream never stopped or slowed where the Lean node did
   not. The zones grow as stated and no more: the farthest point outside
   upstream's zone that the core counted was 3.409 mm for a circle (bound
   3.5) and 4.167 mm for a polygon (bound 4.4).
-- *Defects, fixed by task T03 (2026-11-24, after this document's runs).*
+- *Defects, fixed on 2026-11-24, after this document's runs.*
   Both of the two this document reported as open: the node no longer ends
-  on a `/clock` message with a negative time (SPEC D15; it answers with
+  on a `/clock` message with a negative time (D15; it answers with
   zero until the clock is usable again), and a command with 1080 stored
   readings costs 25.2 to 27.5 µs with two circle zones and 41.9 to 46.1 µs with two
   polygon zones in a hot loop on macOS, where it cost 208 µs and 640 µs
-  after the transform moved to C++ (T05b) and 2.7 ms and 3.1 ms when this
+  after the transform moved to C++ and 2.7 ms and 3.1 ms when this
   document's runs were made; the scan callback costs 15 µs where it cost
   240 µs. See [Defects](#defects) and
   [Cost of a command](#cost-of-a-command). The text of this item as it
@@ -37,44 +39,46 @@ differences `D…` and trusted items `T…` are those of [SPEC.md](SPEC.md).
   the model was extended for transforms (commit `91c21f9`): 0.4 ms for a
   1080-reading scan and two polygon zones, 50 to 70 times upstream. On the
   node as merged now, which applies an exact transform in Lean to every
-  reading at every command (T05's option B): 3 ms in a hot loop and 6 to
+  reading at every command (option B): 3 ms in a hot loop and 6 to
   8 ms at the rate a node is really called; through the nodes in the Linux
   container its median latency is 5.8 ms where upstream's is 0.26 ms, and
   with 10,000 readings it answers 532 of 1000 commands on macOS and 678 in
   the container where upstream answers 850. **Option B is being replaced** (the user's decision: the
-  transform moves to C++, task T05b), so the second set of figures
+  transform moves to C++), so the second set of figures
   describes code on its way out; the timing comparison must be repeated
-  after T05b and T06.
+  once the transform is in C++ and the node is a lifecycle node.
 - *Defects, fixed since the first draft of this document.* The shim was
   compiled without optimisation, and on macOS it then computed 2.6 % of the
   scan points one float32 step away from upstream's. The package now builds
-  optimised by default (review CM3/CM4, finding 5); both were re-measured
+  optimised by default; both were re-measured
   here and are gone.
 - *Memory.* Resident memory of the node over 32 minutes of load
   (1.15 million messages sent to it): after the first ten seconds it rises
   by 48 kB on macOS (to 26.1 MB) and by 84 kB in the Linux container (to
   77.1 MB). It does not grow in any way that matters in that time.
-- *The two documents.* SPEC and UPSTREAM_BEHAVIOUR.md contradict each other
-  in one place (how often a timeout is converted); the binary sides with the
-  SPEC. Every statement that only the SPEC makes and that could be put to
+- *The two readings of upstream.* The reading of its source and the
+  reading of its binary (UPSTREAM_BEHAVIOUR.md) contradict each other in
+  one place (how often a timeout is converted); the binary sides with the
+  reading of the source. Every statement that only that reading makes and
+  that could be put to
   the binary was confirmed (18 new scenarios), by both versions of upstream
   that were run.
 
 The original comparison ran on 2026-11-24 on two platforms, with the Lean node as
 on the branch `collision-monitor` at commit `b503265` (Lean 4.37.0-rc1):
-after the fixes of the review CM3/CM4 and after the core's model was
-extended for transforms and the lifecycle (task T05; the node itself, the
+after the fixes of an earlier review and after the core's model was
+extended for transforms and the lifecycle (the node itself, the
 C++ shim, is not extended yet and uses the new core through the old calls).
 The behavioural runs had been made on the node before that extension
 (commit `91c21f9`) first and were all repeated; every count of every run
 came out the same, on both platforms. The run times did not: see
 [Defects](#defects), 2. Where this document gives a number from the earlier
 node it says "before the extension". After these runs the user decided that
-the transform will be applied in C++ and not in Lean (option A; task T05b
-reworks the model). Behaviour is expected to stay as measured here, and
+the transform will be applied in C++ and not in Lean (option A; the model
+is reworked for it). Behaviour is expected to stay as measured here, and
 must be re-checked; every cost and latency figure of the merged node is
-labelled "option B, being replaced" and has to be measured again after T05b
-and T06.
+labelled "option B, being replaced" and has to be measured again once
+the transform is in C++ and the node is a lifecycle node.
 
 | | macOS | Linux |
 | --- | --- | --- |
@@ -103,14 +107,14 @@ on Linux by the step of `bench/cm_linux/run.sh` given in the last column.
 | Lean node, fixed scenarios and probes | `scenario.py NODE --profile profile_roslean` (ctest `roslean_scenario`) | 77 scenarios, 318 checks, 0 failures; 1 not run (replaced) | the same | `scenarios` |
 | Upstream, fixed scenarios | `scenario.py UPSTREAM` | 55 scenarios, 277 checks, 0 failures | the same | `scenarios` |
 | Reference node | `scenario.py reference_node.py --no-tf --skip negative-stamp` | 45 scenarios, 238 checks, 0 failures; 9 skipped (transforms) | the same | `scenarios` |
-| Upstream, statements that only the SPEC makes | `scenario.py UPSTREAM --profile profile_upstream --own` (ctest `upstream_probes`) | 18 scenarios, 48 checks, 0 failures | the same | `scenarios` |
+| Upstream, statements that only our reading of its source makes | `scenario.py UPSTREAM --profile profile_upstream --own` (ctest `upstream_probes`) | 18 scenarios, 48 checks, 0 failures | the same | `scenarios` |
 | Lean node beside upstream, random | `random_diff.py NODE UPSTREAM A B --roslean`, seeds 0 to 599 in six processes of 100 | 0 cases outside the bounds, 54,043 commands; none retried | the same | `random` |
 | The same with the scan frame turned | `… --roslean --yaw`, seeds 1000 to 1119 in two processes | 0 cases outside the bounds, 11,013 commands | the same | `random` |
 | Can that test fail? | `… 0 3 --roslean --self-test swap`, `… shrink` | violations reported in 3 of 3 cases, and in 1 of 3 | the same | `selftest` |
 | Core against upstream's zone tests, point by point | `band_bounds 100000 7` (ctest `band_bounds` with 20,000) | 34.0 million points, 340 zones: both bounds hold | the same | `points` |
 | Fault injection, both nodes | `fault_injection.py NODE UPSTREAM --big` (ctest `roslean_fault_injection` without the large scans; `pixi run cm-faults`) | 23 cases, 124 checks, 122 as expected; one case kills the node (2 checks) | the same | `faults` |
 | Quality of service and bursts | `probe_qos.py NODE --no-state-topic`, `probe_qos.py UPSTREAM` | as upstream | as upstream | `qos` |
-| Cost of a command | `cmd_cost` (ctest `roslean_cmd_cost`; since T03 it asserts a budget and passes) | [below](#cost-of-a-command) | not repeated after T03 | `ctest` |
+| Cost of a command | `cmd_cost` (ctest `roslean_cmd_cost`; it now asserts a budget and passes) | [below](#cost-of-a-command) | not repeated since the budget was added | `ctest` |
 | Per-call latency in process | `run_cm_bench.py core` | [below](#per-call-latency) | below | `bench` |
 | Latency through the nodes | `run_cm_bench.py node` | [below](#through-the-nodes) | below | `bench` |
 | Memory | `run_cm_bench.py soak --minutes 32`; `bench_cm --which lean --scan slow --soak 100000 --iters 1000000 --warmup 0` | [below](#memory) | below | `soak` |
@@ -120,7 +124,8 @@ The registered tests are listed under [Running it](#running-it).
 
 ## Behavioural differences from Nav2
 
-Every difference observed, with its number in the SPEC. "Seen in" names the
+Every difference observed, with its number in
+[differences.md](differences.md). "Seen in" names the
 scenario of `scenario.py` or `probes.py`, the case of `fault_injection.py`,
 or the random test.
 
@@ -140,8 +145,8 @@ or the random test.
 | D13 | `state_topic` publishes the acting zone | parameter refused; no state messages | `roslean-state-topic`; no scenario checks a state message for the Lean node |
 | D14 | a refused configuration fails the `configure` transition | exit code 1 | all refusals above, `triangle`, `probe-wrong-type` |
 
-New differences, not recorded in the SPEC: **none in behaviour**, on either
-platform. What the SPEC does not say is listed under [Defects](#defects):
+New differences, not recorded there: **none in behaviour**, on either
+platform. What was not recorded then is listed under [Defects](#defects):
 the abort on a negative `/clock` (the same as upstream, so not a
 difference) and the run time of the command path.
 
@@ -203,8 +208,8 @@ Of the 55 scenarios:
 | not run, replaced | 1: `boundary-vertices` needs four scan frames; replaced by four scenarios with one sensor pose each (`roslean-vertex-*`, three D4 checks) |
 
 Classification of the checks that fail without a profile: all are (a), a
-numbered difference of the SPEC. None is (b), a difference the SPEC does
-not record; none is (c), a defect of node, shim or model; none is (d), a
+numbered difference. None is (b), a difference that is not
+recorded; none is (c), a defect of node, shim or model; none is (d), a
 wrong expectation of the harness. The defects found came from the other
 tests.
 
@@ -233,7 +238,7 @@ their answers command by command. For this comparison (`--roslean`):
   the scans are aimed at a point of a zone's boundary (also at vertices), or
   up to 6 mm from it;
 - the answers are not compared bit for bit, nor with a tolerance. They are
-  judged by the two bounds of the SPEC (`test/cm_bounds.py`):
+  judged by two bounds (`test/cm_bounds.py`):
 
   **S, safe direction.** Whatever upstream counts, the Lean node counts. By
   the monotonicity theorem this means that what the Lean node demands is
@@ -250,7 +255,7 @@ their answers command by command. For this comparison (`--roslean`):
   products, the transform in double). Upstream's own answer is held against
   the same computation with a band of 1 nm, which it met for every command.
 
-  Each node's stop-publication state (R15) is followed from its own
+  Each node's stop-publication state is followed from its own
   outputs, because after a legitimate difference the two nodes can be at
   different points of that period.
 
@@ -398,78 +403,81 @@ boundary* a third are classified differently; how often that matters on a
 robot is the share of scan points that close to a boundary, times how
 often such a point decides `min_points`.
 
-## SPEC against UPSTREAM_BEHAVIOUR.md
+## The reading of upstream's source against the reading of its binary
 
-The SPEC was written from upstream's source, UPSTREAM_BEHAVIOUR.md (UB)
-from its binary, without sight of each other. Statements were compared one
+During development upstream's behaviour was written down twice, without
+sight of each other: from its source (`.dev/collision_monitor/SPEC.md`,
+"the source reading" below) and from its binary
+(`.dev/collision_monitor/UPSTREAM_BEHAVIOUR.md`, UB). Statements were compared one
 by one. Where only one document speaks, or the two differ, the statement
 was put to the binary: by an existing scenario, or by one of the 18 new
 ones in `test/probes.py` (expectations: what the binary did; the session
 that wrote them notes that all 18 passed at the first run, i.e. every
-prediction made from the SPEC was right). Here the 18 were run on upstream
+prediction made from the source reading was right). Here the 18 were run on upstream
 1.3.12 (macOS) and 1.3.14 (Linux): 48 checks, 0 failures on each.
 
 **They disagree.**
 
-| Statement | SPEC | UB | Binary |
+| Statement | Source reading | UB | Binary |
 | --- | --- | --- | --- |
-| Conversion of `source_timeout` | R17: the source's default is the node's timeout converted to ns, back to seconds, and to ns again; 2.094 s becomes 2,093,999,998 ns | finding 16: "Rounding enters once, when the parameter is converted" | **SPEC.** `probe-timeout-converted-twice`: a scan 2,093,999,998 ns old is used, one 2,093,999,999 ns old is too old. UB's example, 1.001, is a value that loses nothing the second time. UB corrected |
-| A scan stamped in the future | R7: "is never too old" | finding 5: a negative `source_timeout` rejects every scan not stamped that far ahead | **UB**, for negative timeouts (`timeout-negative`). R7's formula is right; its sentence holds for timeouts that are not negative. No consequence for the Lean node, which refuses them (D9) |
-| A zone with `min_points <= 0` | R11 with R8: triggers without any point, also when there is no scan and the timeout is 0 | finding 18: "triggered by any usable scan" | **SPEC**: `probe-min-points-zero-no-scan` stops with no scan at all |
+| Conversion of `source_timeout` | The source's default is the node's timeout converted to ns, back to seconds, and to ns again; 2.094 s becomes 2,093,999,998 ns | finding 16: "Rounding enters once, when the parameter is converted" | **Source reading.** `probe-timeout-converted-twice`: a scan 2,093,999,998 ns old is used, one 2,093,999,999 ns old is too old. UB's example, 1.001, is a value that loses nothing the second time. UB corrected |
+| A scan stamped in the future | "Is never too old" | finding 5: a negative `source_timeout` rejects every scan not stamped that far ahead | **UB**, for negative timeouts (`timeout-negative`). The source reading's formula is right; its sentence holds for timeouts that are not negative. No consequence for the Lean node, which refuses them (D9) |
+| A zone with `min_points <= 0` | Triggers without any point, also when there is no scan and the timeout is 0 | finding 18: "triggered by any usable scan" | **Source reading**: `probe-min-points-zero-no-scan` stops with no scan at all |
 
-**Only the SPEC says it; the binary agrees.**
+**Only the source reading says it; the binary agrees.**
 
-| Statement (SPEC) | Scenario |
+| Statement (source reading) | Scenario |
 | --- | --- |
-| R17: a timeout given to the source itself is converted once (2.094 s: 2,093,999,999 ns) | `probe-timeout-of-source` |
-| R15/R17: `stop_pub_timeout` is converted once (UB: "not probed") | `probe-stop-pub-decimal` |
-| R7: a positive timeout below 1 ns is 0, i.e. the check is off | `probe-timeout-below-1ns` |
+| A timeout given to the source itself is converted once (2.094 s: 2,093,999,999 ns) | `probe-timeout-of-source` |
+| `stop_pub_timeout` is converted once (UB: "not probed") | `probe-stop-pub-decimal` |
+| A positive timeout below 1 ns is 0, i.e. the check is off | `probe-timeout-below-1ns` |
 | D9: a negative `stop_pub_timeout` publishes zero once per stop | `probe-stop-pub-negative` |
-| R6: a disabled source contributes no points and cannot cause a stop, also when no scan ever came | `probe-source-disabled` |
-| R11: a disabled zone is skipped | `probe-zone-disabled` |
-| R11: `max_points` replaces `min_points` by `max_points + 1` | `probe-max-points` |
+| A disabled source contributes no points and cannot cause a stop, also when no scan ever came | `probe-source-disabled` |
+| A disabled zone is skipped | `probe-zone-disabled` |
+| `max_points` replaces `min_points` by `max_points + 1` | `probe-max-points` |
 | D10: `min_points` is read into 32 bits; 2³² + 1 is 1 | `probe-min-points-wraps` |
-| R9: the sign of the radius is lost | `probe-radius-negative` |
-| R13: a ratio of +∞ or NaN never takes effect | `probe-ratio-inf`, `probe-ratio-nan` |
+| The sign of the radius is lost | `probe-radius-negative` |
+| A ratio of +∞ or NaN never takes effect | `probe-ratio-inf`, `probe-ratio-nan` |
 | D5: a ratio of −0.0 gives zero (the binary publishes negative zeros) | `probe-ratio-negative-zero` |
-| R13: of two triggered slowdown zones with equal ratios the earlier acts (UB: "the smallest resulting velocity wins, whatever the order") | `probe-equal-ratios`, `-reversed` (by the state topic) |
-| R17: a parameter of the wrong type makes configuration fail | `probe-wrong-type` (`radius: 1`) |
-| R17: `min_points` defaults to 4, `slowdown_ratio` to 0.5 | `probe-defaults` |
+| Of two triggered slowdown zones with equal ratios the earlier acts (UB: "the smallest resulting velocity wins, whatever the order") | `probe-equal-ratios`, `-reversed` (by the state topic) |
+| A parameter of the wrong type makes configuration fail | `probe-wrong-type` (`radius: 1`) |
+| `min_points` defaults to 4, `slowdown_ratio` to 0.5 | `probe-defaults` |
 | D8: `sec = -1` with `nanosec ≥ 10⁹` is refused by upstream although the sum is positive | fault case `negative-stamp-nanosec`: upstream aborts |
 | D6: components above about 10¹⁵⁴ are not slowed | fault case `extreme-commands-slowdown` |
-| A2: after a backward jump of the clock zero keeps being published | fault case `clock-backwards` |
+| After a backward jump of the clock zero keeps being published | fault case `clock-backwards` |
 
-**Only the SPEC says it; not put to the binary.** R19 (commands dropped
-while the node is inactive; `~/toggle`; `enabled` changed at run time); D7
+**Only the source reading says it; not put to the binary.** Commands
+dropped while the node is inactive, `~/toggle`, and `enabled` changed at
+run time; D7
 (two clock readings); D9 (non-finite and huge timeouts are undefined
 behaviour upstream); D14 (the unconfigured process stays up; the harness
 sees the failed transition only); the defaults of the timeouts and topic
-names in R17, which the test configuration always sets; R2's log message.
+names, which the test configuration always sets; the log message for a
+command that is not finite.
 
 **Only UB says it.**
 
-| Statement (UB) | Relation to the SPEC and the Lean node |
+| Statement (UB) | Relation to the source reading and the Lean node |
 | --- | --- |
-| 10: a missing transform delays the stop by `transform_tolerance` of node time; no answer at all while a simulated clock stands still | Not in the SPEC. The Lean node answers at once (`transform-wait`); covered by D11, "accepted and ignored" |
-| 10: with `base_shift_correction: true` a transform from `odom` is needed even for a scan in the base frame | Not in the SPEC; the Lean node refuses the setting (D11) |
-| 11: of N commands sent back to back only some are answered | Follows from R18 (keep-last 1). The Lean node behaves alike (measured) |
-| 12: the state topic reports changes of the zone name only | Outside the SPEC's subset (D13) |
-| 15: of the four corners of the square only (−0.5, 0.5) is inside | Follows from R10; not stated. Lean node: all four inside (D4) |
-| 13: float32 details (at the float32 nearest −π/2 the point is exactly on the edge; the 361-ray sum ends 1.1·10⁻⁵ rad short) | Consequences of R3. Reproduced by the shim's `encode_scan`; not distinguishable through the Lean node's zones (see above) |
-| 21: before the first `/clock` message the clock reads 0 | Not in the SPEC. The Lean node behaves alike (`before-clock`) |
-| 19: a negative reading with a negative `range_min` is a point behind the sensor | Follows from R3 and R4. The Lean node behaves alike (`invalid-ranges`) |
-| 23: quality of service of each topic | R18 says the same of the command topics and the scan. The Lean node has the same settings (`probe_qos.py`) |
+| 10: a missing transform delays the stop by `transform_tolerance` of node time; no answer at all while a simulated clock stands still | Not in the source reading. The Lean node answers at once (`transform-wait`); covered by D11, "accepted and ignored" |
+| 10: with `base_shift_correction: true` a transform from `odom` is needed even for a scan in the base frame | Not in the source reading; the Lean node refuses the setting (D11) |
+| 11: of N commands sent back to back only some are answered | Follows from the command subscription keeping one message (keep-last 1). The Lean node behaves alike (measured) |
+| 12: the state topic reports changes of the zone name only | Outside the subset built at the time (D13) |
+| 15: of the four corners of the square only (−0.5, 0.5) is inside | Follows from the edge rule of upstream's polygon test; not stated. Lean node: all four inside (D4) |
+| 13: float32 details (at the float32 nearest −π/2 the point is exactly on the edge; the 361-ray sum ends 1.1·10⁻⁵ rad short) | Consequences of the points being computed in single precision. Reproduced by the shim's `encode_scan`; not distinguishable through the Lean node's zones (see above) |
+| 21: before the first `/clock` message the clock reads 0 | Not in the source reading. The Lean node behaves alike (`before-clock`) |
+| 19: a negative reading with a negative `range_min` is a point behind the sensor | Follows from how a point is computed and which readings are valid. The Lean node behaves alike (`invalid-ranges`) |
+| 23: quality of service of each topic | The source reading says the same of the command topics and the scan. The Lean node has the same settings (`probe_qos.py`) |
 
-Everything else is said by both in compatible words: triggers (R1, UB 2),
-non-finite commands (R2, UB 7), which readings count (R4, UB 19), the scan
-received last (R5, UB 5), age by header stamp and its exact boundary (R7,
-UB 5 and 16), no scan and timeout 0 (R8, UB 4 and 21), strict circle (R9,
-UB 14), polygon edges and the four-vertex minimum (R10, UB 8 and 15),
-`min_points` as "at least" (R11, UB 18), stop before slowdown and the
-strictly smaller norm (R12, R13, UB 9), `stop_pub_timeout` (R15, UB 3),
-three components and the copied header (R16, UB 6 and 22), `ranges` alone
-deciding the number of readings (R3, UB 20), and the abort on a negative
-stamp (D8, UB 1).
+Everything else is said by both in compatible words: triggers (UB 2),
+non-finite commands (UB 7), which readings count (UB 19), the scan received
+last (UB 5), age by header stamp and its exact boundary (UB 5 and 16), no
+scan and timeout 0 (UB 4 and 21), strict circle (UB 14), polygon edges and
+the four-vertex minimum (UB 8 and 15), `min_points` as "at least" (UB 18),
+stop before slowdown and the strictly smaller norm (UB 9),
+`stop_pub_timeout` (UB 3), three components and the copied header (UB 6 and
+22), `ranges` alone deciding the number of readings (UB 20), and the abort
+on a negative stamp (D8, UB 1).
 
 ## Fault injection
 
@@ -485,7 +493,7 @@ for the number of commands answered in a burst.
 | --- | --- | --- |
 | Scans cease | passes until the scan is exactly `source_timeout` old; stop 1 ns later; zero for `stop_pub_timeout`, then silence; passes when scans return | same |
 | No scan ever | stop | same |
-| 360 readings, all NaN, all +∞ or all −∞ | **passes** (free space, R4; SPEC open decision 1) | same |
+| 360 readings, all NaN, all +∞ or all −∞ | **passes** (free space: a reading that is not valid is no obstacle) | same |
 | NaN and ∞ among three valid readings in the stop zone | stop | same |
 | `range_max` +∞ with every reading +∞ | passes (points saturate at 1000 m) | passes |
 | `range_min` or `range_max` NaN; `range_min > range_max`; both −∞ | passes (no reading valid) | same |
@@ -500,25 +508,25 @@ for the number of commands answered in a burst.
 | Stamp of −1 s | stop (stamp taken as 0, D8); next good scan passes | **aborts** at the next command |
 | Stamp `sec = -1, nanosec = 2·10⁹`; `sec = -2³¹` | stop | aborts |
 | Clock at 0.25 s, scan stamped −5 s | **used as fresh** (D8): stops for an obstacle scan, passes for a clear one, until the clock passes `source_timeout` | aborts |
-| Stamp in 2038 | used, and still 100,000 s later with no further scan (R7) | same |
-| An older clear scan arriving after a newer obstacle scan | the last received counts: passes (R5) | same |
-| Commands with NaN or ±∞ in any of the six components, also with an obstacle in the stop zone | nothing published (R2) | same |
+| Stamp in 2038 | used, and still 100,000 s later with no further scan (a scan stamped in the future is never too old) | same |
+| An older clear scan arriving after a newer obstacle scan | the last received counts: passes | same |
+| Commands with NaN or ±∞ in any of the six components, also with an obstacle in the stop zone | nothing published | same |
 | Commands of ±1.7·10³⁰⁸ and 5·10⁻³²⁴, no obstacle | pass unchanged | same |
 | The same in a slowdown zone | halved; the subnormal becomes 0.0 (D6) | passed unslowed |
 | 1000 commands back to back, twice | macOS: 20 and 18 answered; Linux: 10 and 10; then normal | macOS: 22 and 20; Linux: 10 and 10 |
 | 500 scans back to back | the last counts | same |
 | Scan in a foreign frame; empty frame name; base frame name with a blank or a slash; a name of 100,000 characters | stop (D11), also discarding the stored scan | stop (no transform) |
-| Clock jumps back 50 s, 100 s, to 0 | an expired scan is used again; a stop period that began "later" publishes zero again (A2) | same |
-| **`/clock` message of −5 s** | when this document's runs were made: **aborts** (defect 1). Since T03: zero velocity for every command until a usable `/clock` message arrives, then as before (D15) | aborts |
+| Clock jumps back 50 s, 100 s, to 0 | an expired scan is used again; a stop period that began "later" publishes zero again | same |
+| **`/clock` message of −5 s** | when this document's runs were made: **aborts** (defect 1). Now: zero velocity for every command until a usable `/clock` message arrives, then as before (D15) | aborts |
 
 When these runs were made one input crashed the Lean node, on both
-platforms (exit by signal 6). Since task T03 none does: the case
+platforms (exit by signal 6). Now none does: the case
 `clock-negative` (a `/clock` of −5 s, of −1 ns short of 0, of −2³¹ s, each
 followed by a usable one) passes with upstream beside the node and gone
 after the first message; all 23 cases, 129 checks, 0 failures on macOS and
 in the Linux container (`bench/results/cm_comparison/t03/fault_injection.log`,
 `…/t03/linux/fault_injection.log`). Everything else
-is handled, and handled as the SPEC says.
+is handled, and handled as stated.
 
 ## Defects
 
@@ -528,10 +536,10 @@ not under fault injection, not in the point test.
 
 ### Open
 
-None known. The two that this document reported as open were fixed by task
-T03; they follow.
+None known. The two that this document reported as open have been
+fixed; they follow.
 
-### Fixed by task T03
+### Fixed after this document's runs
 
 Found in the node, the shim or the model (category c). Each had a registered
 test that was expected to fail; both tests are ordinary tests now.
@@ -544,7 +552,7 @@ test that was expected to fail; both tests are ordinary tests now.
    comes from rclcpp's time source, which by default runs in a thread of its
    own, where the node cannot catch it.
 
-   *The fix* (SPEC D15, T9). The node is created with
+   *The fix* (D15). The node is created with
    `use_clock_thread(false)`, so the `/clock` subscription is served by the
    executor that spins the node; the exception leaves `spin()`, `main`
    catches it and spins again (the message has been taken; the next one is
@@ -581,15 +589,15 @@ test that was expected to fail; both tests are ordinary tests now.
 2. **A command was slow.** Each command tests every stored reading against
    every zone in exact integer arithmetic. When this document's runs were
    made the model also applied an exact transform to every reading at every
-   command (T05's option B: 2.7 ms and 3.1 ms per command at 1080 readings;
+   command (option B: 2.7 ms and 3.1 ms per command at 1080 readings;
    the table that stood here is under
    [Per-call latency](#per-call-latency)). The transform has since moved to
-   C++ (T05b), and the model no longer has `Xform.pointMm`, by which the
-   first version of this item explained the cost. What remained after T05b,
+   C++, and the model no longer has `Xform.pointMm`, by which the
+   first version of this item explained the cost. What remained after that,
    measured by `cmd_cost` on macOS at 1080 readings: 208 µs with two
    circles and 640 µs with two 4-vertex polygons. Where that time went:
    about 135 µs in the conversion of the coordinates to millimetres and
-   50 µs in the three lists the points passed through (T05b's experiment:
+   50 µs in the three lists the points passed through (an experiment:
    the conversion replaced by a constant); the rest, 18 µs for circles and
    about 430 µs for polygons, in the zone tests. Why, read in the source
    and not profiled part by part: each coordinate was a `Nat` pattern, and
@@ -620,19 +628,19 @@ test that was expected to fail; both tests are ordinary tests now.
    ([Cost of a command](#cost-of-a-command)).
 
    *Test:* `roslean_cmd_cost`, no longer `WILL_FAIL`. It asserts the budget
-   below in place of T02's line of 25 ns per reading and zone.
+   below in place of the earlier line of 25 ns per reading and zone.
 
-   *Not done:* the crossing count of R10 is still made for every point.
+   *Not done:* the crossing count of the polygon test is still made for every point.
    Skipping it for points beside the bounding box needs a proof that a
    closed polygon is crossed an even number of times, which is not there.
    And each command still builds the points anew from the bytes (one small
    object per valid reading); that is what a command with coordinates of
-   its own, as SPEC_NAV2 has it, needs anyway.
+   its own needs anyway.
 
 ### Fixed since the first draft
 
 The first draft of this document (2026-11-23) listed two more, both about
-the build. The review CM3/CM4 found them independently (finding 5) and the
+the build. A review found them independently and the
 package was changed before this document was finished. Re-measured here:
 
 3. **The shim was compiled without optimisation.** `pixi run build` sets no
@@ -643,7 +651,7 @@ package was changed before this document was finished. Re-measured here:
    first draft measured 165 µs for the unoptimised node. All measurements
    below are of the optimised node.
 
-4. **T2: the shim's points were not always upstream's, to the last bit.**
+4. **The shim's points were not always upstream's, to the last bit.**
    Compiled without optimisation the node called `sinf` and `cosf`, upstream's
    binary `__sincosf_stret`, and Apple's library returns a different float32
    from the two for 2.6 % of angles. Now both binaries import the same
@@ -658,11 +666,11 @@ package was changed before this document was finished. Re-measured here:
 
 Notes that are not defects of the node:
 
-- D8's early-clock case is as the SPEC describes it and was seen: with the
+- D8's early-clock case is as differences.md describes it and was seen: with the
   clock below `source_timeout`, a clear scan with a negative stamp lets
-  commands pass. Upstream is dead at that point. REVIEWS, CM1/CM2 finding 9,
-  proposes a separate input for a negative `sec`; this run supports it.
-- Scans that consist only of NaN or ∞ pass, as upstream (open decision 1).
+  commands pass. Upstream is dead at that point. A review
+  proposed a separate input for a negative `sec`; this run supports it.
+- Scans that consist only of NaN or ∞ pass, as upstream.
 
 ### Found in the harness and fixed (category d)
 
@@ -682,8 +690,7 @@ When this document was finished:
 
 - **A crash of `scenario.py`.** `reference_scenario` once ended with
   `IndexError` at `get_publishers_info_by_topic('cmd_vel_out')[0]`, right
-  after `wait_connected` had counted one publisher (report of task T01;
-  seen once, under load, not reproduced here). `wait_connected` required
+  after `wait_connected` had counted one publisher (seen once, under load, not reproduced here). `wait_connected` required
   its conditions once and then spun for half a second, in which the count
   can change: the graph can still show the node of the previous run, or the
   node has died. It now requires the conditions before and after that half
@@ -704,12 +711,12 @@ When this document was finished:
 
 **Read this first.** Every cost and latency figure of this section that is
 not marked "before the extension" was measured on the node as merged at
-`b503265`, that is with T05's exact transform in Lean (option B). The user
+`b503265`, that is with the exact transform in Lean (option B). The user
 has since decided that the transform is applied in C++ (option A); the
-model is being reworked (task T05b) and the node follows (T06). So these
+model is being reworked and the node follows. So these
 figures describe code that is being replaced. They are kept because they
 are what was measured and because they are the reason to look at the cost
-again; **the timing comparison must be repeated after T05b and T06.** The
+again; **the timing comparison must be repeated after that.** The
 figures "before the extension" (commit `91c21f9`) are given alongside.
 
 In the manner of [BENCHMARK.md](../twist_mux/BENCHMARK.md). Sources:
@@ -730,7 +737,7 @@ measured in the same process or at the same time on the same messages and
 can be compared with each other; a macOS table and a Linux table can not,
 beyond the order of magnitude.
 
-Upstream converts a scan to points when a command arrives (R3). The Lean
+Upstream converts a scan to points when a command arrives. The Lean
 node computes the points in the scan's frame when the scan arrives and
 places them in the base frame, in millimetres, when a command arrives
 (since the extension of the model; before it, both were done when the scan
@@ -887,7 +894,7 @@ Reading (option B, being replaced, unless it says "before"):
 
 ### Cost of a command
 
-Added by task T03; everything in this section was measured on 2026-11-24 on
+Added after the original comparison; everything in this section was measured on 2026-11-24 on
 the two platforms of this document, on the branch
 `claude/cm-comparison-defects` (`cmd_cost`, the runs through the nodes and
 everything on Linux at commit `1c68b38`; `bench_cm` on macOS at `771c053`,
@@ -902,7 +909,7 @@ zone is evaluated in full. Microseconds per command; "now" is the lowest
 and the highest of five runs of the program. (The columns before are
 single medians of the program as it was, on macOS.)
 
-| Stored readings | Zones | Before T05 (`91c21f9`, T02) | After T05b (`55dcc45`) | Now, macOS | Now, Linux | Budget |
+| Stored readings | Zones | Before the extension (`91c21f9`) | Transform in C++ (`55dcc45`) | Now, macOS | Now, Linux | Budget |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: |
 | 360 | two circles | | | 9.1 to 14.1 | 10.9 to 13.8 | 50 |
 | 360 | two 4-vertex polygons | | | 15.2 to 22.4 | 17.2 to 21.1 | 50 |
@@ -918,8 +925,8 @@ lowest of three. With one command every 20 ms, as a node gets them, the
 same call at 1080 readings took 65 to 136 µs (circles) and 63 to 208 µs
 (polygons) on macOS and 158 to 173 µs and 232 to 253 µs in the container: a
 thread that wakes from sleep runs up to five times slower than in a hot
-loop, and how much slower differs from run to run (T05b measured 864 µs
-and 2.5 ms on the code before, four times its hot figures).
+loop, and how much slower differs from run to run (864 µs
+and 2.5 ms were measured on the code before, four times its hot figures).
 
 **The budget** proposed for a command, back to back, with two zones of
 either kind: 50 µs at 360 stored readings, 150 µs at 1080, 1.5 ms at
@@ -1005,7 +1012,7 @@ the runs of this document it took 340 to 780 times upstream's on macOS.
 and the core decodes the ranges and keeps the bytes. Upstream stores a
 pointer (0.04 µs) and does all its work in the command. In the runs of
 this document the scan callback took 210 to 230 ns per reading, and still
-225 ns after the first step of task T03 (240 to 250 µs at 1080 readings,
+225 ns after the first step of the fix (240 to 250 µs at 1080 readings,
 `bench/results/cm_comparison/t03/at_759d895/`): the scan call decoded the
 coordinates of every record into a list of pairs of `Nat` patterns, which
 nothing but the theorems read any more. Now the monitor keeps the bytes,
@@ -1137,7 +1144,7 @@ direction was recorded (0 of 850, 5 of 846 and 1 of 545 answers differ at
 the three sizes) and one after (none differ at any size).
 
 Reading (all of it with the exact transform in Lean, option B, which is
-being replaced; to be repeated after T05b and T06):
+being replaced; to be repeated afterwards):
 
 - **Latency.** In the Linux container the middleware takes 0.2 to 0.4 ms,
   and the node's own time is what is left: the Lean node's median is 3.2 ms
@@ -1240,22 +1247,21 @@ integration branch changed; there is no memory curve of that node from
 this work. The in-process soak (`bench_cm --soak`) was not completed
 either; see below.
 
-## The Nav2 extension (review CM5, task T08)
+## The Nav2 extension
 
 Run on 2026-11-24 on macOS arm64 (18 cores), the node of commit `e481459`
 (lifecycle node, transforms from TF, zones fed by a topic, state topic)
 beside upstream 1.3.12 from the pixi environment. The sections above
 describe the node before the extension where they speak of D2, D11, D13 and
 of `roslean_sensor_pose`; the numbers here are the node as it is now.
-Findings: `docs/REVIEWS.md`, "CM5".
 
 | Run | Command (in `ros/roslean_collision_monitor/test`, `NODE` the Lean node, `UP` upstream) | Result |
 | --- | --- | --- |
 | Fixed scenarios | `scenario.py NODE --profile profile_roslean` | 0 failures in 318 checks, 73 scenario runs; stated differences that occurred: D1 1, D4 20, D5 3, D6 1, D8 1, D9 2, D10 2 |
 | The same with state messages compared | a copy of the profile with `STATE_TOPIC = True` | 32 failures in 318 checks, all state messages, no velocity (classified below) |
 | Scenarios of the extension | `scenario_nav2.py NODE --profile profile_roslean_nav2` | 0 failures in 246 checks, 35 scenario runs, 2 not run (`footprint-approach-unchanged`, `shift-interpolation`); ND4 2, ND5 1, ND6 2, ND11 3 |
-| Random cases | `random_diff.py NODE UP a b --roslean`, seeds 0 to 299 in six processes of 50 (`review/collision_monitor/nav2/run_review_random.sh diff OUT 6 50 180`) | 300 cases, 26,951 commands, 16,092 scans: 0 cases outside the bounds of D4, 0 passed only on the slow retry |
-| Random cases of the extension | `random_nav2.py NODE UP a b`, seeds 0 to 299 in six processes of 50 (`run_review_random.sh nav2 OUT 6 50 180`) | 300 cases, 16,797 commands: 0 cases in which either node disagrees with the model of N4–N7, N13, N23–N27, N32–N35 (velocities and state messages), 0 retried |
+| Random cases | `random_diff.py NODE UP a b --roslean`, seeds 0 to 299 in six processes of 50 (`.dev/review/collision_monitor/nav2/run_review_random.sh diff OUT 6 50 180`) | 300 cases, 26,951 commands, 16,092 scans: 0 cases outside the bounds of D4, 0 passed only on the slow retry |
+| Random cases of the extension | `random_nav2.py NODE UP a b`, seeds 0 to 299 in six processes of 50 (`run_review_random.sh nav2 OUT 6 50 180`) | 300 cases, 16,797 commands: 0 cases in which either node disagrees with the model of the lifecycle, the state topic, the transforms and the topic zones (velocities and state messages), 0 retried |
 
 **Classification of every difference between the two nodes.**
 
@@ -1272,17 +1278,17 @@ No case in these runs has upstream stopping or slowing and the Lean node
 not. The two cases the review found where it happens or where the node
 hangs are outside what the scenarios and the generators produce (a polygon
 message with a NaN vertex other than the one arrangement of `polygon-topic`;
-a backward clock jump during a wait for a transform): REVIEWS.md, CM5,
-findings 1 and 2, with `review/collision_monitor/nav2/review_probe.py
-nan-vertex` and `wait-clock-reset`.
+a backward clock jump during a wait for a transform):
+`.dev/review/collision_monitor/nav2/review_probe.py nan-vertex` and
+`wait-clock-reset`.
 
-**Nav2's own launch file** (`review/collision_monitor/nav2/run_bringup.sh OUT
+**Nav2's own launch file** (`.dev/review/collision_monitor/nav2/run_bringup.sh OUT
 node|component`): `navigation_launch.py` of `nav2_bringup` 1.3.12 with
 `package='roslean_collision_monitor'` in the monitor's `Node` action
 (`use_composition:=False`), or package and plugin
 (`roslean_collision_monitor::CollisionMonitorNode`) changed in its
 `ComposableNode` and loaded into `component_container_isolated`;
-`nav2_params.yaml` with the fixed-polygon edit of SPEC_NAV2 8.6; wall clock;
+`nav2_params.yaml` with fixed `points` given to its polygon zones; wall clock;
 static transforms and a scan from a test script, no simulator. In both forms
 Nav2's lifecycle manager configured, activated and bonded the node with the
 other servers ("Managed nodes are active"); a command of 0.2 m/s sent to
@@ -1299,23 +1305,22 @@ Not run in this review: the Linux container (`bench/cm_linux`), so its
 image was not changed either; soaks; benchmarks; `component_container` and
 `component_container_mt`.
 
-## After the fixes of the review CM5 (task T09)
+## After the fixes of the review of the Nav2 extension
 
-Run on 2026-11-24 on macOS arm64 (18 cores), on the final tree of task T09
+Run on 2026-11-24 on macOS arm64 (18 cores), on the tree with those fixes
 (branch `claude/cm-nav2-fixes`), the Lean node beside upstream 1.3.12 from
 the pixi environment; and in the Linux image of `bench/cm_linux` (aarch64,
-Ubuntu 24.04, upstream 1.3.14 from apt), which since this task has
-`nav2_bringup` and the lifecycle manager. What changed in the node is in
-`docs/REVIEWS.md`, "CM5", last column: a zone demands its action after a
+Ubuntu 24.04, upstream 1.3.14 from apt), which since then has
+`nav2_bringup` and the lifecycle manager. What changed in the node: a zone demands its action after a
 polygon message with an unusable vertex (ND6); the wait for a transform
 ends when the clock jumps back by more than 3 s, and the TF buffer is
-cleared at the jump (N26, N28); a disabled zone is not published (N16);
-unusable `points` fall back to the topic (N29).
+cleared at the jump; a disabled zone is not published; unusable `points`
+fall back to the topic.
 
 | Run | Command (in `ros/roslean_collision_monitor/test`, `NODE` the Lean node, `UP` upstream) | Result |
 | --- | --- | --- |
 | Fixed scenarios | `scenario.py NODE --profile profile_roslean` (ctest `roslean_scenario`) | 0 failures in 318 checks, 73 scenario runs; D1 1, D4 20, D5 3, D6 1, D8 1, D9 2, D10 2: as before the fixes |
-| Scenarios of the extension, upstream | `scenario_nav2.py` (ctest `upstream_nav2_scenario`) | 0 failures in 299 checks, 46 scenario runs (9 scenarios with 43 checks are new in T09) |
+| Scenarios of the extension, upstream | `scenario_nav2.py` (ctest `upstream_nav2_scenario`) | 0 failures in 299 checks, 46 scenario runs (9 scenarios with 43 checks are new with the fixes) |
 | Scenarios of the extension, Lean node | `scenario_nav2.py NODE --profile profile_roslean_nav2` (ctest `roslean_nav2_scenario`) | 0 failures in 289 checks, 44 scenario runs, 2 not run (`footprint-approach-unchanged`, `shift-interpolation`); ND4 2, ND5 1, ND6 4, ND11 3 |
 | Fault injection | ctest `roslean_fault_injection` | 0 failures in 109 checks, 19 cases |
 | Bond and lifecycle manager | ctest `upstream_nav2_bond`, `roslean_nav2_bond` | passed (in `pixi run test-quick`: 17 tests, 0 failures) |
@@ -1375,8 +1380,8 @@ These limits apply to the original comparison. The final comparison above covers
   established. `pixi run test` on that day: every test passed, three only
   on a second run (two timed out while the machine slept; in
   `roslean_fault_injection`, case `dropped-scans`, upstream gave no answer
-  to the first command once). Its cost beside upstream's: SPEC_NAV2.md,
-  14.5. The rows of
+  to the first command once). Its cost beside upstream's:
+  `.dev/collision_monitor/SPEC_NAV2.md`, 14.5. The rows of
   the tables above that list `footprint-approach-unchanged` as not run on
   the Lean node are as they were when those runs were made; it runs and
   passes now.)
@@ -1403,7 +1408,8 @@ These limits apply to the original comparison. The final comparison above covers
   commands); the in-process soak (`bench_cm --soak`, 400,000 events) on
   both platforms; a profile of the command path. Also not made: a memory
   curve and a node-level direction count of the node before the extension.
-- **Everything about run time after T05b and T06.**
+- **Everything about run time of the node with the transform in C++ and
+  the lifecycle interface.**
 - **`pixi run test` as a whole** was not run for this document (the rule of
   the task: the orchestrator runs it once at the end). What was run instead
   is in the last line of the table at the top and under
@@ -1424,9 +1430,9 @@ container:
 | Test | What | macOS | Linux | Label |
 | --- | --- | ---: | ---: | --- |
 | `band_bounds` | core against upstream's zone tests, 6.8 million points | 35 s | 30 s | |
-| `roslean_cmd_cost` | a command is within the budget of [Cost of a command](#cost-of-a-command) (it was expected to fail until T03) | 6 s | not run as a test since (the program: within the budget) | |
+| `roslean_cmd_cost` | a command is within the budget of [Cost of a command](#cost-of-a-command) (it was expected to fail until the fix) | 6 s | not run as a test since (the program: within the budget) | |
 | `t2_point_as_upstream` | macOS only: the shim's point for one reading against upstream's bits | under 1 s | not registered | |
-| `roslean_fault_clock_negative` | a negative `/clock` message: the node answers zero and goes on, upstream is gone (D15; it was expected to fail until T03) | 8 s | not run as a test since (the case passes in `faults`) | |
+| `roslean_fault_clock_negative` | a negative `/clock` message: the node answers zero and goes on, upstream is gone (D15; it was expected to fail until the fix) | 8 s | not run as a test since (the case passes in `faults`) | |
 | `upstream_probes` | the 18 probes on upstream's binary | 35 s | 33 s | |
 | `roslean_scenario` | the Lean node through all scenarios and probes, differences stated per check | 274 s | 271 s | long |
 | `roslean_fault_injection` | 19 fault cases, upstream beside the node | 93 s | 92 s | long |
@@ -1440,12 +1446,12 @@ points (defect 2).
 
 Those that use topics have `ROS_DOMAIN_ID` 121, 92, 91, 120 and 93.
 Neither of the two tests that were expected to fail is marked `WILL_FAIL`
-any more. (The three `roslean_nav2_*` tests that task T07 added are, until
-the node has the lifecycle interface of T06.)
+any more. (The three `roslean_nav2_*` tests added for the Nav2 extension are, until
+the node has the lifecycle interface.)
 
 `pixi run test` as a whole was not run for this document. An estimate of
 its duration on this Mac: 34 minutes, namely the 22 minutes above plus
-what the other packages took when task T01 ran the whole (24 min 25 s in
+what the other packages took in an earlier run of the whole (24 min 25 s in
 all, of which this package's seven tests of that time take about 13
 today).
 `pixi run test-quick` took 7 min 9 s on macOS (11 tests, 0 failures).

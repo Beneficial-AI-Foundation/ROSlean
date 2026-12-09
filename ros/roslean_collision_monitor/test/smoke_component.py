@@ -18,7 +18,7 @@ zone and a command give zero and a state message; the manager reports the
 node active and bonded. Every wait has a deadline.
 
 What this does not show: a component has no `main` of its own, so the
-handling of an exception that leaves a callback (SPEC D15: a `/clock`
+handling of an exception that leaves a callback (D15: a `/clock`
 message with a negative time) is the container's, not this node's.
 """
 

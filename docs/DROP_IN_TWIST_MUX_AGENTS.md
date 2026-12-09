@@ -23,7 +23,8 @@ Stop before changing anything, and ask, in each of these cases:
 4. `elan` is not installed and you are not allowed to install software into
    the user's home directory (step 3).
 5. The node exits at start-up with a FATAL line (step 5). Typical causes: a
-   timeout that is NaN, infinite or ≥ 9.2e9 s (refused on purpose, SPEC D5);
+   timeout that is NaN, infinite or ≥ 9.2e9 s (refused on purpose, D5 of
+   [twist_mux/differences.md](twist_mux/differences.md));
    a timeout written as an integer (`0` instead of `0.0`) or a missing field
    (refused by upstream as well). Do not "fix" the user's configuration
    without asking, except for nothing: report the line.

@@ -2,11 +2,11 @@
 
 Used by `random_diff.py --roslean`. The ROSlean core tests points in integer
 millimetres against zones that are slightly larger than configured
-(docs/collision_monitor/SPEC.md, D3 and D4, "Safe direction"). So the two
+(docs/collision_monitor/differences.md, D3 and D4). So the two
 nodes may answer the same command differently when a point of the scan lies
 within a few millimetres of a boundary, and a bit-for-bit comparison would
-have to look away from boundaries. This module states instead what the SPEC
-promises, and checks exactly that, with boundary cases kept:
+have to look away from boundaries. This module states instead what D3 and
+D4 promise, and checks exactly that, with boundary cases kept:
 
   S  (safe direction) Every point that upstream counts as inside a zone is
      counted by ROSlean. Checked on the outputs alone, with no tolerance:
@@ -33,7 +33,7 @@ this module does not claim to know what upstream's double arithmetic
 decides; such a point may or may not count for upstream.
 
 The ROSlean node computes its own points. Built with optimisation (the
-default of its CMakeLists since the review CM3/CM4, finding 5) it makes the
+default of its CMakeLists) it makes the
 same library call as upstream, and smoke_conversions checks its points
 against upstream's loop bit for bit; with a sensor pose its rotation is its
 own (cos and sin of the yaw in double, upstream: the tf2 matrix of a
@@ -52,7 +52,7 @@ import math
 from cm_harness import bits, same_floats
 from cm_model import f32
 
-# SPEC, D4: how far outside the configured zone a point can lie and still
+# D4: how far outside the configured zone a point can lie and still
 # count as inside for ROSlean, in metres.
 GROWTH = {'circle': 3.5e-3, 'polygon': 4.4e-3}
 EPS = 1e-9
@@ -146,7 +146,7 @@ def outside_by(z, p):
 
 
 def demand(zones, triggered, v):
-    """The velocity demanded for command v when exactly these zones trigger (R12 to R14)."""
+    """The velocity demanded for command v when exactly these zones trigger."""
     req = v
     for z, t in zip(zones, triggered):
         if not t or z.action not in ('stop', 'slowdown'):
@@ -176,7 +176,7 @@ def at_least_as_restrictive(a, b):
 
 
 class Tracker:
-    """The stop-publication state (R15) of one node, followed from what it publishes."""
+    """The stop-publication state of one node, followed from what it publishes."""
 
     def __init__(self, stop_pub_timeout_ns):
         self.timeout = stop_pub_timeout_ns
@@ -199,7 +199,7 @@ def demanded(outs):
     """What a node demanded, from what it published in answer to a finite command.
 
     Nothing published means zero: a finite command is left unanswered only
-    when zero has been demanded for longer than stop_pub_timeout (R15).
+    when zero has been demanded for longer than stop_pub_timeout.
     """
     if not outs:
         return (0.0, 0.0, 0.0)
@@ -267,7 +267,7 @@ class Oracle:
           published_differ
                      what the two nodes published differs. More than `differ`:
                      after a difference the two can be at different points of
-                     their stop-publication periods (R15), so that one still
+                     their stop-publication periods, so that one still
                      publishes zero where the other is silent.
           ambiguous  a point in the growth band could change the answer
           reach      (metres, zone kind): how far outside upstream's zone the

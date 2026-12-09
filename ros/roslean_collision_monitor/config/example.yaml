@@ -5,10 +5,10 @@
 # one laser scan source; `circle` and `polygon` zones with fixed shapes, and
 # `polygon` zones whose shape arrives on a topic; the actions `stop` and
 # `slowdown`, which this file uses, and since 2026-12-01 `approach` (the
-# prediction of a collision is computed in C++ and trusted, not proved;
-# SPEC_NAV2.md, section 14). Anything else fails the `configure` transition with one message
-# that names every refused parameter (docs/collision_monitor/SPEC.md,
-# "Excluded features"; SPEC_NAV2.md, section 6).
+# prediction of a collision is computed in C++ and trusted, not proved).
+# Anything else fails the `configure` transition with one message that names
+# every refused parameter (docs/collision_monitor/differences.md, "Features
+# left out").
 #
 # The node is a lifecycle node, like upstream's: Nav2's lifecycle manager
 # configures and activates it (launch/collision_monitor_launch.py starts both).

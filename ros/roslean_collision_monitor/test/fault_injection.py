@@ -10,10 +10,10 @@ node that dies in one case is back for the next.
 
 For NODE the script asserts two things: the process is alive at the end of
 every case, and every command is answered as the case says. The expected
-answers are the ROSlean node's as the SPEC (docs/collision_monitor/SPEC.md)
-gives them. For UPSTREAM the expected answers are what its binary was seen
-to do, including where it dies; they are asserted too, so that the table in
-docs/collision_monitor/COMPARISON.md stays true.
+answers are the ROSlean node's: upstream's rules with the differences of
+docs/collision_monitor/differences.md. For UPSTREAM the expected answers are
+what its binary was seen to do, including where it dies; they are asserted
+too, so that the table in docs/collision_monitor/COMPARISON.md stays true.
 
 Options:
   --only A,B,...   run only these cases
@@ -110,7 +110,7 @@ CASES = {
         clock(T + s(1.5) + 1),
         cmd(V, 'still none, stop_pub_timeout after the stop began: zero still published', ZERO),
         clock(T + s(1.5) + 2),
-        cmd(V, '1 ns later: nothing is published any more (R15)', None),
+        cmd(V, '1 ns later: nothing is published any more', None),
         clock(T + s(600)),
         cmd(V, 'ten minutes without a scan: nothing', None),
         scan(CLEAR),
@@ -128,7 +128,7 @@ CASES = {
         clock(T), scan(NEAR),
         cmd(V, 'obstacle in the stop zone: stop', ZERO),
         scan(full(360, NAN)),
-        cmd(V, '360 readings, all NaN: free space, PASSES (R4; SPEC open decision 1)', V),
+        cmd(V, '360 readings, all NaN: free space, PASSES', V),
         scan(full(360, INF)),
         cmd(V, 'all +inf: passes', V),
         scan(full(360, -INF)),
@@ -139,7 +139,7 @@ CASES = {
     'limits-not-finite': [
         clock(T),
         scan(full(360, INF, range_max=INF)),
-        cmd(V, 'range_max +inf and every reading +inf (valid by R4): points in no zone, passes', V),
+        cmd(V, 'range_max +inf and every reading +inf (valid): points in no zone, passes', V),
         scan({'ranges': [-INF, INF, NAN, 1e38, -1e38, 0.25, 0.25, 0.25], 'angle_increment': 0.0,
               'range_min': -INF, 'range_max': INF}),
         cmd(V, 'limits -inf..+inf, three of eight readings in the stop zone: stop', ZERO),
@@ -239,7 +239,7 @@ CASES = {
         scan(CLEAR, raw_stamp=(2 ** 31 - 1, 999_999_999)),
         cmd(V, 'a clear scan stamped in 2038: used', V),
         clock(T + s(100000)),
-        cmd(V, '... and still used 100,000 s later with no further scan (R7: never too old)', V),
+        cmd(V, '... and still used 100,000 s later with no further scan (never too old)', V),
         scan(NEAR, raw_stamp=(2 ** 31 - 1, 4_294_967_295)),
         cmd(V, 'nanosec at its largest value, obstacle: stop', ZERO),
     ],
@@ -247,7 +247,7 @@ CASES = {
         clock(T),
         scan(NEAR), scan(CLEAR, age=s(0.25)),
         cmd(V, 'an older clear scan arrives after a newer obstacle scan: the last one received '
-               'counts, passes (R5)', V),
+               'counts, passes', V),
         scan(CLEAR), scan(NEAR, age=s(0.25)),
         cmd(V, 'the other way round: stop', ZERO),
     ],
@@ -256,7 +256,7 @@ CASES = {
     'non-finite-commands': [
         clock(T), scan(NEAR),
         cmd(V, 'obstacle in the stop zone: stop', ZERO),
-        cmd((NAN, 0.0, 0.0), 'linear.x NaN: nothing (R2)', None),
+        cmd((NAN, 0.0, 0.0), 'linear.x NaN: nothing', None),
         cmd((0.0, INF, 0.0), 'linear.y +inf: nothing', None),
         cmd((0.0, 0.0, -INF), 'angular.z -inf: nothing', None),
         cmd((0.5, 0.0, NAN, 0.0, 0.0, 0.0), 'linear.z NaN: nothing', None),
@@ -301,7 +301,7 @@ CASES = {
         cmd(V, 'a clear scan in the base frame: passes', V),
         scan(CLEAR, frame='laser'),
         cmd(V, 'a clear scan in a frame that is not the base frame, no transform, no pose: '
-               'not used, stop (D11 / R8)', ZERO),
+               'not used, stop (D11)', ZERO),
         scan(CLEAR),
         cmd(V, 'in the base frame again: passes', V),
         scan(CLEAR, frame=''),
@@ -321,7 +321,7 @@ CASES = {
         clock(T + s(0.5) + 1),
         cmd(V, 'the scan is 1 ns too old: stop', ZERO),
         clock(T - s(50)),
-        cmd(V, 'the clock jumps back 50 s: the scan has a negative age and is used again (A2)', V),
+        cmd(V, 'the clock jumps back 50 s: the scan has a negative age and is used again', V),
         scan(NEAR, stamp=T),
         cmd(V, 'obstacle: stop; the stop period starts at T - 50 s', ZERO),
         clock(T),
@@ -336,7 +336,7 @@ CASES = {
     ],
     # A /clock message with a negative time. rclcpp's time source throws
     # "cannot store a negative time point in rclcpp::Time"; upstream's
-    # process ends. The node goes on (SPEC D15): while the message received
+    # process ends. The node goes on (D15): while the message received
     # last is such a one, every command is answered with zero, with a scan
     # that is clear and fresh; with a usable clock message commands are
     # evaluated again. (docs/collision_monitor/COMPARISON.md, defect 1.)

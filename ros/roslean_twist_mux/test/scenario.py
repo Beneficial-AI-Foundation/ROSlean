@@ -4,7 +4,7 @@
 The node runs with `use_sim_time` and this script publishes `/clock`, so the
 node-clock time of every event is chosen exactly. Each command carries a
 unique id, and the script records which commands come out on `cmd_vel_out`,
-checks them against the expectation derived from docs/twist_mux/SPEC.md, and checks
+checks them against the expectation derived from upstream's rules, and checks
 that a forwarded message is identical to the one sent.
 
     scenario.py NODE            # check NODE against the expectations
@@ -50,7 +50,7 @@ def s(seconds):
 
 MAIN = [
     # Clock far from 0: every never-heard handle with a timeout has expired,
-    # as on a wall clock. So the watchdog lock is locked (R5, R6).
+    # as on a wall clock. So the watchdog lock is locked.
     ('clock', s(100)),
     ('cmd', 'nav', False, 'nav blocked: watchdog lock (50) never heard'),
     ('cmd', 'key', True, 'key (90) passes the watchdog lock (50)'),
@@ -87,7 +87,7 @@ MAIN = [
     ('lock', 'watchdog', False),
     ('cmd', 'nav', True, 'watchdog reports false again'),
     ('cmd', 'bogus', False, 'message on an unconfigured topic'),
-    # The clock jumps backwards (simulation reset): nothing expires (A2).
+    # The clock jumps backwards (simulation reset): nothing expires.
     ('clock', s(50)),
     ('cmd', 'nav', False, 'after a backwards jump joy (heard at 101) counts as live'),
     ('cmd', 'joy', True, 'joy drives after the jump'),
@@ -97,7 +97,7 @@ MAIN = [
 ]
 
 START = [
-    # Clock near 0: never-heard handles have NOT expired yet (R3, R4).
+    # Clock near 0: never-heard handles have NOT expired yet.
     ('clock', s(0.125)),
     ('cmd', 'nav', False, 'never-heard key and joy count as live near clock 0'),
     ('cmd', 'joy', True, 'joy drives; watchdog lock not yet expired'),
@@ -110,12 +110,12 @@ START = [
 
 ODD = [
     ('clock', s(100)),
-    ('cmd', 'low', False, 'never-heard inputs without a timeout suppress low (R5)'),
-    ('cmd', 'zero', False, 'priority-0 input is never forwarded (R9)'),
+    ('cmd', 'low', False, 'never-heard inputs without a timeout suppress low'),
+    ('cmd', 'zero', False, 'priority-0 input is never forwarded'),
     ('cmd', 'mid', False, 'mid suppressed by never-heard sticky (timeout 0)'),
     ('cmd', 'sticky', True, 'sticky (300, clamped to 255) drives'),
     ('lock', 'top', True),
-    ('cmd', 'sticky', True, 'a 255 lock does not block a 255 input (R10a)'),
+    ('cmd', 'sticky', True, 'a 255 lock does not block a 255 input'),
     ('cmd', 'mid', False, 'mid blocked'),
     ('clock', s(1000)),
     ('cmd', 'sticky', True, 'still driving 900 s later'),
@@ -125,7 +125,7 @@ ODD = [
 TIE = [
     ('clock', s(100)),
     ('cmd', 'tab', True, 'tablet (100) drives alone: joystick never heard, expired'),
-    ('cmd', 'joy', True, 'joystick (100) takes over at once: it is first by name (R10)'),
+    ('cmd', 'joy', True, 'joystick (100) takes over at once: it is first by name'),
     ('cmd', 'tab', False, 'tablet dropped while the equal-priority joystick is live'),
     ('cmd', 'nav', False, 'nav suppressed'),
     ('lock', 'pause', True),
@@ -158,9 +158,9 @@ LOCK_TOPICS = {
 
 # A configuration that the node must refuse to start with: (description, params).
 BAD_CONFIGS = [
-    ('integer timeout (R14)',
+    ('integer timeout',
      ['topics.a.topic:=a', 'topics.a.timeout:=1', 'topics.a.priority:=10']),
-    ('missing priority (R14)',
+    ('missing priority',
      ['topics.a.topic:=a', 'topics.a.timeout:=0.5']),
     ('non-finite timeout (D5)',
      ['topics.a.topic:=a', 'topics.a.timeout:=.nan', 'topics.a.priority:=10']),

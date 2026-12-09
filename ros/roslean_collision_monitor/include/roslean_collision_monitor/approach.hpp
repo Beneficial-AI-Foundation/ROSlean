@@ -2,7 +2,8 @@
 // collision of the robot's shape with the points of the sources, as upstream
 // computes it, and the claim the core is handed for it. Nothing else.
 //
-// Everything here is *trusted* (docs/collision_monitor/SPEC_NAV2.md, 14; T11):
+// Everything here is *trusted* (docs/collision_monitor/differences.md, "What
+// is trusted"):
 // no theorem about the Lean core says that a claim is the collision time.
 // What the core proves about a claim is independent of this file: a zone
 // with points inside its shape demands zero whatever the claim (the core
@@ -132,7 +133,7 @@ inline int points_inside(const ApproachShape & shape, const std::vector<Approach
   return num;
 }
 
-/// Polygon::getCollisionTime (N38). The time before the shape, moving at
+/// Polygon::getCollisionTime. The time before the shape, moving at
 /// `velocity`, holds at least `min_points` of the points: 0 if it holds them
 /// now; else the time at the start of the first simulation step after which
 /// it does; -1 if there is none up to `time_before_collision`.
@@ -165,7 +166,7 @@ inline double collision_time(
   return -1.0;
 }
 
-/// T11. The claim for one approach zone and one command: upstream's
+/// The claim for one approach zone and one command: upstream's
 /// `collision_time / time_before_collision` (processApproach), or 1.0 if no
 /// collision is predicted. A ratio of exactly 1 changes nothing upstream
 /// either: the scaled velocity is not smaller than the command.

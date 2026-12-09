@@ -63,13 +63,13 @@
       footprint_topic: "/local_costmap/published_footprint"
       polygon_sub_topic: "zone_shape"
       min_points: 1
-    # N15: a zone that carries the name of the "invalid source" state.
+    # A zone that carries the name of the "invalid source" state.
     "invalid source":
       type: "circle"
       radius: 0.5
       action_type: "stop"
       min_points: 1
-    # Approach zones (N37 to N40): the command is scaled by the time before a
+    # Approach zones: the command is scaled by the time before a
     # predicted collision of the shape with the points, over the horizon.
     # A square of 0.4 m around the base.
     ApproachBox:

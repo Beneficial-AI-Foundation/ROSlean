@@ -45,8 +45,8 @@ Stop before changing anything, and ask, in each of these cases:
    end up standing for good; see
    [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), section
    7.6). That decision, and the size of the zone, are the human's. Offer the
-   documented edit ([collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
-   section 8.6); do not apply it unasked.
+   documented edit ([TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md),
+   sections 7.1 and 7.2); do not apply it unasked.
 2. **No parameter file for the collision monitor can be found**, or the
    bring-up is started without `params_file` (then Nav2's default file is
    used; since 2026-12-01 the node accepts it, so say that it is the file

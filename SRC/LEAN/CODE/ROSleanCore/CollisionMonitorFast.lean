@@ -54,7 +54,7 @@ def Scan.pointsGo (s : Scan) (f : Nat → Point) : List Beam → Nat → Array P
 
 /-- The points of the scan's valid readings, in scan order, where `f i` is
 the point of reading `i`. One pass; the function is not called for a reading
-that is not valid (R4). -/
+that is not valid. -/
 def Scan.pointsBy (s : Scan) (f : Nat → Point) : Array Point :=
   s.pointsGo f s.beams 0 (Array.mkEmpty s.beams.length)
 
@@ -171,7 +171,7 @@ def zonesActionFast (cfg : Config) (pts : Array Point) : Action :=
 
 /-! ## A command -/
 
-/-- `step` for a command (E8) whose scan coordinates are given as their
+/-- `step` for a command whose scan coordinates are given as their
 number `n` (`none`: there are none) and a function `f` from a reading's
 index to its point in millimetres. If `f i = scanPointMm (g i)` for all `i`,
 this is `step cfg st (.cmd now v (n.map fun n => (List.range n).map g)

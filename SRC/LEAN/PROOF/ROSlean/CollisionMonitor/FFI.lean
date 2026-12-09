@@ -76,8 +76,9 @@ the node executes.
 
 What remains outside Lean is the C++ shim: reading the parameters and the
 clock, looking transforms up and applying them (the points and vertices a
-call carries are the shim's word), the floating-point work listed in
-SPEC.md (T1–T10), and acting on the returned decision.
+call carries are the shim's word), the floating-point work that is trusted
+(`docs/collision_monitor/differences.md`, "What is trusted"), and acting on
+the returned decision.
 -/
 
 namespace ROSlean.CollisionMonitor.FFI
@@ -651,7 +652,7 @@ theorem getElem_decodePairs (a : ByteArray) (i : Nat) (h : i < (decodePairs a).l
 
 /-- **When the coordinates of a command fit the stored scan**: iff the
 coordinate array holds as many pairs as the scan array held readings. With
-any other number the model treats the lookup as failed (E8, step 3). -/
+any other number the model treats the lookup as failed. -/
 theorem fits_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteArray) :
     (scanOfRaw stamp rmin rmax ranges).fits (decodePairs points) = true ↔
       points.size / 16 = ranges.size / 4 := by
@@ -659,7 +660,7 @@ theorem fits_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteAr
 
 /-- **The points of a command.** With one coordinate pair per reading of
 the stored scan, the scan's points are the converted pairs of the readings
-whose range is valid (R4), in order: reading `i` with pair `i`. -/
+whose range is valid, in order: reading `i` with pair `i`. -/
 theorem points_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteArray)
     (h : points.size / 16 = ranges.size / 4) :
     (scanOfRaw stamp rmin rmax ranges).points (decodePairs points) =

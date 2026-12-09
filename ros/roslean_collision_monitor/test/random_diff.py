@@ -13,8 +13,8 @@ of events (clock updates including backward jumps, scans, commands), runs
 both nodes side by side on the very same messages and the same `/clock`, and
 compares what they publish, command by command: the velocity messages bit
 for bit, and the state messages. Both are also compared with the Python
-model in cm_model.py, a rendering of the behaviour described in
-docs/collision_monitor/UPSTREAM_BEHAVIOUR.md. A divergence between the nodes
+model in cm_model.py, a rendering of the behaviour observed on upstream's
+binary. A divergence between the nodes
 is retried once with a long settle time, to separate harness timing from a
 real difference.
 
@@ -54,18 +54,17 @@ zone boundary are redrawn (a third of the rays are aimed within 5 % of a
 zone's size). Exact boundaries are probed in scenario.py.
 
 ROSlean against upstream (`--roslean`). The ROSlean node differs from
-upstream by design (docs/collision_monitor/SPEC.md), so:
+upstream by design (docs/collision_monitor/differences.md), so:
 
   * only configurations that both nodes accept are generated: no base-shift
     correction (D11); ratios, timeouts and min_points are those above, which
     both accept;
-  * the ROSlean node gets no state topic here (it has one since task T06;
-    random_nav2.py compares the state messages), and both nodes get the
-    static transform for the scan frame (the ROSlean node applied a fixed
-    sensor pose instead until task T06);
+  * the ROSlean node gets no state topic here (random_nav2.py compares the
+    state messages), and both nodes get the static transform for the scan
+    frame;
   * points near zone boundaries are kept, and a fifth of the scans are aimed
     at a boundary: at a point of it, or up to 6 mm to either side;
-  * the answers are not compared bit for bit but against the SPEC's bounds
+  * the answers are not compared bit for bit but against the stated bounds
     for the integer-millimetre zones (D3, D4), as cm_bounds.py states them:
     ROSlean never demands a less restrictive velocity than upstream, and it
     never counts a point farther than 3.5 mm (circle) or 4.4 mm (polygon)
@@ -316,9 +315,7 @@ def run_case(tag, cfg, events, exes, opts, settle):
                     None if roslean else f'{tag}_state_{letter}')
         log = os.path.join(opts.logs, f'{tag}_{letter}.log') if opts.logs else None
         params = [f'cmd_vel_in_topic:={tag}_cmd', f'scan.topic:={tag}_scan']
-        # (Until task T06 the ROSlean node got the pose of the scan frame as
-        # `scan.roslean_sensor_pose` here, D11. It now looks the static
-        # transform up, like upstream, and the parameter is gone.)
+        # (The ROSlean node looks the static transform up, like upstream.)
         side.start(path, params, log)
         sides.append(side)
     d = Driver('diff_' + tag, sides, stamped, cmd_topic=f'{tag}_cmd', scan_topic=f'{tag}_scan',
@@ -383,7 +380,7 @@ def run_case(tag, cfg, events, exes, opts, settle):
 
 
 def judge_bounds(cfg, events, res, self_test=''):
-    """ROSlean (a) against upstream (b) under the SPEC's bounds; see cm_bounds.py.
+    """ROSlean (a) against upstream (b) under the bounds of D3 and D4; see cm_bounds.py.
 
     Returns (problems, stats). A problem is (severity, command number, text).
     """

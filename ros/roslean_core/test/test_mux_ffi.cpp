@@ -87,7 +87,7 @@ int main()
     check(m.on_input(0, t0 + 5000000001ULL), "low input resumes after 5 s + 1 ns");
   }
   {
-    // Equal priorities: the input added first wins while it is live (R10).
+    // Equal priorities: the input added first wins while it is live.
     roslean::Mux::Builder b;
     b.add_input(100, 500);
     b.add_input(100, 500);

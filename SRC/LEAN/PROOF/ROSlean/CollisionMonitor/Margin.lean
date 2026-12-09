@@ -6,9 +6,8 @@ import SPEC.DEFS.CollisionMonitor.Margin
 /-!
 # Collision monitor: the conversions of base-frame coordinates, and the margin
 
-Since task T05b the sensor-to-base transform is applied by the C++ shim in
-`double`, as upstream applies it (option A of
-`docs/collision_monitor/SPEC_NAV2.md`, section 5), and the model receives
+The sensor-to-base transform is applied by the C++ shim in `double`, as
+upstream applies it, and the model receives
 coordinates **in the base frame** as binary64 patterns. This file proves
 what the model does with them, against real numbers, and how much room the
 polygon margin (D4) leaves for a difference between the shim's coordinates
@@ -27,8 +26,8 @@ and upstream's.
 * **The margin with slack** (`contains_of_close`): the quantitative half of
   the safe-direction argument for any bound `dv` on the displacement of a
   vertex and `dp` on that of a point, per axis, with `2·(dv + dp)² ≤ 5`.
-  `contains_of_rounded` is the case `dv = 1/2`, `dp = 1` of SPEC.md.
-* **The margin for option A** (`contains_of_shim`, `contains_of_shim_fixed`,
+  `contains_of_rounded` is the case `dv = 1/2`, `dp = 1`.
+* **The margin for the shim's coordinates** (`contains_of_shim`, `contains_of_shim_fixed`,
   `circle_safe_shim`): if upstream's vertices and upstream's point differ
   from the shim's by at most `δ` per axis, and upstream's point lies on the
   boundary of upstream's polygon, the model counts the point. For a topic
@@ -38,14 +37,15 @@ and upstream's.
 What is **not** proved here, and is not provable in Lean without a model of
 binary64 arithmetic and of the two compilers: that the shim's coordinates and
 upstream's do differ by no more than such a `δ`. The shim evaluates upstream's
-formula (N25) in `double` without fused multiply-add; upstream's arm64 binary
+formula in `double` without fused multiply-add; upstream's arm64 binary
 fuses. Both are within a few rounding errors of the exact image, about
-10⁻⁸ mm for coordinates below 1000 m (SPEC_NAV2, section 5, and trusted item
-T7). The theorems here say that 40,000 nm would still be enough.
+10⁻⁸ mm for coordinates below 1000 m; that estimate is trusted
+(`docs/collision_monitor/differences.md`, "What is trusted"). The theorems
+here say that 40,000 nm would still be enough.
 
-The exact transform in integer arithmetic that task T05 had in this place
+The exact transform in integer arithmetic that used to be in this place
 (`Xform.pointMm`, `pointMm_x_eq` and the theorems that followed from it) is
-gone with option B.
+gone.
 -/
 
 namespace ROSlean.CollisionMonitor.Margin
@@ -294,7 +294,7 @@ theorem contains_of_close {α : Type} (vs : List α) (ex : α → ℝ × ℝ) (r
   exact nearSegment_of_close p' (rnd e.1) (rnd e.2) (ex e.1) (ex e.2) q t dv dp ht0 ht1 hqx hqy
     (hr _ hmem.1).1 (hr _ hmem.1).2 (hr _ hmem.2).1 (hr _ hmem.2).2 hpx hpy hm
 
-/-- **The margin covers the rounding (any indexing).** The case of SPEC.md:
+/-- **The margin covers the rounding (any indexing).** The case of
 vertices rounded to the nearest millimetre (1/2 per axis), points truncated
 (1 per axis), `2·(1/2 + 1)² = 4.5 ≤ 5`. -/
 theorem contains_of_rounded {α : Type} (vs : List α) (ex : α → ℝ × ℝ) (rnd : α → Point)
@@ -306,7 +306,7 @@ theorem contains_of_rounded {α : Type} (vs : List α) (ex : α → ℝ × ℝ) 
     (Shape.polygon (vs.map rnd)).contains p' = true :=
   contains_of_close vs ex rnd (1 / 2) 1 (by norm_num) hr e he q t ht0 ht1 hqx hqy p' hpx hpy
 
-/-! ## The margin for option A
+/-! ## The margin for the shim's coordinates
 
 The shim computes a point `s` in `double`; upstream computes a point `u` for
 the same reading, with the same formula but possibly other contractions
@@ -314,7 +314,7 @@ the same reading, with the same formula but possibly other contractions
 distance between `u` and `s`, per axis, as a parameter `δ`, and say how large
 it may be. -/
 
-/-- **Option A, a zone whose shape arrived on a topic.** Let the shim hand
+/-- **The shim's coordinates, a zone whose shape arrived on a topic.** Let the shim hand
 over the vertices `raw` of a zone (accepted: all within the coordinate limit)
 and the coordinates `c` of a reading (finite, not saturated). Let `up v` be
 upstream's position of each vertex and `q` upstream's position of the
@@ -353,7 +353,7 @@ theorem contains_of_shim (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 25) (raw
     rw [abs_le] at hcy ⊢
     constructor <;> linarith
 
-/-- **Option A, a polygon fixed by the parameters.** As `contains_of_shim`,
+/-- **The shim's coordinates, a polygon fixed by the parameters.** As `contains_of_shim`,
 for a polygon whose vertices `vs` (real numbers, millimetres) are the same
 for upstream and for the model, which rounds them by at most 1/2 mm on each
 axis. Only the point differs: `δ ≤ 2/25` mm suffices. -/
@@ -377,7 +377,7 @@ theorem contains_of_shim_fixed (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 2 / 25
     rw [abs_le] at hcy ⊢
     constructor <;> linarith
 
-/-- **Option A, a circle.** Take a circle zone whose `radius` parameter has
+/-- **The shim's coordinates, a circle.** Take a circle zone whose `radius` parameter has
 pattern `br` and was accepted as `r` millimetres, and a reading whose
 coordinates the shim handed over as the finite patterns `c`. Let `(ux, uy)`
 be upstream's position of the reading in millimetres, within `δ ≤ 1/2` mm of

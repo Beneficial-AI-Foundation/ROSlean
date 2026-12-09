@@ -15,8 +15,9 @@
 >   1.3.12 statement for statement) and is trusted, not proved. Lean proves
 >   what the node does with the result: zero if points are inside the
 >   footprint, a ratio below 1, zero for a result that is not a number in
->   [0, 1] ([collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
->   section 14; [site/gaps.html](../site/gaps.html#approach)).
+>   [0, 1]
+>   ([collision_monitor/differences.md](collision_monitor/differences.md#what-is-trusted);
+>   [site/gaps.html](../site/gaps.html#approach)).
 > - **What was done.** Twelve scenarios beside upstream's binary (48 checks
 >   there, 45 on this node; run of 2026-12-02 for the approach family: five
 >   answers differ, each by a numbered decision, ND15 or ND16) and, on
@@ -54,8 +55,8 @@ only for configurations that use nothing else.
 - **Refused:** `action_type: limit` and `none`; zones of type
   `velocity_polygon`; a circle whose radius arrives on a topic; sources of
   type `pointcloud`, `range` or `polygon`; more than one source; `max_points`;
-  `use_realtime_priority: true`. The whole list is the table "Excluded
-  features" in [collision_monitor/SPEC.md](collision_monitor/SPEC.md#excluded-features).
+  `use_realtime_priority: true`. The whole list is "Features left out" in
+  [collision_monitor/differences.md](collision_monitor/differences.md#features-left-out).
 - **If you put a `stop` zone in the place of `approach`, that changes what the robot does.**
   `approach` slows the robot in proportion to the time before a predicted
   collision and lets a command that leads away from the obstacle pass. A
@@ -180,8 +181,7 @@ An `approach` zone is accepted since 2026-12-01. If you want a `stop` zone
 in its place all the same (for instance because you do not want the
 trusted simulation in the path), the edit this repository documents is to
 put a fixed `stop` polygon (and, if you want, a `slowdown` polygon) there:
-[collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section
-8.6, and [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md),
+[TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md),
 sections 7.1 and 7.2. Changing only the word `approach` to `stop` does not
 configure, with upstream's node or with this one, because `footprint_topic`
 is read for `approach` only. Whether a stop zone is acceptable for your
@@ -309,7 +309,7 @@ into `nav2_container`. That works, under the plugin name
 `roslean_collision_monitor::CollisionMonitorNode`. The stand-alone
 executable is the form that has every property claimed for the node: only
 it survives a `/clock` message with a negative time
-([SPEC.md](collision_monitor/SPEC.md#deliberate-differences-in-roslean),
+([differences.md](collision_monitor/differences.md#differences-from-upstream),
 D15 and ND10; upstream's node survives it in neither form). Prefer
 `use_composition:=False`.
 
@@ -370,7 +370,7 @@ What differs from Nav2's:
 | --- | --- | --- |
 | `params_file` | default: the file chosen by `zones` | With the default of `zones` that is Nav2's own file, as in Nav2's launch files. Nav2's own file given as `params_file` is accepted |
 | `zones` (new) | `approach` (default): `nav2_bringup`'s `nav2_params.yaml`, not edited. `stop_slowdown` or `slowdown`: one of this package's two files. Used when `params_file` is not given; without effect when it is | see [Which zones](#which-zones-and-what-was-measured) |
-| `use_composition` | default `False`, also in `bringup_launch.py` (Nav2: `True` there) | the stand-alone executable is the form that has every property claimed for the node: only it survives a `/clock` message with a negative time ([SPEC.md](collision_monitor/SPEC.md#deliberate-differences-in-roslean), D15 and ND10). `use_composition:=True` works: the component `roslean_collision_monitor::CollisionMonitorNode` is loaded into `nav2_container` |
+| `use_composition` | default `False`, also in `bringup_launch.py` (Nav2: `True` there) | the stand-alone executable is the form that has every property claimed for the node: only it survives a `/clock` message with a negative time ([differences.md](collision_monitor/differences.md#differences-from-upstream), D15 and ND10). `use_composition:=True` works: the component `roslean_collision_monitor::CollisionMonitorNode` is loaded into `nav2_container` |
 | `check_params` (new) | `true` (default): the parameter file is looked at before anything is started | see [Your own parameter file](#your-own-parameter-file) |
 
 **How the launch files are made.** They are not copies of Nav2's. Each reads
@@ -463,7 +463,7 @@ runs used the demo's launch file and the demo's parameters for the
 TurtleBot3, not this package's launch files (one run through them was
 made the next day; below). The summaries of all 49 runs
 are in `bench/results/cm_tour/`; the full account, with what is not known,
-is in [issues/nav2-bringup-zones.md](../issues/nav2-bringup-zones.md).
+is in [.dev/issues/nav2-bringup-zones.md](../.dev/issues/nav2-bringup-zones.md).
 
 | Node, zones | Runs | Places reached: least, median, most | Longest hold of non-zero commands: most | Ended standing (under 0.5 m in the last 30 s) |
 | --- | ---: | --- | ---: | ---: |
@@ -644,14 +644,14 @@ original.
 They are not repeated here. Where to read them:
 
 - what is not provided, and what the node does when asked for it:
-  [collision_monitor/SPEC.md, "Excluded features"](collision_monitor/SPEC.md#excluded-features);
+  [collision_monitor/differences.md, "Features left out"](collision_monitor/differences.md#features-left-out);
 - what is done differently on purpose, D1 to D15 and ND1 to ND13 (zones
   grown by up to 4.4 mm, negative slowdown ratios refused, a zone fed by a
   topic after an unusable message, no output after shutdown, and others):
-  [collision_monitor/SPEC.md, "Deliberate differences in ROSlean"](collision_monitor/SPEC.md#deliberate-differences-in-roslean);
-- what separates the node from Nav2's default configuration, feature by
-  feature, with what closing each gap would take:
-  [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section 12;
+  [collision_monitor/differences.md, "Differences from upstream"](collision_monitor/differences.md#differences-from-upstream);
+- what the C++ does that no theorem covers, and what is assumed:
+  [collision_monitor/differences.md, "What is trusted"](collision_monitor/differences.md#what-is-trusted)
+  and ["Assumptions"](collision_monitor/differences.md#assumptions);
 - a stop zone under Nav2's planner, measured:
   [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), sections
   7.5 and 7.6;
@@ -727,16 +727,16 @@ the Docker image.
   footprint that could never be placed should demand zero (decided, not
   built); the budget of 10% of the command period has not been measured on
   robot hardware; simulating in the Lean core, so that the prediction is
-  proved too, has not been started (issue 20,
-  `issues/approach-exact-cost.md`). After the footprint was placed as
+  proved too, has not been started
+  (`.dev/issues/approach-exact-cost.md`). After the footprint was placed as
   upstream places it (2026-12-02, ND17 closed), the full Nav2 scenario
   suite, the random comparison and the quick test suite were run again
   ([What was tested](#what-was-tested)); the long test suite
   (`pixi run test`) was not.
 - **Not provided:** `limit`,
   velocity polygons, point cloud, range and polygon sources, several
-  sources, `~/toggle`, run-time parameters. What each would take:
-  [collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md), section 12.
+  sources, `~/toggle`, run-time parameters
+  ([collision_monitor/differences.md](collision_monitor/differences.md#features-left-out)).
 - **The collision detector.** Not reimplemented; upstream's is used.
 - **Other ROS distributions.** Only Jazzy; the node follows
   `nav2_collision_monitor` 1.3.12.

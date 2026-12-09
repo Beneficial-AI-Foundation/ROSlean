@@ -150,7 +150,7 @@
 
     <section id="correspondence">
       <h2>Correspondence to the original code</h2>
-      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. The reading is recorded as sixteen numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/SPEC.md">SPEC.md</a>, and each Lean definition cites the rule it implements.</p>
+      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. Where the node deliberately differs from the original is listed in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/differences.md">differences.md</a>.</p>
 
       <h3>Side by side</h3>
       <p>The selection loop is a direct transcription. Both start from priority 0 and no selection, scan the inputs in order, and replace the candidate only on a strictly greater priority.</p>
@@ -198,14 +198,14 @@
 
       <div class="table">
         <table>
-          <thead><tr><th>Rule</th><th>Original C++</th><th>Lean</th></tr></thead>
+          <thead><tr><th>What</th><th>Original C++</th><th>Lean</th></tr></thead>
           <tbody>
-            <tr><td class="nw">Expiry (R4)</td><td><code>timeout &gt; 0 &amp;&amp; now − stamp &gt; timeout</code> in <code>hasExpired</code></td><td><code>expired</code>: <code>0 &lt; timeout &amp;&amp; stamp + timeout &lt; now</code></td></tr>
-            <tr><td class="nw">Locked (R6)</td><td><code>hasExpired() || getMessage().data</code> in <code>isLocked</code></td><td><code>lockActive</code></td></tr>
-            <tr><td class="nw">Lock priority (R7)</td><td>maximum over locked locks in <code>getLockPriority</code></td><td><code>lockPriority</code></td></tr>
-            <tr><td class="nw">Masked (R8)</td><td><code>hasExpired() || getPriority() &lt; lock_priority</code> in <code>isMasked</code></td><td><code>unmasked</code> (the negation)</td></tr>
-            <tr><td class="nw">Selection (R9, R10)</td><td>the loop in <code>hasPriority</code></td><td><code>select</code>, <code>selectStep</code></td></tr>
-            <tr><td class="nw">Callbacks (R11, R12)</td><td>stamp the handle, then publish if it has priority</td><td><code>step</code></td></tr>
+            <tr><td class="nw">Expiry</td><td><code>timeout &gt; 0 &amp;&amp; now − stamp &gt; timeout</code> in <code>hasExpired</code></td><td><code>expired</code>: <code>0 &lt; timeout &amp;&amp; stamp + timeout &lt; now</code></td></tr>
+            <tr><td class="nw">Locked</td><td><code>hasExpired() || getMessage().data</code> in <code>isLocked</code></td><td><code>lockActive</code></td></tr>
+            <tr><td class="nw">Lock priority</td><td>maximum over locked locks in <code>getLockPriority</code></td><td><code>lockPriority</code></td></tr>
+            <tr><td class="nw">Masked</td><td><code>hasExpired() || getPriority() &lt; lock_priority</code> in <code>isMasked</code></td><td><code>unmasked</code> (the negation)</td></tr>
+            <tr><td class="nw">Selection</td><td>the loop in <code>hasPriority</code></td><td><code>select</code>, <code>selectStep</code></td></tr>
+            <tr><td class="nw">Callbacks</td><td>stamp the handle, then publish if it has priority</td><td><code>step</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -328,7 +328,7 @@
   <span class="k">match</span> sourcePoints cfg st now scanPts <span class="k">with</span>
   | none => .stopSource
   | some pts => zonesAction (liveConfig cfg st zoneVerts claims) pts</code></pre>
-      <p><code>sourcePoints</code> is <code>none</code> when the source is enabled, its timeout is positive, and the scan is missing, stale, or lacks usable coordinates. <code>claims</code> has one entry per zone: for an approach zone, the predicted collision time as a fraction of the horizon, which the C++ shim computed for this command (trusted, T11). <code>zonesAction</code> returns the first triggered stop zone, otherwise the zone that demands the smallest ratio below 1: a triggered slowdown zone demands its configured ratio; an approach zone demands 0 if points are inside its shape, and otherwise its claim, or 0 if the claim is not a number in [0, 1]. It passes the command if no zone demands anything. The model itself does not read the command's velocity; for an approach zone the velocity enters through the claim.</p>
+      <p><code>sourcePoints</code> is <code>none</code> when the source is enabled, its timeout is positive, and the scan is missing, stale, or lacks usable coordinates. <code>claims</code> has one entry per zone: for an approach zone, the predicted collision time as a fraction of the horizon, which the C++ shim computed for this command (trusted). <code>zonesAction</code> returns the first triggered stop zone, otherwise the zone that demands the smallest ratio below 1: a triggered slowdown zone demands its configured ratio; an approach zone demands 0 if points are inside its shape, and otherwise its claim, or 0 if the claim is not a number in [0, 1]. It passes the command if no zone demands anything. The model itself does not read the command's velocity; for an approach zone the velocity enters through the claim.</p>
       <p>Numbers cross into Lean as bit patterns. Lean converts timeouts to integer nanoseconds and coordinates to integer millimetres in exact arithmetic, and refuses what it cannot represent. The core returns an action, and the shim applies it to the command:</p>
       <div class="table">
         <table>
@@ -370,7 +370,7 @@
             <tr><td class="nw">Stale data</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L683"><code>stale</code></a></td><td>With the source enabled and a non-zero timeout, no scan or a scan older than the timeout gives the stop for an invalid source, whatever coordinates the command carries.</td></tr>
             <tr><td class="nw">No transform</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L706"><code>no_transform</code></a></td><td>With the source enabled and a non-zero timeout, a command without usable coordinates for the scan gives the same stop.</td></tr>
             <tr><td class="nw">No amplification</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1072"><code>no_amplification</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1093"><code>published_ratio_in_unit_interval</code></a></td><td>Whatever is published is pass, a stop, a slowdown by the configured ratio of the zone named, or an approach by an approach zone; the ratio has its sign bit clear and a value in [0, 1), for an approach whatever the C++ simulation handed over.</td></tr>
-            <tr><td class="nw">Approach</td><td><code>approach_static_stop</code>, <code>approach_bad_claim_stop</code>, <code>evaluate_eq_approach_iff</code></td><td>Added 2026-12-01. If at least <code>min_points</code> points are inside an approach zone's shape, the velocity is zero, whatever the simulation predicted. A prediction that is not a number in [0, 1], or a missing one, gives zero. Not proved: that the prediction is right (<a href="gaps.html#approach">trusted part T11</a>).</td></tr>
+            <tr><td class="nw">Approach</td><td><code>approach_static_stop</code>, <code>approach_bad_claim_stop</code>, <code>evaluate_eq_approach_iff</code></td><td>Added 2026-12-01. If at least <code>min_points</code> points are inside an approach zone's shape, the velocity is zero, whatever the simulation predicted. A prediction that is not a number in [0, 1], or a missing one, gives zero. Not proved: that the prediction is right (<a href="gaps.html#approach">trusted</a>).</td></tr>
             <tr><td class="nw">Slowdown bound</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1145"><code>slowdown_bound</code></a></td><td>The ratio applied is at most the ratio every zone demands, in particular that of every triggered slowdown zone.</td></tr>
             <tr><td class="nw">Pass-through</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1276"><code>pass_through</code></a></td><td>With an active monitor, a valid source, no triggered zone, and no collision predicted for any approach zone, a finite command with nonzero planar velocity keeps its planar components.</td></tr>
             <tr><td>Monotonicity</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1335"><code>zonesAction_stop_mono</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1432"><code>evaluate_isStop_mono</code></a></td><td>Adding points never lifts a stop.</td></tr>
@@ -419,7 +419,7 @@
 
     <section id="cm-correspondence">
       <h2>Correspondence to the original</h2>
-      <p>The rules were read from the C++ source of <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> (Jazzy, commit <code>c704655</code>) and recorded as numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>. Independently, a black-box harness pinned down what the original's binary does (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/UPSTREAM_BEHAVIOUR.md">UPSTREAM_BEHAVIOUR.md</a>); the two documents were then compared statement by statement. The Lean node was run through the same harness, with every expected difference stated per check by its number.</p>
+      <p>The rules were read from the C++ source of <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> (Jazzy, commit <code>c704655</code>). Independently, a black-box harness pinned down what the original's binary does; the two readings were then compared statement by statement. The Lean node was run through the same harness, with every expected difference stated per check by its number (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/differences.md">differences.md</a>).</p>
       <div class="table">
         <table>
           <thead><tr><th>Test</th><th>What it covers</th><th>Result</th></tr></thead>

@@ -6,7 +6,8 @@
 // approach_claims), so that the browser runs the same statements as the node
 // and not a second port of them.
 //
-// Trusted, like the header (docs/collision_monitor/SPEC_NAV2.md, 14; T11):
+// Trusted, like the header (docs/collision_monitor/differences.md, "What is
+// trusted"):
 // no theorem about the Lean core says that what this returns is the
 // collision time. Compiled with -ffp-contract=off like the header in the
 // node; `cos` and `sin` are those of Emscripten's C library, not the host's.

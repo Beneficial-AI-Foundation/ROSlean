@@ -139,8 +139,8 @@ upstream's node.
 
 ## Differences from upstream
 
-The full list, with reasons, is the table "Deliberate differences in ROSlean"
-in [SPEC.md](twist_mux/SPEC.md#deliberate-differences-in-roslean) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
+The full list, with reasons, is the table "Differences from upstream"
+in [differences.md](twist_mux/differences.md#differences-from-upstream) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
 user can meet:
 
 - **No `/diagnostics`** (D3). Upstream publishes
@@ -170,10 +170,14 @@ On 2026-11-25, with upstream `twist_mux` 4.5.0:
 
 | What | macOS arm64, ROS from RoboStack (pixi) | Linux arm64, Ubuntu 24.04, ROS from apt (Docker) |
 | --- | --- | --- |
-| `ros2 run roslean_twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | not run |
-| `ros2 launch roslean_twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true` | run | not run |
+| `ros2 run roslean_twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | run (2026-12-09) |
+| `ros2 launch roslean_twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true` | run | run (2026-12-09) |
 | Upstream's `joystick_relay.py` | fails in this environment (its `#!/usr/bin/python3` line selects the system Python, not the environment's) | run, through the forwarding script of the package named `twist_mux` (since removed) |
 | The repository's tests (`pixi run test`; in Docker the build runs them) | run | run |
+
+The two Linux runs dated 2026-12-09 were made in the Docker image built from
+the working tree of that day, also with upstream `twist_mux` 4.5.0
+(`ros-jazzy-twist-mux` 4.5.0-1noble.20261106.030648).
 
 Not tested: Linux x86-64 for anything on this page (the node itself was built
 and tested there earlier, see the README); any ROS distribution other than

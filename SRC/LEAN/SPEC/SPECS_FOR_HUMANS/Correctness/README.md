@@ -37,11 +37,11 @@ simplest statements of what happens to one message
   are readings of the C++ sources, checked by running both nodes side by side, not proved
   ([`docs/twist_mux/BENCHMARK.md`](../../../../../docs/twist_mux/BENCHMARK.md),
   [`docs/collision_monitor/COMPARISON.md`](../../../../../docs/collision_monitor/COMPARISON.md)).
-- **The approach simulation** (T11). The time before a predicted collision is computed in C++ and
+- **The approach simulation.** The time before a predicted collision is computed in C++ and
   handed to the core as a claim; what is proved is that no claim can make the monitor less safe,
   not that an approach zone slows the robot early enough.
 - **The C++ nodes.** Reading parameters, the clock and transforms, converting numbers, calling the
-  core once per message in order and publishing its decision are tested, not proved (T2 to T9).
+  core once per message in order and publishing its decision are tested, not proved.
 - **The clock.** No spec assumes that time runs forwards; if the clock jumps back, an expired
   source can become fresh again.
 
@@ -49,8 +49,8 @@ simplest statements of what happens to one message
 
 The Lean compiler and runtime; the C++ nodes around the core (`ros/`); the declared C signatures of
 the exported functions (checked against Lean's generated C at build time, except signedness of
-`Int64`); the formula for the number an IEEE-754 bit pattern denotes (T4); ROS, tf2 and the
+`Int64`); the formula for the number an IEEE-754 bit pattern denotes; ROS, tf2 and the
 middleware. No `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque` code, no `native_decide`,
-and no axioms beyond Lean's `propext`, `Classical.choice` and `Quot.sound`. The trusted parts T1
-to T11 are listed in [`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md)
-("Where the velocity is computed") and summarized in [PROVED.md](../../../../../PROVED.md).
+and no axioms beyond Lean's `propext`, `Classical.choice` and `Quot.sound`. The trusted parts
+are listed in [`docs/collision_monitor/differences.md`](../../../../../docs/collision_monitor/differences.md)
+("What is trusted") and summarized in [PROVED.md](../../../../../PROVED.md).

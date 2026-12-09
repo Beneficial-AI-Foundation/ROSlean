@@ -5,9 +5,8 @@ import ROSleanCore.CollisionMonitorFast
 /-!
 # C interface to the collision monitor model
 
-A flat API for the ROS shim, as laid down in
-`docs/collision_monitor/SPEC.md`, "Shim boundary": opaque objects and scalars,
-plus `ByteArray`s for readings, coordinates and vertices. The matching C++ wrapper is
+A flat API for the ROS shim: opaque objects and scalars, plus `ByteArray`s
+for readings, coordinates and vertices. The matching C++ wrapper is
 `ros/roslean_core/include/roslean_core/collision_monitor.hpp`; the two are kept
 in sync by hand, the C prototypes in `ffi.h` are checked against the generated
 C at build time, and `ros/roslean_core/test/test_cm_ffi.cpp` checks that the
@@ -28,25 +27,24 @@ source was set (`builderSetSource`), and a refused value makes it not
 accepted wherever in the sequence of calls it occurs. No later call clears a
 refusal.
 
-Ownership: every object argument is *consumed* (PLAN, lesson 8). A caller that
+Ownership: every object argument is *consumed*. A caller that
 wants to keep using a monitor after a query must `lean_inc` it first.
 
 Theorems about this file are in `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean`.
 
-**The calls after task T06** (`docs/collision_monitor/SPEC_NAV2.md`, section
-8). A monitor starts unconfigured (`State.init`); the node delivers the
-lifecycle transitions (`cmOnLifecycle`). A scan call hands over the ranges
-only. A command call hands over, with the command, one pair of binary64
+**The calls.** A monitor starts unconfigured (`State.init`); the node
+delivers the lifecycle transitions (`cmOnLifecycle`). A scan call hands over
+the ranges only. A command call hands over, with the command, one pair of binary64
 coordinates in the base frame per reading of the stored scan, as the shim
 computed them for this command (or none), and for each topic zone its
 vertices in the base frame (or none). A shape call hands over the vertices
 of a polygon message in the base frame (or none).
 
-* the command call that C sees is `cmOnCmdFast` (task T03): the same
+* the command call that C sees is `cmOnCmdFast`: the same
   function as `cmOnCmd`, computed by `stepCmdFast`
   (`ROSleanCore.CollisionMonitorFast`), proved equal in
   `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean`; a command without a clock reading
-  is `cmOnCmdNoClock` (SPEC, D15);
+  is `cmOnCmdNoClock` (D15);
 * `cmCmdPlan` tells the shim which transforms upstream would look up for a
   command; it changes nothing;
 * `roslean_cm_out_kind` returns 0 for `silent` and 5 for a processed command
@@ -122,7 +120,7 @@ structure Monitor where
   zoneErrs : List UInt8
   st : State
   out : Output
-  /-- The shape call made last was accepted (E7); `false` before any. -/
+  /-- The shape call made last was accepted; `false` before any. -/
   accepted : Bool
 
 /-- No zones, source enabled, both timeouts 0, nothing refused, and the
@@ -189,7 +187,7 @@ def builderAddPolygon (b : Builder) (action : UInt8) (ratioBits : UInt64) (minPo
     (enabled : UInt8) : Builder :=
   { b with zones := b.zones ++ [zoneOfRaw (.fixed (.polygon [])) action ratioBits minPoints enabled] }
 
-/-- Appends a polygon zone whose shape arrives on a topic (N31): it has no
+/-- Appends a polygon zone whose shape arrives on a topic: it has no
 shape in the configuration. -/
 @[export roslean_cm_builder_add_topic_polygon]
 def builderAddTopicPolygon (b : Builder) (action : UInt8) (ratioBits : UInt64) (minPoints : Int64)
@@ -355,7 +353,7 @@ def Monitor.apply (m : Monitor) (e : Event) : Monitor :=
       { m with st := (step m.cfg m.st e).1, out := .silent }
 
 /-- The lifecycle event of a transition code: 0 `configure`, 1 `activate`,
-2 `deactivate`, 3 `cleanup`, 4 `shutdown` (E1–E5); none for any other
+2 `deactivate`, 3 `cleanup`, 4 `shutdown`; none for any other
 value. -/
 def lifecycleEvent (t : UInt8) : Option Event :=
   if t == 0 then some .configure
@@ -403,7 +401,7 @@ def vertsOfRaw (hasVerts : UInt8) (verts : ByteArray) : Option (List Coords) :=
 def shapeEvent (zone : UInt32) (foreign hasVerts : UInt8) (verts : ByteArray) : Event :=
   .shape zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0)
 
-/-- A polygon message for topic zone `zone` arrived (E7): one `step` of the
+/-- A polygon message for topic zone `zone` arrived: one `step` of the
 model on a `shape` event. `verts` holds the vertices in the base frame;
 `foreign` is non-zero iff the message's frame is not the base frame. Whether
 the message was accepted is recorded for `cmShapeAccepted`. -/
@@ -415,7 +413,7 @@ def cmOnShape (m : Monitor) (zone : UInt32) (foreign hasVerts : UInt8) (verts : 
       (acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0)).isSome }
 
 /-- The shape call made last was accepted: the shim then keeps the message
-for the lookups of later commands (N34) and for display (N16). -/
+for the lookups of later commands and for display. -/
 @[export roslean_cm_shape_accepted]
 def cmShapeAccepted (m : Monitor) : Bool := m.accepted
 
@@ -438,7 +436,7 @@ def twistOfRaw (linX linY linZ angX angY angZ : UInt64) : Twist :=
 def pointsOfRaw (hasPoints : UInt8) (points : ByteArray) : Option (List Coords) :=
   if hasPoints != 0 then some (decodePairs points) else none
 
-/-- The claims of a command call (T11): one binary64 pattern per zone, 8
+/-- The claims of a command call: one binary64 pattern per zone, 8
 bytes each, little-endian, in zone order: the pattern of the collision time
 as a fraction of the horizon, or of 1.0 for "no collision". Read for approach
 zones only. Bytes after the last whole pattern are ignored; a zone the array
@@ -453,8 +451,8 @@ def cmdEvent (nowNs : UInt64) (linX linY linZ angX angY angZ : UInt64) (hasPoint
   .cmd nowNs.toNat (twistOfRaw linX linY linZ angX angY angZ) (pointsOfRaw hasPoints points)
     (decodeZoneVerts zoneVerts) (decodeClaims claims)
 
-/-- Which transforms upstream would look up for a command at `now` (N22,
-N34): 0 none (the command is not processed, or the source is invalid before
+/-- Which transforms upstream would look up for a command at `now`:
+0 none (the command is not processed, or the source is invalid before
 any lookup: no scan, or a scan too old, with a non-zero timeout); 1 those of
 the topic zones only (the source is disabled, or there is no scan and the
 timeout is 0); 3 the scan's and the zones'. -/
@@ -570,7 +568,7 @@ def Monitor.applyNoClock (m : Monitor) (v : Twist) : Monitor :=
     { m with out := if m.st.phase = .active then .answer (some .stopSource) none else .silent }
 
 /-- A velocity command arrived while the node has no valid clock reading
-(SPEC, D15); the six components are binary64 bit patterns. There is no time
+(D15); the six components are binary64 bit patterns. There is no time
 argument, and nothing is looked up. The answer is `stopSource` whenever the
 command is processed. -/
 @[export roslean_cm_on_cmd_no_clock]
@@ -581,7 +579,7 @@ def cmOnCmdNoClock (m : Monitor) (linX linY linZ angX angY angZ : UInt64) : Moni
 
 /-- The code of an output's kind: 0 `silent` (nothing is published, on any
 topic); 1 `pass`, 2 `slowdown …`, 3 `stopZone …`, 4 `stopSource`; 5 a
-processed command whose velocity is withheld (R15); 6 `approach …`. -/
+processed command whose velocity is withheld; 6 `approach …`. -/
 def kindOf : Output → UInt8
   | .silent => 0
   | .answer none _ => 5
@@ -619,7 +617,7 @@ def cmOutZone (m : Monitor) : UInt32 := (zoneOf m.out).toUInt32
 def cmOutRatio (m : Monitor) : UInt64 := (ratioOf m.out).toUInt64
 
 /-- The code of an output's report: 0 none; 1 `normal`; 2 `stop`; 3
-`slowdown`; 4 `source`; 5 `approach` (N13, N39). -/
+`slowdown`; 4 `source`; 5 `approach`. -/
 def reportOf (o : Output) : UInt8 :=
   match o.report with
   | none => 0

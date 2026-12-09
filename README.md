@@ -175,12 +175,19 @@ Lean code, see [site/playground/README.md](site/playground/README.md).
 
 ## Where to read more
 
-| | twist_mux | Collision monitor |
-| --- | --- | --- |
-| The rules, in prose | [SPEC.md](docs/twist_mux/SPEC.md) | [SPEC.md](docs/collision_monitor/SPEC.md), [Nav2 integration](docs/collision_monitor/SPEC_NAV2.md) |
-| The theorems | [THEOREMS.md](docs/twist_mux/THEOREMS.md) | [THEOREMS.md](docs/collision_monitor/THEOREMS.md) |
-| Comparison with upstream | [BENCHMARK.md](docs/twist_mux/BENCHMARK.md) | [COMPARISON.md](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
-| Use in place of upstream | [Drop-in guide](docs/DROP_IN_TWIST_MUX.md) | [Drop-in guide](docs/DROP_IN_COLLISION_MONITOR.md) |
+<table>
+<thead>
+<tr><th></th><th>twist_mux</th><th>Collision monitor</th></tr>
+</thead>
+<tbody>
+<tr><td>Main specifications, for human inspection</td><td colspan="2" align="center"><a href="PROVED.md">PROVED.md</a></td></tr>
+<tr><td>How the theorems reach the code that runs</td><td colspan="2" align="center"><a href="docs/FROM_THEOREMS_TO_CODE.md">FROM_THEOREMS_TO_CODE.md</a></td></tr>
+<tr><td>Differences from upstream, what is left out, what is trusted</td><td><a href="docs/twist_mux/differences.md">differences.md</a></td><td><a href="docs/collision_monitor/differences.md">differences.md</a></td></tr>
+<tr><td>The theorems</td><td><a href="docs/twist_mux/THEOREMS.md">THEOREMS.md</a></td><td><a href="docs/collision_monitor/THEOREMS.md">THEOREMS.md</a></td></tr>
+<tr><td>Comparison with upstream</td><td><a href="docs/twist_mux/BENCHMARK.md">BENCHMARK.md</a></td><td><a href="docs/collision_monitor/COMPARISON.md">COMPARISON.md</a></td></tr>
+<tr><td>Use in place of upstream</td><td><a href="docs/DROP_IN_TWIST_MUX.md">Drop-in guide</a></td><td><a href="docs/DROP_IN_COLLISION_MONITOR.md">Drop-in guide</a></td></tr>
+</tbody>
+</table>
 
 ## License
 

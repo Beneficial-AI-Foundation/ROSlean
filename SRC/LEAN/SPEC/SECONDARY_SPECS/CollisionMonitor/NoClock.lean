@@ -29,13 +29,13 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- SECONDARY SPEC. A command without a clock reading is not processed outside
-the active phase: nothing is published and nothing changes (N4). -/
+the active phase: nothing is published and nothing changes. -/
 def noClock_of_not_active : Prop :=
   ∀ (st : State) (v : Twist) (h : st.phase ≠ .active),
     stepNoClock st v = (st, .silent)
 
 /-- SECONDARY SPEC. A command with a component that is not finite is ignored
-without a clock reading as with one (R2). -/
+without a clock reading as with one. -/
 def noClock_of_not_finite : Prop :=
   ∀ (st : State) (v : Twist) (h : v.finite = false),
     stepNoClock st v = (st, .silent)
@@ -50,8 +50,7 @@ def noClock_output : Prop :=
       .answer (some .stopSource) (if Report.source = st.prevReport then none else some .source)
 
 /-- SECONDARY SPEC. **Stop without a clock.** The velocity is published and it
-is a stop: it is never withheld (R15 does not apply; there is no time to
-measure). -/
+is a stop: it is never withheld (there is no time to measure). -/
 def noClock_velocity : Prop :=
   ∀ (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true),
     (stepNoClock st v).2.velocity = some .stopSource
@@ -112,7 +111,7 @@ def agreesUpToReport_mixed : Prop :=
   ∀ (cfg : Config) (l : List MixedEvent) (a b : State) (h : AgreesUpToReport a b),
     AgreesUpToReport (l.foldl (mixedStep cfg) a) (run cfg b (substNoClock cfg a l)).1
 
-/-- SECONDARY SPEC. **Mixed runs from start-up (review CM5, finding 4).**
+/-- SECONDARY SPEC. **Mixed runs from start-up.**
 After any sequence of events and commands without a clock reading since start-
 up, the node's state agrees, up to the report on record, with the state that
 `run` reaches from `State.init` on the substituted events (`substNoClock`:

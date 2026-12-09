@@ -35,7 +35,7 @@ theorem ofRaw_inputs (ins locks : List Handle) :
 theorem clamp_of_le (h : Handle) (hp : h.priority ≤ maxPriority) : h.clamp = h := by
   cases h; simp_all [Handle.clamp]
 
-/-- Every priority in a built config is at most 255 (R1). -/
+/-- Every priority in a built config is at most 255. -/
 theorem ofRaw_priority_le (ins locks : List Handle) :
     (∀ hi ∈ (Config.ofRaw ins locks).inputs, hi.priority ≤ maxPriority) ∧
     (∀ hj ∈ (Config.ofRaw ins locks).locks, hj.priority ≤ maxPriority) := by
@@ -45,11 +45,11 @@ theorem ofRaw_priority_le (ins locks : List Handle) :
     exact Nat.min_le_right ..
 
 /-- A raw priority that is zero or negative becomes 0, so the input is never
-selected (R1, R9). -/
+selected. -/
 theorem handleOfRaw_priority_of_nonpos (p t : Int64) (h : p.toInt ≤ 0) :
     (handleOfRaw p t).priority = 0 := Int.toNat_of_nonpos h
 
-/-- A raw timeout that is zero or negative becomes 0: expiry is disabled (R2). -/
+/-- A raw timeout that is zero or negative becomes 0: expiry is disabled. -/
 theorem handleOfRaw_timeout_of_nonpos (p t : Int64) (h : t.toInt ≤ 0) :
     (handleOfRaw p t).timeout = 0 := Int.toNat_of_nonpos h
 

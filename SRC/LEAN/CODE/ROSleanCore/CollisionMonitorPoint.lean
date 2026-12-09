@@ -1,16 +1,14 @@
 /-!
 # Collision monitor: bit patterns and points
 
-The lowest layer of the collision monitor model
-(`docs/collision_monitor/SPEC_NAV2.md`, sections 3.1 and 5):
+The lowest layer of the collision monitor model:
 
 * how a binary64 or binary32 bit pattern is read as a number (sign, exponent
   field, significand);
 * a point of the base frame in whole millimetres, and the coordinate limit;
 * the two conversions the model itself applies to coordinates that arrive
   with an event, already **in the base frame** (the sensor-to-base transform
-  is applied by the C++ shim in `double`, as upstream applies it: option A
-  of SPEC_NAV2, section 5):
+  is applied by the C++ shim in `double`, as upstream applies it):
   `coordMm` for a point of a scan (truncated toward zero, saturated) and
   `vertexCoordMm` for a vertex of a zone that arrives on a topic (rounded to
   the nearest millimetre).
@@ -112,7 +110,7 @@ def coordMagMm (mag : Nat) : Nat :=
 /-- A coordinate in metres, given as sign and pattern without the sign bit, in
 whole millimetres: truncated toward zero, so that a point never moves away
 from the origin, and saturated at `±coordLimit`. NaN, of either sign, is
-`+coordLimit` (SPEC, "Far and non-finite points"). -/
+`+coordLimit`. -/
 def coordMmOfParts (neg : Bool) (mag : Nat) : Int :=
   if neg && !F64.isNaN mag then -(coordMagMm mag : Int) else (coordMagMm mag : Int)
 

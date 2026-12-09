@@ -7,18 +7,20 @@ NODE is the path of the `collision_monitor` executable. The node runs with
 `use_sim_time` and this script publishes `/clock`, so the node-clock time of
 every event is chosen exactly. The script sends scans and velocity commands
 and checks what comes out on `cmd_vel`: the command unchanged (pass-through),
-zero (stop), the command scaled (slowdown), or nothing. Expectations follow
-docs/collision_monitor/SPEC.md. It then checks that the node fails its
+zero (stop), the command scaled (slowdown), or nothing. Expectations are
+upstream's behaviour, except where docs/collision_monitor/differences.md
+states a difference. It then checks that the node fails its
 `configure` transition for configurations outside the supported subset, stays
 up, and names the parameter (all refused parameters in one message), and that
 it warns about accepted configurations that protect nothing.
 
-The node is a lifecycle node (SPEC_NAV2.md). Here it runs with
+The node is a lifecycle node. Here it runs with
 `autostart_node: true`, so that it configures and activates itself, without a
 bond, and with `transform_tolerance: 0.0`, so that a scan whose transform is
-missing is answered at once (the wait of N26, the lifecycle transitions, the
-bond, the state topic and the zones fed by a topic are tested at node level
-by test/scenario_nav2.py, test/bond_manager.py and test/random_nav2.py).
+missing is answered at once (the wait for a transform, the lifecycle
+transitions, the bond, the state topic and the zones fed by a topic are
+tested at node level by test/scenario_nav2.py, test/bond_manager.py and
+test/random_nav2.py).
 
 This is a smoke test of the shim, not a comparison with upstream.
 
@@ -62,7 +64,7 @@ NS = 1_000_000_000
 NOT_ANSWERED = 'Command not answered'
 
 # The command sent in every 'cmd' step: all six components non-zero, so that
-# a copied linear.z, angular.x or angular.y would be noticed (R16).
+# a copied linear.z, angular.x or angular.y would be noticed.
 CMD = (0.5, 0.25, -1.5, 0.5, -0.125, 0.2)  # linear x y z, angular x y z
 ZERO = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 NAN = (0.5, 0.25, math.nan, 0.5, -0.125, 0.2)
@@ -83,40 +85,40 @@ FAR = [5.0] * 5
 STEPS = [
     # (kind, argument[, expected, label])
     ('clock', 100 * NS),
-    ('cmd', CMD, STOP, 'no scan yet: zero (invalid source, R8)'),
+    ('cmd', CMD, STOP, 'no scan yet: zero (invalid source)'),
     ('scan', FAR),
     ('cmd', CMD, PASS, 'nothing in any zone: the command passes unchanged'),
     ('scan', [0.8] * 5),
     ('cmd', CMD, slow(0.75), 'five points in the 1.0 m circle: scaled by 0.75'),
     ('scan', [0.5] * 5),
-    ('cmd', CMD, slow(0.5), 'in both circles: the smaller ratio, 0.5 (R13)'),
+    ('cmd', CMD, slow(0.5), 'in both circles: the smaller ratio, 0.5'),
     ('scan', [0.5, 0.5, 5.0, 5.0, 5.0]),
-    ('cmd', CMD, PASS, 'two points are below min_points 3: pass (R11)'),
+    ('cmd', CMD, PASS, 'two points are below min_points 3: pass'),
     ('scan', [0.5, 0.5, math.nan, math.inf, 0.01]),
-    ('cmd', CMD, PASS, 'NaN, inf and below-range_min readings do not count (R4)'),
+    ('cmd', CMD, PASS, 'NaN, inf and below-range_min readings do not count'),
     ('scan', [0.2] * 5),
-    ('cmd', CMD, STOP, 'points in the stop box: zero, although slowdown zones come first (R12)'),
+    ('cmd', CMD, STOP, 'points in the stop box: zero, although slowdown zones come first'),
     ('clock', 101 * NS),
-    ('cmd', CMD, STOP, 'zero still published exactly at stop_pub_timeout (R15)'),
+    ('cmd', CMD, STOP, 'zero still published exactly at stop_pub_timeout'),
     ('clock', 101 * NS + 1),
     ('cmd', CMD, NOTHING, 'nothing 1 ns after stop_pub_timeout'),
     ('scan', FAR),
-    ('cmd', NAN, NOTHING, 'a command with NaN in linear.z is ignored (R2)'),
+    ('cmd', NAN, NOTHING, 'a command with NaN in linear.z is ignored'),
     ('cmd', ZERO, NOTHING, 'a zero command continues the zero phase: nothing'),
     ('cmd', CMD, PASS, 'the first non-zero velocity is published again'),
     ('cmd', ZERO, PASS, 'a zero command starts a new zero phase: published'),
     ('scan', []),
-    ('cmd', CMD, PASS, 'an empty scan is free space (R4)'),
+    ('cmd', CMD, PASS, 'an empty scan is free space'),
     # The stored scan is stamped 101 s + 1 ns; source_timeout is 2 s.
     ('clock', 103 * NS + 1),
-    ('cmd', CMD, PASS, 'scan not too old exactly at source_timeout (R7)'),
+    ('cmd', CMD, PASS, 'scan not too old exactly at source_timeout'),
     ('clock', 103 * NS + 2),
-    ('cmd', CMD, STOP, 'scan too old 1 ns later: zero (R8)'),
+    ('cmd', CMD, STOP, 'scan too old 1 ns later: zero'),
     ('scan', [math.inf] * 5),
     ('cmd', CMD, PASS, 'a fresh scan of inf readings: pass'),
-    # N27: a scan in a frame without a transform to the base frame.
+    # A scan in a frame without a transform to the base frame.
     ('scan', FAR, 'laser_link'),
-    ('cmd', CMD, STOP, 'a scan whose transform is missing: zero, as without data (R8, N27)'),
+    ('cmd', CMD, STOP, 'a scan whose transform is missing: zero, as without data'),
     ('scan', FAR),
     ('cmd', CMD, PASS, 'the next scan in the base frame is used again'),
 ]
@@ -124,7 +126,7 @@ STEPS = [
 # Five readings around the direction pi of the scan's frame.
 BEHIND = (math.pi - 0.02, 0.01)
 
-# With a static transform that mounts the sensor backwards (N23, N25), a scan
+# With a static transform that mounts the sensor backwards, a scan
 # in the sensor's frame is used, and what the sensor sees ahead is behind the
 # robot: outside the stop box, inside the 0.6 m circle.
 POSE_PARAMS = []
@@ -142,7 +144,7 @@ POSE_STEPS = [
 
 # The identity as the transform: the scan is used as if it were in the base
 # frame. The transform is then replaced by one that puts the sensor 1 m
-# ahead: the stored scan is placed anew for the next command (N22, N23).
+# ahead: the stored scan is placed anew for the next command.
 ZERO_POSE_PARAMS = []
 ZERO_POSE_STEPS = [
     ('clock', 100 * NS),
@@ -157,20 +159,20 @@ ZERO_POSE_STEPS = [
     ('cmd', CMD, STOP, 'the scan in laser_link again: stop'),
     ('tf', 'base_link', 'laser_link', 1.0, 0.0, 0.0),
     ('cmd', CMD, PASS, 'the sensor moved 1 m ahead by a new transform: the same stored scan, '
-     'placed anew for this command, is 1.2 m away (N22)'),
+     'placed anew for this command, is 1.2 m away'),
 ]
 
 # The same scans without a transform: none of those in another frame is used.
 NO_POSE_STEPS = [
     ('clock', 100 * NS),
     ('scan', FAR, 'laser_link'),
-    ('cmd', CMD, STOP, 'no transform: a scan in laser_link with nothing near is not used: zero (N27)'),
+    ('cmd', CMD, STOP, 'no transform: a scan in laser_link with nothing near is not used: zero'),
     ('log', "Failed to get the transform from 'laser_link' to 'base_link'", 1, 3,
      'no transform: error that the lookup failed'),
 ]
 
-# Review CM3/CM4, finding 1, the reviewer's case, on the shipped example
-# configuration (config/example.yaml: base frame base_footprint, stop box
+# A sensor mounted backwards, on the shipped example configuration
+# (config/example.yaml: base frame base_footprint, stop box
 # x in [0, 0.3] m with 4 points, slowdown zones behind it, timeouts 5 s and
 # 2 s). The scan is in `laser_link`, and the sensor is in truth mounted
 # backwards. With the example's former `roslean_sensor_pose: [0.0, 0.0, 0.0]`
@@ -197,7 +199,7 @@ EXAMPLE_STEPS = [
     ('log', 'protects nothing', 0, 0, 'example.yaml: no warning about a configuration that protects nothing'),
 ]
 
-# Review CM3/CM4, finding 4f: commands with negative zeros. The comparison is
+# Commands with negative zeros. The comparison is
 # bit for bit. A passed command keeps its signs; a slowed-down one has the
 # signs of the IEEE products; a stop is +0.0 in all three components.
 NEG = (-0.0, 0.25, 1.0, 1.0, 1.0, -0.0)
@@ -212,7 +214,7 @@ NEGZERO_STEPS = [
     ('cmd', (-0.5, -0.0, 1.0, 1.0, 1.0, -0.0), STOP, 'a stop is +0.0 in every component'),
 ]
 
-# Review CM3/CM4, finding 4f: a scan of realistic size. 720 readings over the
+# A scan of realistic size. 720 readings over the
 # full circle, reading 360 straight ahead, reading 0 straight behind.
 FULL = (-math.pi, 2.0 * math.pi / 720.0)
 
@@ -240,7 +242,7 @@ FULL_STEPS = [
     ('cmd', CMD, PASS, '720 infinite readings: pass'),
 ]
 
-# Review CM3/CM4, finding 2: parameters are read once (D2). A change through
+# Parameters are read once (D2). A change through
 # the parameter service is rejected, with a reason that says so, and a name
 # that was not given at start-up cannot be set. The node starts with the stop
 # zone disabled; were the change accepted and ignored (as before the fix),
@@ -337,14 +339,14 @@ BAD_CONFIGS = [
     ('circle without radius', {'Z.radius': None}, 'Z.radius'),
     ('radius of 2000 m (D12)', {'Z.radius': '2000.0'}, 'Z.radius'),
     ('infinite radius', {'Z.radius': '.inf'}, 'Z.radius'),
-    ('polygon without points and without polygon_sub_topic (N29, ND11)', POLYGON,
+    ('polygon without points and without polygon_sub_topic (ND11)', POLYGON,
      'Z.polygon_sub_topic'),
     ("Nav2's footprint zone with action_type changed and nothing else (ND11)",
      {**POLYGON, 'Z.footprint_topic': '/local_costmap/published_footprint'},
      'Z.polygon_sub_topic'),
     ('a circle fed by a topic (ND12)', {'Z.radius': None, 'Z.polygon_sub_topic': 'radius'},
      'Z.radius'),
-    ('polygon with three vertices (R10)',
+    ('polygon with three vertices',
      {**POLYGON, 'Z.points': '"[[1, 1], [1, -1], [-1, -1]]"'}, 'Z.points'),
     ('polygon with a malformed point',
      {**POLYGON, 'Z.points': '"[[1, 1], [1, -1], [-1, -1], [-1]]"'}, 'Z.points'),
@@ -365,20 +367,20 @@ BAD_CONFIGS = [
     ('negative source_timeout (D9)', {'source_timeout': '-1.0'}, 'source_timeout'),
     ('negative timeout of the source', {'scan.source_timeout': '-1.0'}, 'scan.source_timeout'),
     ('NaN stop_pub_timeout (D9)', {'stop_pub_timeout': '.nan'}, 'stop_pub_timeout'),
-    ('integer source_timeout (R17)', {'source_timeout': '2'}, 'source_timeout'),
-    ('string min_points (R17)', {'Z.min_points': 'four'}, 'Z.min_points'),
+    ('integer source_timeout', {'source_timeout': '2'}, 'source_timeout'),
+    ('string min_points', {'Z.min_points': 'four'}, 'Z.min_points'),
     ('the removed sensor pose parameter', {'scan.roslean_sensor_pose': '[0.0, 0.0, 0.0]'},
      'scan.roslean_sensor_pose'),
 ]
 
-# Review CM3/CM4, finding 7a: the message for a refused radius gives the true
+# The message for a refused radius gives the true
 # bound.
 RADIUS_CASES = [
     ('999.9995', False), ('999.999', False), ('-999.999', False), ('999.9989', True),
     ('-999.9989', True),
 ]
 
-# Review CM3/CM4, finding 7b: every refusal in one message. A parameter file
+# Every refusal in one message. A parameter file
 # in Nav2's layout with seven things wrong, some refused by the shim and some
 # by the core. (The core gives one reason per zone: for B that is min_points,
 # not the three vertices; for A the radius, not the ratio.)
@@ -441,7 +443,7 @@ GOOD_CONFIGS = [
       'odom_frame_id': 'odom', 'scan.min_height': '0.15', 'scan.max_height': '2.0',
       'scan.enabled': 'false'},
      ["'scan.enabled' is false", "'min_points' is -1", "'slowdown_ratio' is 7.0"]),
-    # Review CM3/CM4, finding 7c: accepted, with a warning for each.
+    # Accepted, with a warning for each.
     ('source_timeout 0.0', {'source_timeout': '0.0'}, ['the source timeout is 0']),
     ("the source's own timeout 0.0", {'scan.source_timeout': '0.0'}, ['the source timeout is 0']),
     ('a non-zero own timeout over a zero node timeout',
@@ -464,11 +466,11 @@ GOOD_CONFIGS = [
      {**POLYGON, 'Z.points': '"[[0, 0], [1, 1], [0, 0], [1, 1]]"'},
      ["zone 'Z': the polygon of 'points' has no area"]),
     ('a proper square', {**POLYGON, 'Z.points': '"[[1, 1], [1, -1], [-1, -1], [-1, 1]]"'}, []),
-    # Review CM5, findings 3b and 3c: as upstream.
-    ('three points beside polygon_sub_topic: the topic is used (N29)',
+    # As upstream.
+    ('three points beside polygon_sub_topic: the topic is used',
      {**POLYGON, 'Z.points': '"[[1, 1], [1, -1], [-1, -1]]"', 'Z.polygon_sub_topic': 'zone_shape'},
      ["its shape comes from the topic 'zone_shape'"]),
-    ('a malformed point beside polygon_sub_topic: the topic is used (N29)',
+    ('a malformed point beside polygon_sub_topic: the topic is used',
      {**POLYGON, 'Z.points': '"[[1, 1], [1, -1], [-1, -1], [-1]]"',
       'Z.polygon_sub_topic': 'zone_shape'}, ["its shape comes from the topic 'zone_shape'"]),
     ('an empty polygon_sub_topic and no points: a zone that never acts',
@@ -480,9 +482,9 @@ GOOD_CONFIGS = [
      {'state_topic': 'collision_monitor_state', 'base_shift_correction': 'true',
       'Z.visualize': 'true'}, []),
     ('base_shift_correction not set (upstream\'s default, true)', {'base_shift_correction': None}, []),
-    ('a polygon fed by a topic (N31): accepted, with a warning',
+    ('a polygon fed by a topic: accepted, with a warning',
      {**POLYGON, 'Z.polygon_sub_topic': 'zone_shape'}, ["its shape comes from the topic 'zone_shape'"]),
-    ("Nav2's footprint zone with the two-line edit of SPEC_NAV2 8.6",
+    ("Nav2's footprint zone with the two-line edit",
      {**POLYGON, 'Z.polygon_sub_topic': '/local_costmap/published_footprint',
       'Z.footprint_topic': '/local_costmap/published_footprint', 'Z.time_before_collision': '1.2',
       'Z.simulation_time_step': '0.1'}, ["its shape comes from the topic"]),
@@ -737,9 +739,8 @@ def run_scenario(exe, title, steps, stamped=False, params=(), params_file='smoke
 def refusal(args):
     """Starts the node with a configuration it must refuse. The node configures
     itself (autostart_node), the transition fails, and the process stays up
-    (N3; this replaced the exit at start-up, D14). Returns whether the process
-    was still running five seconds later and the lines of its log that report
-    a refusal."""
+    (D14). Returns whether the process was still running five seconds later
+    and the lines of its log that report a refusal."""
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     logs = Logs(proc)
     end = time.monotonic() + 20.0
@@ -772,7 +773,7 @@ def run_bad_configs(exe, tmp):
         print(f"{'ok  ' if ok else 'FAIL'}  configure fails, the process stays up: {label}"
               + ('' if ok else f'  [{fatal}]'))
 
-    # Finding 7a: the radius message gives the true bound.
+    # The radius message gives the true bound.
     for value, accepted in RADIUS_CASES:
         if accepted:
             continue
@@ -783,7 +784,7 @@ def run_bad_configs(exe, tmp):
         print(f"{'ok  ' if ok else 'FAIL'}  refuses radius {value} and gives the bound 999.999 m"
               + ('' if ok else f'  [{fatal}]'))
 
-    # Finding 7b: all refusals in one message, from a parameter file.
+    # All refusals in one message, from a parameter file.
     path = os.path.join(tmp, 'many_wrong.yaml')
     with open(path, 'w') as f:
         f.write(MANY_WRONG)
@@ -849,7 +850,7 @@ def run_good_configs(exe):
 
 
 def run_configure_exception(exe):
-    """Review CM5, finding 3f. An exception leaves `configure` (a topic name
+    """An exception leaves `configure` (a topic name
     rclcpp does not accept): the transition fails, the node is unconfigured
     and the process is up; and a parameter change is still refused afterwards
     (ND8), not accepted without effect."""
@@ -889,7 +890,7 @@ def run_configure_exception(exe):
     finally:
         stop(proc)
         node.destroy_node()
-    print('--- an exception in configure (review CM5, finding 3f)')
+    print('--- an exception in configure')
     bad = 0
     for label, ok, what in results:
         bad += not ok

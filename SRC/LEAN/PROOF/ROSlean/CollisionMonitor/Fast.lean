@@ -322,7 +322,7 @@ private theorem countP_changes_edges {f : Point → Bool} (vs : List Point) :
     simp
 
 /-- **A point outside the bounding box has an even number of crossings**, so
-it is not inside by upstream's rule (R10). To the right of the box, above it
+it is not inside by upstream's rule. To the right of the box, above it
 or below it there is no crossing at all; to the left of it every edge that
 passes the point's height is crossed, and around a closed polygon those are
 even in number. -/

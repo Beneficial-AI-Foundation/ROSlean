@@ -28,33 +28,32 @@ namespace ROSlean.CollisionMonitor.Spec
 
 open ROSleanCore.CollisionMonitor
 
-/-- SECONDARY SPEC. R11, N32: a zone triggers iff it is enabled, has a shape,
+/-- SECONDARY SPEC. A zone triggers iff it is enabled, has a shape,
 and at least `minPoints` of the points are inside its shape. -/
 def triggered_iff : Prop :=
   ∀ (z : Zone) (pts : List Point),
     z.triggered pts = true ↔
       z.enabled = true ∧ z.shape.isSet = true ∧ z.minPoints ≤ pts.countP z.shape.contains
 
-/-- SECONDARY SPEC. N32: a zone without shape never triggers, whatever
+/-- SECONDARY SPEC. A zone without shape never triggers, whatever
 `minPoints` is. -/
 def not_triggered_of_topic : Prop :=
   ∀ (z : Zone) (pts : List Point) (h : z.shape = .topic),
     z.triggered pts = false
 
-/-- SECONDARY SPEC. R8, N27: the robot must stop for its source iff the source
+/-- SECONDARY SPEC. The robot must stop for its source iff the source
 is invalid. -/
 def sourcePoints_eq_none_iff : Prop :=
   ∀ (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords)),
     sourcePoints cfg st now scanPts = none ↔ SourceInvalid cfg st now scanPts
 
-/-- SECONDARY SPEC. R5 to R8, N22, N27: the zones are tested against `pts` iff
-one of
+/-- SECONDARY SPEC. The zones are tested against `pts` iff one of
 
-* the source is disabled and `pts = []` (R6); * the timeout is 0, no scan is
-stored and `pts = []` (R8); * a scan is stored and is not too old (R7), and
-either the command carries coordinates `c` that fit it and `pts` are the
-scan's valid points under `c`, or it carries none that fit, the timeout is 0
-and `pts = []` (N27). -/
+* the source is disabled and `pts = []`; * the timeout is 0, no scan is
+stored and `pts = []`; * a scan is stored and is not too old, and either the
+command carries coordinates `c` that fit it and `pts` are the scan's valid
+points under `c`, or it carries none that fit, the timeout is 0 and
+`pts = []`. -/
 def sourcePoints_eq_some_iff : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -69,38 +68,38 @@ def sourcePoints_eq_some_iff : Prop :=
         ((∃ c, scanPts = some c ∧ s.fits c = true ∧ pts = s.points c) ∨
           (NoScanPoints st scanPts ∧ cfg.sourceTimeout = 0 ∧ pts = [])))
 
-/-- SECONDARY SPEC. R12: `firstStop` returns the index of the first triggered
+/-- SECONDARY SPEC. `firstStop` returns the index of the first triggered
 stop zone. -/
 def firstStop_eq_some_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point) (k : Nat),
     firstStop cfg pts = some k ↔ IsFirstStop cfg.zones pts k
 
-/-- SECONDARY SPEC. R12: `firstStop` returns nothing iff no stop zone is
+/-- SECONDARY SPEC. `firstStop` returns nothing iff no stop zone is
 triggered. -/
 def firstStop_eq_none_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point),
     firstStop cfg pts = none ↔ NoStop cfg.zones pts
 
-/-- SECONDARY SPEC. R13, N39: `bestSlowdown` selects zone `k` with ratio `r`
+/-- SECONDARY SPEC. `bestSlowdown` selects zone `k` with ratio `r`
 iff `k` is the first zone that demands the smallest ratio pattern, and that is
 below the pattern of 1.0. -/
 def bestSlowdown_eq_some_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point) (k r : Nat),
     bestSlowdown cfg pts = (r, some k) ↔ IsBest cfg.zones pts k r
 
-/-- SECONDARY SPEC. R13, N39: `bestSlowdown` selects nothing iff no zone
+/-- SECONDARY SPEC. `bestSlowdown` selects nothing iff no zone
 demands a ratio below 1. -/
 def bestSlowdown_snd_eq_none_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point),
     (bestSlowdown cfg pts).2 = none ↔ NoSlowdown cfg.zones pts
 
-/-- SECONDARY SPEC. R12: the zones demand a stop named after zone `k` iff `k`
+/-- SECONDARY SPEC. The zones demand a stop named after zone `k` iff `k`
 is the first triggered stop zone. -/
 def zonesAction_eq_stopZone_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point) (k : Nat),
     zonesAction cfg pts = .stopZone k ↔ IsFirstStop cfg.zones pts k
 
-/-- SECONDARY SPEC. R12, R13: the zones demand a slowdown by `r`, named after
+/-- SECONDARY SPEC. The zones demand a slowdown by `r`, named after
 zone `k`, iff no stop zone is triggered and `k` is the best zone, a slowdown
 zone, with ratio `r`. -/
 def zonesAction_eq_slowdown_iff : Prop :=
@@ -108,7 +107,7 @@ def zonesAction_eq_slowdown_iff : Prop :=
     zonesAction cfg pts = .slowdown k r ↔
       NoStop cfg.zones pts ∧ IsBestSlowdown cfg.zones pts k r
 
-/-- SECONDARY SPEC. R14: the zones leave the command alone iff no stop zone is
+/-- SECONDARY SPEC. The zones leave the command alone iff no stop zone is
 triggered and no zone demands a ratio below 1. -/
 def zonesAction_eq_pass_iff : Prop :=
   ∀ (cfg : Config) (pts : List Point),
@@ -148,7 +147,7 @@ def withShape_of_fixed : Prop :=
   ∀ (z : Zone) (sh : Option TopicShape) (s : Shape) (h : z.shape = .fixed s),
  z.withShape sh = z
 
-/-- SECONDARY SPEC. N32: a topic zone without shape stays without one. -/
+/-- SECONDARY SPEC. A topic zone without shape stays without one. -/
 def withShape_none : Prop :=
   ∀ (z : Zone),
  z.withShape none = z

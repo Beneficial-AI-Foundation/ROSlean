@@ -51,7 +51,7 @@ theorem expired_iff (timeout : Nat) (stamp now : Nat) :
 theorem not_expired_self (timeout : Nat) (now : Nat) : expired timeout now now = false := by
   simp [expired]
 
-/-! ## Lock priority (R7) -/
+/-! ## Lock priority -/
 
 /-- One iteration of the fold in `lockPriority`. -/
 private def lockStep (cfg : Config) (st : State) (now : Nat)
@@ -126,7 +126,7 @@ theorem lockPriority_le_iff (cfg : Config) (st : State) (now : Nat) (p : Nat) :
     · omega
     · rw [heq]; exact h j hj hget hact
 
-/-! ## Selection (R8, R9) -/
+/-! ## Selection -/
 
 private theorem pairwise_zipIdx {α : Type} (l : List α) (n : Nat) :
     (l.zipIdx n).Pairwise (fun a b => a.2 < b.2) := by
@@ -210,7 +210,7 @@ theorem unmasked_iff (cfg : Config) (st : State) (now : Nat) (lp : Nat) (k : Nat
 /-- **Selection.** Input `i` is selected iff it is configured with a positive
 priority, is live, is not outranked by the lock priority, and every other live
 input either has strictly lower priority or has the same priority and comes
-later in the list (R9, R10). -/
+later in the list. -/
 theorem select_eq_some_iff (cfg : Config) (st : State) (now : Nat) (i : Nat) :
     select cfg st now = some i ↔
     ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority ∧ inputLive cfg st now i = true ∧

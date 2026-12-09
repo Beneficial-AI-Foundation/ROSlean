@@ -14,13 +14,13 @@ namespace ROSlean.CollisionMonitor
 open ROSleanCore.CollisionMonitor
 
 /-- The command carries no coordinates that can be used for the stored scan:
-none at all (the transform lookup failed or was not made, N27), or a list
+none at all (the transform lookup failed or was not made), or a list
 that does not have one pair per reading (`Scan.fits`; never, with a shim that
 works as specified). Vacuous if no scan is stored. -/
 def NoScanPoints (st : State) (scanPts : Option (List Coords)) : Prop :=
   ∀ s c, st.scan = some s → scanPts = some c → s.fits c = false
 
-/-- **The source is invalid** (R8, N27): it is enabled, its timeout is not
+/-- **The source is invalid**: it is enabled, its timeout is not
 zero, and no scan is stored, or the stored scan's stamp is more than the
 timeout before `now`, or the command carries no usable coordinates for it. -/
 def SourceInvalid (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords)) : Prop :=

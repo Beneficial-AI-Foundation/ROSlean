@@ -18,7 +18,7 @@
 # `points`, `footprint_topic`; the prediction of a collision is computed in
 # C++ and trusted, not proved). Upstream's example zone `FootprintApproach`
 # is still left out of this file. See docs/DROP_IN_COLLISION_MONITOR.md
-# and docs/collision_monitor/SPEC.md, "Excluded features".
+# and docs/collision_monitor/differences.md, "Features left out".
 collision_monitor:
   ros__parameters:
     base_frame_id: "base_footprint"

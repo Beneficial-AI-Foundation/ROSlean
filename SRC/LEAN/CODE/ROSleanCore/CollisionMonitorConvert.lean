@@ -51,7 +51,7 @@ def radiusOfQuot (n d : Nat) : Option Nat :=
   if coordLimit < r then none else some r
 
 /-- A circle's radius in millimetres from the `radius` parameter (binary64,
-metres): the magnitude, because upstream squares the radius (R9); rounded up
+metres): the magnitude, because upstream squares the radius; rounded up
 to whole millimetres; plus 1 (D4). `none` if the value is infinite or NaN, or
 if the result exceeds `coordLimit` (D12). -/
 def radiusMm (b : Nat) : Option Nat :=
@@ -70,7 +70,7 @@ def vertexMm (b : Nat) : Option Int :=
 
 /-- `min_points` from the 64-bit parameter value. Upstream reads it into a
 32-bit `int`, so a value outside that range would mean something else there:
-refused. A negative value is 0: the zone triggers without any point (R11). -/
+refused. A negative value is 0: the zone triggers without any point. -/
 def minPointsOfRaw (v : Int) : Option Nat :=
   if v < -0x80000000 || 0x7FFFFFFF < v then none else some v.toNat
 
@@ -128,7 +128,7 @@ def nsViaSeconds (ns : Nat) : Nat :=
     -- (int64_t)(… * 1e9)
     if 0 ≤ s.2 then mulE9Trunc (s.1 * 2 ^ s.2.toNat) 1 else mulE9Trunc s.1 (2 ^ (-s.2).toNat)
 
-/-- The scan source's timeout (SPEC, R17): its own parameter if that is
+/-- The scan source's timeout: its own parameter if that is
 set, otherwise the node's `source_timeout` passed through `nsViaSeconds`, as
 upstream's default is. The node's value must be acceptable in both cases,
 since upstream converts it in both. -/

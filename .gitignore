@@ -17,4 +17,4 @@ __pycache__/
 !bench/results/**/*.log
 
 # dev files
-Docs/DOCUMENTATION_REVIEW.md
+.dev/DOCUMENTATION_REVIEW.md

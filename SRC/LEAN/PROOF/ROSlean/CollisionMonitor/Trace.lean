@@ -24,19 +24,19 @@ no-op).
   `run_silent_after_deactivate`): no output before the first `activate`,
   none after a `shutdown`, none between a `deactivate` and the next
   `activate`.
-* The properties of the SPEC for a command that arrives after an arbitrary
-  history (`run_stop`, `run_stale`, `run_no_transform`, `run_pass_through`,
-  `run_slowdown_bound`, `run_no_amplification`).
+* The properties of a single command (`Properties.lean`), for a command that
+  arrives after an arbitrary history (`run_stop`, `run_stale`,
+  `run_no_transform`, `run_pass_through`, `run_slowdown_bound`, `run_no_amplification`).
 * **No shape** (`run_no_shape`, `run_output_of_no_shape`) and **After
   activation** (`run_after_activation`).
-* `stop_pub_timeout` (R15) is the one place where an active node withholds a
+* `stop_pub_timeout` is the one place where an active node withholds a
   velocity while a stop is demanded. `run_withheld_last_published_zero` says
   what makes that acceptable: whenever a processed command gets no velocity,
   the velocity published last before it was a zero. `run_zero_streak` and
   `zero_period` say what `prevZero` and `stopStamp` are during a period of
   zero and exactly when its zeros are published.
 
-Nothing is assumed about the clock (A2).
+Nothing is assumed about the clock.
 -/
 
 namespace ROSlean.CollisionMonitor
@@ -219,7 +219,7 @@ theorem lastScan_append_cmd (es : List Event) (now : Nat) (v : Twist)
   rfl
 
 /-- The points tested after any events since start-up, from the history
-alone (R5 to R8, N27). -/
+alone. -/
 theorem run_sourcePoints_eq_some_iff (cfg : Config) (es : List Event) (now : Nat)
     (scanPts : Option (List Coords)) (pts : List Point) :
     sourcePoints cfg (run cfg (State.init cfg) es).1 now scanPts = some pts ↔
@@ -341,7 +341,7 @@ theorem run_silent_after_deactivate (cfg : Config) (st : State) (es : List Event
   rw [run_phase]
   exact phaseAfter_take_of_deactivate _ es m n hmn hm hno
 
-/-! ## The properties of the SPEC, after any events since start-up
+/-! ## The properties of a single command, after any events since start-up
 
 In each statement `es` is an arbitrary sequence of events of all kinds, and
 the command `(now, v, scanPts, zoneVerts claims)` arrives next. `phaseAfter
@@ -424,7 +424,7 @@ command carries no coordinates that fit the scan in force (none at all, when
 the transform lookup failed), the velocity published for a finite command is
 `stopSource`, whatever scan is in force, unless zero has already been
 demanded for more than `stop_pub_timeout`. This repeats at every command
-until one carries the scan's points (N22). -/
+until one carries the scan's points: every command repeats the lookup. -/
 theorem run_no_transform (cfg : Config) (es : List Event) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hact : phaseAfter .unconfigured es = .active) (hf : v.finite = true)
@@ -526,7 +526,7 @@ theorem run_pass_through (cfg : Config) (es : List Event) (now : Nat) (v : Twist
       (Or.inr (Or.inr ⟨he, s, hlast, hfresh, Or.inl ⟨c, rfl, hu, rfl⟩⟩)))
     hno hcl
 
-/-! ## No shape, over a run (N32) -/
+/-! ## No shape, over a run -/
 
 /-- An event other than a shape message for zone `k` does not give zone `k`
 a shape. -/
@@ -600,7 +600,7 @@ output for the next event names zone `k` neither as a velocity action nor in
 a report.
 
 So before the first accepted shape message for zone `k` after the last
-cleanup, zone `k` never acts. This is upstream's behaviour (N32) and it is
+cleanup, zone `k` never acts. This is upstream's behaviour and it is
 **not** fail-safe: a stop zone without shape does not stop. -/
 theorem run_output_of_no_shape (cfg : Config) (pre mid : List Event) (e : Event) (k : Nat)
     (z0 : Zone) (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic)
@@ -629,7 +629,7 @@ theorem run_keeps_unusable (cfg : Config) (st : State) (es : List Event) (k : Na
     rw [run_cons, ih _ (fun e' he' => he e' (List.mem_cons_of_mem _ he'))]
     exact step_keeps_unusable cfg st e k (he e List.mem_cons_self).1 (he e List.mem_cons_self).2
 
-/-- **After an unusable message, over a run (review CM5, finding 1).** Let
+/-- **After an unusable message, over a run.** Let
 zone `k` be an enabled stop zone fed by a topic. After any events since
 start-up (`pre`), let a polygon message for zone `k` install the mark of an
 unusable message (exactly when: `acceptShape_unusable_iff`), and let any
@@ -655,7 +655,7 @@ theorem run_stop_after_unusable (cfg : Config) (pre mid : List Event) (e : Event
   rw [step_shape_unusable _ _ _ _ _ sh hacc hk]
   exact hu
 
-/-! ## After activation, over a run (N6) -/
+/-! ## After activation, over a run -/
 
 /-- **After activation, over a run.** After any events since start-up that
 leave the node inactive, an `activate` makes it active, and a finite command
@@ -683,7 +683,7 @@ theorem run_after_activation (cfg : Config) (es : List Event) (now : Nat) (v : T
 
 /-! ## `stop_pub_timeout`: what the state records, and what silence means -/
 
-/-- R15: a processed command for which zero is demanded, after a command for
+/-- A processed command for which zero is demanded, after a command for
 which it was not, starts a period of zero: it is published, and the stop
 stamp becomes its time. -/
 theorem step_zero_start (cfg : Config) (st : State) (t : Nat) (v : Twist)
@@ -704,7 +704,7 @@ theorem step_zero_start (cfg : Config) (st : State) (t : Nat) (v : Twist)
   · rw [(step_cmd_scan _ _ _ _ _ _ _).2, hact]
 
 /-- An event that is neither a command nor a `deactivate` leaves the record
-of zeros (R15) alone. -/
+of zeros alone. -/
 theorem step_zero_record (cfg : Config) (st : State) (e : Event)
     (hc : ∀ now v scanPts zoneVerts claims, e ≠ .cmd now v scanPts zoneVerts claims) (hd : e ≠
         .deactivate) :
@@ -719,7 +719,7 @@ theorem step_zero_record (cfg : Config) (st : State) (e : Event)
   | cleanup => rw [step_cleanup]; split <;> exact ⟨rfl, rfl⟩
   | scan now s => rw [step_scan]; split <;> exact ⟨rfl, rfl⟩
 
-/-- R15: during a period of zero the record does not move. If the previous
+/-- During a period of zero the record does not move. If the previous
 demanded velocity was zero, no `deactivate` occurs in `mid`, and every
 velocity action published during `mid` yields zero for its command, then
 afterwards the previous demanded velocity is still zero and the stop stamp
@@ -763,7 +763,7 @@ theorem run_zero_streak (cfg : Config) (st : State) (mid : List Event)
     rw [run_cons]
     exact ⟨this.1, this.2.trans hstep.2⟩
 
-/-- **A period of zero (R15).** Suppose a processed command at time `t` is
+/-- **A period of zero.** Suppose a processed command at time `t` is
 the first for which zero is demanded (the previous demanded velocity was not
 zero), no `deactivate` occurs in the events `mid` that follow, and every
 velocity action published during `mid` yields zero for its command. Then a
@@ -887,13 +887,14 @@ yields zero for it (a stop, a zero command passed on, or a zero ratio), and
 no velocity has been published since (`ZeroPublishedLast`, which says
 nothing about lifecycle transitions in between).
 
-This is what the robot's base has received when the node withholds under
-R15, also when the cause of the zero changes in between: after a zero
+This is what the robot's base has received when the node withholds a
+repeated zero, also when the cause of the zero changes in between: after a zero
 command has been repeated for longer than `stop_pub_timeout`, an obstacle
 that enters a stop zone together with a non-zero command gets no velocity
 message, not a stop message; the last message the base received is the
 earlier zero. A base that holds its last command stays stopped; a base that
-needs a fresh zero to stay stopped needs its own watchdog (SPEC, A3). -/
+needs a fresh zero to stay stopped needs its own watchdog
+(`docs/collision_monitor/differences.md`, "Assumptions"). -/
 theorem run_withheld_last_published_zero (cfg : Config) (es : List Event) (n : Nat)
     (rep : Option Report) (hs : (run cfg (State.init cfg) es).2[n]? = some (.answer none rep)) :
     ZeroPublishedLast cfg es n := by

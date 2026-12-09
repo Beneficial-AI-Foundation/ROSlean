@@ -1,10 +1,10 @@
 /-!
 # twist_mux arbitration model
 
-Executable model of the arbitration logic of the ROS 2 `twist_mux` node, as
-specified in `docs/twist_mux/SPEC.md` (rule numbers `R…` and differences `D…` refer to
-that file). The message body never enters this model: the node asks "a message
-just arrived on input `i` at time `t`; forward it?".
+Executable model of the arbitration logic of the ROS 2 `twist_mux` node.
+Differences from upstream are numbered `D…` in `docs/twist_mux/differences.md`.
+The message body never enters this model: the node asks "a message just
+arrived on input `i` at time `t`; forward it?".
 
 This file must not import Mathlib. Theorems about it live in `ROSlean.Mux`.
 -/
@@ -14,34 +14,34 @@ namespace ROSleanCore.Mux
 /-! Times are node-clock readings in nanoseconds (D2) and priorities are
 natural numbers, higher wins. Both are plain `Nat`. -/
 
-/-- Largest priority; larger values are clamped to it (R1). -/
+/-- Largest priority; larger values are clamped to it. -/
 def maxPriority : Nat := 255
 
-/-- Static configuration of one input or one lock (R1). -/
+/-- Static configuration of one input or one lock. -/
 structure Handle where
   priority : Nat
-  /-- Timeout in nanoseconds; `0` disables expiry (R2). -/
+  /-- Timeout in nanoseconds; `0` disables expiry. -/
   timeout : Nat
   deriving Repr, DecidableEq
 
 /-- Node configuration. The order of `inputs` matters only when two inputs
-share a priority: the earlier one wins (R10). Use `Config.ofRaw` to build one
+share a priority: the earlier one wins. Use `Config.ofRaw` to build one
 from raw handles; it clamps priorities. -/
 structure Config where
   inputs : List Handle
   locks : List Handle
   deriving Repr, DecidableEq
 
-/-- R1: clamps the priority to `maxPriority`. (Negative priorities cannot be
+/-- Clamps the priority to `maxPriority`. (Negative priorities cannot be
 represented; the shim maps them to 0.) -/
 def Handle.clamp (h : Handle) : Handle := { h with priority := min h.priority maxPriority }
 
 /-- Builds a configuration from raw handles, keeping their order and clamping
-priorities (R1). Every configuration is accepted, as upstream. -/
+priorities. Every configuration is accepted, as upstream. -/
 def Config.ofRaw (inputs locks : List Handle) : Config :=
   { inputs := inputs.map Handle.clamp, locks := locks.map Handle.clamp }
 
-/-- Dynamic state (R3). Handles are addressed by their index in the config.
+/-- Dynamic state. Handles are addressed by their index in the config.
 The lists need not have the config's length: an index with no entry reads as
 the initial value, and writes extend the list (`setPad`), so no update is ever
 lost. -/
@@ -54,7 +54,7 @@ structure State where
   lockValues : List Bool
   deriving Repr, DecidableEq
 
-/-- Initial state: all stamps 0, all lock values `false` (R3). -/
+/-- Initial state: all stamps 0, all lock values `false`. -/
 def State.init (cfg : Config) : State where
   inputStamps := List.replicate cfg.inputs.length 0
   lockStamps := List.replicate cfg.locks.length 0
@@ -69,20 +69,20 @@ def State.inputStamp (st : State) (i : Nat) : Nat := st.inputStamps.getD i 0
 def State.lockStamp (st : State) (j : Nat) : Nat := st.lockStamps.getD j 0
 def State.lockValue (st : State) (j : Nat) : Bool := st.lockValues.getD j false
 
-/-- R4: a handle has expired iff its timeout is enabled and strictly more than
+/-- A handle has expired iff its timeout is enabled and strictly more than
 `timeout` has elapsed since `stamp`. Upstream computes `now - stamp > timeout`
 over the reals, which is `now > stamp + timeout`; in particular a clock that
-jumped backwards never expires anything (A2). -/
+jumped backwards never expires anything. -/
 def expired (timeout : Nat) (stamp now : Nat) : Bool :=
   0 < timeout && stamp + timeout < now
 
-/-- R6: lock `j` is locked iff it has expired or its last value is `true`. -/
+/-- Lock `j` is locked iff it has expired or its last value is `true`. -/
 def lockActive (cfg : Config) (st : State) (now : Nat) (j : Nat) : Bool :=
   match cfg.locks[j]? with
   | some h => expired h.timeout (st.lockStamp j) now || st.lockValue j
   | none => false
 
-/-- R7: the maximum priority over locked locks, or 0 if none is locked. -/
+/-- The maximum priority over locked locks, or 0 if none is locked. -/
 def lockPriority (cfg : Config) (st : State) (now : Nat) : Nat :=
   cfg.locks.zipIdx.foldl
     (fun acc (h, j) => if lockActive cfg st now j then max acc h.priority else acc) 0
@@ -93,7 +93,7 @@ def inputLive (cfg : Config) (st : State) (now : Nat) (k : Nat) : Bool :=
   | some h => !expired h.timeout (st.inputStamp k) now
   | none => false
 
-/-- R8, negated: input `k` is live and its priority is not below the lock
+/-- Input `k` is not masked: it is live and its priority is not below the lock
 priority `lp`. -/
 def unmasked (cfg : Config) (st : State) (now : Nat) (lp : Nat) (k : Nat) : Bool :=
   match cfg.inputs[k]? with
@@ -102,14 +102,14 @@ def unmasked (cfg : Config) (st : State) (now : Nat) (lp : Nat) (k : Nat) : Bool
 
 /-- One iteration of upstream's selection loop: keep the best `(priority,
 index)` seen so far, replacing it only on a strictly greater priority. Among
-unmasked inputs of equal priority the first in list order is therefore kept
-(R10). -/
+unmasked inputs of equal priority the first in list order is therefore
+kept. -/
 def selectStep (cfg : Config) (st : State) (now : Nat) (lp : Nat)
     (best : Nat × Option Nat) (hk : Handle × Nat) : Nat × Option Nat :=
   if unmasked cfg st now lp hk.2 && best.1 < hk.1.priority then (hk.1.priority, some hk.2)
   else best
 
-/-- R9: the index of the selected input, if any. A literal transcription of
+/-- The index of the selected input, if any. A literal transcription of
 the loop in upstream `TwistMux::hasPriority`: start from priority 0 and no
 selection, and scan the inputs in order. -/
 def select (cfg : Config) (st : State) (now : Nat) : Option Nat :=
@@ -124,7 +124,7 @@ inductive Event where
   | lock (j : Nat) (value : Bool) (t : Nat)
   deriving Repr, DecidableEq
 
-/-- R11, R12: process one event. The boolean says whether to forward the
+/-- Process one event. The boolean says whether to forward the
 message that was just received; it is always `false` for lock events. An
 event for an index that is not in the config changes nothing. -/
 def step (cfg : Config) (st : State) : Event → State × Bool

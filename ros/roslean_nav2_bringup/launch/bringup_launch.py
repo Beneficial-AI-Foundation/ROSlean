@@ -15,7 +15,7 @@ use_composition, use_respawn, log_level, use_localization. What differs:
                    as in this package's navigation_launch.py
   use_composition  defaults to False (Nav2: True): the stand-alone executable
                    is the form of the monitor that has every property claimed
-                   for it (docs/collision_monitor/SPEC.md, D15)
+                   for it (docs/collision_monitor/differences.md, D15)
 
 With the default parameters the monitor is configured as in stock Nav2: one
 `approach` zone on the footprint. What the Lean-backed node proves of that

@@ -166,7 +166,7 @@ Lean switches to heap-allocated big numbers, which nearly doubles the cost
 (820 ns to 1 500 ns at 8 inputs). That takes a timeout above about 235 years
 or a clock beyond the year 2262, so it does not occur, and the decisions
 stay correct when it does. Upstream computes in double-precision seconds,
-which at today's epoch resolves about 240 ns (SPEC, D2).
+which at today's epoch resolves about 240 ns ([differences.md](differences.md), D2).
 
 **Memory.** The 50 MB are the Lean runtime and standard library: about
 48 MB of private memory that the process touches when the shared library is

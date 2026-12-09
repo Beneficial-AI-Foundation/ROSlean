@@ -90,18 +90,19 @@ For fully trusting the Lean node, one may want other assurances. The main ones a
   compared with the upstream binaries by running both on the same inputs
   ([mux](docs/twist_mux/BENCHMARK.md),
   [collision monitor](docs/collision_monitor/COMPARISON.md)). The known
-  differences are numbered in [docs/twist_mux/SPEC.md](docs/twist_mux/SPEC.md) and
-  [docs/collision_monitor/SPEC.md](docs/collision_monitor/SPEC.md).
+  differences are numbered in
+  [docs/twist_mux/differences.md](docs/twist_mux/differences.md) and
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md).
 - **The C++ shim.** Reading parameters, the clock and TF, computing the
   points of a scan, calling the core once per message in order, and
   publishing its answer are tested, not proved. The trusted parts of the
-  collision monitor are numbered T1 to T11 in
-  [docs/collision_monitor/SPEC.md](docs/collision_monitor/SPEC.md), "Where
-  the velocity is computed".
-- **The approach simulation** (T11). No theorem says that an approach zone
+  collision monitor are listed in
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md#what-is-trusted),
+  "What is trusted".
+- **The approach simulation.** No theorem says that an approach zone
   slows the robot early enough.
 - **The final multiplication.** The core returns a ratio below 1, which is
-  proved. The shim multiplies the command by it in `double` (T1).
+  proved. The shim multiplies the command by it in `double`.
 - **One event at a time.** The proofs take events in order. That no two
   callbacks are in the core at once is ensured by the node's executor or
   callback group.

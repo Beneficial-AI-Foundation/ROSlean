@@ -7,7 +7,8 @@ For a summary in plain English of what is proved about both nodes, read
 
 All theorems are in `SRC/LEAN/PROOF/ROSlean/Mux/`, are checked by
 `pixi run prove`, and use no `sorry` and no axioms beyond Lean's three
-standard ones. Rule numbers (R…) refer to [SPEC.md](SPEC.md).
+standard ones. The differences `D…` are those of
+[differences.md](differences.md).
 
 Links point to line numbers as of 2026-12-03; if a link lands a few lines off,
 search the file for the theorem name.
@@ -75,12 +76,12 @@ One step, from an arbitrary state. Nothing is assumed about the clock.
 | --- | --- | --- |
 | Provenance | [`forward_configured`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L154) | Only a message on a configured input with positive priority is forwarded. The message body never enters Lean, so it cannot be changed there. |
 | Priority | [`forward_priority`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L162) | If a message on *i* is forwarded, no live input has higher priority than *i*. |
-| Tie-break | [`forward_first_of_equal`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L176) | Among live inputs of equal priority, only the first in list order is forwarded (R10). |
+| Tie-break | [`forward_first_of_equal`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L176) | Among live inputs of equal priority, only the first in list order is forwarded. |
 | Lock | [`forward_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L190) | If a message on *i* is forwarded, no active lock has higher priority than *i*. |
 | Dead lock publisher | [`lockActive_of_silent`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L208), [`not_forward_of_silent_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L216) | A lock whose publisher is silent past its timeout is active, whatever its last value; inputs below it are not forwarded. |
 | Liveness | [`forward_of_highest_live`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L230) | If *i* has positive priority, no active lock outranks it, and every other live input ranks below it, its message *is* forwarded. |
 | Expiry | [`forward_of_others_expired`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L243) | An input that has timed out never suppresses another. |
-| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L262) | An input with a timeout is live up to and including `stamp + timeout`, and not after (R4). |
+| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L262) | An input with a timeout is live up to and including `stamp + timeout`, and not after. |
 | E-stop | [`not_forward_of_top_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L272) | If a lock with priority strictly above every input has last value `true`, nothing is forwarded. |
 | Lock messages | [`step_lock_snd`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L88) | A lock message is never forwarded. |
 
@@ -116,8 +117,8 @@ model.
 | --- | --- |
 | [`muxForward_after`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L107) | **End to end.** Build a mux from the handles the node added, feed it any sequence of events, deliver a message: the decision the node reads is the model's decision for exactly those handles and events. |
 | [`ofRaw_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L30), [`builderAddInput_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L62), [`builderAddLock_locks`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L67) | The configuration is the handles in the order they were added, with nothing dropped or reordered. The order decides ties. |
-| [`ofRaw_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L39) | Every priority in a built configuration is at most 255 (R1). |
-| [`handleOfRaw_priority_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L49), [`handleOfRaw_timeout_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L53) | A zero or negative priority becomes 0 (never selected); a zero or negative timeout disables expiry (R2). |
+| [`ofRaw_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L39) | Every priority in a built configuration is at most 255. |
+| [`handleOfRaw_priority_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L49), [`handleOfRaw_timeout_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L53) | A zero or negative priority becomes 0 (never selected); a zero or negative timeout disables expiry. |
 
 ## Supporting results
 
@@ -136,13 +137,12 @@ The list for both nodes is in
 [PROVED.md, "What is not proved"](../../PROVED.md#what-is-not-proved): that
 the model equals upstream `twist_mux`, anything about the C++ shim or about
 concurrent callbacks, that time moves forward, and that the mux stops the
-robot when all inputs go silent. Three details that belong with the rule
-numbers:
+robot when all inputs go silent. Three details:
 
 - The comparison with upstream is by test, and the tests exercise ordinary
   arbitration. Timeout arithmetic, clock reads, and clamping very large
-  priorities can change decisions (SPEC D2, D4, D6).
-- When all inputs go silent the mux publishes nothing, as upstream (R13).
+  priorities can change decisions ([differences.md](differences.md), D2, D4, D6).
+- When all inputs go silent the mux publishes nothing, as upstream.
 - If the clock jumps back, expired inputs can become live again. A lock
   active only because of expiry can become inactive. A lock last set to true
   stays active.

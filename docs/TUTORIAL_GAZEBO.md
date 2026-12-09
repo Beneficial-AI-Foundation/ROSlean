@@ -242,7 +242,7 @@ places: desk `-2.3 -2.3`, kitchen `0.2 2.4`, sofa `-2.6 0.6`, bedroom door
 
 **The mux never stops the robot; something else must.** When every input is
 silent or blocked, the mux publishes nothing. It does not send a stop
-command (docs/twist_mux/SPEC.md, rule R13). turtlesim stops on its own after a second
+command. turtlesim stops on its own after a second
 without commands, as a real robot base does. Gazebo's drive does not: it
 keeps executing the last command it received. When this demo was first put
 together, engaging the e-stop made the mux go silent, correctly, and the
@@ -252,7 +252,8 @@ The base watchdog (`ros/roslean_demos/gazebo/mux/base_watchdog.py`) fixes that. 
 mux output to the robot and sends zero velocity once the mux has been silent
 for 0.3 s. It plays the part of the robot's firmware and is ordinary,
 unverified code. The theorems say when a message is forwarded; that the
-robot stops when none is, they leave to the base (SPEC, assumption A3). To
+robot stops when none is, they leave to the base
+([twist_mux/differences.md](twist_mux/differences.md#assumptions)). To
 see the difference, change `TIMEOUT` in `base_watchdog.py` to a large value
 such as `1000`, restart, and engage the e-stop while the robot is moving.
 
