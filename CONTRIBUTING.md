@@ -32,9 +32,10 @@ SRC/LEAN/            the Lake project: run lake here, open this folder in an edi
   SPEC/              what is proved, without the proofs
   PROOF/             the proofs (library ROSlean, needs Mathlib)
 ros/                 the ROS 2 packages that pixi run build builds
-docs/                specifications in prose, theorem lists, tutorials, drop-in guides
+docs/                differences from upstream, theorem lists, tutorials, drop-in guides
 site/                the project website and the browser simulator
 docker/  bench/  scripts/  .github/workflows/
+.dev/                development records; not needed to use or check the project
 ```
 
 ### Lean: `SRC/LEAN/`
@@ -69,13 +70,14 @@ table; `scripts/specs_csv.py` writes it from the Lean files.
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | Per node: the specification in prose (`SPEC.md`), the theorem list (`THEOREMS.md`), tutorials, the drop-in guides, the comparison with upstream. Also the fresh-machine audit and the review findings. |
+| `docs/` | Per node, in `docs/twist_mux/` and `docs/collision_monitor/`: how the node differs from upstream, what is left out and what is trusted (`differences.md`), the theorem list (`THEOREMS.md`), the comparison with upstream. Also tutorials and the drop-in guides. |
 | `site/` | The website, published as it is by GitHub Pages. `site/playground/` is the browser simulator: the Lean core compiled to WebAssembly, with the compiled files committed. |
 | `docker/` | The image with both nodes on Ubuntu 24.04, and `check_install.sh`, which fails if the install tree still refers to the Lean toolchain. |
 | `bench/` | Benchmarks against upstream and their recorded results. Not part of the normal build. |
 | `scripts/` | `build_all.sh` (everything in order), and the checks CI runs: `specs_csv.py`, `SpecGraph.lean`, `check_axioms.py`, `check_version.sh`, `check_veriapps.py`. |
 | `veriapps-build.toml` | What VeriLib needs to certify a release. |
-| `review/`, `findings/`, `issues/`, `tasks/`, `video/` | Records: scripts of the independent reviews, notes on single questions, open issues, the briefs and reports of the sessions that built the collision monitor, and the scripts behind the site's videos. |
+| `video/` | The scripts behind the site's videos. |
+| `.dev/` | Development records: our reading of upstream, task briefs and reports, findings, reviews, issue drafts; not needed to use or check the project. |
 
 ## Prerequisites
 

@@ -13,7 +13,7 @@ namespace ROSlean.CollisionMonitor
 
 open ROSleanCore.CollisionMonitor
 
-/-- The phase after an event (N2–N8). A transition that the current phase
+/-- The phase after an event. A transition that the current phase
 does not allow changes nothing; `shutdown` leads to `finalized` from
 everywhere; no other event changes the phase. -/
 def nextPhase (p : Phase) : Event → Phase

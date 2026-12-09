@@ -5,9 +5,9 @@ import SPEC.DEFS.CollisionMonitor.Geometry
 # Collision monitor: the zone tests
 
 What `Shape.contains` (`ROSleanCore.CollisionMonitor`) means, and why the
-integer tests err only towards "inside" (SPEC, "Safe direction", D3, D4).
+integer tests err only towards "inside" (D3, D4).
 
-* Circle: `contains_circle_iff` (R9) and `contains_circle_of_truncated` (a
+* Circle: `contains_circle_iff` and `contains_circle_of_truncated` (a
   point strictly inside the configured circle is inside the integer one).
 * Polygon: `crosses_iff_upstream` (the multiplied-out crossing test is
   upstream's test with the division, in exact arithmetic);
@@ -30,9 +30,9 @@ namespace ROSlean.CollisionMonitor
 
 open ROSleanCore.CollisionMonitor
 
-/-! ## Circle (R9) -/
+/-! ## Circle -/
 
-/-- R9: a point is inside a circle zone iff its squared distance from the
+/-- A point is inside a circle zone iff its squared distance from the
 origin is strictly below the squared radius. -/
 theorem contains_circle_iff (r : Nat) (p : Point) :
     (Shape.circle r).contains p = true ↔ p.x ^ 2 + p.y ^ 2 < (r : Int) ^ 2 := by
@@ -56,7 +56,7 @@ theorem contains_circle_of_truncated (r : Nat) (p : Point) (R x y : ℝ) (hR0 : 
   have : ((p.x : ℝ)) ^ 2 + (p.y : ℝ) ^ 2 < (r : ℝ) ^ 2 := by linarith
   exact_mod_cast this
 
-/-! ## Polygon: the crossing rule (R10, D3) -/
+/-! ## Polygon: the crossing rule (D3) -/
 
 theorem edges_eq_cyclicPairs (vs : List Point) : edges vs = cyclicPairs vs := by
   unfold edges cyclicPairs
@@ -92,7 +92,7 @@ theorem length_edges (vs : List Point) : (edges vs).length = vs.length := by
   | none => simp [List.getLast?_eq_none_iff.mp hl]
   | some l => simp
 
-/-- R10, D3: the crossing test of the model is upstream's test, evaluated in
+/-- D3: the crossing test of the model is upstream's test, evaluated in
 exact (rational) arithmetic: the edge straddles the ray's height in the
 half-open sense, and the intersection `a.x + (p.y − a.y)·(b.x − a.x)/(b.y −
 a.y)` lies strictly to the right of the point. -/
@@ -119,7 +119,7 @@ theorem crosses_iff_upstream (p a b : Point) :
     rw [← sub_lt_iff_lt_add', lt_div_iff_of_neg hd']
     exact_mod_cast Iff.rfl
 
-/-- A horizontal edge is never crossed (R10). -/
+/-- A horizontal edge is never crossed. -/
 theorem crosses_of_horizontal (p a b : Point) (h : a.y = b.y) : crosses p a b = false := by
   unfold crosses
   have : (decide (p.y ≤ a.y) == decide (b.y < p.y)) = false := by
@@ -128,7 +128,7 @@ theorem crosses_of_horizontal (p a b : Point) (h : a.y = b.y) : crosses p a b = 
     omega
   simp [this]
 
-/-- R10, D4: a point counts as inside a polygon zone iff it is inside by
+/-- D4: a point counts as inside a polygon zone iff it is inside by
 upstream's rule (an odd number of crossed edges) or within the margin of the
 boundary. In particular every point upstream's rule puts inside the integer
 polygon is counted. -/
@@ -256,7 +256,7 @@ theorem nearBoundary_iff (vs : List Point) (p : Point) :
   simp [nearBoundary]
 
 /-- A vertex of the polygon is within the margin of its boundary, so it counts
-as inside (unlike upstream, where it depends on the vertex, R10). -/
+as inside (unlike upstream, where it depends on the vertex). -/
 theorem nearSegment_left (a b : Point) : nearSegment a a b = true := by
   rw [nearSegment_iff]
   exact ⟨0, le_refl _, zero_le_one, by norm_num⟩
@@ -298,11 +298,11 @@ Let `q` be a point of the boundary of `vs` (on the edge `e`, at parameter
 `t`), and `p'` an integer point within 1 of `q` on each axis. Then the model
 counts `p'` as inside the rounded polygon.
 
-This is the quantitative half of the safe-direction argument of the SPEC:
+This is the quantitative half of the safe-direction argument:
 1/2 per axis is the rounding of vertices to the nearest millimetre, 1 per
 axis is the truncation of scan points, and `2·(1/2 + 1)² = 4.5 ≤ 5`.
 
-The other half is **not proved**: that a point which upstream's rule (R10, in
+The other half is **not proved**: that a point which upstream's rule (in
 exact arithmetic) puts inside the polygon `vs`, and whose truncation `p'` the
 same rule puts outside the rounded polygon, has passed over the boundary on
 the way. Precisely: moving every vertex and the point linearly from their
@@ -575,8 +575,8 @@ theorem shape_ok_iff (s : Shape) :
 
 /-- What `Config.ok` requires of each zone: a fixed circle's radius is at most
 1,000,000 mm; a fixed polygon has at least four vertices, each within
-999,997 mm of both axes; a slowdown ratio has its sign bit clear (D5, D12,
-R10). A topic zone has no shape in the configuration. -/
+999,997 mm of both axes; a slowdown ratio has its sign bit clear (D5,
+D12). A topic zone has no shape in the configuration. -/
 theorem config_ok_iff (cfg : Config) :
     cfg.ok = true ↔ ∀ z ∈ cfg.zones,
       z.shape.ok = true ∧ ∀ r, z.action = .slowdown r → r < 0x8000000000000000 := by

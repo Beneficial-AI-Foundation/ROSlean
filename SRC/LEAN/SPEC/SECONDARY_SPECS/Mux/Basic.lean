@@ -33,7 +33,7 @@ def lockPriority_le_iff : Prop :=
 /-- SECONDARY SPEC. **Selection.** Input `i` is selected iff it is configured
 with a positive priority, is live, is not outranked by the lock priority, and
 every other live input either has strictly lower priority or has the same
-priority and comes later in the list (R9, R10). -/
+priority and comes later in the list. -/
 def select_eq_some_iff : Prop :=
   ∀ (cfg : Config) (st : State) (now : Nat) (i : Nat),
     select cfg st now = some i ↔

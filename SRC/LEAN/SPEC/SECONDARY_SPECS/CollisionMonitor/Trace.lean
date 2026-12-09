@@ -121,7 +121,7 @@ def run_keeps_unusable : Prop :=
       (he : ∀ e ∈ es, (∀ verts foreign, e ≠ .shape k verts foreign) ∧ e ≠ .cleanup),
     shapeUnusable (run cfg st es).1.shapes k = shapeUnusable st.shapes k
 
-/-- SECONDARY SPEC. R15: a processed command for which zero is demanded, after
+/-- SECONDARY SPEC. A processed command for which zero is demanded, after
 a command for which it was not, starts a period of zero: it is published, and
 the stop stamp becomes its time. -/
 def step_zero_start : Prop :=
@@ -144,7 +144,7 @@ def step_zero_start : Prop :=
       (step cfg st (.cmd t v scanPts zoneVerts claims)).1.phase = .active
 
 /-- SECONDARY SPEC. An event that is neither a command nor a `deactivate`
-leaves the record of zeros (R15) alone. -/
+leaves the record of zeros alone. -/
 def step_zero_record : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -154,7 +154,7 @@ def step_zero_record : Prop :=
         .deactivate),
     (step cfg st e).1.prevZero = st.prevZero ∧ (step cfg st e).1.stopStamp = st.stopStamp
 
-/-- SECONDARY SPEC. R15: during a period of zero the record does not move. If
+/-- SECONDARY SPEC. During a period of zero the record does not move. If
 the previous demanded velocity was zero, no `deactivate` occurs in `mid`, and
 every velocity action published during `mid` yields zero for its command, then
 afterwards the previous demanded velocity is still zero and the stop stamp is
@@ -180,13 +180,14 @@ yields zero for it (a stop, a zero command passed on, or a zero ratio), and no
 velocity has been published since (`ZeroPublishedLast`, which says nothing
 about lifecycle transitions in between).
 
-This is what the robot's base has received when the node withholds under R15,
+This is what the robot's base has received when the node withholds a zero,
 also when the cause of the zero changes in between: after a zero command has
 been repeated for longer than `stop_pub_timeout`, an obstacle that enters a
 stop zone together with a non-zero command gets no velocity message, not a
 stop message; the last message the base received is the earlier zero. A base
 that holds its last command stays stopped; a base that needs a fresh zero to
-stay stopped needs its own watchdog (SPEC, A3). -/
+stay stopped needs its own watchdog (`docs/collision_monitor/differences.md`,
+"Assumptions"). -/
 def run_withheld_last_published_zero : Prop :=
   ∀ (cfg : Config)
       (es : List Event)

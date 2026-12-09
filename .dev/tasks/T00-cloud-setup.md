@@ -19,7 +19,7 @@ Docker; Linux through pixi was run once (`docs/PLAN.md`, "Not done").
    are available.
 3. Try the Gazebo check: `pixi run cm-check`. If it fails for lack of
    rendering, try software rendering (`LIBGL_ALWAYS_SOFTWARE=1`, and what
-   `docs/TUTORIAL_GAZEBO.md` says about Linux). Record exactly what works.
+   `docs/twist_mux/TUTORIAL_GAZEBO.md` says about Linux). Record exactly what works.
 4. Run the upstream node once by hand
    (`review/collision_monitor/run_upstream_probe.sh` shows how) to confirm
    that `nav2_collision_monitor` from RoboStack runs here.

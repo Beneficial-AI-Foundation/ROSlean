@@ -257,7 +257,7 @@ theorem coordMm_sign (b : Nat) :
 theorem radiusMm_of_not_finite (b : Nat) (h : F64.finite b = false) : radiusMm b = none := by
   unfold radiusMm; rw [h]; rfl
 
-/-- The sign of the `radius` parameter does not matter (R9). -/
+/-- The sign of the `radius` parameter does not matter. -/
 theorem radiusMm_abs (b : Nat) : radiusMm (b % 0x8000000000000000) = radiusMm b := by
   unfold radiusMm; rw [finite_mod, mant_mod, shift_mod]
 

@@ -1,9 +1,9 @@
 // Point by point: where the Lean core's zones differ from upstream's.
 //
 // The Lean core tests scan points in integer millimetres against zones that
-// are a little larger than configured (docs/collision_monitor/SPEC.md, D3 and
-// D4, "Safe direction"). This program measures the difference and asserts
-// the two bounds the SPEC states:
+// are a little larger than configured (docs/collision_monitor/differences.md, D3
+// and D4). This program measures the difference and asserts the two bounds
+// stated there:
 //
 //   S  a point that upstream's test puts inside a zone is inside for the core;
 //   G  the core puts no point inside that lies farther outside upstream's

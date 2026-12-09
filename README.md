@@ -21,15 +21,14 @@ are about that function, so ROS, the shim and the robot are outside them.
 People wrote or reviewed the properties, AI agents wrote the code and the
 proofs, and Lean checks the proofs.
 
+- **What is proved, and what is trusted:** [PROVED.md](PROVED.md) and [FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md).
 - **Website, with videos and a simulator in the browser:**
   <https://beneficial-ai-foundation.github.io/ROSlean/>
-- **What is proved, and what is not:** [PROVED.md](PROVED.md)
 - **How the repository is organized, and how to add a node:**
   [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> The project is exploratory and unstable. Nothing here has been run on a
-> physical robot.
+> The project is an exploration in vericoding: AI agents wrote most of the code and proofs, and humans only guided and checked theorem statements. The formal checks cover exactly the properties stated in the documentation [PROVED.md](PROVED.md)
 
 ## Installation
 
@@ -113,12 +112,6 @@ ros2 launch roslean_collision_monitor collision_monitor_launch.py
 ros2 lifecycle get /collision_monitor     # second terminal: active [3]
 ```
 
-Both sets of steps were run as written on 2026-12-08 from a fresh clone: on
-Linux in a stock `ros:jazzy-ros-base` container (Ubuntu 24.04, arm64), and on
-macOS arm64 in a new RoboStack Jazzy environment made with pixi. In both, the
-mux forwarded the command and the collision monitor reached `active`. Linux
-x86-64 was not run this time.
-
 #### Things to know
 
 - **Nothing is replaced behind your back.** The packages have names of their
@@ -126,8 +119,8 @@ x86-64 was not run this time.
   to them. A launch file starts the Lean node only where it names
   `roslean_twist_mux` or `roslean_collision_monitor`.
 - **Replacing the upstream nodes in a robot's bring-up** is a change of the
-  package name in the launch file: [docs/DROP_IN_TWIST_MUX.md](docs/DROP_IN_TWIST_MUX.md)
-  and [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md).
+  package name in the launch file: [docs/twist_mux/DROP_IN.md](docs/twist_mux/DROP_IN.md)
+  and [docs/collision_monitor/DROP_IN.md](docs/collision_monitor/DROP_IN.md).
   Read the second one before you rely on the collision monitor: it lists the
   configurations the node refuses.
 - **The build writes into the checkout** (`SRC/LEAN/CODE/.lake`), so the clone
@@ -153,8 +146,8 @@ x86-64 was not run this time.
 - **pixi.** In a clone of this repository, `pixi run build` installs ROS 2
   Jazzy, Nav2 and Gazebo into `.pixi/` and builds everything, including the
   demos. Allow 21 to 24 GB if you run every step. The tutorials start from there:
-  [turtlesim](docs/TUTORIAL.md), [Gazebo](docs/TUTORIAL_GAZEBO.md),
-  [collision monitor with Gazebo and Nav2](docs/TUTORIAL_COLLISION_MONITOR.md).
+  [turtlesim](docs/twist_mux/TUTORIAL_TURTLESIM.md), [Gazebo](docs/twist_mux/TUTORIAL_GAZEBO.md),
+  [collision monitor with Gazebo and Nav2](docs/collision_monitor/TUTORIAL.md).
 
 ### Run the browser simulator
 
@@ -182,15 +175,19 @@ Lean code, see [site/playground/README.md](site/playground/README.md).
 
 ## Where to read more
 
-| | twist_mux | Collision monitor |
-| --- | --- | --- |
-| The rules, in prose | [SPEC.md](docs/SPEC.md) | [SPEC.md](docs/collision_monitor/SPEC.md), [Nav2 integration](docs/collision_monitor/SPEC_NAV2.md) |
-| The theorems | [THEOREMS.md](docs/THEOREMS.md) | [THEOREMS.md](docs/collision_monitor/THEOREMS.md) |
-| Comparison with upstream | [BENCHMARK.md](docs/BENCHMARK.md) | [COMPARISON.md](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
-| Use in place of upstream | [Drop-in guide](docs/DROP_IN_TWIST_MUX.md) | [Drop-in guide](docs/DROP_IN_COLLISION_MONITOR.md) |
-
-Also: the [fresh-machine audit](docs/AUDIT.md), the
-[review findings](docs/REVIEWS.md), and the [open issues](issues/README.md).
+<table>
+<thead>
+<tr><th></th><th>twist_mux</th><th>Collision monitor</th></tr>
+</thead>
+<tbody>
+<tr><td>Main specifications, for human inspection</td><td colspan="2" align="center"><a href="PROVED.md">PROVED.md</a></td></tr>
+<tr><td>How the theorems reach the code that runs</td><td colspan="2" align="center"><a href="docs/FROM_THEOREMS_TO_CODE.md">FROM_THEOREMS_TO_CODE.md</a></td></tr>
+<tr><td>Differences from upstream, what is left out, what is trusted</td><td><a href="docs/twist_mux/differences.md">differences.md</a></td><td><a href="docs/collision_monitor/differences.md">differences.md</a></td></tr>
+<tr><td>The theorems</td><td><a href="docs/twist_mux/THEOREMS.md">THEOREMS.md</a></td><td><a href="docs/collision_monitor/THEOREMS.md">THEOREMS.md</a></td></tr>
+<tr><td>Comparison with upstream</td><td><a href="docs/twist_mux/BENCHMARK.md">BENCHMARK.md</a></td><td><a href="docs/collision_monitor/COMPARISON.md">COMPARISON.md</a></td></tr>
+<tr><td>Use in place of upstream</td><td><a href="docs/twist_mux/DROP_IN.md">Drop-in guide</a></td><td><a href="docs/collision_monitor/DROP_IN.md">Drop-in guide</a></td></tr>
+</tbody>
+</table>
 
 ## License
 

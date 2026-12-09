@@ -2,7 +2,7 @@
 
 Audience: a coding agent asked to make a ROS 2 workspace use the node of this
 repository instead of upstream `nav2_collision_monitor`. Background and the
-list of what was tested: [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md).
+list of what was tested: [DROP_IN.md](DROP_IN.md).
 
 **Changed on 2026-12-01: the node has `approach`.** It provides `stop`,
 `slowdown` and `approach` zones on one laser scan and refuses every other
@@ -13,7 +13,7 @@ proves what is done with it: zero when points are inside the footprint, no
 amplification, zero for an unusable prediction). Nav2 was driven with this
 node and that zone in a simulator on 2026-12-01 (16 tours, beside 17 with
 stock Nav2), never on a robot: tell the
-human both ([DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md),
+human both ([DROP_IN.md](DROP_IN.md),
 the note at its top). **Changed on 2026-12-02:** the bring-up package
 (step 7) starts Nav2 with Nav2's own parameter file, that is with the
 `approach` zone, by default. The steps below were written before that date; where
@@ -43,10 +43,10 @@ Stop before changing anything, and ask, in each of these cases:
    since 2026-12-01 and needs no replacement. Replacing it by a
    `stop` zone all the same changes how the robot behaves near obstacles (the robot can
    end up standing for good; see
-   [TUTORIAL_COLLISION_MONITOR.md](TUTORIAL_COLLISION_MONITOR.md), section
+   [TUTORIAL.md](TUTORIAL.md), section
    7.6). That decision, and the size of the zone, are the human's. Offer the
-   documented edit ([collision_monitor/SPEC_NAV2.md](collision_monitor/SPEC_NAV2.md),
-   section 8.6); do not apply it unasked.
+   documented edit ([TUTORIAL.md](TUTORIAL.md),
+   sections 7.1 and 7.2); do not apply it unasked.
 2. **No parameter file for the collision monitor can be found**, or the
    bring-up is started without `params_file` (then Nav2's default file is
    used; since 2026-12-01 the node accepts it, so say that it is the file
@@ -301,7 +301,7 @@ In the place of step 6. Nothing to edit. Where the human started `ros2 launch na
 bringup_launch.py …` or `navigation_launch.py …`, the command becomes
 `ros2 launch roslean_nav2_bringup …` with the same arguments. Differences
 to tell the human, from
-[DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#the-bring-up-package):
+[DROP_IN.md](DROP_IN.md#the-bring-up-package):
 `use_composition` defaults to `False` in both files; without `params_file`
 the file chosen by `zones` is used (`zones:=approach`, the default since
 2026-12-02: `nav2_bringup`'s own `nav2_params.yaml`, not edited;
@@ -466,4 +466,4 @@ keep or revert: upstream's node accepts both versions of the file.
   simulator (16 tours on 2026-12-01) and not on a robot.
 - Which checks were skipped and why.
 - The platform, and that this procedure was tested only on the platforms
-  listed in [DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#what-was-tested).
+  listed in [DROP_IN.md](DROP_IN.md#what-was-tested).

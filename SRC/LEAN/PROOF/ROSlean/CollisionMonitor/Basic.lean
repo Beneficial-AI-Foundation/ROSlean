@@ -23,8 +23,6 @@ A zone list is always that of some configuration. For a command it is the
 configuration with the shapes of the topic zones filled in
 (`Config.withShapes`, `liveConfig`); the lemmas at the end of this file say
 what that configuration is, zone by zone.
-
-Rule numbers (`R…`, `N…`) refer to `docs/collision_monitor/SPEC.md`.
 -/
 
 namespace ROSlean.CollisionMonitor
@@ -42,7 +40,7 @@ theorem isStop_eq_false_iff (z : Zone) :
   unfold Zone.isStop
   cases z.action <;> simp
 
-/-- R11, N32: a zone triggers iff it is enabled, has a shape, and at least
+/-- A zone triggers iff it is enabled, has a shape, and at least
 `minPoints` of the points are inside its shape. -/
 theorem triggered_iff (z : Zone) (pts : List Point) :
     z.triggered pts = true ↔
@@ -50,17 +48,17 @@ theorem triggered_iff (z : Zone) (pts : List Point) :
   unfold Zone.triggered Zone.count
   rw [Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_iff, and_assoc]
 
-/-- R11: a disabled zone never triggers. -/
+/-- A disabled zone never triggers. -/
 theorem not_triggered_of_disabled (z : Zone) (pts : List Point) (h : z.enabled = false) :
     z.triggered pts = false := by
   simp [Zone.triggered, h]
 
-/-- N32: a zone without shape never triggers, whatever `minPoints` is. -/
+/-- A zone without shape never triggers, whatever `minPoints` is. -/
 theorem not_triggered_of_topic (z : Zone) (pts : List Point) (h : z.shape = .topic) :
     z.triggered pts = false := by
   simp [Zone.triggered, h, ZoneShape.isSet]
 
-/-- R11: an enabled zone that has a shape and `minPoints = 0` triggers on any
+/-- An enabled zone that has a shape and `minPoints = 0` triggers on any
 points, also on none. -/
 theorem triggered_of_minPoints_zero (z : Zone) (pts : List Point) (he : z.enabled = true)
     (hs : z.shape.isSet = true) (h0 : z.minPoints = 0) : z.triggered pts = true := by
@@ -71,7 +69,7 @@ theorem triggered_nil_iff (z : Zone) :
     z.triggered [] = true ↔ z.enabled = true ∧ z.shape.isSet = true ∧ z.minPoints = 0 := by
   simp [Zone.triggered, Zone.count, and_assoc]
 
-/-! ## The points that are tested (R5 to R8, N22, N27) -/
+/-! ## The points that are tested -/
 
 theorem noScanPoints_none (st : State) : NoScanPoints st none := fun _ _ _ h => by cases h
 
@@ -86,7 +84,7 @@ theorem noScanPoints_some_iff (st : State) (s : Scan) (c : List Coords) (hs : st
 theorem fits_iff (s : Scan) (c : List Coords) : s.fits c = true ↔ c.length = s.beams.length := by
   simp [Scan.fits]
 
-/-- R8, N27: the robot must stop for its source iff the source is invalid. -/
+/-- The robot must stop for its source iff the source is invalid. -/
 theorem sourcePoints_eq_none_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords)) :
     sourcePoints cfg st now scanPts = none ↔ SourceInvalid cfg st now scanPts := by
@@ -112,13 +110,13 @@ theorem sourcePoints_eq_none_iff (cfg : Config) (st : State) (now : Nat)
           simp only [not_and] at hstale
           cases hu : s.fits c <;> simp [h0, hpos, hstale hpos, hu, hn]
 
-/-- R5 to R8, N22, N27: the zones are tested against `pts` iff one of
+/-- The zones are tested against `pts` iff one of
 
-* the source is disabled and `pts = []` (R6);
-* the timeout is 0, no scan is stored and `pts = []` (R8);
-* a scan is stored and is not too old (R7), and either the command carries
+* the source is disabled and `pts = []`;
+* the timeout is 0, no scan is stored and `pts = []`;
+* a scan is stored and is not too old, and either the command carries
   coordinates `c` that fit it and `pts` are the scan's valid points under
-  `c`, or it carries none that fit, the timeout is 0 and `pts = []` (N27). -/
+  `c`, or it carries none that fit, the timeout is 0 and `pts = []`. -/
 theorem sourcePoints_eq_some_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords)) (pts : List Point) :
     sourcePoints cfg st now scanPts = some pts ↔
@@ -161,7 +159,7 @@ theorem sourcePoints_congr (cfg : Config) (st st' : State) (now : Nat)
     sourcePoints cfg st now scanPts = sourcePoints cfg st' now scanPts := by
   simp [sourcePoints, h]
 
-/-! ## The first triggered stop zone (R12) -/
+/-! ## The first triggered stop zone -/
 
 theorem IsFirstStop.unique {zones : List Zone} {pts : List Point} {k k' : Nat}
     (h : IsFirstStop zones pts k) (h' : IsFirstStop zones pts k') : k = k' := by
@@ -194,7 +192,7 @@ theorem firstStop_eq_findIdx? (cfg : Config) (pts : List Point) :
   have := find?_zipIdx_map (fun z => z.isStop && z.triggered pts) cfg.zones 0
   simpa using this
 
-/-- R12: `firstStop` returns the index of the first triggered stop zone. -/
+/-- `firstStop` returns the index of the first triggered stop zone. -/
 theorem firstStop_eq_some_iff (cfg : Config) (pts : List Point) (k : Nat) :
     firstStop cfg pts = some k ↔ IsFirstStop cfg.zones pts k := by
   rw [firstStop_eq_findIdx?, List.findIdx?_eq_some_iff_getElem]
@@ -214,7 +212,7 @@ theorem firstStop_eq_some_iff (cfg : Config) (pts : List Point) (k : Nat) :
     simp only [Bool.and_eq_true, isStop_iff, not_and, Bool.not_eq_true]
     exact hmin j _ hj (by simp [Nat.lt_trans hj hk])
 
-/-- R12: `firstStop` returns nothing iff no stop zone is triggered. -/
+/-- `firstStop` returns nothing iff no stop zone is triggered. -/
 theorem firstStop_eq_none_iff (cfg : Config) (pts : List Point) :
     firstStop cfg pts = none ↔ NoStop cfg.zones pts := by
   rw [firstStop_eq_findIdx?, List.findIdx?_eq_none_iff]
@@ -229,7 +227,7 @@ theorem exists_isFirstStop {zones : List Zone} {pts : List Point} {z : Zone} (hz
     simp [ht] at this
   | some k => exact ⟨k, (firstStop_eq_some_iff ⟨zones, true, 0, 0⟩ pts k).mp h⟩
 
-/-! ## What a zone demands (R13, N39) -/
+/-! ## What a zone demands -/
 
 theorem isApproach_iff (z : Zone) : z.isApproach = true ↔ ∃ c, z.action = .approach c := by
   unfold Zone.isApproach
@@ -240,7 +238,7 @@ theorem demand_of_stop {z : Zone} (pts : List Point) (h : z.action = .stop) :
     z.demand pts = none := by
   simp [Zone.demand, h]
 
-/-- R13: a slowdown zone demands its ratio iff it is triggered, and no other
+/-- A slowdown zone demands its ratio iff it is triggered, and no other
 ratio. -/
 theorem demand_slowdown_iff {z : Zone} {r : Nat} (pts : List Point) (r' : Nat)
     (h : z.action = .slowdown r) : z.demand pts = some r' ↔ r' = r ∧ z.triggered pts = true := by
@@ -254,7 +252,7 @@ theorem demand_of_slowdown {z : Zone} {r : Nat} {pts : List Point} (h : z.action
     (ht : z.triggered pts = true) : z.demand pts = some r :=
   (demand_slowdown_iff pts r h).mpr ⟨rfl, ht⟩
 
-/-- N38, N39: what an approach zone demands. -/
+/-- What an approach zone demands. -/
 theorem demand_of_approach {z : Zone} {c : Nat} (pts : List Point) (h : z.action = .approach c) :
     z.demand pts =
       if z.enabled && z.shape.isSet then some (if z.triggered pts then 0 else claimRatio c)
@@ -277,7 +275,7 @@ theorem claimRatio_of_le {c : Nat} (h : c ≤ F64.one) : claimRatio c = c := by
 theorem claimRatio_of_lt {c : Nat} (h : F64.one < c) : claimRatio c = 0 := by
   simp [claimRatio, Nat.not_le.mpr h]
 
-/-! ## The zone that wins among those that demand a ratio (R13, N39) -/
+/-! ## The zone that wins among those that demand a ratio -/
 
 theorem IsBest.unique {zones : List Zone} {pts : List Point} {k k' r r' : Nat}
     (h : IsBest zones pts k r) (h' : IsBest zones pts k' r') :
@@ -477,7 +475,7 @@ theorem bestSlowdown_spec (cfg : Config) (pts : List Point) :
     ∃ k r, bestSlowdown cfg pts = (r, some k) ∧ IsBest cfg.zones pts k r :=
   bestOf_spec cfg.zones pts
 
-/-- R13, N39: `bestSlowdown` selects zone `k` with ratio `r` iff `k` is the
+/-- `bestSlowdown` selects zone `k` with ratio `r` iff `k` is the
 first zone that demands the smallest ratio pattern, and that is below the
 pattern of 1.0. -/
 theorem bestSlowdown_eq_some_iff (cfg : Config) (pts : List Point) (k r : Nat) :
@@ -496,7 +494,7 @@ theorem bestSlowdown_eq_some_iff (cfg : Config) (pts : List Point) (k r : Nat) :
       obtain ⟨rfl, rfl⟩ := hbest.unique h
       rfl
 
-/-- R13, N39: `bestSlowdown` selects nothing iff no zone demands a ratio
+/-- `bestSlowdown` selects nothing iff no zone demands a ratio
 below 1. -/
 theorem bestSlowdown_snd_eq_none_iff (cfg : Config) (pts : List Point) :
     (bestSlowdown cfg pts).2 = none ↔ NoSlowdown cfg.zones pts := by
@@ -518,9 +516,9 @@ theorem exists_isBest {zones : List Zone} {pts : List Point} {z : Zone} {rz : Na
     obtain ⟨z0, -, -, -, hmin⟩ := hbest
     exact (hmin j z rz hj hd).1
 
-/-! ## The action for given points (R12 to R14, N39) -/
+/-! ## The action for given points -/
 
-/-- R12: the zones demand a stop named after zone `k` iff `k` is the first
+/-- The zones demand a stop named after zone `k` iff `k` is the first
 triggered stop zone. -/
 theorem zonesAction_eq_stopZone_iff (cfg : Config) (pts : List Point) (k : Nat) :
     zonesAction cfg pts = .stopZone k ↔ IsFirstStop cfg.zones pts k := by
@@ -533,7 +531,7 @@ theorem zonesAction_eq_stopZone_iff (cfg : Config) (pts : List Point) (k : Nat) 
     · simp
     · by_cases hk : cfg.approachAt k' = true <;> simp [hk]
 
-/-- R12, R13: the zones demand a slowdown by `r`, named after zone `k`, iff no
+/-- The zones demand a slowdown by `r`, named after zone `k`, iff no
 stop zone is triggered and `k` is the best zone, a slowdown zone, with ratio
 `r`. -/
 theorem zonesAction_eq_slowdown_iff (cfg : Config) (pts : List Point) (k r : Nat) :
@@ -557,7 +555,7 @@ theorem zonesAction_eq_slowdown_iff (cfg : Config) (pts : List Point) (k r : Nat
         rintro ⟨⟨-, rfl⟩, hk'⟩
         rw [hk] at hk'; cases hk'
 
-/-- R12, N39: the zones demand an approach by `r`, named after zone `k`, iff
+/-- The zones demand an approach by `r`, named after zone `k`, iff
 no stop zone is triggered and `k` is the best zone, an approach zone, with
 ratio `r`. -/
 theorem zonesAction_eq_approach_iff (cfg : Config) (pts : List Point) (k r : Nat) :
@@ -581,7 +579,7 @@ theorem zonesAction_eq_approach_iff (cfg : Config) (pts : List Point) (k r : Nat
         · rintro ⟨rfl, rfl⟩; exact ⟨⟨rfl, rfl⟩, hk⟩
         · rintro ⟨⟨rfl, rfl⟩, -⟩; exact ⟨rfl, rfl⟩
 
-/-- R14: the zones leave the command alone iff no stop zone is triggered and
+/-- The zones leave the command alone iff no stop zone is triggered and
 no zone demands a ratio below 1. -/
 theorem zonesAction_eq_pass_iff (cfg : Config) (pts : List Point) :
     zonesAction cfg pts = .pass ↔ NoStop cfg.zones pts ∧ NoSlowdown cfg.zones pts := by
@@ -595,7 +593,7 @@ theorem zonesAction_eq_pass_iff (cfg : Config) (pts : List Point) :
     · by_cases hk : cfg.approachAt k' = true <;> simp [hk]
 
 /-- `stopSource` is never the answer of the zones; it is reserved for an
-invalid source (R8). -/
+invalid source. -/
 theorem zonesAction_ne_stopSource (cfg : Config) (pts : List Point) :
     zonesAction cfg pts ≠ .stopSource := by
   unfold zonesAction
@@ -656,7 +654,7 @@ theorem zonesAction_congr (cfg : Config) (pts pts' : List Point)
   intro z hz
   simp only [Zone.demand, h z hz]
 
-/-! ## The zones with their shapes filled in (N32, N34) -/
+/-! ## The zones with their shapes filled in -/
 
 /-- Filling in a shape changes neither the action nor the flag. The
 threshold is the configured one, except for a topic zone whose entry is the
@@ -684,7 +682,7 @@ theorem withShape_of_fixed (z : Zone) (sh : Option TopicShape) (s : Shape)
   · rename_i h'; rw [h] at h'; cases h'
   · rfl
 
-/-- N32: a topic zone without shape stays without one. -/
+/-- A topic zone without shape stays without one. -/
 theorem withShape_none (z : Zone) : z.withShape none = z := by
   unfold Zone.withShape
   split
@@ -737,7 +735,7 @@ theorem withShapes_action (cfg : Config) (shapes : List (Option TopicShape)) (k 
     · exact Or.inl h
     · exact Or.inr ⟨h1, by unfold shapeUnusable; rw [ht]; exact hu, h2⟩
 
-/-! ## The zones with their claims filled in (N38) -/
+/-! ## The zones with their claims filled in -/
 
 /-- A claim changes nothing of a zone that is not an approach zone. -/
 theorem withClaim_of_not_approach (z : Zone) (c : Nat) (h : z.isApproach = false) :

@@ -20,10 +20,10 @@ proved from it, and it is the simplest statement of what happens to one command 
 - **The nodes never crash and never run out of memory.** The C++ nodes, the Lean runtime and ROS
   are outside the proofs; what is proved is that the Lean core is total.
 - **The published velocity is no larger than the command.** The core hands the C++ node a ratio
-  below 1, which is proved; the multiplication of the command by it in `double` is trusted (T1 in
-  [`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md)).
+  below 1, which is proved; the multiplication of the command by it in `double` is trusted
+  ([`docs/collision_monitor/differences.md`](../../../../../docs/collision_monitor/differences.md), "What is trusted").
 - **One event at a time.** The proofs take events in order; that no two callbacks are in the Lean
-  core at once is ensured by the node's executor or callback group, not proved (T10).
+  core at once is ensured by the node's executor or callback group, not proved.
 
 ## What the proofs trust
 
@@ -31,6 +31,6 @@ The Lean compiler and runtime; the C++ nodes around the core (`ros/`), which rea
 clock and transforms and publish what the core decides; the declared C signatures of the exported
 functions; ROS, tf2 and the middleware. No `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
 code, no `native_decide`, and no axioms beyond Lean's `propext`, `Classical.choice` and
-`Quot.sound`. The full list of trusted parts, T1 to T11, is in
-[`docs/collision_monitor/SPEC.md`](../../../../../docs/collision_monitor/SPEC.md); a summary is in
-[PROVED.md](../../../../../PROVED.md).
+`Quot.sound`. The full list of trusted parts is in
+[`docs/collision_monitor/differences.md`](../../../../../docs/collision_monitor/differences.md)
+("What is trusted"); a summary is in [PROVED.md](../../../../../PROVED.md).

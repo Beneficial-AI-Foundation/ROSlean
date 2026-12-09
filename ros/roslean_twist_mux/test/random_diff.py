@@ -5,7 +5,7 @@ For each seed, generates a random configuration and a random sequence of
 events (clock updates including backward jumps, lock values, commands), runs
 both nodes side by side on the very same messages and the same `/clock`, and
 requires both to make the decisions predicted by an independent integer-ns
-Python model of docs/SPEC.md.
+Python model of upstream's rules.
 
     random_diff.py NODE OTHER [SEED_FROM SEED_TO]      (default seeds 0..19)
 
@@ -20,7 +20,7 @@ before any clock message; 25 % of cases unstamped.
 
 Event times lie on a 50 ms grid and timeouts are odd multiples of 25 ms, so no
 event falls within 25 ms of a timeout boundary. Exactly at a boundary the two
-implementations can legitimately differ (docs/SPEC.md, D2); boundaries are
+implementations can legitimately differ (docs/twist_mux/differences.md, D2); boundaries are
 probed separately in scenario.py with exactly representable values.
 """
 

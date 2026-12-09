@@ -2,8 +2,8 @@
 
 Build the Lean-backed `twist_mux` and use turtlesim to see how it handles
 planner commands, keyboard input, and a stop lock. See the
-[README](../README.md#installation) for other ways to install and the
-[audit](AUDIT.md) for disk space and platform results.
+[README](../../README.md#installation) for other ways to install and the
+[audit](../../.dev/AUDIT.md) for disk space and platform results.
 
 ## 1. Install the two tools
 
@@ -180,7 +180,7 @@ Stop everything with Ctrl-C in terminals 1 and 2.
 
 ### What you just saw
 
-| You did | The turtle | Rule (docs/SPEC.md) | Theorem |
+| You did | The turtle | Rule | Theorem |
 | --- | --- | --- | --- |
 | Nothing | Circles | The highest live input is forwarded | `forward_of_highest_live` |
 | Held a key | Follows the keyboard | A lower input is dropped while a higher one is live | `run_not_forward_of_higher_live` |
@@ -234,7 +234,7 @@ apartment, simulated with physics, with either a patrol script or Nav2 as
 the planner. It has its own tutorial:
 [TUTORIAL_GAZEBO.md](TUTORIAL_GAZEBO.md).
 
-![The apartment in Gazebo](images/gazebo.png)
+![The apartment in Gazebo](../images/gazebo.png)
 
 ## 9. Without pixi: the Docker build (Linux)
 

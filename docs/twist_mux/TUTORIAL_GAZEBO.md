@@ -5,11 +5,11 @@ or Nav2 supplies commands. The keyboard can take over, and a stop lock
 blocks both sources.
 
 Allow about 20 minutes after setup. If you built the project in the
-[turtlesim tutorial](TUTORIAL.md), skip to step 3. The furnished demo was
+[turtlesim tutorial](TUTORIAL_TURTLESIM.md), skip to step 3. The furnished demo was
 checked on macOS arm64. The Linux x86-64 run used Xvfb, software rendering,
 and a room without furniture.
 
-![The apartment in Gazebo](images/gazebo.png)
+![The apartment in Gazebo](../images/gazebo.png)
 
 ## 1. Install the two tools
 
@@ -184,7 +184,7 @@ between the narrator's messages.
 
 A second window, RViz, shows what Nav2 knows:
 
-![RViz with the map, costmap and plan](images/rviz.png)
+![RViz with the map, costmap and plan](../images/rviz.png)
 
 - black: walls and furniture on the map;
 - purple and blue: the cost Nav2 assigns near obstacles, which keeps its
@@ -242,7 +242,7 @@ places: desk `-2.3 -2.3`, kitchen `0.2 2.4`, sofa `-2.6 0.6`, bedroom door
 
 **The mux never stops the robot; something else must.** When every input is
 silent or blocked, the mux publishes nothing. It does not send a stop
-command (docs/SPEC.md, rule R13). turtlesim stops on its own after a second
+command. turtlesim stops on its own after a second
 without commands, as a real robot base does. Gazebo's drive does not: it
 keeps executing the last command it received. When this demo was first put
 together, engaging the e-stop made the mux go silent, correctly, and the
@@ -252,7 +252,8 @@ The base watchdog (`ros/roslean_demos/gazebo/mux/base_watchdog.py`) fixes that. 
 mux output to the robot and sends zero velocity once the mux has been silent
 for 0.3 s. It plays the part of the robot's firmware and is ordinary,
 unverified code. The theorems say when a message is forwarded; that the
-robot stops when none is, they leave to the base (SPEC, assumption A3). To
+robot stops when none is, they leave to the base
+([twist_mux/differences.md](differences.md#assumptions)). To
 see the difference, change `TIMEOUT` in `base_watchdog.py` to a large value
 such as `1000`, restart, and engage the e-stop while the robot is moving.
 

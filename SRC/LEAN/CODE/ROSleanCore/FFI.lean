@@ -37,8 +37,8 @@ structure Mux where
 def builderNew (_ : Unit) : Builder := { inputs := [], locks := [] }
 
 /-- Builds a handle from the raw parameter values: a negative priority becomes
-0 (R1; the upper clamp is applied by `Config.ofRaw`), and a timeout that is
-zero or negative becomes 0, i.e. never expires (R2). -/
+0 (the upper clamp is applied by `Config.ofRaw`), and a timeout that is zero
+or negative becomes 0, i.e. never expires. -/
 def handleOfRaw (priority timeoutNs : Int64) : Handle :=
   ⟨priority.toInt.toNat, timeoutNs.toInt.toNat⟩
 

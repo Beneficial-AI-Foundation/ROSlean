@@ -23,7 +23,7 @@ namespace ROSlean.Mux.Spec
 
 open ROSleanCore.Mux
 
-/-- SECONDARY SPEC. R6: a lock is locked iff it is configured and has expired
+/-- SECONDARY SPEC. A lock is locked iff it is configured and has expired
 or its last value is `true`. -/
 def lockActive_iff : Prop :=
   ∀ (cfg : Config) (st : State) (now j : Nat),
@@ -31,7 +31,7 @@ def lockActive_iff : Prop :=
     ∃ hj, cfg.locks[j]? = some hj ∧
       ((0 < hj.timeout ∧ st.lockStamp j + hj.timeout < now) ∨ st.lockValue j = true)
 
-/-- SECONDARY SPEC. R4: an input is live iff it is configured and has not
+/-- SECONDARY SPEC. An input is live iff it is configured and has not
 expired. -/
 def inputLive_iff : Prop :=
   ∀ (cfg : Config) (st : State) (now k : Nat),

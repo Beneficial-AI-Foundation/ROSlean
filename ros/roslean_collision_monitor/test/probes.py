@@ -1,7 +1,7 @@
-"""Scenarios that decide between the SPEC and UPSTREAM_BEHAVIOUR.md.
+"""Scenarios that decide between two descriptions of upstream.
 
-docs/collision_monitor/SPEC.md was written from upstream's source and
-docs/collision_monitor/UPSTREAM_BEHAVIOUR.md from its binary, independently.
+.dev/collision_monitor/SPEC.md was written from upstream's source and
+.dev/collision_monitor/UPSTREAM_BEHAVIOUR.md from its binary, independently.
 Each scenario here puts to the binary a statement that only one of the two
 documents makes, or on which they differ; the expectations are what the
 binary did. docs/collision_monitor/COMPARISON.md lists them one by one.
@@ -10,8 +10,8 @@ binary did. docs/collision_monitor/COMPARISON.md lists them one by one.
     scenario.py roslean_collision_monitor/collision_monitor --profile profile_roslean
 
 The format is scenario.py's. They are kept out of its table because the
-reference node (reference_node.py) implements only what
-UPSTREAM_BEHAVIOUR.md describes.
+reference node (reference_node.py) implements only what the second
+document describes.
 """
 
 from scenario import (
@@ -22,10 +22,10 @@ T = s(100)
 HALF = scaled(V, 0.5)
 
 PROBES = {
-    # R17: the default of <source>.source_timeout is the node's timeout
+    # The default of <source>.source_timeout is the node's timeout
     # converted to nanoseconds, back to seconds, and to nanoseconds again.
     # For 2.094 s the first conversion gives 2,093,999,999 ns and the second
-    # 2,093,999,998 ns. UPSTREAM_BEHAVIOUR.md, finding 16: converted once.
+    # 2,093,999,998 ns. The description from the binary said: converted once.
     'probe-timeout-converted-twice': dict(
         params=[P('StopCircle'), 'source_timeout:=2.094'], steps=[
             clock(T), scan(CLEAR),
@@ -44,7 +44,7 @@ PROBES = {
             clock(T + 2_094_000_000),
             cmd(V, ZERO, 'a scan 2,094,000,000 ns old is too old', state=INVALID),
         ]),
-    # stop_pub_timeout is converted once (finding 16 left this open).
+    # stop_pub_timeout is converted once.
     'probe-stop-pub-decimal': dict(
         params=[P('StopCircle'), 'stop_pub_timeout:=2.094', 'source_timeout:=0.0'], steps=[
             clock(T), scan(NEAR),
@@ -67,7 +67,7 @@ PROBES = {
             cmd(V, ZERO, 'again one zero', state=('StopCircle', STOP)),
             cmd(V, None, 'and no more'),
         ]),
-    # R7: a positive timeout below 1 ns is zero, and zero switches the check off.
+    # A positive timeout below 1 ns is zero, and zero switches the check off.
     'probe-timeout-below-1ns': dict(
         params=[P('StopCircle'), 'source_timeout:=1.0e-10'], steps=[
             clock(T),
@@ -75,7 +75,7 @@ PROBES = {
             scan(dict(NEAR, age=s(50))),
             cmd(V, ZERO, 'a scan 50 s old is used', state=('StopCircle', STOP)),
         ]),
-    # R6: a disabled source contributes no points and cannot cause a stop.
+    # A disabled source contributes no points and cannot cause a stop.
     'probe-source-disabled': dict(
         params=[P('StopCircle'), 'scan.enabled:=false'], steps=[
             clock(T),
@@ -83,14 +83,14 @@ PROBES = {
             scan(NEAR),
             cmd(V, V, 'source disabled, obstacle in the stop zone: PASSES'),
         ]),
-    # R11: a disabled zone is skipped.
+    # A disabled zone is skipped.
     'probe-zone-disabled': dict(
         params=[P('StopCircle', 'SlowCircle'), 'StopCircle.enabled:=false'], steps=[
             clock(T), scan(NEAR),
             cmd(V, HALF, 'stop zone disabled, obstacle in both zones: slowed only',
                 state=('SlowCircle', SLOWDOWN)),
         ]),
-    # R11: the deprecated max_points replaces min_points by max_points + 1.
+    # The deprecated max_points replaces min_points by max_points + 1.
     'probe-max-points': dict(
         params=[P('StopCircle'), 'StopCircle.max_points:=1'], steps=[
             clock(T), scan(fan(1, 0.25)),
@@ -105,7 +105,7 @@ PROBES = {
             clock(T), scan(fan(1, 0.25)),
             cmd(V, ZERO, 'min_points 4294967297: one point stops', state=('StopCircle', STOP)),
         ]),
-    # R9: the sign of the radius is lost.
+    # The sign of the radius is lost.
     'probe-radius-negative': dict(
         params=[P('Circle1'), 'Circle1.radius:=-0.5'], steps=[
             clock(T), scan(ray(0.25)),
@@ -113,7 +113,7 @@ PROBES = {
             scan(ray(0.75)),
             cmd(V, V, 'a point at 0.75 m is outside', state=NORMAL),
         ]),
-    # R13: an infinite or NaN ratio never takes effect; -0.0 gives zero (D5).
+    # An infinite or NaN ratio never takes effect; -0.0 gives zero (D5).
     'probe-ratio-inf': dict(
         params=[P('SlowOne'), 'SlowOne.slowdown_ratio:=.inf'], steps=[
             clock(T), scan(MID),
@@ -130,7 +130,7 @@ PROBES = {
             cmd(V, (-0.0, -0.0, -0.0), 'slowdown_ratio -0.0: negative zeros come out',
                 state=('SlowZero', SLOWDOWN)),
         ]),
-    # R13: of two triggered slowdown zones with the same ratio, the earlier
+    # Of two triggered slowdown zones with the same ratio, the earlier
     # one acts. Only the state topic shows which.
     'probe-equal-ratios': dict(
         params=[P('SlowPoly', 'SlowCircle')], steps=[
@@ -144,10 +144,10 @@ PROBES = {
             cmd(V, HALF, 'the other order: the other zone is reported',
                 state=('SlowCircle', SLOWDOWN)),
         ]),
-    # R17: a parameter of the wrong YAML type makes configuration fail.
+    # A parameter of the wrong YAML type makes configuration fail.
     'probe-wrong-type': dict(
         params=[P('Circle1'), 'Circle1.radius:=1'], steps=[], refused=True),
-    # R17: min_points defaults to 4 and slowdown_ratio to 0.5.
+    # min_points defaults to 4 and slowdown_ratio to 0.5.
     'probe-defaults': dict(
         params=[P('Defaults')], steps=[
             clock(T), scan(fan(3, 0.25)),
@@ -156,7 +156,7 @@ PROBES = {
             cmd(V, HALF, '4 points: slowed by the default ratio 0.5',
                 state=('Defaults', SLOWDOWN)),
         ]),
-    # R8 and R11 together: timeout 0, no scan, min_points 0.
+    # Timeout 0, no scan, min_points 0, together.
     'probe-min-points-zero-no-scan': dict(
         params=[P('StopMin0'), 'source_timeout:=0.0'], steps=[
             clock(T),

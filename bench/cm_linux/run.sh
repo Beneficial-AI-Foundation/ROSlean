@@ -25,11 +25,11 @@
 #   ctest      the registered tests of roslean_collision_monitor (colcon test)
 #   nav2-roslean  the same three on the Lean node (scenario_nav2.py with
 #              profile_roslean_nav2, random_nav2.py beside upstream, the bond)
-#   nav2       the tests of the Nav2 extension on upstream's node (tasks/T07):
+#   nav2       the tests of the Nav2 extension on upstream's node:
 #              scenario_nav2.py, random_nav2.py seeds 0-19, bond_manager.py.
 #              The test directory of this checkout is mounted over the
 #              image's copy, so the image need not be rebuilt for a changed
-#              test. (Since tasks/T09 the image has nav2_bringup and
+#              test. (The image has nav2_bringup and
 #              nav2_lifecycle_manager, so the scenarios that edit
 #              nav2_params.yaml and the manager part run too.)
 #
@@ -146,7 +146,7 @@ for step in "$@"; do
       tail -n 2 "$OUT/scenario_nav2.log" "$OUT/random_nav2.log" "$OUT/bond_manager.log"
       ;;
     nav2-roslean)
-      # The same on the Lean node (tasks/T09): the scenarios with its profile,
+      # The same on the Lean node: the scenarios with its profile,
       # 20 random cases beside upstream, the bond with Nav2's lifecycle manager.
       HERE=$(cd "$(dirname "$0")/../.." && pwd)
       for run in "roslean_scenario_nav2:64:scenario_nav2.py $NODE --profile profile_roslean_nav2" \

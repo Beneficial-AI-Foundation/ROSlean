@@ -10,7 +10,7 @@ collision_monitor_node.launch.py, next to this one.
         params_file:=/path/to/params.yaml use_sim_time:=true
 
 To use the node inside nav2_bringup instead, see
-docs/DROP_IN_COLLISION_MONITOR.md: in a copy of navigation_launch.py replace
+docs/collision_monitor/DROP_IN.md: in a copy of navigation_launch.py replace
 package 'nav2_collision_monitor' by 'roslean_collision_monitor' (the
 executable is `collision_monitor` in both).
 """

@@ -8,9 +8,7 @@ the edit of Nav2's footprint zone.
 NODE is a path to an executable or `<package>/<executable>`; the default is
 upstream's `nav2_collision_monitor/collision_monitor`. Every expectation is
 what that binary was observed to do (Nav2 1.3.12, ROS 2 Jazzy, RoboStack,
-macOS arm64, 2026-11-24); docs/collision_monitor/UPSTREAM_BEHAVIOUR.md,
-"The Nav2 extension", refers to the scenarios here by name, and
-docs/collision_monitor/SPEC_NAV2.md, section 10, lists what they cover.
+macOS arm64, 2026-11-24).
 
 Options (as scenario.py):
   --only A,B,...     run only these scenarios (a family name selects a family)
@@ -125,7 +123,7 @@ def circle16(radius):
     return ('circle', radius)
 
 
-# ---- lifecycle (SPEC_NAV2 N2-N8; test plan rows 1 to 6) -----------------------
+# ---- lifecycle ----------------------------------------------------------------
 
 SC = ('StopCircle', STOP)
 FB = ('FrontBox', STOP)
@@ -235,7 +233,7 @@ LIFECYCLE_SHUTDOWN_DEACTIVATED = [
     cmd(V, None, 'deactivated, then shut down: nothing'),
 ]
 
-# ---- state topic (N12-N15; row 7) ---------------------------------------------
+# ---- state topic --------------------------------------------------------------
 
 SLOW = ('SlowCircle', SLOWDOWN)
 MID = ray(0.75)
@@ -270,7 +268,7 @@ STATE_TOPIC = [
     cmd((NAN, 0.0, 0.0), None, 'a NaN command: nothing'),
 ]
 
-# A zone that is called "invalid source" (N15): names are compared.
+# A zone that is called "invalid source": names are compared.
 STATE_NAME_COLLISION = [
     clock(T), scan(NEAR),
     cmd(V, ZERO, 'stop by a zone named "invalid source"', state=('invalid source', STOP)),
@@ -280,7 +278,7 @@ STATE_NAME_COLLISION = [
     cmd(V, V, 'clear', state=NORMAL),
 ]
 
-# ---- polygon topics (N16; row 8) ----------------------------------------------
+# ---- polygon topics -----------------------------------------------------------
 
 # stop_pub_timeout 1.0.
 POLYGON_PUB = [
@@ -302,7 +300,7 @@ POLYGON_PUB = [
     cmd(V, None, 'inactive: no polygon'),
 ]
 
-# ---- transforms without base shift correction (N23, N25-N27; rows 11 to 14) ---
+# ---- transforms without base shift correction ---------------------------------
 
 LASER = dict(frame='laser')
 
@@ -408,7 +406,7 @@ TF_WAIT_TIMEOUT0 = [
     late(T + s(0.5), V, 'after the tolerance: it PASSES'),
 ]
 
-# A backward jump of the clock (N28): tf2 clears its buffer, which forgets
+# A backward jump of the clock: tf2 clears its buffer, which forgets
 # the transforms received on /tf but not the static ones.
 LASER_DYN = dict(frame='laser_dyn')
 TF_CLOCK_JUMP_BACK = [
@@ -427,13 +425,12 @@ TF_CLOCK_JUMP_BACK = [
             'until the transform is published again', state=SC),
 ]
 
-# The clock jumps back while a command waits for a transform (N26, N28;
-# review CM5, finding 2). tf2's wait ends when the clock is more than 3 s
-# before the start of the wait ("bag loop"); a smaller jump leaves the wait
-# running until the clock is at start + tolerance again. In both cases the
-# buffer is cleared at the jump, during the wait: a transform that arrives
-# after the jump is used by the waiting command and is still there for the
-# next one.
+# The clock jumps back while a command waits for a transform. tf2's wait
+# ends when the clock is more than 3 s before the start of the wait ("bag
+# loop"); a smaller jump leaves the wait running until the clock is at
+# start + tolerance again. In both cases the buffer is cleared at the jump,
+# during the wait: a transform that arrives after the jump is used by the
+# waiting command and is still there for the next one.
 TF_WAIT_CLOCK_RESET = [
     clock(T), scan(ray(0.25, **LASER)),
     cmd(V, None, 'scan in a frame without transform: the command waits'),
@@ -486,7 +483,7 @@ SHIFT_WAIT_RESET = [
     cmd(V, V, 'clock 2 s, fresh odometry, a far scan: passes', state=NORMAL),
 ]
 
-# Transforms tf2 does not take (N25): a zero quaternion and a NaN. The frame
+# Transforms tf2 does not take: a zero quaternion and a NaN. The frame
 # stays unknown. (If one got through, the ROSlean node would count it as a
 # failed lookup, ND7: the same answers.)
 TF_BAD_QUATERNION = [
@@ -505,7 +502,7 @@ TF_BAD_QUATERNION = [
     cmd(V, ZERO, 'published properly: the point is in the circle', state=SC),
 ]
 
-# ---- base shift correction (N24; rows 15 to 19) --------------------------------
+# ---- base shift correction ----------------------------------------------------
 
 SHIFT_STRAIGHT = [
     clock(T),
@@ -621,7 +618,7 @@ SHIFT_NO_ODOM = [
     cmd(V, V, 'odom samples around the clock: passes', state=NORMAL),
 ]
 
-# ---- zones fed by polygon_sub_topic (N29-N35; rows 22 to 25) -------------------
+# ---- zones fed by polygon_sub_topic -------------------------------------------
 
 DYN = ('Dyn', STOP)
 TRI = [(-0.125, 0.25), (-0.125, -0.25), (-0.5, 0.0)]
@@ -683,13 +680,12 @@ POLYGON_TOPIC = [
           dyn(DEGENERATE)),
 ]
 
-# A NaN in a vertex does not blind upstream's zone in general (review CM5,
-# finding 1): the crossing test skips the two edges at the NaN vertex and
-# counts the others. Which points the zone then catches is an accident of the
+# A NaN in a vertex does not blind upstream's zone in general: the crossing
+# test skips the two edges at the NaN vertex and counts the others. Which points the zone then catches is an accident of the
 # arithmetic: with the NaN in the 4th vertex of a 2 m square, a reading inside
 # the square and one 5 m behind it both stop; with it in the 1st vertex the
 # reading inside PASSES and the one behind stops. (Observed with
-# review/collision_monitor/nav2/review_probe.py nan-vertex.)
+# .dev/review/collision_monitor/nav2/review_probe.py nan-vertex.)
 SQUARE = [(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)]
 NAN4 = SQUARE[:3] + [(NAN, 1.0)]
 NAN1 = [(NAN, 1.0)] + SQUARE[1:]
@@ -717,10 +713,10 @@ POLYGON_TOPIC_NAN = [
     cmd(V, ZERO, 'the reading 0.5 m ahead is inside the square: stop', state=DYN),
 ]
 
-# N29 (review CM5, finding 3b): `points` that upstream cannot use (fewer than
-# four points, or a point that is not a pair) leaves the zone with its
-# `polygon_sub_topic`; an empty `polygon_sub_topic` configures a zone without
-# subscription, which never has a shape.
+# `points` that upstream cannot use (fewer than four points, or a point that
+# is not a pair) leaves the zone with its `polygon_sub_topic`; an empty
+# `polygon_sub_topic` configures a zone without subscription, which never has
+# a shape.
 POINTS_UNUSABLE_TOPIC = [
     graph('unusable points beside polygon_sub_topic: the topic is subscribed', 'sub', 'zone_shape',
           1),
@@ -734,14 +730,14 @@ SUB_TOPIC_EMPTY = [
     clock(T), scan(NEAR),
     cmd(V, V, 'the zone has no shape and can get none: PASSES'),
 ]
-# Finding 3c: slowdown_ratio is read for a slowdown zone only.
+# slowdown_ratio is read for a slowdown zone only.
 STOP_ZONE_RATIO_TYPE = [
     clock(T), scan(NEAR),
     cmd(V, ZERO, 'a stop zone with a slowdown_ratio that is not a number configures and stops',
         state=SC),
 ]
-# N16 (finding 3a): the polygon of a zone is published only while the zone is
-# enabled, on activation and after a processed command.
+# The polygon of a zone is published only while the zone is enabled, on
+# activation and after a processed command.
 POLYGON_PUB_DISABLED = [
     clock(T),
     transition('configure'),
@@ -800,7 +796,7 @@ FOOTPRINT_TOPIC_IGNORED = [
     cmd(V, ZERO, 'the fixed points are the zone', state=FOOT),
 ]
 
-# ---- Nav2's footprint zone edited (N29, N32, N34; rows 20 and 21) --------------
+# ---- Nav2's footprint zone edited ---------------------------------------------
 
 FOOTPRINT = '/local_costmap/published_footprint'
 FA = ('FootprintApproach', STOP)
@@ -891,14 +887,14 @@ FOOTPRINT_SUB_TOPIC = [
     cmd(V, ZERO, 'a footprint message at the new position: stop', state=FA),
 ]
 
-# ---- the approach action (N37 to N40; SPEC_NAV2 section 14) ------------------
+# ---- the approach action ----------------------------------------------------
 
 # ApproachBox: a square of 0.4 m around the base, horizon 1.2 s, step 0.1 s.
 # At 0.5 m/s the base advances 0.05 m per step. A point 0.52 m ahead is inside
 # the square (front edge at 0.2 m) once the base has moved more than 0.32 m:
 # after the 7th step. The collision time is the clock of the simulation at the
 # start of that step, six steps added up, and the command is scaled by it over
-# the horizon (N38, N39).
+# the horizon.
 AB = ('ApproachBox', APPROACH)
 FWD = (0.5, 0.0, 0.0)
 BACK = (-0.5, 0.0, 0.0)
@@ -931,7 +927,7 @@ APPROACH_FIXED = [
 ]
 
 # An approach zone at ratio 0 does not end the zone loop: a triggered stop
-# zone after it takes the action (N39, R12).
+# zone after it takes the action.
 APPROACH_THEN_STOP = [
     clock(T), scan(AHEAD),
     cmd(FWD, APPROACHED, 'a point ahead of the square and outside the circle of 0.5 m: approach',
@@ -942,8 +938,8 @@ APPROACH_THEN_STOP = [
 
 # ApproachFoot: the same square from `footprint_topic`, given in odom while
 # the base is at (5, 3). The footprint is placed with the pose of the base at
-# the message's stamp (N40): when the base has moved on, the footprint is
-# still around the base, unlike a zone fed by polygon_sub_topic (N34).
+# the message's stamp: when the base has moved on, the footprint is still
+# around the base, unlike a zone fed by polygon_sub_topic.
 AF = ('ApproachFoot', APPROACH)
 FOOT_SQUARE = [(5.2, 3.2), (5.2, 2.8), (4.8, 2.8), (4.8, 3.2)]
 APPROACH_FOOTPRINT = [
@@ -1025,8 +1021,7 @@ APPROACH_ROTATION = [
 ]
 
 # A slowdown zone (ratio 0.5, a circle of 1 m) with the approach zone: the
-# smaller velocity wins, and of two equal ones the zone that comes first
-# (R13, N39).
+# smaller velocity wins, and of two equal ones the zone that comes first.
 SLOWC = ('SlowCircle', SLOWDOWN)
 HALF_FWD = (0.25, 0.0, 0.0)
 APPROACH_BEFORE_SLOWDOWN = [
@@ -1047,7 +1042,7 @@ SLOWDOWN_BEFORE_APPROACH = [
         state=SLOWC),
 ]
 
-# time_before_collision 0 (findings/approach_degenerate_parameters.md): the
+# time_before_collision 0 (.dev/findings/approach_degenerate_parameters.md): the
 # ratio is 0 / 0, a NaN, and a NaN velocity is never smaller than the command.
 APPROACH_ZERO_HORIZON = [
     clock(T), scan(WITHIN),
@@ -1070,7 +1065,7 @@ APPROACH_NEGATIVE_HORIZON = [
 ]
 
 # A footprint whose pose cannot be looked up
-# (findings/approach_footprint_pose_lookup.md). transform_tolerance is 0 here,
+# (.dev/findings/approach_footprint_pose_lookup.md). transform_tolerance is 0 here,
 # so that no command waits. The base is at (5, 3) in odom.
 SMALL_SQUARE = [(0.2, 0.2), (0.2, -0.2), (-0.2, -0.2), (-0.2, 0.2)]
 APPROACH_FOOTPRINT_NO_POSE = [
@@ -1095,8 +1090,8 @@ APPROACH_FOOTPRINT_NO_POSE = [
         'are taken as they are and the point inside the robot PASSES', state=NORMAL),
 ]
 
-# A tilted base: upstream places the footprint with the yaw of the base alone
-# (N40). Pitched by 0.5 rad about y, the yaw is 0 and the square stays 0.4 m
+# A tilted base: upstream places the footprint with the yaw of the base
+# alone. Pitched by 0.5 rad about y, the yaw is 0 and the square stays 0.4 m
 # long; a full transform would shorten it to 0.4 cos 0.5 = 0.351 m, front
 # edge at 0.176 m.
 PITCH = (0.0, math.sin(0.25), 0.0, math.cos(0.25))
@@ -1670,7 +1665,7 @@ def main():
           + (f'; failed: {sorted(set(failed))}' if failed else '')
           + ('; stopped at the first failure' if stop else ''))
     if opts.profile:
-        print('expected differences from upstream, by number in the SPEC: '
+        print('expected differences from upstream, by number: '
               + (', '.join(f'{t}: {n}' for t, n in sorted(tags.items())) or 'none'))
     sys.exit(1 if bad else 0)
 

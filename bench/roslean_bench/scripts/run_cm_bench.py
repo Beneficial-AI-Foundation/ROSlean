@@ -121,7 +121,7 @@ class Pair:
             self.procs[name] = subprocess.Popen(
                 [exe, '--ros-args', '--params-file', self.params, '-r', f'__node:=cm_{name}',
                  '-p', f'cmd_vel_out_topic:=out_{name}', '--log-level', 'warn']
-                # Since task T06 the Lean node is a lifecycle node too; it
+                # The Lean node is a lifecycle node too; it
                 # configures and activates itself here.
                 + (['-p', 'autostart_node:=true'] if name == 'lean' else []),
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

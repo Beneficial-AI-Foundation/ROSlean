@@ -4,10 +4,9 @@ import PROOF.ROSlean.CollisionMonitor.Bits
 /-!
 # Properties of the collision monitor model: one command
 
-The properties of `docs/collision_monitor/SPEC.md`, section "Properties", and
-of `docs/collision_monitor/SPEC_NAV2.md`, section 4, that concern the answer
-to one command, as theorems about `ROSleanCore.CollisionMonitor.step` for an
-arbitrary state. The lifecycle, shape messages and the invariants of
+The properties of the model that concern the answer to one command, as
+theorems about `ROSleanCore.CollisionMonitor.step` for an arbitrary state.
+The lifecycle, shape messages and the invariants of
 reachable states are in `ROSlean.CollisionMonitor.Lifecycle`;
 `ROSlean.CollisionMonitor.Trace` lifts everything to event sequences.
 
@@ -26,9 +25,9 @@ or `answer vel rep`
 * **Velocity** (`velocity_eq_some_iff`, `velocity_eq_none_iff`,
   `velocity_cmd`): the velocity of a processed command, in terms of the
   action `evaluate` demands and the two fields of the state that implement
-  `stop_pub_timeout` (R15).
+  `stop_pub_timeout`.
 * **Report** (`report_eq_some_iff`, `report_cmd`, `step_cmd_prevReport`): the
-  state message (N13).
+  state message.
 * **Only if** (`evaluate_eq_pass_iff`, `evaluate_eq_slowdown_iff`,
   `evaluate_eq_stopZone_iff`, `evaluate_eq_stopSource_iff`): when each action
   is demanded, in terms of the stored scan, the clock, the coordinates the
@@ -40,15 +39,16 @@ or `answer vel rep`
   count is decided from the stored scan; the command's coordinates only say
   where the counted readings lie.
 
-Nothing is assumed about the clock (A2), and no theorem here needs
+Nothing is assumed about the clock, and no theorem here needs
 `Config.ok`.
 
 What these theorems do **not** cover is the arithmetic the C++ shim performs
 on the command: a `slowdown k r` output tells the shim to multiply by the
 double with pattern `r`. The theorems bound `r`; the multiplication itself is
-trusted (SPEC, T1). Nor do they say that the coordinates a command carries
+trusted. Nor do they say that the coordinates a command carries
 are the images of the stored scan's readings under the right transform: the
-lookup and the arithmetic of the transform are the shim's (SPEC, T2, T6).
+lookup and the arithmetic of the transform are the shim's and are trusted
+too (`docs/collision_monitor/differences.md`, "What is trusted").
 -/
 
 namespace ROSlean.CollisionMonitor
@@ -74,7 +74,7 @@ theorem evaluate_congr (cfg : Config) (st st' : State) (now : Nat) (scanPts : Op
         by
   simp [evaluate, liveConfig, sourcePoints_congr cfg st st' now scanPts h, hs]
 
-/-- **When a stop for an invalid source is demanded (R8, N27).** Iff the
+/-- **When a stop for an invalid source is demanded.** Iff the
 source is invalid: enabled, with a non-zero timeout, and no scan stored, or
 the stored scan too old, or no usable coordinates for it. -/
 theorem evaluate_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat)
@@ -87,7 +87,7 @@ theorem evaluate_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_ne_stopSource]
 
-/-- **When a stop by zone `k` is demanded (R12).** Iff the source is valid
+/-- **When a stop by zone `k` is demanded.** Iff the source is valid
 and `k` is the first stop zone triggered by the points tested. -/
 theorem evaluate_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
@@ -100,8 +100,8 @@ theorem evaluate_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_eq_stopZone_iff]
 
-/-- **When a slowdown by ratio `r`, named after zone `k`, is demanded (R12,
-R13).** Iff the source is valid, no stop zone is triggered, and `k` is the
+/-- **When a slowdown by ratio `r`, named after zone `k`, is demanded.**
+Iff the source is valid, no stop zone is triggered, and `k` is the
 first triggered slowdown zone with the smallest ratio pattern, `r`, which is
 below the pattern of 1.0. -/
 theorem evaluate_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat)
@@ -116,8 +116,8 @@ theorem evaluate_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_eq_slowdown_iff]
 
-/-- **When an approach by ratio `r`, named after zone `k`, is demanded (R12,
-N39).** Iff the source is valid, no stop zone is triggered, and `k` is an
+/-- **When an approach by ratio `r`, named after zone `k`, is demanded.**
+Iff the source is valid, no stop zone is triggered, and `k` is an
 approach zone and the first zone that demands the smallest ratio pattern,
 `r`, which is below the pattern of 1.0. -/
 theorem evaluate_eq_approach_iff (cfg : Config) (st : State) (now : Nat)
@@ -132,7 +132,7 @@ theorem evaluate_eq_approach_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_eq_approach_iff]
 
-/-- **When the command is left alone (R14).** Iff the source is valid, no
+/-- **When the command is left alone.** Iff the source is valid, no
 stop zone is triggered, and no zone demands a ratio below 1: no slowdown
 zone with a ratio below 1 is triggered, and no approach zone that is enabled
 and has a shape is triggered or has a claim other than 1.0. -/
@@ -148,7 +148,7 @@ theorem evaluate_eq_pass_iff (cfg : Config) (st : State) (now : Nat)
   | none => simp
   | some pts => simp [zonesAction_eq_pass_iff]
 
-/-- R15, D6: the velocity an action yields is zero iff the action is a stop,
+/-- D6: the velocity an action yields is zero iff the action is a stop,
 or the command is zero in the three published components, or the action is a
 slowdown or an approach whose ratio is a zero. -/
 theorem yieldsZero_iff (a : Action) (v : Twist) :
@@ -248,7 +248,7 @@ theorem liveConfig_action_of_not_approach (cfg : Config) (st : State)
 
 /-! ## One command: the state -/
 
-/-- **Inactive (N4).** A command that arrives while the node is not active
+/-- **Inactive.** A command that arrives while the node is not active
 is dropped: nothing is published and the state is unchanged. -/
 theorem step_cmd_of_not_active (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -256,7 +256,7 @@ theorem step_cmd_of_not_active (cfg : Config) (st : State) (now : Nat) (v : Twis
     step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent) := by
   simp [step, h]
 
-/-- **Bad data (b), R2.** A command with an infinite or NaN component is
+/-- **Bad data (b).** A command with an infinite or NaN component is
 ignored: nothing is published and the state is unchanged. -/
 theorem step_cmd_of_not_finite (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -264,7 +264,7 @@ theorem step_cmd_of_not_finite (cfg : Config) (st : State) (now : Nat) (v : Twis
     step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent) := by
   by_cases hp : st.phase = .active <;> simp [step, hp, h]
 
-/-- **A processed command (E8).** In the active phase a finite command
+/-- **A processed command.** In the active phase a finite command
 changes the state and is answered as follows, with `a` the demanded action. -/
 theorem step_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
@@ -299,7 +299,7 @@ theorem step_cmd_scan (cfg : Config) (st : State) (now : Nat) (v : Twist)
     · rw [step_cmd _ _ _ _ _ _ _ hp hf]; exact ⟨rfl, rfl⟩
   · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; exact ⟨rfl, rfl⟩
 
-/-- R15: after a processed command, `prevZero` says whether the velocity
+/-- After a processed command, `prevZero` says whether the velocity
 demanded for it was zero, published or not. -/
 theorem step_cmd_prevZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -309,7 +309,7 @@ theorem step_cmd_prevZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
       (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v := by
   rw [step_cmd _ _ _ _ _ _ _ hp hf]
 
-/-- R15: after a processed command, the stop stamp is `now` if the demanded
+/-- After a processed command, the stop stamp is `now` if the demanded
 velocity is zero and the previous one was not; otherwise it is unchanged. -/
 theorem step_cmd_stopStamp (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -322,7 +322,7 @@ theorem step_cmd_stopStamp (cfg : Config) (st : State) (now : Nat) (v : Twist)
   rw [step_cmd _ _ _ _ _ _ _ hp hf]
   simp
 
-/-- **Report, the state (N13).** After a processed command the previous
+/-- **Report, the state.** After a processed command the previous
 report is what that command reports, whether a message was published for it
 or not. -/
 theorem step_cmd_prevReport (cfg : Config) (st : State) (now : Nat) (v : Twist)
@@ -333,7 +333,7 @@ theorem step_cmd_prevReport (cfg : Config) (st : State) (now : Nat) (v : Twist)
       (evaluate cfg st now scanPts zoneVerts claims).report v := by
   rw [step_cmd _ _ _ _ _ _ _ hp hf]
 
-/-- E8 step 4: after a processed command the shapes are the refreshed ones,
+/-- After a processed command the shapes are the refreshed ones,
 or unchanged if the source was invalid. -/
 theorem step_cmd_shapes (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -346,7 +346,7 @@ theorem step_cmd_shapes (cfg : Config) (st : State) (now : Nat) (v : Twist)
 /-! ## One command: the output -/
 
 /-- **Processed (iff), for a command.** The output of a command is `silent`
-iff the node is not active (N4) or the command is not finite (R2). -/
+iff the node is not active or the command is not finite. -/
 theorem output_eq_silent_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2 = .silent ↔
@@ -357,7 +357,7 @@ theorem output_eq_silent_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     · rw [step_cmd _ _ _ _ _ _ _ hp hf]; simp [hp]
   · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [hp]
 
-/-- **Velocity of a processed command (R15).** The demanded action, unless
+/-- **Velocity of a processed command.** The demanded action, unless
 the velocity it yields is zero, the velocity demanded for the previous
 command was zero too, and the stop stamp is more than `stop_pub_timeout`
 before `now`: then none. -/
@@ -372,7 +372,7 @@ theorem velocity_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
   rw [step_cmd _ _ _ _ _ _ _ hp hf]
   simp [Output.velocity, and_assoc]
 
-/-- **Report of a processed command (N13).** What the action reports, unless
+/-- **Report of a processed command.** What the action reports, unless
 that is what the previous processed command reported: then none. The
 velocity does not enter: a report is made also when the velocity is
 withheld. -/
@@ -399,11 +399,11 @@ theorem output_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
   rfl
 
 /-- **Velocity (iff): when an action is published.** The output of a command
-carries the velocity action `a` iff the node is active (N4), the command is
-finite (R2), `a` is the action demanded, and it is not the case that all
+carries the velocity action `a` iff the node is active, the command is
+finite, `a` is the action demanded, and it is not the case that all
 three hold: the velocity `a` yields is zero, the velocity demanded for the
 previous command was zero, and the stop stamp is more than
-`stop_pub_timeout` before `now` (R15). -/
+`stop_pub_timeout` before `now`. -/
 theorem velocity_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
     (claims : List Nat) (a : Action) :
@@ -430,8 +430,8 @@ theorem velocity_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
 /-- **Velocity (iff): when none is published.** The output of a command
 carries no velocity iff the node is not active, or the command is not finite,
 or the demanded velocity is zero, the one demanded for the previous command
-was zero too, and the stop stamp is more than `stop_pub_timeout` before `now`
-(R15). In the first two cases the output is `silent`; in the third it is
+was zero too, and the stop stamp is more than `stop_pub_timeout` before `now`.
+In the first two cases the output is `silent`; in the third it is
 `answer none _`. -/
 theorem velocity_eq_none_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
@@ -465,7 +465,7 @@ theorem velocity_eq_none_or (cfg : Config) (st : State) (now : Nat) (v : Twist)
 
 /-- **Report (iff).** The output of a command carries the report `r` iff the
 node is active, the command is finite, `r` is what the demanded action
-reports for it (N13, N14), and `r` differs from the previous report. Whether
+reports for it, and `r` differs from the previous report. Whether
 the velocity is published or withheld does not matter. -/
 theorem report_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
@@ -489,7 +489,7 @@ theorem report_eq_some_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
         · exact fun h' => h'.1
   · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; simp [Output.report, hp]
 
-/-- What each action reports (N13, N14). -/
+/-- What each action reports. -/
 theorem report_eq (a : Action) (v : Twist) :
     a.report v =
       match a with
@@ -500,7 +500,7 @@ theorem report_eq (a : Action) (v : Twist) :
       | .pass => .normal := by
   cases a <;> rfl
 
-/-- R15: a processed command for which the demanded velocity is not zero is
+/-- A processed command for which the demanded velocity is not zero is
 always answered with it. -/
 theorem velocity_of_not_yieldsZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -512,7 +512,7 @@ theorem velocity_of_not_yieldsZero (cfg : Config) (st : State) (now : Nat) (v : 
   rw [velocity_eq_some_iff]
   exact ⟨hp, hf, rfl, fun h => by simp [hz] at h⟩
 
-/-- R15: the first zero after a non-zero velocity is always published. -/
+/-- The first zero after a non-zero velocity is always published. -/
 theorem velocity_of_not_prevZero (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active)
@@ -522,7 +522,7 @@ theorem velocity_of_not_prevZero (cfg : Config) (st : State) (now : Nat) (v : Tw
   rw [velocity_eq_some_iff]
   exact ⟨hp, hf, rfl, fun h => by simp [hpz] at h⟩
 
-/-- R15: up to and including `stop_pub_timeout` after the stop stamp, every
+/-- Up to and including `stop_pub_timeout` after the stop stamp, every
 processed command is answered with a velocity. -/
 theorem velocity_of_within_stopPubTimeout (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -537,7 +537,8 @@ theorem velocity_of_within_stopPubTimeout (cfg : Config) (st : State) (now : Nat
 
 /-- **`pass` is published** iff the node is active, the command is finite,
 the source is valid, no stop zone and no slowdown zone with a ratio below 1
-is triggered, and the command is not a zero that R15 suppresses. -/
+is triggered, and the command is not a zero that is withheld as a repeated
+zero after `stop_pub_timeout`. -/
 theorem velocity_eq_pass_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some .pass ↔
@@ -551,8 +552,8 @@ theorem velocity_eq_pass_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
 
 /-- **`slowdown k r` is published** iff the node is active, the command is
 finite, the source is valid, no stop zone is triggered, `k` is the best
-slowdown zone with ratio `r`, and the result is not a zero that R15
-suppresses. -/
+slowdown zone with ratio `r`, and the result is not a zero that is withheld
+as a repeated zero after `stop_pub_timeout`. -/
 theorem velocity_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
     (claims : List Nat) (k r : Nat) :
@@ -567,8 +568,8 @@ theorem velocity_eq_slowdown_iff (cfg : Config) (st : State) (now : Nat) (v : Tw
   simp [Action.yieldsZero]
 
 /-- **`stopZone k` is published** iff the node is active, the command is
-finite, the source is valid, `k` is the first triggered stop zone, and R15
-does not suppress the zero. -/
+finite, the source is valid, `k` is the first triggered stop zone, and the
+zero is not withheld as a repeated zero after `stop_pub_timeout`. -/
 theorem velocity_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
     (claims : List Nat) (k : Nat) :
@@ -581,7 +582,8 @@ theorem velocity_eq_stopZone_iff (cfg : Config) (st : State) (now : Nat) (v : Tw
   simp [Action.yieldsZero]
 
 /-- **`stopSource` is published** iff the node is active, the command is
-finite, the source is invalid, and R15 does not suppress the zero. -/
+finite, the source is invalid, and the zero is not withheld as a repeated zero
+after `stop_pub_timeout`. -/
 theorem velocity_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity = some .stopSource ↔
@@ -590,7 +592,7 @@ theorem velocity_eq_stopSource_iff (cfg : Config) (st : State) (now : Nat) (v : 
   rw [velocity_eq_some_iff, evaluate_eq_stopSource_iff]
   simp [Action.yieldsZero]
 
-/-! ## The properties of the SPEC -/
+/-! ## The main properties -/
 
 theorem yieldsZero_of_isStop (a : Action) (v : Twist) (h : a.isStop = true) :
     a.yieldsZero v = true := by
@@ -600,7 +602,7 @@ theorem yieldsZero_of_isStop (a : Action) (v : Twist) (h : a.isStop = true) :
 active, the command is finite and the action demanded is a stop (by a zone
 or for an invalid source), the velocity published is that stop, unless the
 velocity demanded for the previous command was already zero and the stop
-stamp is more than `stop_pub_timeout` before `now` (R15); then, and only
+stamp is more than `stop_pub_timeout` before `now`; then, and only
 then, the velocity is withheld (the output is `answer none _`). -/
 theorem velocity_of_isStop (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
@@ -692,7 +694,7 @@ theorem stale (cfg : Config) (st : State) (now : Nat) (v : Twist) (scanPts : Opt
   source_invalid cfg st now v scanPts zoneVerts claims hp hf
     ⟨he, ht, hs.elim Or.inl (fun h => Or.inr (Or.inl h))⟩
 
-/-- **No transform (N27).** If the source is enabled with a non-zero timeout
+/-- **No transform.** If the source is enabled with a non-zero timeout
 and the command carries no coordinates that fit the stored scan (the lookup
 failed or was not made, so the shim had no points to hand over), then,
 whatever scan is stored, the action demanded is `stopSource`; an active node
@@ -843,8 +845,8 @@ theorem evaluate_isStop_iff (cfg : Config) (st : State) (now : Nat) (scanPts : O
       exact Bool.false_ne_true ht
 
 /-- The hypotheses of `stale` and `no_transform` on the configuration are
-needed: with timeout 0 or a disabled source, the source is never invalid
-(R6, R8, N27), whatever is stored and whatever the command carries. -/
+needed: with timeout 0 or a disabled source, the source is never invalid,
+whatever is stored and whatever the command carries. -/
 theorem evaluate_ne_stopSource_of_off (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (h : cfg.sourceEnabled = false ∨ cfg.sourceTimeout = 0) :
@@ -855,7 +857,7 @@ theorem evaluate_ne_stopSource_of_off (cfg : Config) (st : State) (now : Nat)
   · simp [h] at h1
   · omega
 
-/-- N27, the fail-open case, as upstream: with `source_timeout` 0, an enabled
+/-- The fail-open case, as upstream: with `source_timeout` 0, an enabled
 source, a stored scan and no usable coordinates for it, the zones are tested
 against no points at all. -/
 theorem sourcePoints_of_no_transform_timeout_zero (cfg : Config) (st : State) (now : Nat)
@@ -869,7 +871,7 @@ theorem sourcePoints_of_no_transform_timeout_zero (cfg : Config) (st : State) (n
 
 A command carries one coordinate pair per reading of the stored scan. Which
 of them become points is decided here, from the ranges and range limits of
-the **stored scan** (R4); the coordinates say only where a counted reading
+the **stored scan**; the coordinates say only where a counted reading
 lies. -/
 
 /-- The points of a scan under the coordinates `c`: reading `i` is paired
@@ -880,7 +882,7 @@ theorem points_eq (s : Scan) (c : List Coords) :
       ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map (fun bc => scanPointMm bc.2) :=
   rfl
 
-/-- **Bad data (a), R4.** A point of the scan is the converted pair of a
+/-- **Bad data (a).** A point of the scan is the converted pair of a
 valid reading. -/
 theorem mem_points_iff (s : Scan) (c : List Coords) (p : Point) :
     p ∈ s.points c ↔
@@ -899,7 +901,7 @@ private theorem length_filter_zip {α β : Type} (q : α → Bool) :
 
 /-- **The number of points is decided by the stored scan.** If the command's
 coordinates fit the scan, the scan has exactly as many points as it has valid
-readings (R4), whatever the coordinates are. The shim cannot add a point or
+readings, whatever the coordinates are. The shim cannot add a point or
 drop one. -/
 theorem points_length (s : Scan) (c : List Coords) (h : s.fits c = true) :
     (s.points c).length = (s.beams.filter s.validBeam).length := by
@@ -927,7 +929,8 @@ theorem points_length_le (s : Scan) (c : List Coords) :
   exact key s.beams c
 
 /-- The demanded action and the output of a command depend on the state
-through the phase, the record of R15, the previous report and `evaluate`. -/
+through the phase, the record of zeros (`prevZero` and the stop stamp), the
+previous report and `evaluate`. -/
 theorem output_congr_evaluate (cfg : Config) (st st' : State) (now : Nat) (v : Twist)
     (scanPts scanPts' : Option (List Coords)) (zoneVerts zoneVerts' : List (Option (List Coords)))
     (claims claims' : List Nat)
@@ -958,7 +961,7 @@ theorem output_congr_scan (cfg : Config) (st : State) (now : Nat) (v : Twist)
   apply output_congr_evaluate <;> try rfl
   simp [evaluate, sourcePoints, liveConfig, hstamp, hpts, Scan.fits, hlen]
 
-/-- **Bad data (a), R4: invalid readings never change the decision.** Removing
+/-- **Bad data (a): invalid readings never change the decision.** Removing
 from the stored scan every reading that is not valid (NaN, below `range_min`,
 above `range_max`, or any reading at all when a limit is NaN), and from the
 command's coordinates the pairs of those readings, leaves the output of the
@@ -991,7 +994,7 @@ theorem output_filter_validBeam (cfg : Config) (st : State) (now : Nat) (v : Twi
     simp [Scan.fits]
   simp only [evaluate, sourcePoints, liveConfig, hfit, hpts, h]
 
-/-- **Bad data (a), R4.** A reading that is not valid contributes nothing: the
+/-- **Bad data (a).** A reading that is not valid contributes nothing: the
 scan has the same points with it as without it, whatever coordinates the
 command carries for it. So it changes no zone count and no decision. -/
 theorem points_of_not_validBeam (stamp rangeMin rangeMax : Nat) (bs₁ bs₂ : List Beam) (b : Beam)
@@ -1004,7 +1007,7 @@ theorem points_of_not_validBeam (stamp rangeMin rangeMax : Nat) (bs₁ bs₂ : L
   rw [hv] at h
   simp [points_eq, hv, h, List.zip_append hlen.symm]
 
-/-- A scan without valid readings is a scan without obstacles (R4): it has no
+/-- A scan without valid readings is a scan without obstacles: it has no
 points, whatever coordinates the command carries for it. -/
 theorem points_eq_nil_iff (s : Scan) (c : List Coords) (h : s.fits c = true) :
     s.points c = [] ↔ ∀ b ∈ s.beams, s.validBeam b = false := by
@@ -1067,8 +1070,8 @@ This holds for every configuration, accepted or not, every state, and
 **every claim a command may carry**: a claim that is not the
 pattern of a number in `[0, 1]` yields the ratio 0 (`claimRatio`). What it
 does not say is anything about the product the shim computes with that
-ratio (SPEC, T1), nor that a claim is the collision time the shim was to
-compute (SPEC, T11). -/
+ratio, nor that a claim is the collision time the shim was to compute: both
+are trusted (`docs/collision_monitor/differences.md`, "What is trusted"). -/
 theorem no_amplification (cfg : Config) (st : State) (e : Event) (a : Action)
     (h : (step cfg st e).2.velocity = some a) :
     a = .pass ∨ (∃ k, a = .stopZone k) ∨ a = .stopSource ∨
@@ -1185,9 +1188,9 @@ theorem evaluate_approach_le (cfg : Config) (st : State) (now : Nat)
   obtain ⟨z0, -, -, -, -, hmin⟩ := h.2
   exact (hmin j z rz hj hd).1
 
-/-! ## Approach zones (N38, N39) -/
+/-! ## Approach zones -/
 
-/-- **Static stop (N38, step 1).** If the source is valid with points `pts`
+/-- **Static stop.** If the source is valid with points `pts`
 and an approach zone of the zones in force is triggered by them, the
 velocity demanded is zero, **whatever the claims**: the test of the points
 against the shape is the core's own, in integer millimetres, and does not
@@ -1272,7 +1275,7 @@ coordinates that fit it or a timeout of 0), and no zone is triggered by
 pattern of 1.0), then
 the action demanded is `pass`, and it is published, except that a command
 that is zero in the published components is withheld once zero has been
-demanded for more than `stop_pub_timeout` (R15). -/
+demanded for more than `stop_pub_timeout`. -/
 theorem pass_through (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords)))
@@ -1468,8 +1471,8 @@ theorem evaluate_isStop_mono (cfg : Config) (st : State) (now : Nat)
 
 /-- **`approach k r` is published** iff the node is active, the command is
 finite, the source is valid, no stop zone is triggered, `k` is the best
-approach zone with ratio `r`, and the result is not a zero that R15
-suppresses. -/
+approach zone with ratio `r`, and the result is not a zero that is withheld
+as a repeated zero after `stop_pub_timeout`. -/
 theorem velocity_eq_approach_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
     (claims : List Nat) (k r : Nat) :

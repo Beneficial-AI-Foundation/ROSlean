@@ -1,5 +1,8 @@
 # What upstream `nav2_collision_monitor` does
 
+> [!NOTE] 
+> This comparison is run entirely by an agent.
+
 Observed behaviour of the upstream binary, as a black box, for the subset
 that ROSlean will replace: one laser scan source, one velocity command
 input, `stop` and `slowdown` zones, circles and fixed polygons, `min_points`,

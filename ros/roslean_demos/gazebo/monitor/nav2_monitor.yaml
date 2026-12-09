@@ -1,6 +1,6 @@
 # The `collision_monitor` section of Nav2's parameter file for the variant in
 # which Nav2's own bring-up starts the Lean node (cm_nav2_launch.py,
-# docs/TUTORIAL_COLLISION_MONITOR.md, step 7). cm_nav2_launch.py puts it in
+# docs/collision_monitor/TUTORIAL.md, step 7). cm_nav2_launch.py puts it in
 # the place of the same section of the twist_mux demo's nav2_params.yaml.
 #
 # Against the section in nav2_bringup's nav2_params.yaml (Nav2 1.3, Jazzy):

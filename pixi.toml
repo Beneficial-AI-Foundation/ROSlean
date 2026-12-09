@@ -35,7 +35,7 @@ test = { cmd = "colcon test --base-paths ros --event-handlers console_direct+ &&
 # minutes instead of forty. For iterating; run `pixi run test` before a merge.
 test-quick = { cmd = "colcon test --base-paths ros --event-handlers console_direct+ --ctest-args -LE long && colcon test-result --verbose", depends-on = ["build"] }
 prove = { cmd = "lake exe cache get && lake build ROSlean", cwd = "SRC/LEAN" }
-# Run-time comparison with upstream twist_mux (docs/BENCHMARK.md). Fetches upstream's sources.
+# Run-time comparison with upstream twist_mux (docs/twist_mux/BENCHMARK.md). Fetches upstream's sources.
 bench-build = { cmd = "colcon build --symlink-install --base-paths ros bench --cmake-args -G Ninja" }
 bench = { cmd = "bash -c 'source install/setup.bash && python3 bench/roslean_bench/scripts/run_bench.py all --out bench/results'", depends-on = ["bench-build"] }
 # Collision monitor against upstream nav2_collision_monitor (docs/collision_monitor/COMPARISON.md).
@@ -47,7 +47,7 @@ cm-diff = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_col
 cm-nav2 = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_collision_monitor/test/scenario_nav2.py \"$@\"' --", depends-on = ["build"] }
 # cm-nav2-random: random cases of the extension against the Python model (default: upstream alone, seeds 0 to 20).
 cm-nav2-random = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_collision_monitor/test/random_nav2.py \"$@\"' --", depends-on = ["build"] }
-# cm-faults: every fault-injection case, both nodes, the very large scans included. Upstream's process ends in the case clock-negative; the node goes on (SPEC D15).
+# cm-faults: every fault-injection case, both nodes, the very large scans included. Upstream's process ends in the case clock-negative; the node goes on (D15 in docs/collision_monitor/differences.md).
 cm-faults = { cmd = "bash -c 'source install/setup.bash && python3 ros/roslean_collision_monitor/test/fault_injection.py roslean_collision_monitor/collision_monitor nav2_collision_monitor/collision_monitor --big'", depends-on = ["build"] }
 # bench-cm: per-call latency in process, latency through the nodes, and a 30-minute soak (about 40 minutes).
 bench-cm = { cmd = "bash -c 'source install/setup.bash && python3 bench/roslean_bench/scripts/run_cm_bench.py all --out bench/results'", depends-on = ["bench-build"] }
@@ -69,7 +69,7 @@ gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 
 # With gazebo-nav2 running and tour:=false: pixi run gazebo-goal X Y  (map coordinates, metres)
 gazebo-goal = "bash -c 'source install/setup.bash && ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \"{pose: {header: {frame_id: map}, pose: {position: {x: $0, y: $1}, orientation: {w: 1.0}}}}\"'"
 gazebo-teleop = "bash -c 'source install/setup.bash && ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=key_vel -p stamped:=true -p speed:=0.2 -p turn:=1.0'"
-# Collision monitor demo (docs/TUTORIAL_COLLISION_MONITOR.md): the mux and the
+# Collision monitor demo (docs/collision_monitor/TUTORIAL.md): the mux and the
 # monitor in series on the TurtleBot3. cm-gazebo-scenario drops a box in front
 # of the robot and takes it away again by itself.
 cm-gazebo = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_gazebo_launch.py'", depends-on = ["build"] }
@@ -85,7 +85,7 @@ cm-gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ro
 cm-gazebo-bringup = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py \"$@\"' --", depends-on = ["build"] }
 cm-gazebo-bringup-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py driver:=patrol scenario:=true zones:=stop \"$@\"' --", depends-on = ["build"] }
 # Nav2 started by the package roslean_nav2_bringup, which has the Lean monitor wired in
-# (docs/DROP_IN_COLLISION_MONITOR.md, "The bring-up package"). nav2-bringup: the launch file alone, for a robot
+# (docs/collision_monitor/DROP_IN.md, "The bring-up package"). nav2-bringup: the launch file alone, for a robot
 # or a simulator that is already running (pixi run nav2-bringup map:=MAP.yaml); its default,
 # zones:=approach, is Nav2's own parameter file with Nav2's approach zone, and
 # zones:=stop_slowdown or zones:=slowdown select the package's files with fixed zones.

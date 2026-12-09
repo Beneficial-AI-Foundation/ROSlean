@@ -10,7 +10,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   # (include/roslean_collision_monitor/conversions.hpp), and so is tf2's
   # inline arithmetic that transforms.hpp applies to every point; the compiler
   # must not fuse a multiplication and an addition into one rounding. On every
-  # platform (decided by the user, tasks/PLAN.md).
+  # platform.
   add_compile_options(-Wall -Wextra -Wpedantic -ffp-contract=off)
 endif()
 
@@ -20,7 +20,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(rosgraph_msgs REQUIRED)
 find_package(roslean_core REQUIRED)
-# The Nav2 extension (SPEC_NAV2.md, 8.5): lifecycle node with bond, the state
+# The Nav2 extension: lifecycle node with bond, the state
 # message, transforms.
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(rclcpp_components REQUIRED)
@@ -54,7 +54,7 @@ add_executable(collision_monitor src/collision_monitor_node.cpp)
 target_include_directories(collision_monitor PRIVATE include)
 target_link_libraries(collision_monitor ${_node_libraries})
 
-# The same node as an rclcpp component (SPEC_NAV2.md, 8.5, ND10): plugin
+# The same node as an rclcpp component (ND10): plugin
 # roslean_collision_monitor::CollisionMonitorNode.
 add_library(collision_monitor_component SHARED src/collision_monitor_node.cpp)
 target_compile_definitions(collision_monitor_component PRIVATE ROSLEAN_COLLISION_MONITOR_COMPONENT)
@@ -79,7 +79,7 @@ install(TARGETS collision_monitor DESTINATION lib/${PROJECT_NAME})
 install(TARGETS collision_monitor_component
   LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
 # launch/collision_monitor_node.launch.py and params/collision_monitor_params.yaml
-# have the names and the place of upstream's (docs/DROP_IN_COLLISION_MONITOR.md).
+# have the names and the place of upstream's (docs/collision_monitor/DROP_IN.md).
 install(DIRECTORY config launch params DESTINATION share/${PROJECT_NAME})
 # ros2 run roslean_collision_monitor check_params.py FILE.yaml; roslean_nav2_bringup's
 # launch files run it on the parameter file before they start Nav2.
@@ -91,7 +91,7 @@ install(PROGRAMS scripts/check_params.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY test DESTINATION share/${PROJECT_NAME} USE_SOURCE_PERMISSIONS
   PATTERN "__pycache__" EXCLUDE)
 
-# The Gazebo demo (docs/TUTORIAL_COLLISION_MONITOR.md) is in the package
+# The Gazebo demo (docs/collision_monitor/TUTORIAL.md) is in the package
 # roslean_demos, gazebo/monitor.
 
 if(BUILD_TESTING)
@@ -102,15 +102,15 @@ if(BUILD_TESTING)
   target_link_libraries(smoke_conversions roslean_core::roslean_core ${_transform_libraries})
   add_test(NAME smoke_conversions COMMAND smoke_conversions)
 
-  # The simulation behind the `approach` action (approach.hpp, trusted: T11),
+  # The simulation behind the `approach` action (approach.hpp, trusted),
   # without ROS and without the core.
   add_executable(smoke_approach test/smoke_approach.cpp)
   target_include_directories(smoke_approach PRIVATE include)
   add_test(NAME smoke_approach COMMAND smoke_approach)
 
-  # The trusted code that looks transforms up and applies them (T2, T6):
-  # which transform is asked for, every kind of failure, and the arithmetic
-  # of N25 bit for bit against a reference written out operation by
+  # The trusted code that looks transforms up and applies them: which
+  # transform is asked for, every kind of failure, and the arithmetic of
+  # applying one, bit for bit against a reference written out operation by
   # operation. Fails if the package is compiled without -ffp-contract=off on
   # a machine with fused multiply-add.
   add_executable(smoke_transforms test/smoke_transforms.cpp)
@@ -124,7 +124,7 @@ if(BUILD_TESTING)
   add_test(NAME smoke_timeouts COMMAND smoke_timeouts)
 
   # The core's zones against upstream's zone tests, point by point: the two
-  # bounds of SPEC D4 (nothing upstream counts is missed; nothing is counted
+  # bounds of D4 (nothing upstream counts is missed; nothing is counted
   # beyond 3.5 mm / 4.4 mm outside), on 6.4 million points near boundaries.
   add_executable(band_bounds test/band_bounds.cpp)
   target_include_directories(band_bounds PRIVATE include)
@@ -132,7 +132,7 @@ if(BUILD_TESTING)
   add_test(NAME band_bounds COMMAND band_bounds 20000)
 
   # What a command costs in the core, against the budget of COMPARISON.md,
-  # "Cost of a command" (defect 2, fixed by T03): 50, 150 and 1500 us at
+  # "Cost of a command" (defect 2): 50, 150 and 1500 us at
   # 360, 1080 and 10,000 stored readings, two zones of either kind. A
   # threshold on run time: the budget is twice what was measured, and
   # RUN_SERIAL keeps other tests of this package off the processor.
@@ -143,10 +143,9 @@ if(BUILD_TESTING)
   set_tests_properties(roslean_cmd_cost PROPERTIES RUN_SERIAL TRUE)
 
   if(APPLE)
-    # T2 on macOS: for one angle at which Apple's cosf and __sincosf_stret
+    # On macOS: for one angle at which Apple's cosf and __sincosf_stret
     # differ, the shim's point is the one upstream's binary computes. It
-    # failed while the node was built without optimisation (review CM3/CM4,
-    # finding 5; fixed since) and fails again in such a build.
+    # fails when the node is built without optimisation.
     add_executable(t2_point_as_upstream test/t2_point_as_upstream.cpp)
     target_include_directories(t2_point_as_upstream PRIVATE include)
     target_link_libraries(t2_point_as_upstream ${_transform_libraries})
@@ -162,9 +161,8 @@ if(BUILD_TESTING)
   # A domain of its own, so that other ROS traffic on the machine cannot interfere.
   set_tests_properties(smoke_node PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=94" TIMEOUT 300)
 
-  # Black-box tests under simulated time; what they pin down is described in
-  # docs/collision_monitor/UPSTREAM_BEHAVIOUR.md. The node under test is the
-  # first argument of each script. To run a node of this package through the
+  # Black-box tests under simulated time, written against upstream's binary.
+  # The node under test is the first argument of each script. To run a node of this package through the
   # same tests, add a test with "$<TARGET_FILE:the_node>" in place of
   # ${_upstream} (and --no-tf if it uses no transforms, as the reference
   # node below). Lifecycle nodes are detected and brought to the active state.
@@ -213,7 +211,8 @@ if(BUILD_TESTING)
 
   # Every fixed scenario, and the probes of test/probes.py. The expectations
   # are upstream's; test/profile_roslean.py states each answer that differs,
-  # with the number of the difference in the SPEC, and the configurations
+  # with the number of the difference (docs/collision_monitor/differences.md),
+  # and the configurations
   # the node must refuse. A stated difference that does not occur fails too.
   add_test(NAME roslean_scenario
     COMMAND "${Python3_EXECUTABLE}" "${_test}/scenario.py" "${_lean}" --profile profile_roslean)
@@ -232,8 +231,8 @@ if(BUILD_TESTING)
       --skip clock-negative)
   set_tests_properties(roslean_fault_injection PROPERTIES
     ENVIRONMENT "ROS_DOMAIN_ID=120" TIMEOUT 1800 LABELS long)
-  # A /clock message with a negative time (COMPARISON.md, defect 1, fixed by
-  # T03; SPEC D15): the node goes on, answers every command with zero while
+  # A /clock message with a negative time (COMPARISON.md, defect 1; D15): the
+  # node goes on, answers every command with zero while
   # the clock is not valid, and evaluates commands again when it is.
   # Upstream's process ends; when upstream is installed it is run beside the
   # node and must be gone.
@@ -244,13 +243,13 @@ if(BUILD_TESTING)
     ENVIRONMENT "ROS_DOMAIN_ID=121" TIMEOUT 600)
 
   if(nav2_collision_monitor_FOUND)
-    # Statements that only the SPEC makes, put to upstream's binary.
+    # Statements read from upstream's source, put to upstream's binary.
     add_test(NAME upstream_probes
       COMMAND "${Python3_EXECUTABLE}" "${_test}/scenario.py" ${_upstream}
         --profile profile_upstream --own)
     set_tests_properties(upstream_probes PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=92" TIMEOUT 1200)
     # ROSlean against upstream on random cases with points at zone
-    # boundaries, judged by the bounds of SPEC D4 (test/cm_bounds.py). The
+    # boundaries, judged by the bounds of D4 (test/cm_bounds.py). The
     # long run is `pixi run cm-diff` (600 seeds).
     add_test(NAME roslean_random_diff
       COMMAND "${Python3_EXECUTABLE}" "${_test}/random_diff.py" "${_lean}" ${_upstream} 0 6
@@ -259,10 +258,8 @@ if(BUILD_TESTING)
       LABELS long)
   endif()
 
-  # ---- The Nav2 extension (tasks/T07): lifecycle, state topic, polygon
-  # topics, transforms, base shift correction, zones fed by a topic --------
-  # What the tests pin down: docs/collision_monitor/UPSTREAM_BEHAVIOUR.md,
-  # "The Nav2 extension"; the plan they follow: SPEC_NAV2.md, section 10.
+  # ---- The Nav2 extension: lifecycle, state topic, polygon topics,
+  # transforms, base shift correction, zones fed by a topic ----------------
   if(nav2_collision_monitor_FOUND)
     # Fixed scenarios with the outputs observed from upstream.
     add_test(NAME upstream_nav2_scenario
@@ -281,8 +278,8 @@ if(BUILD_TESTING)
       TIMEOUT 1800 LABELS long)
   endif()
 
-  # The ROSlean node through the same three tests (since tasks/T06 it has the
-  # extension). test/profile_roslean_nav2.py states the differences from
+  # The ROSlean node through the same three tests.
+  # test/profile_roslean_nav2.py states the differences from
   # upstream that a scenario can see (ND4, ND5, ND6, ND11) and the two
   # scenarios that are not run for this node.
   add_test(NAME roslean_nav2_scenario
@@ -301,14 +298,13 @@ if(BUILD_TESTING)
       TIMEOUT 1800 LABELS long)
     # The node as an rclcpp component in a container of the kind Nav2 uses,
     # beside upstream's monitor and Nav2's lifecycle manager in one process
-    # (SPEC_NAV2.md, 8.5, ND10). Half a minute, on the wall clock.
+    # (ND10). Half a minute, on the wall clock.
     add_test(NAME smoke_component
       COMMAND "${Python3_EXECUTABLE}" "${_test}/smoke_component.py")
     set_tests_properties(smoke_component PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=147" TIMEOUT 300)
-    # The same in the two other container kinds of rclcpp_components (review
-    # CM5, finding 6): one thread for every node of the container, and a pool
-    # of threads. In both the node's callbacks run in threads the Lean runtime
-    # did not create (finding 5).
+    # The same in the two other container kinds of rclcpp_components: one
+    # thread for every node of the container, and a pool of threads. In both
+    # the node's callbacks run in threads the Lean runtime did not create.
     add_test(NAME smoke_component_single
       COMMAND "${Python3_EXECUTABLE}" "${_test}/smoke_component.py" component_container)
     set_tests_properties(smoke_component_single PROPERTIES ENVIRONMENT "ROS_DOMAIN_ID=148"
@@ -320,8 +316,8 @@ if(BUILD_TESTING)
   endif()
 endif()
 
-# ---- begin: fixes after the review CM3/CM4 (docs/REVIEWS.md) ---------------
-# Finding 5. Without a build type CMake passes no -O flag, and the node then
+# ---- begin: the default build type -----------------------------------------
+# Without a build type CMake passes no -O flag, and the node then
 # calls cos and sin separately where an optimised build (such as upstream's
 # binary) makes one call for both; on macOS arm64 the two round differently
 # for about 1 % of the coordinates. Build with optimisation unless told
@@ -339,6 +335,6 @@ if(BUILD_TESTING)
   target_sources(smoke_conversions PRIVATE test/upstream_points.cpp)
   set_source_files_properties(test/upstream_points.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 endif()
-# ---- end: fixes after the review CM3/CM4 ----------------------------------
+# ---- end: the default build type -------------------------------------------
 
 ament_package()

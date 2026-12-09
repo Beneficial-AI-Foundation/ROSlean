@@ -3,8 +3,8 @@ import ROSleanCore.CollisionMonitor
 /-!
 # Worked examples for the collision monitor model
 
-Each example is checked by the kernel (`by decide`). Rule numbers refer to
-`docs/collision_monitor/SPEC.md` (`R…`, `D…`, `N…`, `ND…`).
+Each example is checked by the kernel (`by decide`). The labels `D…` and
+`ND…` refer to `docs/collision_monitor/differences.md`.
 
 Times are nanoseconds, written with `ms`. Points are millimetres. Floating
 point values appear as IEEE-754 bit patterns; the ones used here are named
@@ -12,7 +12,7 @@ below.
 
 The model receives, with every command, the base-frame coordinates of the
 readings of the stored scan (the C++ shim applies the sensor-to-base
-transform; SPEC_NAV2, section 5, option A). The examples therefore write a
+transform). The examples therefore write a
 scan as a `Sweep`: ranges together with the coordinates the shim would hand
 over for them, and deliver events through `deliver`, which plays the shim:
 a scan event stores the ranges, and every later `cmd` carries the
@@ -191,22 +191,22 @@ def cmd (now : Nat) (v : Twist) : Ev := .cmd now v
 
 /-! ## The three outcomes -/
 
--- Nothing near: the command passes (R14).
+-- Nothing near: the command passes.
 example : velocities cfg [.scan (ms 1000) (scanAt (ms 990) [at2, at2, at2]), cmd (ms 1010) fwd]
     = [none, some .pass] := by decide
 
--- Two points inside 0.3 m: stop, and the stop zone is named (R12).
+-- Two points inside 0.3 m: stop, and the stop zone is named.
 example : velocities cfg [.scan (ms 1000) (scanAt (ms 990) [at0_25, left0_25, at2]),
       cmd (ms 1010) fwd]
     = [none, some (.stopZone 0)] := by decide
 
 -- One point inside 0.3 m is below `min_points`; with a second inside 0.6 m the
--- slowdown zone triggers and hands back its ratio (R11, R13).
+-- slowdown zone triggers and hands back its ratio.
 example : velocities cfg [.scan (ms 1000) (scanAt (ms 990) [at0_25, at0_5, at2]),
       cmd (ms 1010) fwd]
     = [none, some (.slowdown 1 d0_5)] := by decide
 
--- The circle test is strict: a point at exactly the radius is outside (R9).
+-- The circle test is strict: a point at exactly the radius is outside.
 example : (Shape.circle 300).contains ⟨300, 0⟩ = false := by decide
 example : (Shape.circle 300).contains ⟨299, 0⟩ = true := by decide
 example : (Shape.circle 300).contains ⟨-180, 239⟩ = true := by decide
@@ -214,21 +214,21 @@ example : (Shape.circle 300).contains ⟨-180, 240⟩ = false := by decide
 
 /-! ## The scan source -/
 
--- No scan received yet: stop (R8).
+-- No scan received yet: stop.
 example : velocities cfg [cmd (ms 1000) fwd] = [some .stopSource] := by decide
 
 -- The scan's stamp is exactly 2 s in the past: still valid. One nanosecond
--- more: stop (R7). The age is measured from the header stamp, not from the
+-- more: stop. The age is measured from the header stamp, not from the
 -- arrival time, which here is recent in both cases.
 example : velocities cfg [.scan (ms 2900) (scanAt (ms 1000) [at2]), cmd (ms 3000) fwd,
       cmd (ms 3000 + 1) fwd]
     = [none, some .pass, some .stopSource] := by decide
 
--- A scan stamped in the future is valid (R7).
+-- A scan stamped in the future is valid.
 example : velocities cfg [.scan (ms 1000) (scanAt (ms 900000) [at2]), cmd (ms 1010) fwd]
     = [none, some .pass] := by decide
 
--- The scan received last is used, also when its stamp is older (R5): here it
+-- The scan received last is used, also when its stamp is older: here it
 -- is too old, and the robot stops although a fresher scan was received before.
 example : velocities cfg [.scan (ms 5000) (scanAt (ms 4990) [at2]),
       .scan (ms 5005) (scanAt (ms 1000) [at2]), cmd (ms 5010) fwd]
@@ -237,8 +237,8 @@ example : velocities cfg [.scan (ms 5000) (scanAt (ms 4990) [at2]),
 /-- As `cfg` with the timeout disabled. -/
 def cfgNoTimeout : Config := { cfg with sourceTimeout := 0 }
 
--- With `source_timeout: 0` a missing scan is "no obstacles" (R8), and an old
--- scan is used however old it is (R7).
+-- With `source_timeout: 0` a missing scan is "no obstacles", and an old
+-- scan is used however old it is.
 example : velocities cfgNoTimeout [cmd (ms 1000) fwd,
       .scan (ms 1001) (scanAt (ms 990) [at0_25, left0_25]), cmd (ms 900000) fwd]
     = [some .pass, none, some (.stopZone 0)] := by decide
@@ -246,12 +246,12 @@ example : velocities cfgNoTimeout [cmd (ms 1000) fwd,
 /-- As `cfg` with the source disabled. -/
 def cfgSourceOff : Config := { cfg with sourceEnabled := false }
 
--- A disabled source is neither required nor used (R6).
+-- A disabled source is neither required nor used.
 example : velocities cfgSourceOff [cmd (ms 1000) fwd,
       .scan (ms 1001) (scanAt (ms 1001) [at0_25, left0_25]), cmd (ms 1010) fwd]
     = [some .pass, none, some .pass] := by decide
 
-/-! ## Invalid readings (R4) -/
+/-! ## Invalid readings -/
 
 -- Readings below `range_min`, above `range_max`, negative, infinite or NaN are
 -- skipped one by one; their points do not count, whatever coordinates the
@@ -265,8 +265,7 @@ example : (scanAt 0 [⟨r0_1, d0_2, d0⟩, ⟨r10, d10, d0⟩]).points
     = [⟨200, 0⟩, ⟨10000, 0⟩] := by decide
 
 -- A scan in which no reading is valid is a scan without obstacles: the command
--- passes. This is upstream's rule, and it is fail-open (SPEC, "Open
--- decisions").
+-- passes. This is upstream's rule, and it is fail-open.
 example : velocities cfg [.scan (ms 1000) (scanAt (ms 990) [⟨rNaN, d0, d0⟩, ⟨rNaN, d0, d0⟩]),
       cmd (ms 1010) fwd]
     = [none, some .pass] := by decide
@@ -293,11 +292,11 @@ example : (Shape.circle coordLimit).contains ⟨1000000, 0⟩ = false := by deci
 example : (scanAt 0 [at0_25, ⟨rNaN, d0_25, d0⟩, ⟨r30, d0_25, d0⟩, left0_25]).points.length = 2 := by
   decide
 
-/-! ## Approach zones (N38, N39)
+/-! ## Approach zones
 
 An approach zone scales the command by the claim the command carries for it:
 the time before a predicted collision as a fraction of the horizon, computed
-by the shim (SPEC, T11). The examples give the claim by hand. -/
+by the shim. The examples give the claim by hand. -/
 
 /-- As `cfg`, with zone 0 an approach zone: the robot's shape, a disc of
 0.3 m; it needs two points. -/
@@ -312,14 +311,14 @@ def approachVel (s : Sweep) (claims : List Nat) : Option Action :=
     (.cmd (ms 1010) fwd (some s.coords) [] claims)).2.velocity
 
 -- Nothing near and a collision claimed at a quarter of the horizon: the
--- command is scaled by 0.25 and the approach zone is named (N39).
+-- command is scaled by 0.25 and the approach zone is named.
 example : approachVel (scanAt (ms 990) [at2, at2]) [d0_25, d1]
     = some (.approach 0 d0_25) := by decide
 
 -- "No collision" is the claim 1.0: the command passes.
 example : approachVel (scanAt (ms 990) [at2, at2]) [d1, d1] = some .pass := by decide
 
--- Two points inside the shape: zero, whatever the claim says (N38, step 1).
+-- Two points inside the shape: zero, whatever the claim says.
 -- The core tests the points itself.
 example : approachVel (scanAt (ms 990) [at0_25, left0_25]) [d1, d1]
     = some (.approach 0 d0) := by decide
@@ -332,7 +331,7 @@ example : approachVel (scanAt (ms 990) [at2, at2]) [dNeg0_5, d1]
 example : approachVel (scanAt (ms 990) [at2, at2]) [dNaN, d1] = some (.approach 0 d0) := by decide
 example : approachVel (scanAt (ms 990) [at2, at2]) [] = some (.approach 0 d0) := by decide
 
--- The smaller ratio wins, whichever kind of zone demands it (R13, N39): the
+-- The smaller ratio wins, whichever kind of zone demands it: the
 -- slowdown zone's 0.5 against a claim of 1.0, a claim of 0.25 against 0.5.
 example : approachVel (scanAt (ms 990) [at0_5, at0_5]) [d1, d1]
     = some (.slowdown 1 d0_5) := by decide
@@ -342,14 +341,14 @@ example : approachVel (scanAt (ms 990) [at0_5, at0_5]) [d0_25, d1]
 /-! ## Commands -/
 
 -- A command with an infinite or NaN component is ignored: nothing is
--- published and the state does not change (R2). This includes the three
+-- published and the state does not change. This includes the three
 -- components the monitor does not otherwise use.
 example : step cfg (active cfg) (.cmd (ms 1000) (twist dNaN d0) none [] [])
     = (active cfg, .silent) := by decide
 example : step cfg (active cfg) (.cmd (ms 1000) ⟨d0_5, 0, dInf, 0, 0, 0⟩ none [] [])
     = (active cfg, .silent) := by decide
 
-/-! ## Zero velocity is published for `stop_pub_timeout`, then not at all (R15) -/
+/-! ## Zero velocity is published for `stop_pub_timeout`, then not at all -/
 
 /-- Two points inside the stop zone, stamped far in the future so that the
 scan stays valid throughout. -/
@@ -382,7 +381,7 @@ example : velocities cfg [blocked, cmd (ms 1000) fwd, clear, cmd (ms 1900) halt,
       cmd (ms 2001) halt]
     = [none, some (.stopZone 0), none, some .pass, none] := by decide
 
--- A stop that is never published (review finding 5). The robot idles: zero
+-- A stop that is never published. The robot idles: zero
 -- commands for longer than 1 s, so the node no longer publishes a velocity.
 -- Then an obstacle enters the stop zone and the planner commands 0.5 m/s. A
 -- stop is demanded and no velocity is published, because the idle zeros and
@@ -396,7 +395,7 @@ example : velocities cfg [clear, cmd (ms 1000) halt, cmd (ms 2500) halt, blocked
 -- A command that turns on the spot is not zero.
 example : (twist d0 d0_2).planarZero = false := by decide
 
-/-! ## Slowdown selection (R13) -/
+/-! ## Slowdown selection -/
 
 /-- Three slowdown zones of the same shape with ratios 0.7, 0.3 and 0.3. -/
 def cfgSlow : Config :=
@@ -421,13 +420,14 @@ example : cfgInert.ok = false := by decide
 def cfgOrder : Config :=
   { cfg with zones := [⟨.fixed (.circle 600), .slowdown d0_5, 1, true⟩, ⟨.fixed (.circle 600), .stop, 1, true⟩] }
 
--- A triggered stop zone wins wherever it is in the list (R12).
+-- A triggered stop zone wins wherever it is in the list.
 example : zonesAction cfgOrder [⟨500, 0⟩] = .stopZone 1 := by decide
 
--- A slowdown ratio of 0 yields zero velocity, so it is subject to R15.
+-- A slowdown ratio of 0 yields zero velocity, so it is withheld like any
+-- other repeated zero after `stop_pub_timeout`.
 example : (Action.slowdown 0 d0).yieldsZero fwd = true := by decide
 
-/-! ## Zone parameters (R11) -/
+/-! ## Zone parameters -/
 
 /-- The stop zone disabled; a second stop zone with `min_points: 0`, also
 disabled. -/
@@ -441,7 +441,7 @@ example : zonesAction cfgOff [⟨100, 0⟩, ⟨0, 100⟩] = .pass := by decide
 example : zonesAction { cfg with zones := [⟨.fixed (.circle 300), .stop, 0, true⟩] } [] = .stopZone 0 := by
   decide
 
-/-! ## Polygons (R10, D4) -/
+/-! ## Polygons (D4) -/
 
 /-- Upstream's example stop zone: 0.3 m ahead, 0.3 m to each side. -/
 def box : Shape := .polygon [⟨300, 300⟩, ⟨300, -300⟩, ⟨0, -300⟩, ⟨0, 300⟩]
@@ -496,7 +496,7 @@ example : zonesAction cfgBox [⟨100, 0⟩, ⟨100, 50⟩, ⟨100, -50⟩, ⟨20
 example : cfg.ok = true := by decide
 example : cfgBox.ok = true := by decide
 
--- A triangle is rejected, as upstream rejects it (R10).
+-- A triangle is rejected, as upstream rejects it.
 example : (Shape.polygon [⟨0, 0⟩, ⟨300, 0⟩, ⟨0, 300⟩]).ok = false := by decide
 
 -- A zone must stay inside the coordinate limit, so that a saturated point is
@@ -521,19 +521,19 @@ def pub (a : Action) : Output := .answer (some a) none
 /-- A processed command whose velocity is published, with a state message. -/
 def pubR (a : Action) (r : Report) : Output := .answer (some a) (some r)
 
-/-! ## The lifecycle (E1–E6, N2–N8) -/
+/-! ## The lifecycle -/
 
 -- Nothing is answered before the node is active: a command while
 -- unconfigured, a command while inactive. A scan sent while unconfigured
--- reaches nobody (N2); a scan received while inactive is the one used after
--- activation (N4): here it shows two points in the stop zone. Activation
--- itself publishes nothing (N5). The first answer reports the state.
+-- reaches nobody; a scan received while inactive is the one used after
+-- activation: here it shows two points in the stop zone. Activation
+-- itself publishes nothing. The first answer reports the state.
 example : outputs cfg [cmd (ms 1) fwd, .scan (ms 2) (scanAt (ms 2) [at2]), .configure,
       cmd (ms 3) fwd, blocked, .activate, cmd (ms 1000) fwd]
     = [.silent, .silent, .silent, .silent, .silent, .silent,
        pubR (.stopZone 0) (.stop 0)] := by decide
 
--- Deactivation in the middle of a stop (N6). The stop is published from
+-- Deactivation in the middle of a stop. The stop is published from
 -- 1000 ms to 2000 ms and withheld at 2001 ms (`answer none none`: the command
 -- is processed, nothing is published but the zone polygons). After
 -- `deactivate` nothing is answered. After `activate`, with the same scan and
@@ -546,7 +546,7 @@ example : outputs cfg (up ++ [blocked, cmd (ms 1000) fwd, cmd (ms 2000) fwd, cmd
        .answer none none, .silent, .silent, .silent, pubR (.stopZone 0) (.stop 0),
        pub (.stopZone 0), .answer none none] := by decide
 
--- Cleanup discards the stored scan (N7): after cleanup, configure and
+-- Cleanup discards the stored scan: after cleanup, configure and
 -- activate, the first command is stopped for an invalid source.
 example : outputs cfg (up ++ [clear, cmd (ms 1000) fwd, .deactivate, .cleanup, .configure,
       .activate, cmd (ms 1100) fwd])
@@ -563,8 +563,8 @@ example : outputs cfg (up ++ [clear, cmd (ms 1000) fwd, .shutdown, cmd (ms 1100)
 example : (final cfg (up ++ [.shutdown, .configure, .activate])).phase = .finalized := by
   decide
 
--- **Counterexample to "if the phase is not active, no zero is on record"**
--- (SPEC_NAV2, section 4, "Lifecycle invariants", as first written): a node
+-- **Counterexample to "if the phase is not active, no zero is on record"**:
+-- a node
 -- shut down while a stop is in force is finalized with `prevZero` set and
 -- the previous report `source`. The invariant holds for the unconfigured and
 -- the inactive phase (`Inv.quiet`); here the fields are never read again.
@@ -577,9 +577,9 @@ example : final cfg (up ++ [cmd (ms 1000) fwd, .shutdown])
 example : final cfg [.activate] = State.init cfg := by decide
 example : final cfg (up ++ [.cleanup]) = active cfg := by decide
 
-/-! ## Points that arrive with the command (E8, N22–N27) -/
+/-! ## Points that arrive with the command -/
 
--- The points belong to the command, not to the scan (N22): the same stored
+-- The points belong to the command, not to the scan: the same stored
 -- scan stops the robot with the coordinates it was given with, and lets it
 -- pass when a later command carries the coordinates the shim computes after
 -- the sensor frame has moved 0.5 m ahead of the base (0.25 m ahead becomes
@@ -589,7 +589,7 @@ example : outputs cfg (up ++ [blocked, cmd (ms 1000) fwd,
     = [.silent, .silent, .silent, pubR (.stopZone 0) (.stop 0), pubR .pass .normal] := by decide
 
 -- A missing transform is not an event: it is a command without points. With
--- a non-zero `source_timeout` it stops the robot for an invalid source (N27),
+-- a non-zero `source_timeout` it stops the robot for an invalid source,
 -- although the stored scan is fresh and shows nothing near; the next command
 -- that carries points passes.
 example : outputs cfg (up ++ [clear, .cmdNone (ms 1000) fwd, cmd (ms 1010) fwd])
@@ -604,14 +604,14 @@ example : outputs cfg (up ++ [blocked, .cmdPts (ms 1000) fwd [(d2, d0)],
        pubR (.stopZone 0) (.stop 0)] := by decide
 
 -- **The counterexample to "No transform" without its hypothesis.** With
--- `source_timeout: 0` a missing transform means "no obstacle" (N27): the scan
+-- `source_timeout: 0` a missing transform means "no obstacle": the scan
 -- that stops the robot when its points are known lets it pass when the
 -- transform is missing. This is upstream's behaviour, kept, and it is
 -- fail-open.
 example : outputs cfgNoTimeout (up ++ [blocked, cmd (ms 1000) fwd, .cmdNone (ms 1010) fwd])
     = [.silent, .silent, .silent, pubR (.stopZone 0) (.stop 0), pubR .pass .normal] := by decide
 
-/-! ## Zones fed by a topic (E7, N32–N34) -/
+/-! ## Zones fed by a topic -/
 
 /-! Bit patterns of `double` vertex coordinates in the base frame, as the
 shim hands them over: a polygon message has `float` coordinates, and 0.3 as
@@ -659,7 +659,7 @@ def near : Ev := .scan 0 (scanAt (ms 900000) [at0_2])
 /-- One point 0.85 m behind. -/
 def behind : Ev := .scan 0 (scanAt (ms 900000) [⟨r2, dNeg0_85, d0⟩])
 
--- **A stop zone without shape does not stop** (N32, upstream's behaviour,
+-- **A stop zone without shape does not stop** (upstream's behaviour,
 -- not fail-safe): with a point 0.2 m ahead the command passes. After the
 -- first accepted message the zone stops the robot. A replaced shape is in
 -- force from the next command on.
@@ -674,7 +674,7 @@ example : (final cfgTopic (up ++ [.shape 0 (some boxMsg) false])).shapes
     = [some ⟨false, [⟨300, 300⟩, ⟨300, -300⟩, ⟨0, -300⟩, ⟨0, 300⟩], false⟩, none] := by decide
 
 -- **Counterexample to "a shape message changes the state iff it is
--- accepted"** (SPEC_NAV2, section 4, "Shape accepted", as first written): the
+-- accepted"**: the
 -- same message a second time is accepted and changes nothing. Only "only if"
 -- holds (`step_shape_changes`, `step_shape_same`).
 example : (acceptShape cfgTopic (final cfgTopic (up ++ [.shape 0 (some boxMsg) false])) 0
@@ -682,7 +682,7 @@ example : (acceptShape cfgTopic (final cfgTopic (up ++ [.shape 0 (some boxMsg) f
 example : final cfgTopic (up ++ [.shape 0 (some boxMsg) false, .shape 0 (some boxMsg) false])
     = final cfgTopic (up ++ [.shape 0 (some boxMsg) false]) := by decide
 
--- Ignored messages leave the shape in force (N33): two points; a frame whose
+-- Ignored messages leave the shape in force: two points; a frame whose
 -- transform is missing, so that the shim has no vertices to hand over. The
 -- robot is still stopped by the box, and passes once the box is moved away.
 example : outputs cfgTopic (up ++ [near, .shape 0 (some boxMsg) false,
@@ -692,7 +692,7 @@ example : outputs cfgTopic (up ++ [near, .shape 0 (some boxMsg) false,
     = [.silent, .silent, .silent, .silent, .silent, .silent, pubR (.stopZone 0) (.stop 0),
        .silent, pubR .pass .normal] := by decide
 
--- **A message with an unusable vertex (ND6; review CM5, finding 1).** The
+-- **A message with an unusable vertex (ND6).** The
 -- zone holds the far box, which the point 0.2 m ahead is outside of: the
 -- command passes. Then a message with a NaN coordinate arrives. Upstream
 -- takes it as it is and its zone may or may not be triggered; here the zone
@@ -705,9 +705,9 @@ example : outputs cfgTopic (up ++ [near, .shape 0 (some farBoxMsg) false, cmd (m
     = [.silent, .silent, .silent, .silent, pub .pass, .silent, pubR (.stopZone 0) (.stop 0),
        .silent, pub (.stopZone 0), .silent, pubR .pass .normal] := by decide
 
--- The same as the first message of the zone (the review's observation: the
--- node passed, upstream stopped), and with a vertex beyond the coordinate
--- limit (999.998 m) instead of a NaN. Without any point, too: the scan has
+-- The same as the first message of the zone (the case in which ignoring it
+-- would let the node pass where upstream stops), and with a vertex beyond the
+-- coordinate limit (999.998 m) instead of a NaN. Without any point, too: the scan has
 -- none inside any shape, and the zone needs one (`cfgTopic`).
 example : outputs cfgTopic (up ++ [behind, cmd (ms 1000) fwd,
       .shape 0 (some [(w0_3, w0_3), (w0_3, wNeg0_3), (d0, wNeg0_3), (dNaN, w0_3)]) false,
@@ -734,33 +734,33 @@ example : outputs { cfgTopic with zones := [⟨.topic, .slowdown d0_5, 1, true�
       .shape 0 (some [(d5, w0_3), (d5, dNaN), (w0_3, wNeg0_3)]) false, cmd (ms 1010) fwd])
     = [.silent, .silent, .silent, .silent, pubR (.slowdown 0 d0_5) (.slowdown 0)] := by decide
 
--- A triangle is enough for a topic zone (N33), where a fixed polygon needs
--- four vertices (R10).
+-- A triangle is enough for a topic zone, where a fixed polygon needs
+-- four vertices.
 example : (TopicShape.ofMessage (some [(w0_3, d0), (d0, w0_3), (d0, wNeg0_3)]) false).isSome
     = true := by decide
 
 -- A message is ignored while the node is unconfigured, for a zone that is not
 -- a topic zone, and for a zone that does not exist. It is taken while the
--- node is inactive (N4).
+-- node is inactive.
 example : (final cfgTopic [.shape 0 (some boxMsg) false, .configure,
       .shape 1 (some boxMsg) false, .shape 7 (some boxMsg) false]).shapes = [none, none] := by
   decide
 example : ((final cfgTopic [.configure, .shape 0 (some boxMsg) false]).shapes.map
       Option.isSome) = [true, false] := by decide
 
--- A shape received while inactive is used after activation (N35); cleanup
--- discards it (N7), and the zone is again without shape: the same point
+-- A shape received while inactive is used after activation; cleanup
+-- discards it, and the zone is again without shape: the same point
 -- passes.
 example : outputs cfgTopic [.configure, .shape 0 (some boxMsg) false, near, .activate,
       cmd (ms 1000) fwd, .deactivate, .cleanup, .configure, .activate, near, cmd (ms 1010) fwd]
     = [.silent, .silent, .silent, .silent, pubR (.stopZone 0) (.stop 0), .silent, .silent,
        .silent, .silent, .silent, pub .pass] := by decide
 
--- **A shape in another frame follows that frame** (N34). The box is received
+-- **A shape in another frame follows that frame**. The box is received
 -- in a frame that coincides with the base: a point 0.2 m ahead stops the
 -- robot. Then the base has moved 1 m and no new message has come: the shim
 -- hands over the box where it now is, 1 m behind, and the same point passes.
--- This is the footprint that the robot drives out of (N34). A point 0.85 m
+-- This is the footprint that the robot drives out of. A point 0.85 m
 -- behind is now inside the zone; and when the zone's transform is missing,
 -- the vertices stay where they were last, so it still stops. With the frames
 -- coinciding again it passes.
@@ -791,14 +791,14 @@ example : (final cfgTopic (up ++ [near, .shape 0 (some boxMsg) true,
         (dNeg1, w0_3)])])).shapes
     = [some ⟨true, [⟨300, 300⟩, ⟨300, -300⟩, ⟨0, -300⟩, ⟨0, 300⟩], false⟩, none] := by decide
 
-/-! ## The report (N13, N14) -/
+/-! ## The report -/
 
 /-- Two points inside the slowdown zone and outside the stop zone. -/
 def slow : Ev := .scan 0 (scanAt (ms 900000) [at0_5, at0_5])
 
 -- No message for the first command if it passes; one for each change, none
 -- while the report stays the same; a zero command in a triggered slowdown
--- zone reports `normal` (N14); a report is made **also when the velocity is
+-- zone reports `normal`; a report is made **also when the velocity is
 -- withheld** (at 2031 ms no change, at 2040 ms `normal` with no velocity).
 example : outputs cfg (up ++ [clear, cmd (ms 1000) fwd, slow, cmd (ms 1010) fwd,
       cmd (ms 1020) fwd, cmd (ms 1030) halt, blocked, cmd (ms 1040) fwd, cmd (ms 2031) fwd,

@@ -4,7 +4,7 @@ You run upstream [`twist_mux`](https://index.ros.org/p/twist_mux/) on ROS 2
 Jazzy today. This page says what to change to run the node of this repository
 instead, how to check that it is the one running, how to go back, and what is
 different. The same procedure as checkable steps for a coding agent is in
-[DROP_IN_TWIST_MUX_AGENTS.md](DROP_IN_TWIST_MUX_AGENTS.md).
+[DROP_IN_AGENTS.md](DROP_IN_AGENTS.md).
 
 The repository is in an exploratory phase. What was actually run is listed
 under [What was tested](#what-was-tested); nothing here has been run on a
@@ -35,10 +35,6 @@ What is not there: the `/diagnostics` publisher, and the helper nodes
 `twist_marker` and `joystick_relay.py`. For the helpers, upstream's own are
 used when upstream is installed; see [Differences](#differences-from-upstream).
 
-Until 2026-12-08 the repository also shipped this node as a package named
-`twist_mux`, which took the place of upstream's package when it was built in
-a workspace. It was removed so that which node runs is always visible in the
-launch file. It is in the git history, last present at commit `d190f19`.
 
 ## Install
 
@@ -122,20 +118,6 @@ The process that launches must have your workspace sourced. If it has not
 `/opt/ros/jazzy/setup.bash`), the launch fails because the package
 `roslean_twist_mux` is not found; it does not start upstream's node instead.
 
-### A launch file you cannot edit
-
-Bring-up packages that use `twist_mux` (Clearpath's and TurtleBot 4's do, as
-far as I remember; I did not check their current sources) start it with a
-`Node(package='twist_mux', executable='twist_mux', ...)` action with their own
-yaml file and a remapping of `cmd_vel_out`. Such a launch file, installed
-under `/opt/ros` by a vendor's package, cannot be changed in place. Copy it
-(or the whole bring-up package) into a package of your own in your
-workspace, edit that one `Node` action in the copy, and launch the copy. If
-another installed launch file includes the one you copied, it still includes
-the installed one: copy that file too, or write a launch file of your own
-that includes your copy.
-
-Nav2 itself does not start a `twist_mux`.
 
 ## Check which node is running
 
@@ -157,8 +139,8 @@ upstream's node.
 
 ## Differences from upstream
 
-The full list, with reasons, is the table "Deliberate differences in ROSlean"
-in [SPEC.md](SPEC.md#deliberate-differences-in-roslean) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
+The full list, with reasons, is the table "Differences from upstream"
+in [differences.md](differences.md#differences-from-upstream) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
 user can meet:
 
 - **No `/diagnostics`** (D3). Upstream publishes
@@ -180,7 +162,7 @@ user can meet:
 The decisions (which message is forwarded) are otherwise the same in every
 comparison run so far: fixed scenarios and a randomised differential test
 against upstream, part of `pixi run test`. That the model matches upstream is
-tested, not proved; see "What is not proved" in [PROVED.md](../PROVED.md).
+tested, not proved; see "What is not proved" in [PROVED.md](../../PROVED.md).
 
 ## What was tested
 
@@ -188,10 +170,14 @@ On 2026-11-25, with upstream `twist_mux` 4.5.0:
 
 | What | macOS arm64, ROS from RoboStack (pixi) | Linux arm64, Ubuntu 24.04, ROS from apt (Docker) |
 | --- | --- | --- |
-| `ros2 run roslean_twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | not run |
-| `ros2 launch roslean_twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true` | run | not run |
+| `ros2 run roslean_twist_mux twist_mux` with upstream's `twist_mux_locks.yaml` and `twist_mux_topics.yaml`: same subscriptions, publishers (except `/diagnostics`), parameters (except `diagnostic_updater.*`) and output QoS as upstream; priority, timeout and lock behaviour checked with `ros2 topic pub` | run | run (2026-12-09) |
+| `ros2 launch roslean_twist_mux twist_mux_launch.py cmd_vel_out:=cmd_vel use_sim_time:=true` | run | run (2026-12-09) |
 | Upstream's `joystick_relay.py` | fails in this environment (its `#!/usr/bin/python3` line selects the system Python, not the environment's) | run, through the forwarding script of the package named `twist_mux` (since removed) |
 | The repository's tests (`pixi run test`; in Docker the build runs them) | run | run |
+
+The two Linux runs dated 2026-12-09 were made in the Docker image built from
+the working tree of that day, also with upstream `twist_mux` 4.5.0
+(`ros-jazzy-twist-mux` 4.5.0-1noble.20261106.030648).
 
 Not tested: Linux x86-64 for anything on this page (the node itself was built
 and tested there earlier, see the README); any ROS distribution other than

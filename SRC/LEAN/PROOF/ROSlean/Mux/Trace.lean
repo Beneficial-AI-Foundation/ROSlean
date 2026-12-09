@@ -146,7 +146,7 @@ private theorem step_lockValue (cfg : Config) (st : State) (e : Event) (k : Nat)
       simp [this]
 
 /-- After any run, the stamp of a configured input is the time of the last
-message received on it (R3, R11). -/
+message received on it. -/
 theorem run_inputStamp (cfg : Config) (st : State) (es : List Event) (k : Nat)
     (hk : k < cfg.inputs.length) :
     (run cfg st es).1.inputStamp k = lastInputStamp k es (st.inputStamp k) := by
@@ -157,7 +157,7 @@ theorem run_inputStamp (cfg : Config) (st : State) (es : List Event) (k : Nat)
     cases e <;> rfl
 
 /-- After any run, the stamp of a configured lock is the time of the last
-message received on it (R3, R12). -/
+message received on it. -/
 theorem run_lockStamp (cfg : Config) (st : State) (es : List Event) (k : Nat)
     (hk : k < cfg.locks.length) :
     (run cfg st es).1.lockStamp k = lastLockStamp k es (st.lockStamp k) := by
@@ -168,7 +168,7 @@ theorem run_lockStamp (cfg : Config) (st : State) (es : List Event) (k : Nat)
     cases e <;> rfl
 
 /-- After any run, the value of a configured lock is that of the last message
-received on it (R3, R12). -/
+received on it. -/
 theorem run_lockValue (cfg : Config) (st : State) (es : List Event) (k : Nat)
     (hk : k < cfg.locks.length) :
     (run cfg st es).1.lockValue k = lastLockValue k es (st.lockValue k) := by
@@ -178,7 +178,7 @@ theorem run_lockValue (cfg : Config) (st : State) (es : List Event) (k : Nat)
     rw [run_cons, ih, step_lockValue _ _ _ _ hk]
     cases e <;> rfl
 
-/-- In the initial state every stamp is 0 and every lock value is `false` (R3). -/
+/-- In the initial state every stamp is 0 and every lock value is `false`. -/
 theorem init_reads (cfg : Config) (k : Nat) :
     (State.init cfg).inputStamp k = 0 ∧ (State.init cfg).lockStamp k = 0 ∧
     (State.init cfg).lockValue k = false := by
@@ -203,7 +203,7 @@ from start-up, a message on input `i` at time `t` is forwarded iff
   timeout before `t`.
 
 Nothing here refers to internal state. "Before `t`" is arithmetic on the
-recorded clock readings; no monotonicity of the clock is assumed (A2). -/
+recorded clock readings; no monotonicity of the clock is assumed. -/
 theorem run_forward_iff_history (cfg : Config) (es : List Event) (i t : Nat) :
     (step cfg (run cfg (State.init cfg) es).1 (.input i t)).2 = true ↔
     ∃ hi, cfg.inputs[i]? = some hi ∧ 0 < hi.priority ∧

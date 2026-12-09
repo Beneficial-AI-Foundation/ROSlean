@@ -1,5 +1,8 @@
 # Run-time comparison with upstream twist_mux
 
+> [!NOTE] 
+> This comparison is run entirely by an agent.
+
 How fast is the Lean-backed node compared with the original C++ node, and
 does the difference matter on a robot?
 
@@ -14,7 +17,7 @@ From about 64 inputs it is measurable; at 256 inputs and 50 Hz the Lean node
 saturates a core and loses 40 % of the commands it should forward, while
 upstream is unaffected.
 
-Measured on 2026-11-23. Raw data: [`bench/results/`](../bench/results).
+Measured on 2026-11-23. Raw data: [`bench/results/`](../../bench/results).
 
 ## What was measured
 
@@ -144,7 +147,7 @@ are laid out make no difference; the lookups dominate.
 This is the model's choice of data structure, not a property of Lean. The
 model was written for the proofs, where lists and index lookups are
 convenient. As a check, the same rule written over arrays in one pass
-([`bench/experiments/ArrayMux.lean`](../bench/experiments/ArrayMux.lean),
+([`bench/experiments/ArrayMux.lean`](../../bench/experiments/ArrayMux.lean),
 not proved, not used) runs in 62 ns at 3 inputs, 2.2 µs at 256 and 12 µs at
 2048: linear, and faster than upstream as measured here. Getting that into
 the node means either re-proving the property table for the array version or
@@ -163,7 +166,7 @@ Lean switches to heap-allocated big numbers, which nearly doubles the cost
 (820 ns to 1 500 ns at 8 inputs). That takes a timeout above about 235 years
 or a clock beyond the year 2262, so it does not occur, and the decisions
 stay correct when it does. Upstream computes in double-precision seconds,
-which at today's epoch resolves about 240 ns (SPEC, D2).
+which at today's epoch resolves about 240 ns ([differences.md](differences.md), D2).
 
 **Memory.** The 50 MB are the Lean runtime and standard library: about
 48 MB of private memory that the process touches when the shared library is

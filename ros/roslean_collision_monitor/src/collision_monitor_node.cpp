@@ -7,7 +7,7 @@
 // were read (doubles and floats as bit patterns), and the core converts them,
 // refuses what the node does not accept, and says which parameter it refused.
 //
-// What the core is handed (docs/collision_monitor/SPEC_NAV2.md, section 8):
+// What the core is handed:
 //   - every lifecycle transition, from its `on_...` callback;
 //   - a scan as the bit patterns of its ranges;
 //   - a polygon message for a zone fed by a topic as its vertices in the
@@ -23,19 +23,18 @@
 // "active" of its own: that nothing is published while the node is not
 // active is the core's answer.
 //
-// What the shim computes is trusted and sits in two headers with their own
-// tests: transforms.hpp (the points of a scan and the vertices of a polygon
-// message in the base frame: T2, T6) and conversions.hpp (the slowdown
-// multiplication, the `points` string, what is published for an answer: T1,
-// T3, T5, T9).
+// What the shim computes is trusted (docs/collision_monitor/differences.md,
+// "What is trusted") and sits in two headers with their own tests:
+// transforms.hpp (the points of a scan and the vertices of a polygon message
+// in the base frame) and conversions.hpp (the slowdown multiplication, the
+// `points` string, what is published for an answer).
 //
 // Parameters are read in `on_configure`, as upstream reads them. A change
 // through the parameter service is rejected (ND8), and a name that was not
 // given at start-up cannot be set at all.
 //
-// Rule (R..., N...) and difference (D..., ND...) numbers refer to
-// docs/collision_monitor/SPEC.md; section numbers (8.3) to SPEC_NAV2.md beside
-// it, the design record of the Nav2 extension.
+// Difference numbers (D..., ND...) refer to
+// docs/collision_monitor/differences.md.
 
 #include <algorithm>
 #include <array>
@@ -78,19 +77,19 @@ using roslean::CollisionMonitor;
 using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
 /// What was read for a zone, and what the shim keeps for it: the lookups of
-/// a zone fed by a topic (T6) and what is displayed (T8). The core has its
+/// a zone fed by a topic and what is displayed. The core has its
 /// own copy of everything that enters a decision, and decides with that.
 struct ZoneParams
 {
   std::string name;
   bool circle{false};
   bool slowdown{false};
-  /// N37 to N40: the zone scales the command by the time before a predicted
-  /// collision; the prediction is approach.hpp's (trusted, T11).
+  /// The zone scales the command by the time before a predicted collision;
+  /// the prediction is approach.hpp's (trusted).
   bool approach{false};
   double time_before_collision{2.0};
   double simulation_time_step{0.1};
-  /// The shape of an approach zone arrives on `footprint_topic` (N40): the
+  /// The shape of an approach zone arrives on `footprint_topic`: the
   /// message is placed with the transform at its stamp, not the newest one.
   bool footprint{false};
   /// The zone's polygon in the base frame as the simulation uses it: the
@@ -102,17 +101,17 @@ struct ZoneParams
   double ratio{0.0};
   int64_t min_points{0};
   std::vector<std::array<float, 2>> vertices;
-  /// The shape arrives on `sub_topic` (N31).
+  /// The shape arrives on `sub_topic`.
   bool topic{false};
   std::string sub_topic;
   bool transient_local{false};
-  /// N16.
+  /// The zone's polygon is published, for display.
   bool visualize{false};
   std::string pub_topic;
-  /// The polygon message the core accepted last for this zone (N33): its
-  /// frame and points are what the lookups of later commands use (N34).
+  /// The polygon message the core accepted last for this zone: its
+  /// frame and points are what the lookups of later commands use.
   geometry_msgs::msg::PolygonStamped::ConstSharedPtr shape;
-  /// What is published for the zone (N16).
+  /// What is published for the zone.
   geometry_msgs::msg::PolygonStamped display;
   rclcpp::SubscriptionBase::SharedPtr sub;
   rclcpp_lifecycle::LifecyclePublisher<geometry_msgs::msg::PolygonStamped>::SharedPtr pub;
@@ -134,7 +133,7 @@ inline int64_t twice_area_mm2(const std::vector<std::array<int64_t, 2>> & v)
 inline rclcpp::NodeOptions node_options(rclcpp::NodeOptions options)
 {
   // Every parameter given at start-up is declared; no other name can be set
-  // later (finding 2 of the review CM3/CM4).
+  // later.
   return options.allow_undeclared_parameters(false)
          .automatically_declare_parameters_from_overrides(true)
          // D15: rclcpp takes /clock messages in a thread of its own by
@@ -167,7 +166,7 @@ public:
         result.successful = false;
         result.reason = "parameters of this node are read once, when it is configured, from "
         "the values given at start-up, and cannot be changed while it runs "
-        "(docs/collision_monitor/SPEC.md, ND8)";
+        "(docs/collision_monitor/differences.md, ND8)";
         if (!changes.empty()) {
           result.reason += "; to change '" + changes.front().get_name() +
           "', restart the node with the new value";
@@ -191,9 +190,9 @@ public:
   }
 
 protected:
-  // ---- lifecycle (N2 to N8) ----------------------------------------------
+  // ---- lifecycle ---------------------------------------------------------
 
-  /// N3. Reads the parameters, builds the core and, if the core accepts the
+  /// Reads the parameters, builds the core and, if the core accepts the
   /// configuration, creates the TF buffer, the subscriptions and the
   /// publishers. A refused configuration fails the transition: the node
   /// stays unconfigured and the process stays up, as upstream.
@@ -201,8 +200,7 @@ protected:
   {
     // The flag is taken back also when an exception leaves configure() (an
     // invalid topic name makes rclcpp throw, for one): otherwise every later
-    // change of a parameter would be accepted without effect (review CM5,
-    // finding 3f).
+    // change of a parameter would be accepted without effect.
     struct Configuring
     {
       explicit Configuring(bool & flag)
@@ -223,7 +221,7 @@ protected:
     base_frame_id_ = get_or<std::string>("base_frame_id", "base_footprint");
     odom_frame_id_ = get_or<std::string>("odom_frame_id", "odom");
     base_shift_correction_ = get_or<bool>("base_shift_correction", true);
-    // N26: converted as upstream converts it, by the same function.
+    // Converted as upstream converts it, by the same function.
     tolerance_ns_ = std::chrono::duration_cast<std::chrono::nanoseconds>(
       tf2::durationFromSec(get_or<double>("transform_tolerance", 0.1))).count();
     refuse_unsupported_node_parameters();
@@ -254,7 +252,7 @@ protected:
       CollisionMonitor::source_timeout_ns(node_source_timeout_, own_source_timeout_) ==
       std::optional<int64_t>(0);
 
-    // The TF buffer and its listener, as upstream creates them (N1, N3): the
+    // The TF buffer and its listener, as upstream creates them: the
     // listener has a thread of its own, so transforms arrive while a
     // callback waits for one.
     //
@@ -266,7 +264,7 @@ protected:
     // not during it (there is no clock thread, D15); a transform that
     // arrived between the jump and the end of a waiting callback would be
     // forgotten where upstream keeps it. The node clears the buffer itself,
-    // on the /clock message that shows the jump (on_clock; N28). Without
+    // on the /clock message that shows the jump (on_clock). Without
     // simulated time neither clock ever jumps.
     tf_buffer_ = std::make_shared<tf2_ros::Buffer>(std::make_shared<rclcpp::Clock>(RCL_ROS_TIME));
     tf_buffer_->setCreateTimerInterface(
@@ -314,7 +312,7 @@ protected:
     for (uint32_t k = 0; k < zones_.size(); ++k) {
       auto & zone = zones_[k];
       if (zone.topic && !zone.sub_topic.empty()) {
-        // N31: upstream's QoS.
+        // Upstream's QoS.
         rclcpp::QoS polygon_qos = rclcpp::SystemDefaultsQoS();
         if (zone.transient_local) {
           polygon_qos.transient_local();
@@ -331,7 +329,7 @@ protected:
     // D15: under simulated time the node looks at /clock itself, beside
     // rclcpp's own subscription, to know whether the message received last
     // is one that rclcpp can use, and to see the clock advance while a
-    // callback waits for a transform (N26; see wait_for).
+    // callback waits for a transform (see wait_for).
     sim_time_ = get_or<bool>("use_sim_time", false);
     if (sim_time_) {
       clock_sub_ = create_subscription<rosgraph_msgs::msg::Clock>(
@@ -347,7 +345,7 @@ protected:
     return CallbackReturn::SUCCESS;
   }
 
-  /// N5. The publishers are activated, every visualised zone that is enabled
+  /// The publishers are activated, every visualised zone that is enabled
   /// is published once, and the bond is created. The transition itself publishes no
   /// velocity and no state message.
   CallbackReturn on_activate(const rclcpp_lifecycle::State &) override
@@ -359,7 +357,8 @@ protected:
     return CallbackReturn::SUCCESS;
   }
 
-  /// N6.
+  /// The core is told first; then the publishers are deactivated and the bond
+  /// is destroyed.
   CallbackReturn on_deactivate(const rclcpp_lifecycle::State &) override
   {
     monitor_->on_lifecycle(CollisionMonitor::Transition::Deactivate);
@@ -368,7 +367,7 @@ protected:
     return CallbackReturn::SUCCESS;
   }
 
-  /// N7. Subscriptions, publishers, the TF buffer, the stored scan and the
+  /// Subscriptions, publishers, the TF buffer, the stored scan and the
   /// stored shapes go, and so does the core's monitor: the next configure
   /// builds a new one from the parameters, in the state the model has after
   /// `cleanup` (no scan, no shapes).
@@ -381,7 +380,7 @@ protected:
     return CallbackReturn::SUCCESS;
   }
 
-  /// N8, ND4. After this the core answers nothing, whatever arrives.
+  /// ND4. After this the core answers nothing, whatever arrives.
   CallbackReturn on_shutdown(const rclcpp_lifecycle::State &) override
   {
     if (monitor_) {
@@ -446,7 +445,7 @@ private:
   /// a transform, by hand (clock_while_waiting). Returns whether it is one
   /// rclcpp can use (D15).
   ///
-  /// N28: a message with an earlier time than the one before it is a
+  /// A message with an earlier time than the one before it is a
   /// backward jump of the clock, and the TF buffer is cleared, as tf2 does
   /// (tf2_ros::Buffer::onTimeJump: every backward jump). Upstream's buffer
   /// is cleared by rclcpp's clock thread the moment the message arrives,
@@ -501,9 +500,9 @@ private:
     return callback_clock_ns_.value_or(callback_start);
   }
 
-  // ---- transforms (T6) ----------------------------------------------------
+  // ---- transforms ---------------------------------------------------------
 
-  /// N26: the lookup, with upstream's wait, which is tf2's
+  /// The lookup, with upstream's wait, which is tf2's
   /// (tf2_ros::Buffer::canTransform with a timeout; it is not called,
   /// because it reads a clock that cannot advance here under simulated
   /// time). If the transform cannot be had at once, the callback sleeps
@@ -511,8 +510,8 @@ private:
   ///   - the node clock is before `start + transform_tolerance`, and
   ///   - the node clock is not more than 3 s before `start` (tf2: "don't
   ///     wait, bag loop detected"): after a backward jump of the clock by
-  ///     more than 3 s the wait ends at once (review CM5, finding 2; without
-  ///     this the node waited until the clock was back at `start +
+  ///     more than 3 s the wait ends at once (without
+  ///     this the node would wait until the clock was back at `start +
   ///     transform_tolerance`, handling nothing meanwhile),
   /// and tries once more at the end. Nothing else is handled meanwhile, as
   /// upstream. The wait also ends if the clock stops being valid (D15).
@@ -567,14 +566,14 @@ private:
     monitor_->on_scan(
       t, stamp_ns, bits_of(msg->range_min), bits_of(msg->range_max), ranges.data(),
       ranges.size());
-    // T2 (d): the message whose ranges the core has just been given is the
+    // The message whose ranges the core has just been given is the
     // one whose points are handed over with the following commands.
     scan_ = msg;
     scan_stamp_ns_ = stamp_ns;
   }
 
-  /// N33, ND6. A polygon message for zone `k`. With at least three points its
-  /// transform is looked up (with the wait of N26) and its vertices are
+  /// A polygon message for zone `k` (ND6). With at least three points its
+  /// transform is looked up (with upstream's wait) and its vertices are
   /// handed over in the base frame; with fewer the core is given the short
   /// list at once and ignores it. What the shim keeps follows the core's
   /// answer: the message, if it is the zone's shape now; nothing, if the
@@ -621,14 +620,14 @@ private:
       case CollisionMonitor::ShapeResult::Ignored:
         RCLCPP_ERROR(
           get_logger(), "[%s]: polygon message with %zu point(s) in frame '%s' is ignored: it "
-          "needs at least three points and a transform to '%s' (N33); the zone keeps what it had",
+          "needs at least three points and a transform to '%s'; the zone keeps what it had",
           zones_[k].name.c_str(), points.size(), msg->header.frame_id.c_str(),
           base_frame_id_.c_str());
         break;
     }
   }
 
-  /// T6 (b): which transform a polygon message of this zone is placed with.
+  /// Which transform a polygon message of this zone is placed with.
   Request zone_request(
     const ZoneParams & zone, const geometry_msgs::msg::PolygonStamped & msg) const
   {
@@ -670,18 +669,19 @@ private:
     return k < zones_.size() ? zones_[k].time_before_collision : 0.0;
   }
 
-  /// T11 (approach.hpp). For each zone in order, 8 bytes: the claim of an
-  /// enabled approach zone that has a shape, for this command and the points
-  /// of the scan's valid readings under the transform looked up for it; 1.0
-  /// ("no collision") for every other zone. `points` is what the command
-  /// hands the core: none if the scan is not used.
+  /// The claims of the simulation (approach.hpp, trusted). For each zone in
+  /// order, 8 bytes: the claim of an enabled approach zone that has a shape,
+  /// for this command and the points of the scan's valid readings under the
+  /// transform looked up for it; 1.0 ("no collision") for every other zone.
+  /// `points` is what the command hands the core: none if the scan is not
+  /// used.
   std::vector<uint8_t> approach_claims(
     const geometry_msgs::msg::Twist & cmd,
     const std::optional<std::vector<uint8_t>> & points) const
   {
     std::vector<ApproachPoint> pts;
     if (points && scan_) {
-      // R4: the readings upstream's Scan::getData takes.
+      // The readings upstream's Scan::getData takes: those within the range.
       const size_t n = std::min(scan_->ranges.size(), points->size() / kPairSize);
       for (size_t i = 0; i < n; ++i) {
         const float r = scan_->ranges[i];
@@ -715,7 +715,7 @@ private:
   struct Published
   {
     bool velocity;   ///< `out` is to be published
-    bool processed;  ///< the command was processed: the polygons are published (N16)
+    bool processed;  ///< the command was processed: the polygons are published
   };
 
   /// Hands the command to the core, publishes the state message the core
@@ -733,14 +733,14 @@ private:
     callback_clock_ns_.reset();
     std::optional<std::vector<uint8_t>> points;
     std::vector<uint8_t> zone_verts;
-    // The claims of the approach zones (T11). None for a command the core
+    // The claims of the approach zones. None for a command the core
     // answers without looking at the zones (plan 0, or the scan's transform
     // missing): its answer does not depend on them
     // (SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean, step_cmd_of_plan_zero).
     std::vector<uint8_t> claims;
     if (clock_valid_) {
       // Which transforms upstream would look up for this command is the
-      // core's answer (N22, N34): the shim neither waits where upstream
+      // core's answer: the shim neither waits where upstream
       // answers at once nor skips a lookup.
       const auto plan = monitor_->cmd_plan(t, lx, ly, lz, ax, ay, az);
       bool zones = plan != CollisionMonitor::Plan::None;
@@ -753,8 +753,8 @@ private:
         if (tf) {
           points = scan_points(*tf, scan_->angle_min, scan_->angle_increment, scan_->ranges);
         } else if (!source_timeout_zero_) {
-          // The source is invalid: upstream does not reach its zone loop
-          // (N34), and the core leaves the shapes as they are.
+          // The source is invalid: upstream does not reach its zone loop,
+          // and the core leaves the shapes as they are.
           zones = false;
         }
       }
@@ -775,7 +775,7 @@ private:
       claims.size()) :
       monitor_->on_cmd_no_clock(lx, ly, lz, ax, ay, az);
     log_change(decision);
-    // N13: the state message, before the velocity.
+    // The state message, before the velocity, as upstream.
     publish_state(decision);
     // What to publish for the answer is apply_answer (conversions.hpp, with
     // its own test), which takes the kind as the number the core returned.
@@ -794,8 +794,8 @@ private:
       static_cast<uint8_t>(decision.kind), decision.ratio_bits,
       {cmd.linear.x, cmd.linear.y, cmd.angular.z}, planar);
     if (answer == Answer::Nothing) {
-      // Not processed (not active, N4; a component is not finite, R2), or
-      // processed with the zero withheld (R15).
+      // Not processed (not active; a component is not finite), or processed
+      // with the zero withheld.
       RCLCPP_DEBUG(get_logger(), "Command not answered with a velocity");
       return {false, processed};
     }
@@ -810,19 +810,19 @@ private:
         "unknown output kind %u from the core: publishing zero velocity",
         static_cast<unsigned>(decision.kind));
     }
-    // `out` is a new message: linear.z, angular.x and angular.y stay 0 (R16).
+    // `out` is a new message: linear.z, angular.x and angular.y stay 0.
     out.linear.x = planar[0];
     out.linear.y = planar[1];
     out.angular.z = planar[2];
     return {true, processed};
   }
 
-  /// The zone vertices of a command (SPEC_NAV2, 8.3): for every zone in
-  /// order a count and the vertices of its stored message in the base frame
-  /// under the newest transform, or "none" (count 0xFFFFFFFF). A lookup is
-  /// made, with the wait of N26, for every enabled zone whose stored message
-  /// is in another frame (N34, ND3). The array ends after the last zone that
-  /// has vertices: a zone it does not reach has none.
+  /// The zone vertices of a command: for every zone in order a count and the
+  /// vertices of its stored message in the base frame under the newest
+  /// transform, or "none" (count 0xFFFFFFFF). A lookup is made, with
+  /// upstream's wait, for every enabled zone whose stored message is in
+  /// another frame (ND3). The array ends after the last zone that has
+  /// vertices: a zone it does not reach has none.
   std::vector<uint8_t> zone_vertices(int64_t t)
   {
     std::vector<uint8_t> out;
@@ -842,8 +842,8 @@ private:
         continue;
       }
       const auto verts = placed_vertices(request, *tf, zone.shape->polygon.points);
-      // The simulation's copy follows the core's rule for a refresh (N34,
-      // ND13): vertices the core cannot place leave the shape as it was.
+      // The simulation's copy follows the core's rule for a refresh (ND13):
+      // vertices the core cannot place leave the shape as it was.
       const auto live = decode_vertices(verts);
       if (vertices_placeable(live)) {
         zone.live = live;
@@ -856,7 +856,7 @@ private:
     return out;
   }
 
-  /// N13 (T8): the state message the core asks for. The names are the
+  /// The state message the core asks for. The names are the
   /// shim's table from zone index to name.
   void publish_state(const CollisionMonitor::Output & d)
   {
@@ -898,7 +898,7 @@ private:
     state_pub_->publish(state);
   }
 
-  /// N16 (T8): every visualised zone that is enabled (upstream's
+  /// Every visualised zone that is enabled (upstream's
   /// publishPolygons skips a disabled one), with the node clock as the stamp.
   /// Under simulated time, after a callback that waited for a transform,
   /// rclcpp's clock still shows the time before the wait; the stamp is then
@@ -1038,7 +1038,7 @@ private:
   // ---- parameters --------------------------------------------------------
 
   /// The value of a parameter, or nothing if it is not set. A value of the
-  /// wrong type is refused, as upstream (R17).
+  /// wrong type is refused, as upstream.
   template<typename T>
   std::optional<T> get_opt(const std::string & name)
   {
@@ -1130,11 +1130,11 @@ private:
     const auto topic = get_or<std::string>(s + ".topic", "scan");
     source_enabled_ = get_or<bool>(s + ".enabled", true);
     // The source's own timeout, if set; otherwise the core derives it from
-    // the node's, as upstream's default does (R17).
+    // the node's, as upstream's default does.
     own_source_timeout_ = get_opt<double>(s + ".source_timeout");
     builder.set_source(source_enabled_, node_source_timeout_, own_source_timeout_);
     // `<source>.min_height` and `max_height` are not read: upstream does not
-    // read them for a scan source either (N21).
+    // read them for a scan source either.
     if (is_set(s + ".roslean_sensor_pose")) {
       refuse(
         s + ".roslean_sensor_pose", "removed: the pose of the sensor comes from TF, as in "
@@ -1209,7 +1209,7 @@ private:
     zone.slowdown = action_type.has_value() && *action_type == "slowdown";
     zone.approach = action_type.has_value() && *action_type == "approach";
     if (zone.approach) {
-      // N37, with upstream's defaults. ND15: upstream takes any value; a
+      // With upstream's defaults. ND15: upstream takes any value; a
       // horizon that is not positive switches the zone off without a word,
       // and a step that is not positive never lets the callback return.
       zone.time_before_collision = get_or<double>(z + ".time_before_collision", 2.0);
@@ -1225,7 +1225,7 @@ private:
       }
     }
     // Read for a slowdown zone only, as upstream: on a stop zone the
-    // parameter may hold anything (review CM5, finding 3c).
+    // parameter may hold anything.
     zone.ratio = zone.slowdown ? get_or<double>(z + ".slowdown_ratio", 0.5) : 0.5;
     zone.visualize = get_or<bool>(z + ".visualize", false);
     zone.pub_topic = get_or<std::string>(z + ".polygon_pub_topic", z);
@@ -1254,7 +1254,7 @@ private:
       }
       builder.add_circle(*radius, action, zone.ratio, zone.min_points, zone.enabled);
     } else if (type.has_value() && *type == "polygon") {
-      // N29. With usable `points` the shape is fixed; `polygon_sub_topic` and
+      // With usable `points` the shape is fixed; `polygon_sub_topic` and
       // `footprint_topic` are not read. `points` that upstream cannot use (it
       // does not parse, a point is not a pair, or there are fewer than four
       // points: fixed_points_usable) leave upstream with the topic, and this
@@ -1265,7 +1265,7 @@ private:
       bool fixed = points.has_value() && parse_points(*points, zone.vertices, error) &&
         fixed_points_usable(zone.vertices);
       // Read only when the shape does not come from `points`, as upstream.
-      // N37: an approach zone reads `footprint_topic`, with upstream's
+      // An approach zone reads `footprint_topic`, with upstream's
       // default, and not `polygon_sub_topic`.
       std::optional<std::string> sub_topic;
       if (!fixed && zone.approach) {
@@ -1279,7 +1279,7 @@ private:
         if (sub_topic.has_value()) {
           RCLCPP_ERROR(
             get_logger(), "[%s]: 'points' cannot be used (%s); the zone takes its shape from "
-            "'polygon_sub_topic' instead, as nav2_collision_monitor does (N29)", z.c_str(),
+            "'polygon_sub_topic' instead, as nav2_collision_monitor does", z.c_str(),
             error.empty() ? "a polygon needs at least four points" : error.c_str());
           zone.vertices.clear();
         } else if (!error.empty()) {
@@ -1287,7 +1287,7 @@ private:
           return;
         } else if (!refused(z + ".polygon_sub_topic")) {
           // Too few points and no topic: the core is given the polygon and
-          // refuses it (R10), with its own message.
+          // refuses it, with its own message.
           fixed = true;
         }
       }
@@ -1309,7 +1309,7 @@ private:
           return;  // of the wrong type
         }
         if (!sub_topic.has_value()) {
-          // N29, ND11: upstream fails here too.
+          // ND11: upstream fails here too.
           std::string why =
             "is not initialized, and the zone has no 'points': static points and sub topic both "
             "not defined";
@@ -1324,11 +1324,11 @@ private:
           return;
         }
         // An empty `polygon_sub_topic` configures, as upstream: a topic zone
-        // without a subscription. It never has a shape and never acts (N32);
+        // without a subscription. It never has a shape and never acts;
         // warn_about_what_protects_nothing says so.
         zone.topic = true;
         zone.sub_topic = *sub_topic;
-        // N40: upstream's footprint subscriber has the system default QoS
+        // Upstream's footprint subscriber has the system default QoS
         // whatever this parameter says.
         zone.transient_local = !zone.footprint &&
           get_or<bool>(z + ".polygon_subscribe_transient_local", false);
@@ -1375,7 +1375,7 @@ private:
         case CollisionMonitor::ZoneError::Points:
           refuse(
             z + ".points", "a polygon needs at least four vertices, all finite and within "
-            "999.997 m of both axes (R10, D12)");
+            "999.997 m of both axes (D12)");
           break;
         case CollisionMonitor::ZoneError::Ratio:
           refuse(z + ".slowdown_ratio", "must not be negative (D5)");
@@ -1397,11 +1397,9 @@ private:
     }
   }
 
-  /// Finding 7c of the review CM3/CM4: a configuration that is accepted but
-  /// protects nothing, or less than it seems to, is said so at start-up.
-  /// These are warnings: whether to refuse such configurations is an open
-  /// decision (SPEC, "Open decisions"). Nothing here changes what the node
-  /// does.
+  /// A configuration that is accepted but protects nothing, or less than it
+  /// seems to, is said so at start-up. These are warnings: nothing here
+  /// changes what the node does.
   void warn_about_what_protects_nothing()
   {
     const auto warn = [this](const std::string & what) {
@@ -1413,25 +1411,25 @@ private:
     if (!source_enabled_) {
       warn(
         "'" + source_name_ + ".enabled' is false: scans are not used, no zone can be triggered "
-        "by an obstacle, and missing data does not stop the robot (R6).");
+        "by an obstacle, and missing data does not stop the robot.");
     } else if (CollisionMonitor::source_timeout_ns(node_source_timeout_, own_source_timeout_) ==
       std::optional<int64_t>(0))
     {
       warn(
         "the source timeout is 0: a scan is used however old it is, and with no scan, or "
-        "without a transform for it, commands pass as if nothing were near (R7, R8, N27).");
+        "without a transform for it, commands pass as if nothing were near.");
     }
     for (const auto & zone : zones_) {
       const std::string z = "zone '" + zone.name + "': ";
       if (zone.min_points <= 0) {
         warn(
           z + "'min_points' is " + std::to_string(zone.min_points) + ": the zone triggers on " +
-          "every command while it is enabled, with or without an obstacle (R11).");
+          "every command while it is enabled, with or without an obstacle.");
       }
       if (zone.slowdown && !(zone.ratio < 1.0)) {
         warn(
           z + "'slowdown_ratio' is " + std::to_string(zone.ratio) + ", not below 1: the zone "
-          "never slows the robot down (R13).");
+          "never slows the robot down.");
       }
       if (zone.circle && zone.radius == 0.0) {
         warn(z + "'radius' is 0: the zone is a disc of 1 mm around the origin of the base frame.");
@@ -1439,12 +1437,12 @@ private:
       if (zone.topic && zone.sub_topic.empty()) {
         warn(
           z + "it has no usable 'points' and its 'polygon_sub_topic' is empty: the zone has no "
-          "shape, can never receive one, and never takes any action (N29, N32).");
+          "shape, can never receive one, and never takes any action.");
       } else if (zone.topic) {
         warn(
           z + "its shape comes from the topic '" + zone.sub_topic + "': until the first message "
           "with at least three points is accepted the zone takes no action, and a shape given in "
-          "another frame stays where it was last published (N32, N34).");
+          "another frame stays where it was last published.");
       }
       if (!zone.circle && !zone.topic) {
         // The vertices as the core sees them, in whole millimetres.
@@ -1505,18 +1503,18 @@ private:
   std::optional<int64_t> callback_clock_ns_;
   rclcpp::Subscription<rosgraph_msgs::msg::Clock>::SharedPtr clock_sub_;
   std::string source_name_;
-  // Transforms (T6).
+  // Transforms.
   std::string base_frame_id_;
   std::string odom_frame_id_;
   bool base_shift_correction_{true};
   int64_t tolerance_ns_{0};
   // The source timeout is 0, by the core's conversion: a failed lookup for
-  // the scan then does not make the source invalid (N27), and upstream goes
+  // the scan then does not make the source invalid, and upstream goes
   // on to the zones' lookups. Selects lookups; enters no decision.
   bool source_timeout_zero_{false};
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
-  // The scan handed to the core last (T2 d).
+  // The scan handed to the core last.
   sensor_msgs::msg::LaserScan::ConstSharedPtr scan_;
   int64_t scan_stamp_ns_{0};
   rclcpp::SubscriptionBase::SharedPtr cmd_sub_;
@@ -1538,7 +1536,7 @@ int main(int argc, char * argv[])
   int result = EXIT_SUCCESS;
   try {
     roslean::initialize();
-    // Single-threaded: the core processes one event at a time (A1), and the
+    // Single-threaded: the core processes one event at a time, and the
     // Lean runtime is initialised for this thread only.
     auto node = std::make_shared<roslean_collision_monitor::CollisionMonitorNode>();
     rclcpp::executors::SingleThreadedExecutor executor;

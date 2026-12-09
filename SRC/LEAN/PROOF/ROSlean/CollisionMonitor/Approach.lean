@@ -5,11 +5,12 @@ import SPEC.DEFS.CollisionMonitor.Approach
 # Collision monitor: the claims of approach zones
 
 An approach zone scales the command by the time before a predicted
-collision, as a fraction of the horizon (N38, N39). The prediction is the
-shim's (SPEC, T11): each command carries one *claim* per zone
-(`Event.cmd`, last argument). The theorems of `Properties.lean` say what the
-core does with a claim (`approach_static_stop`, `approach_bad_claim_stop`,
-`approach_claim_bound`, `no_amplification`). This file is about the claims
+collision, as a fraction of the horizon. The prediction is the shim's and is
+trusted (`docs/collision_monitor/differences.md`, "What is trusted"): each
+command carries one *claim* per zone (`Event.cmd`, last argument). The
+theorems of `Properties.lean` say what the core does with a claim
+(`approach_static_stop`, `approach_bad_claim_stop`, `approach_claim_bound`,
+`no_amplification`). This file is about the claims
 as an input:
 
 * **Conservative extension** (`step_claims_irrelevant`): for a configuration

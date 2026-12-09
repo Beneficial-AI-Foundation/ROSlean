@@ -96,7 +96,7 @@
 
     <section id="theorems">
       <h2>Theorems</h2>
-      <p>All theorems are in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/SRC/LEAN/PROOF/ROSlean/Mux"><code>SRC/LEAN/PROOF/ROSlean/Mux/</code></a>, with no <code>sorry</code> and only Lean's three standard axioms. "Forwarded" means <code>step</code> returned <code>true</code> for a message on input <em>i</em> at time <em>t</em>. A plain-language guide with links to every statement is in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/THEOREMS.md">THEOREMS.md</a>.</p>
+      <p>All theorems are in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/SRC/LEAN/PROOF/ROSlean/Mux"><code>SRC/LEAN/PROOF/ROSlean/Mux/</code></a>, with no <code>sorry</code> and only Lean's three standard axioms. "Forwarded" means <code>step</code> returned <code>true</code> for a message on input <em>i</em> at time <em>t</em>. A plain-language guide with links to every statement is in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/THEOREMS.md">THEOREMS.md</a>.</p>
 
       <h3>The decision, in one step</h3>
       <p><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L122"><code>forward_iff</code></a> is the central result: a message is forwarded if and only if its input is configured with positive priority, no active lock outranks it, and every other live input ranks below it (lower priority, or equal priority and later in the list). The rest of this table is that statement read in one direction at a time. Nothing is assumed about the clock.</p>
@@ -150,7 +150,7 @@
 
     <section id="correspondence">
       <h2>Correspondence to the original code</h2>
-      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. The reading is recorded as sixteen numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/SPEC.md">SPEC.md</a>, and each Lean definition cites the rule it implements.</p>
+      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. Where the node deliberately differs from the original is listed in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/differences.md">differences.md</a>.</p>
 
       <h3>Side by side</h3>
       <p>The selection loop is a direct transcription. Both start from priority 0 and no selection, scan the inputs in order, and replace the candidate only on a strictly greater priority.</p>
@@ -198,14 +198,14 @@
 
       <div class="table">
         <table>
-          <thead><tr><th>Rule</th><th>Original C++</th><th>Lean</th></tr></thead>
+          <thead><tr><th>What</th><th>Original C++</th><th>Lean</th></tr></thead>
           <tbody>
-            <tr><td class="nw">Expiry (R4)</td><td><code>timeout &gt; 0 &amp;&amp; now − stamp &gt; timeout</code> in <code>hasExpired</code></td><td><code>expired</code>: <code>0 &lt; timeout &amp;&amp; stamp + timeout &lt; now</code></td></tr>
-            <tr><td class="nw">Locked (R6)</td><td><code>hasExpired() || getMessage().data</code> in <code>isLocked</code></td><td><code>lockActive</code></td></tr>
-            <tr><td class="nw">Lock priority (R7)</td><td>maximum over locked locks in <code>getLockPriority</code></td><td><code>lockPriority</code></td></tr>
-            <tr><td class="nw">Masked (R8)</td><td><code>hasExpired() || getPriority() &lt; lock_priority</code> in <code>isMasked</code></td><td><code>unmasked</code> (the negation)</td></tr>
-            <tr><td class="nw">Selection (R9, R10)</td><td>the loop in <code>hasPriority</code></td><td><code>select</code>, <code>selectStep</code></td></tr>
-            <tr><td class="nw">Callbacks (R11, R12)</td><td>stamp the handle, then publish if it has priority</td><td><code>step</code></td></tr>
+            <tr><td class="nw">Expiry</td><td><code>timeout &gt; 0 &amp;&amp; now − stamp &gt; timeout</code> in <code>hasExpired</code></td><td><code>expired</code>: <code>0 &lt; timeout &amp;&amp; stamp + timeout &lt; now</code></td></tr>
+            <tr><td class="nw">Locked</td><td><code>hasExpired() || getMessage().data</code> in <code>isLocked</code></td><td><code>lockActive</code></td></tr>
+            <tr><td class="nw">Lock priority</td><td>maximum over locked locks in <code>getLockPriority</code></td><td><code>lockPriority</code></td></tr>
+            <tr><td class="nw">Masked</td><td><code>hasExpired() || getPriority() &lt; lock_priority</code> in <code>isMasked</code></td><td><code>unmasked</code> (the negation)</td></tr>
+            <tr><td class="nw">Selection</td><td>the loop in <code>hasPriority</code></td><td><code>select</code>, <code>selectStep</code></td></tr>
+            <tr><td class="nw">Callbacks</td><td>stamp the handle, then publish if it has priority</td><td><code>step</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -243,7 +243,7 @@
     <section id="performance">
       <h2>Performance compared with the original</h2>
       <p>For the configurations robots use (a handful of inputs, one or two locks, commands at 10 to 1000 Hz) the two nodes are indistinguishable in latency, loss and CPU time. The Lean node uses about 50 MB more memory. The Lean core has one weakness: its cost grows with the square of the number of inputs.</p>
-      <p class="note">Measured on 2026-11-23 on 4 virtual cores of a 2.3 GHz Xeon, ROS 2 Jazzy with Fast DDS. A shared virtual machine, not a robot computer: compare the columns with each other. Method and raw data are in the <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/BENCHMARK.md">benchmark report</a>.</p>
+      <p class="note">Measured on 2026-11-23 on 4 virtual cores of a 2.3 GHz Xeon, ROS 2 Jazzy with Fast DDS. A shared virtual machine, not a robot computer: compare the columns with each other. Method and raw data are in the <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/BENCHMARK.md">benchmark report</a>.</p>
 
       <h3>The whole node, over real topics</h3>
       <p>Latency from the load generator's <code>publish</code> to a subscriber on <code>cmd_vel_out</code>.</p>
@@ -328,7 +328,7 @@
   <span class="k">match</span> sourcePoints cfg st now scanPts <span class="k">with</span>
   | none => .stopSource
   | some pts => zonesAction (liveConfig cfg st zoneVerts claims) pts</code></pre>
-      <p><code>sourcePoints</code> is <code>none</code> when the source is enabled, its timeout is positive, and the scan is missing, stale, or lacks usable coordinates. <code>claims</code> has one entry per zone: for an approach zone, the predicted collision time as a fraction of the horizon, which the C++ shim computed for this command (trusted, T11). <code>zonesAction</code> returns the first triggered stop zone, otherwise the zone that demands the smallest ratio below 1: a triggered slowdown zone demands its configured ratio; an approach zone demands 0 if points are inside its shape, and otherwise its claim, or 0 if the claim is not a number in [0, 1]. It passes the command if no zone demands anything. The model itself does not read the command's velocity; for an approach zone the velocity enters through the claim.</p>
+      <p><code>sourcePoints</code> is <code>none</code> when the source is enabled, its timeout is positive, and the scan is missing, stale, or lacks usable coordinates. <code>claims</code> has one entry per zone: for an approach zone, the predicted collision time as a fraction of the horizon, which the C++ shim computed for this command (trusted). <code>zonesAction</code> returns the first triggered stop zone, otherwise the zone that demands the smallest ratio below 1: a triggered slowdown zone demands its configured ratio; an approach zone demands 0 if points are inside its shape, and otherwise its claim, or 0 if the claim is not a number in [0, 1]. It passes the command if no zone demands anything. The model itself does not read the command's velocity; for an approach zone the velocity enters through the claim.</p>
       <p>Numbers cross into Lean as bit patterns. Lean converts timeouts to integer nanoseconds and coordinates to integer millimetres in exact arithmetic, and refuses what it cannot represent. The core returns an action, and the shim applies it to the command:</p>
       <div class="table">
         <table>
@@ -370,7 +370,7 @@
             <tr><td class="nw">Stale data</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L683"><code>stale</code></a></td><td>With the source enabled and a non-zero timeout, no scan or a scan older than the timeout gives the stop for an invalid source, whatever coordinates the command carries.</td></tr>
             <tr><td class="nw">No transform</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L706"><code>no_transform</code></a></td><td>With the source enabled and a non-zero timeout, a command without usable coordinates for the scan gives the same stop.</td></tr>
             <tr><td class="nw">No amplification</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1072"><code>no_amplification</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1093"><code>published_ratio_in_unit_interval</code></a></td><td>Whatever is published is pass, a stop, a slowdown by the configured ratio of the zone named, or an approach by an approach zone; the ratio has its sign bit clear and a value in [0, 1), for an approach whatever the C++ simulation handed over.</td></tr>
-            <tr><td class="nw">Approach</td><td><code>approach_static_stop</code>, <code>approach_bad_claim_stop</code>, <code>evaluate_eq_approach_iff</code></td><td>Added 2026-12-01. If at least <code>min_points</code> points are inside an approach zone's shape, the velocity is zero, whatever the simulation predicted. A prediction that is not a number in [0, 1], or a missing one, gives zero. Not proved: that the prediction is right (<a href="gaps.html#approach">trusted part T11</a>).</td></tr>
+            <tr><td class="nw">Approach</td><td><code>approach_static_stop</code>, <code>approach_bad_claim_stop</code>, <code>evaluate_eq_approach_iff</code></td><td>Added 2026-12-01. If at least <code>min_points</code> points are inside an approach zone's shape, the velocity is zero, whatever the simulation predicted. A prediction that is not a number in [0, 1], or a missing one, gives zero. Not proved: that the prediction is right (<a href="gaps.html#approach">trusted</a>).</td></tr>
             <tr><td class="nw">Slowdown bound</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1145"><code>slowdown_bound</code></a></td><td>The ratio applied is at most the ratio every zone demands, in particular that of every triggered slowdown zone.</td></tr>
             <tr><td class="nw">Pass-through</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1276"><code>pass_through</code></a></td><td>With an active monitor, a valid source, no triggered zone, and no collision predicted for any approach zone, a finite command with nonzero planar velocity keeps its planar components.</td></tr>
             <tr><td>Monotonicity</td><td><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1335"><code>zonesAction_stop_mono</code></a>, <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Properties.lean#L1432"><code>evaluate_isStop_mono</code></a></td><td>Adding points never lifts a stop.</td></tr>
@@ -419,7 +419,7 @@
 
     <section id="cm-correspondence">
       <h2>Correspondence to the original</h2>
-      <p>The rules were read from the C++ source of <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> (Jazzy, commit <code>c704655</code>) and recorded as numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/SPEC.md">SPEC.md</a>. Independently, a black-box harness pinned down what the original's binary does (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/UPSTREAM_BEHAVIOUR.md">UPSTREAM_BEHAVIOUR.md</a>); the two documents were then compared statement by statement. The Lean node was run through the same harness, with every expected difference stated per check by its number.</p>
+      <p>The rules were read from the C++ source of <a href="https://github.com/ros-navigation/navigation2/tree/jazzy/nav2_collision_monitor"><code>nav2_collision_monitor</code></a> (Jazzy, commit <code>c704655</code>). Independently, a black-box harness pinned down what the original's binary does; the two readings were then compared statement by statement. The Lean node was run through the same harness, with every expected difference stated per check by its number (<a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/differences.md">differences.md</a>).</p>
       <div class="table">
         <table>
           <thead><tr><th>Test</th><th>What it covers</th><th>Result</th></tr></thead>
@@ -474,7 +474,7 @@
         </table>
       </div>
       <p class="note">macOS arm64, an earlier version of the node, which took the lidar's pose from a parameter. With the node described here, a lifecycle node that takes the pose from TF: three runs, three passed, first zero at 0.253 to 0.260 m, 0 to 2 mm moved after it, at rest 0.254 to 0.260 m. The original's node, measured in the set-up of the table, passed the same check in four runs of four, at rest 0.253 to 0.257 m from the box. With a lidar noise of 1 cm and this few runs that is not a measurement of the difference between the two.</p>
-      <p>What the demo does not show: the stopping distance is that of Gazebo's drive, which takes the commanded speed at once; the zones were sized by hand and nothing relates them to a braking distance; the lidar scans one plane; it is one head-on approach at one speed. After the monitor has gone silent the robot stays put because Gazebo's drive holds the last command, a zero, and because the demo has a base watchdog. The <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL_COLLISION_MONITOR.md">tutorial</a> has the steps.</p>
+      <p>What the demo does not show: the stopping distance is that of Gazebo's drive, which takes the commanded speed at once; the zones were sized by hand and nothing relates them to a braking distance; the lidar scans one plane; it is one head-on approach at one speed. After the monitor has gone silent the robot stays put because Gazebo's drive holds the last command, a zero, and because the demo has a base watchdog. The <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/TUTORIAL.md">tutorial</a> has the steps.</p>
 
       <h3 id="cm-demo-nav2">Launched by Nav2</h3>
       <p>In a second variant there is no mux and no base watchdog: Nav2's own bring-up (<code>use_composition:=False</code>, <code>navigation_launch.py</code> with the package name changed in one line) starts the Lean node as its collision monitor. (The box scenario was run before the node had <code>approach</code>, and has not been repeated with it; the tour was, see below.) In this variant Nav2's <code>FootprintApproach</code> zone is replaced by two fixed polygons, a stop zone reaching 0.305 m ahead of the base's origin and a slowdown zone (ratio 0.4) reaching 0.705 m. <code>pixi run cm-check --nav2</code> runs the box scenario on Nav2's topics, with the patrol script publishing on the controller's topic, and first checks that Nav2's lifecycle manager activated the node and that the process is the Lean executable.</p>
@@ -554,7 +554,7 @@
 
     <section id="more">
       <h2>Further reading</h2>
-      <p><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL.md">Tutorial</a>: from an empty machine to the turtlesim experiment. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL_GAZEBO.md">Gazebo tutorial</a>: the same on a TurtleBot3 with Nav2. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/TUTORIAL_COLLISION_MONITOR.md">Collision monitor tutorial</a>: the monitor behind the mux in Gazebo, and launched by Nav2.</p>
+      <p><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/TUTORIAL_TURTLESIM.md">Tutorial</a>: from an empty machine to the turtlesim experiment. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/TUTORIAL_GAZEBO.md">Gazebo tutorial</a>: the same on a TurtleBot3 with Nav2. <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/collision_monitor/TUTORIAL.md">Collision monitor tutorial</a>: the monitor behind the mux in Gazebo, and launched by Nav2.</p>
       <p><a href="twist_mux.html">Back to the overview</a> · <a href="gaps.html">Collision monitor: what is missing</a></p>
     </section>
   </main>

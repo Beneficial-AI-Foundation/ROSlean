@@ -47,9 +47,9 @@ Not Lean, and not verified:
   JavaScript's, not the C library's.
 - **The simulation behind an approach zone** (the time before a predicted
   collision, handed to the core with each command as the zone's *claim*;
-  `docs/collision_monitor/SPEC_NAV2.md`, section 14, trusted item T11). It is
-  not written again in JavaScript: `tools/approach_entry.cpp` includes the
-  node's own header,
+  it is trusted: `docs/collision_monitor/differences.md`, "What is trusted").
+  It is not written again in JavaScript: `tools/approach_entry.cpp` includes
+  the node's own header,
   `ros/roslean_collision_monitor/include/roslean_collision_monitor/approach.hpp`,
   unchanged, and `build.sh` compiles it into the same `.wasm`, behind
   `roslean_pg_approach_claim` and `roslean_pg_approach_times_usable`. It is

@@ -80,35 +80,36 @@ remembers at that moment.
 
 ## What is not proved
 
-The proofs are about the Lean core. A robot that does not collide needs much
-more than that. The READMEs of the two folders with specs list the open
-obligations in full
-([Correctness](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/README.md),
-[Stability](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/README.md)). The main
-ones:
+The proofs are about the Lean core. 
+The file [docs/FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md) contains the argument f
+or why these proofs are relevant for what is actually being run on a robot.
+For fully trusting the Lean node, one may want other assurances. The main ones are:
 
 - **That the nodes behave like upstream's.** The Lean models are readings of
   the C++ sources of `twist_mux` and `nav2_collision_monitor`. They are
   compared with the upstream binaries by running both on the same inputs
-  ([mux](docs/BENCHMARK.md),
+  ([mux](docs/twist_mux/BENCHMARK.md),
   [collision monitor](docs/collision_monitor/COMPARISON.md)). The known
-  differences are numbered in [docs/SPEC.md](docs/SPEC.md) and
-  [docs/collision_monitor/SPEC.md](docs/collision_monitor/SPEC.md).
+  differences are numbered in
+  [docs/twist_mux/differences.md](docs/twist_mux/differences.md) and
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md).
 - **The C++ shim.** Reading parameters, the clock and TF, computing the
   points of a scan, calling the core once per message in order, and
   publishing its answer are tested, not proved. The trusted parts of the
-  collision monitor are numbered T1 to T11 in
-  [docs/collision_monitor/SPEC.md](docs/collision_monitor/SPEC.md), "Where
-  the velocity is computed".
-- **The approach simulation** (T11). No theorem says that an approach zone
+  collision monitor are listed in
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md#what-is-trusted),
+  "What is trusted".
+- **The approach simulation.** No theorem says that an approach zone
   slows the robot early enough.
 - **The final multiplication.** The core returns a ratio below 1, which is
-  proved. The shim multiplies the command by it in `double` (T1).
+  proved. The shim multiplies the command by it in `double`.
 - **One event at a time.** The proofs take events in order. That no two
   callbacks are in the core at once is ensured by the node's executor or
   callback group.
 - **The clock.** No spec assumes time runs forwards. If the clock jumps back,
   an expired source can become fresh again.
+- **That the mux stops the robot when every source goes silent.** It passes
+  nothing on in that case, as upstream's does. Stopping is left to the base.
 - **That an accepted configuration protects anything.** The monitor accepts
   no zones, a disabled source, or a circle of radius 0.
 - The Lean compiler and runtime, ROS, tf2 and the middleware.
@@ -132,8 +133,10 @@ checks on every push.
 
 ## Going deeper
 
-- The technical theorem lists, with theorem names and what each assumes:
-  [mux](docs/THEOREMS.md),
+- The theorem lists: every theorem of the proof library by its Lean name,
+  with what it assumes. Each opens with a table from the specs above to the
+  theorems that prove them.
+  [Twist mux](docs/twist_mux/THEOREMS.md),
   [collision monitor](docs/collision_monitor/THEOREMS.md).
 - How the Lean sources are laid out, and how to add a spec:
   [SRC/LEAN/README.md](SRC/LEAN/README.md).
@@ -171,3 +174,11 @@ program, or cover one topic of the collision monitor in detail.
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
   135 theorems.
+
+## How the theorems reach the code
+
+The rules above are stated on a mathematical description of each node, not on
+the compiled program. [From the main theorems to the running
+code](docs/FROM_THEOREMS_TO_CODE.md) shows, link by link, how a statement
+about that description becomes a statement about what the C++ node reads back
+from the library, which links are proved, and which are trusted.

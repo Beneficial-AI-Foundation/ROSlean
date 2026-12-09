@@ -1,8 +1,8 @@
 // Unit tests of transforms.hpp: the trusted code that looks transforms up
 // and computes the points of a scan and the vertices of a polygon message in
-// the base frame (docs/collision_monitor/SPEC_NAV2.md: N23 to N25, N33, ND7;
-// trusted items T2 and T6). No node and no ROS graph: the lookups run
-// against a tf2::BufferCore that the test fills.
+// the base frame (docs/collision_monitor/differences.md, "What is trusted",
+// and ND7). No node and no ROS graph: the lookups run against a
+// tf2::BufferCore that the test fills.
 //
 // What is pinned here:
 //   - which transform is asked for (source and target frame, the two times
@@ -10,7 +10,7 @@
 //     argument would change;
 //   - that every kind of failure gives "none", and so does a transform with
 //     a number that is not finite or with a zero quaternion (ND7);
-//   - the arithmetic of N25: bit for bit a reference written out operation
+//   - the arithmetic of applying a transform: bit for bit a reference written out operation
 //     by operation, on exact and on general quaternions; no multiplication
 //     is fused with an addition (-ffp-contract=off);
 //   - that a point is produced for every reading, valid or not.
@@ -90,7 +90,8 @@ double le_double(const std::vector<uint8_t> & b, size_t o)
   return double_of_bits(v);
 }
 
-// N25 written out operation by operation, as tf2 computes it
+// The transform applied to a point, written out operation by operation, as
+// tf2 computes it
 // (tf2/LinearMath: Quaternion::length2, Matrix3x3::setRotation,
 // Transform::operator*, Vector3::dot). Every product is stored in a volatile
 // double before it is used, so that no compiler can fuse it with the
@@ -115,7 +116,7 @@ std::array<double, 2> reference(const geometry_msgs::msg::Transform & t, double 
 }
 
 // The same with the two sums fused, as upstream's arm64 binary computes them
-// (SPEC_NAV2, N25): to show that this test can tell the two apart.
+// (ND1): to show that this test can tell the two apart.
 std::array<double, 2> reference_fused(const geometry_msgs::msg::Transform & t, double px, double py)
 {
   tf2::Transform m;
@@ -142,24 +143,24 @@ bool near(const std::array<double, 2> & p, double x, double y)
 int main()
 {
   const double h = std::sqrt(0.5);
-  // ---- which transform is asked for (T6 b) --------------------------------
+  // ---- which transform is asked for ----------------------------------------
   {
     const Request a = scan_request("base", "base", 5 * kS, 7 * kS, "odom", false);
-    check(a.identity && !a.through_fixed, "N23: a scan in the base frame, no correction: the identity");
+    check(a.identity && !a.through_fixed, "a scan in the base frame, no correction: the identity");
     const Request b = scan_request("base", "laser", 5 * kS, 7 * kS, "odom", false);
     check(!b.identity && !b.through_fixed && b.target == "base" && b.source == "laser",
-      "N23: another frame: the newest transform from the scan's frame to the base frame");
+      "another frame: the newest transform from the scan's frame to the base frame");
     const Request c = scan_request("base", "base", 5 * kS, 7 * kS, "odom", true);
     check(!c.identity && c.through_fixed && c.target == "base" && c.source == "base" &&
       c.fixed == "odom" && c.target_ns == 7 * kS && c.source_ns == 5 * kS,
-      "N24: with base shift correction the lookup is made also for a scan in the base frame: "
+      "with base shift correction the lookup is made also for a scan in the base frame: "
       "target time the clock, source time the scan's stamp, through odom");
     const Request d = shape_request("base", "base");
     const Request e = shape_request("base", "odom");
     const Request f = shape_request("base", "");
     check(d.identity && !e.identity && !e.through_fixed && e.target == "base" &&
       e.source == "odom" && !f.identity,
-      "N33: a polygon message: the identity for the base frame by name, else the newest transform");
+      "a polygon message: the identity for the base frame by name, else the newest transform");
   }
   // ---- the lookups against a buffer ----------------------------------------
   {
@@ -168,15 +169,15 @@ int main()
     set(buf, "base", "laser", 0, tfm(1.0, 0.0, 0.0, 0.0, 0.0, h, h), true);
     std::string why;
     const auto tf = try_lookup(buf, scan_request("base", "laser", 0, 0, "odom", false), &why);
-    check(tf.has_value(), "N23: a static transform is found");
+    check(tf.has_value(), "a static transform is found");
     // A point 0.5 m along the laser's x axis is 0.5 m to the left of a spot
     // 1 m ahead of the base. With source and target swapped it would be at
     // (0, 0.5) - (0,1)... not there.
     check(tf && near(image(*tf, 0.5, 0.0), 1.0, 0.5),
-      "N23: the transform takes a point of the scan's frame to the base frame (not the reverse)");
+      "the transform takes a point of the scan's frame to the base frame (not the reverse)");
     check(try_lookup(buf, scan_request("base", "base", 0, 0, "odom", false)).has_value() &&
       near(image(*try_lookup(buf, scan_request("base", "base", 0, 0, "odom", false)), 0.25, -2.0),
-      0.25, -2.0), "N23: the identity needs no buffer entry and changes nothing");
+      0.25, -2.0), "the identity needs no buffer entry and changes nothing");
     check(!try_lookup(buf, scan_request("base", "nowhere", 0, 0, "odom", false), &why) && !why.empty(),
       "an unknown frame: none, with tf2's reason");
     check(!try_lookup(buf, scan_request("base", "", 0, 0, "odom", false), &why),
@@ -184,16 +185,16 @@ int main()
     set(buf, "world", "island", 0, tfm(0, 0, 0, 0, 0, 0, 1), true);
     check(!try_lookup(buf, shape_request("base", "island"), &why),
       "two frames that are not connected: none");
-    // The newest transform, whatever its stamp (N23).
+    // The newest transform, whatever its stamp.
     set(buf, "base", "arm", 1 * kS, tfm(1.0, 0.0, 0.0, 0, 0, 0, 1));
     set(buf, "base", "arm", 3 * kS, tfm(3.0, 0.0, 0.0, 0, 0, 0, 1));
     set(buf, "base", "arm", 2 * kS, tfm(2.0, 0.0, 0.0, 0, 0, 0, 1));
     const auto newest = try_lookup(buf, shape_request("base", "arm"));
     check(newest && near(image(*newest, 0.0, 0.0), 3.0, 0.0),
-      "N23, N33: the newest transform is used, also when an older one arrived later");
+      "the newest transform is used, also when an older one arrived later");
   }
   {
-    // N24. The base drives along odom's x: at 0 m at t = 10 s, at 1 m at
+    // Base shift correction. The base drives along odom's x: at 0 m at t = 10 s, at 1 m at
     // t = 12 s. The scan is in the base frame.
     tf2::BufferCore buf;
     set(buf, "odom", "base", 10 * kS, tfm(0.0, 0.0, 0.0, 0, 0, 0, 1));
@@ -203,21 +204,21 @@ int main()
     // A point 1.2 m ahead when the scan was taken is 0.2 m ahead now. With
     // the two times swapped it would be 2.2 m ahead.
     check(tf && near(image(*tf, 1.2, 0.0), 0.2, 0.0),
-      "N24: a point seen at the scan's stamp, in the base frame at the command's time");
+      "a point seen at the scan's stamp, in the base frame at the command's time");
     const auto half = try_lookup(buf, scan_request("base", "base", 10 * kS, 11 * kS, "odom", true));
-    check(half && near(image(*half, 1.2, 0.0), 0.7, 0.0), "N24: tf2 interpolates between two samples");
+    check(half && near(image(*half, 1.2, 0.0), 0.7, 0.0), "tf2 interpolates between two samples");
     check(!try_lookup(buf, scan_request("base", "base", 10 * kS, 12 * kS + 1, "odom", true), &why) &&
       why.find("future") != std::string::npos,
-      "N24: a command later than the newest odom sample: none (extrapolation into the future)");
+      "a command later than the newest odom sample: none (extrapolation into the future)");
     check(!try_lookup(buf, scan_request("base", "base", 10 * kS - 1, 12 * kS, "odom", true), &why) &&
       why.find("past") != std::string::npos,
-      "N24: a scan older than the oldest sample: none (extrapolation into the past)");
+      "a scan older than the oldest sample: none (extrapolation into the past)");
     check(!try_lookup(buf, scan_request("base", "base", 10 * kS, 12 * kS, "map", true), &why),
-      "N24: no such fixed frame: none");
+      "no such fixed frame: none");
     // With the scan in a sensor frame both factors apply.
     set(buf, "base", "laser", 0, tfm(0.5, 0.0, 0.0, 0, 0, 0, 1), true);
     const auto both = try_lookup(buf, scan_request("base", "laser", 10 * kS, 12 * kS, "odom", true));
-    check(both && near(image(*both, 1.2, 0.0), 0.7, 0.0), "N24: sensor frame and base shift together");
+    check(both && near(image(*both, 1.2, 0.0), 0.7, 0.0), "sensor frame and base shift together");
   }
   // ---- ND7 ------------------------------------------------------------------
   {
@@ -234,11 +235,11 @@ int main()
     check(!transform_usable(tfm(1, 2, 3, 0, 0, 0, 0)) && !to_tf2(tfm(1, 2, 3, 0.0, -0.0, 0.0, 0.0)),
       "ND7: a zero quaternion is not used");
     check(transform_usable(tfm(0, 0, 0, 0, 0, 0, 2)) && near(img(tfm(0, 0, 0, 0, 0, 0, 2), 0.3, -0.4), 0.3, -0.4),
-      "N25: a quaternion that is not of unit length acts as its normalisation");
+      "a quaternion that is not of unit length acts as its normalisation");
     check(transform_usable(tfm(0, 0, 0, 1e-200, 0, 0, 0)),
       "a tiny quaternion is not zero (what tf2 makes of it is tf2's)");
   }
-  // ---- N25: geometry ---------------------------------------------------------
+  // ---- applying a transform: geometry ----------------------------------------
   {
     check(near(img(tfm(1.0, 2.0, 5.0, 0, 0, 0, 1), 0.5, 0.25), 1.5, 2.25),
       "translation; the height of the sensor is dropped (projection)");
@@ -256,7 +257,7 @@ int main()
     check(std::isnan(image(id, kNaN, 1.0)[0]) && std::isinf(image(id, kInf, 1.0)[0]),
       "NaN and infinity pass through (the core saturates them)");
   }
-  // ---- N25: the arithmetic, bit for bit -------------------------------------
+  // ---- applying a transform: the arithmetic, bit for bit --------------------
   {
     std::mt19937_64 gen(23);
     std::uniform_real_distribution<double> q(-1.0, 1.0), o(-20.0, 20.0), p(-30.0, 30.0);
@@ -327,7 +328,7 @@ int main()
     const auto s = scan_frame_point(2.0f, 0.5f);
     check(same_bits(s[0], static_cast<double>(2.0f * std::cos(0.5f))) &&
       same_bits(s[1], static_cast<double>(2.0f * std::sin(0.5f))),
-      "scan_frame_point: single-precision products, widened (R3)");
+      "scan_frame_point: single-precision products, widened");
     std::vector<geometry_msgs::msg::Point32> pts(3);
     pts[0].x = 0.1f; pts[0].y = 0.2f; pts[0].z = 9.0f;
     pts[1].x = -0.3f; pts[1].y = 0.4f;
@@ -338,13 +339,13 @@ int main()
     check(v.size() == 48 && same_bits(le_double(v, 0), w0[0]) && same_bits(le_double(v, 8), w0[1]) &&
       same_bits(le_double(v, 16), w1[0]) && same_bits(le_double(v, 24), w1[1]) &&
       std::isnan(le_double(v, 32)),
-      "polygon_vertices: the float coordinates widened, z ignored, every point (N33)");
+      "polygon_vertices: the float coordinates widened, z ignored, every point");
     const auto idv = polygon_vertices(identity_transform(), pts);
     check(same_bits(le_double(idv, 0), static_cast<double>(0.1f)) &&
       same_bits(le_double(idv, 24), static_cast<double>(0.4f)),
       "polygon_vertices under the identity: the widened floats");
 
-    // N40: a footprint is taken back by the position and the yaw of the
+    // A footprint is taken back by the position and the yaw of the
     // base's pose, as upstream; pitch, roll and height play no part.
     const auto idf = footprint_vertices(identity_transform(), pts);
     check(idf.size() == 48 && same_bits(le_double(idf, 0), static_cast<double>(0.1f)) &&
@@ -363,7 +364,7 @@ int main()
     check(same_bits(le_double(fv, 0), 0.0 + (sx * std::cos(-th) - sy * std::sin(-th))) &&
       same_bits(le_double(fv, 8), 0.0 + (sx * std::sin(-th) + sy * std::cos(-th))),
       "footprint_vertices: shifted by minus the position, then turned by minus the yaw, in "
-      "upstream's order of operations (N40)");
+      "upstream's order of operations");
     const tf2::Transform pitched(tilted, tf2::Vector3(0.0, 0.0, 0.3));
     std::vector<geometry_msgs::msg::Point32> square(1);
     square[0].x = 0.2f; square[0].y = 0.1f;
@@ -381,7 +382,7 @@ int main()
       "placed_vertices: footprint_vertices for a footprint request, polygon_vertices otherwise");
   }
 
-  // ---- the angle over a scan of realistic size (R3; review CM5, finding 6) ----
+  // ---- the angle over a scan of realistic size --------------------------------
   // Upstream adds angle_increment to a `float` once per reading. Over a
   // thousand readings that sum drifts from the one a `double` would hold, so
   // a shim that accumulated in double precision would put the later readings
@@ -419,12 +420,12 @@ int main()
       "double-precision accumulation would differ in %zu of %zu\n", differ, double_differs, 2 * n);
     check(b.size() == 16 * n && differ == 0,
       "scan_points over 1080 readings: every point is that of the angle accumulated in single "
-      "precision (R3)");
+      "precision");
     check(double_differs > n / 2 && last_differs > 0,
       "and the test can tell: accumulated in double precision, most coordinates differ, the "
       "last reading's among them");
   }
-  // ---- the wait for a transform (N26; review CM5, finding 2) -------------------
+  // ---- the wait for a transform -------------------------------------------------
   {
     const int64_t tol = kS / 2, loop = 3 * kS, start = 100 * kS;
     check(wait_goes_on(start, start, tol, loop) && wait_goes_on(start + tol - 1, start, tol, loop) &&
