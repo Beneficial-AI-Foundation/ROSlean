@@ -80,8 +80,15 @@ behaviour a reader might take for a mistake here:
 - A scan reading that is not valid (NaN, infinite, or outside the scan's
   range limits) counts as free space, not as an obstacle.
 - The age of a scan is judged by its header stamp, not by its arrival time.
+- A scan stamped in the future is never too old: it is used until
+  `source_timeout` after its stamp, however long ago it arrived.
 - With `source_timeout: 0` the check of the scan's age is off, and a missing
   scan or a failed transform does not stop the robot.
+- A command whose transform cannot be had waits until the node clock has
+  advanced by `transform_tolerance`, and nothing else is handled meanwhile.
+  Under simulated time with a `/clock` that stands still the node therefore
+  does not answer at all, not even with a stop, until the clock moves again.
+  On the wall clock the wait ends after `transform_tolerance`.
 - A zone with `min_points` of zero or less is triggered by every command.
 - A repeated zero velocity is withheld once zero has been demanded for longer
   than `stop_pub_timeout`.
