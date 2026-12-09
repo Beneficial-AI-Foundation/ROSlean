@@ -1,6 +1,6 @@
 [workspace]
 name = "roslean"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lean-verified ROS 2 nodes (twist_mux first)"
 channels = ["robostack-jazzy", "conda-forge"]
 platforms = ["osx-arm64", "linux-64", "linux-aarch64"]

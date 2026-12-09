@@ -4,7 +4,7 @@
 # which requires this one by path. Keep `lean-toolchain` here identical to the
 # parent's (the ROS build checks this).
 name = "ROSleanCore"
-version = "0.1.0"
+version = "0.2.0"
 defaultTargets = ["ROSleanCore"]
 
 [leanOptions]
