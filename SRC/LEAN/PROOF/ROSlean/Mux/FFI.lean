@@ -1,5 +1,6 @@
 import PROOF.ROSlean.Mux.Trace
 import ROSleanCore.FFI
+import SPEC.DEFS.Mux.FFI
 
 /-!
 # The C interface computes the model
@@ -13,7 +14,8 @@ executes:
   order, with priorities clamped (`ofRaw_inputs`, `builderAddInput_inputs`,
   `muxNew_eq`); the order is what decides ties between equal priorities;
 * the decision returned for an input message is `step`'s, and the state after
-  any sequence of calls is `run`'s (`muxForward_onInput`, `foldl_apply`).
+  any sequence of calls to the exported functions is `run`'s
+  (`muxForward_onInput`, `foldl_exec`, `foldl_apply`).
 
 What remains outside Lean is the C++ shim: mapping subscriptions to indices,
 reading the clock, and acting on the returned decision.
@@ -100,15 +102,28 @@ theorem foldl_apply (m : Mux) (es : List Event) :
     simp only [List.foldl_cons, h1, h2, run_cons]
     exact ⟨rfl, rfl⟩
 
-/-- **End to end.** Create a mux from a builder, feed it any sequence of
-events, then deliver a message on input `i` at time `t`. The decision the node
-reads is the one characterised by `run_forward_iff_history` for the config
-built from the builder's handles. -/
-theorem muxForward_after (b : Builder) (es : List Event) (i : UInt32) (t : UInt64) :
-    muxForward (muxOnInput (es.foldl Mux.apply (muxNew b)) i t) =
+/-- A call of the C interface applies the event it delivers. -/
+theorem exec_eq (m : Mux) (c : Call) : c.exec m = m.apply c.event := by
+  cases c <;> rfl
+
+/-- A sequence of calls of the C interface applies the events it delivers. -/
+theorem foldl_exec (m : Mux) (cs : List Call) :
+    cs.foldl Call.exec m = (cs.map Call.event).foldl Mux.apply m := by
+  induction cs generalizing m with
+  | nil => rfl
+  | cons c cs ih => simp only [List.foldl_cons, List.map_cons, ih, exec_eq]
+
+/-- **End to end.** Create a mux from a builder, make any sequence of calls
+to the exported functions `muxOnInput` and `muxOnLock`, then deliver a message
+on input `i` at time `t`. The decision the node reads is the one characterised
+by `run_forward_iff_history` for the config built from the builder's handles
+and the events those calls delivered. -/
+theorem muxForward_after (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
       (step (Config.ofRaw b.inputs b.locks)
-        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks)) es).1
+        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
+          (cs.map Call.event)).1
         (.input i.toNat t.toNat)).2 := by
-  rw [muxForward_onInput, (foldl_apply ..).1, (foldl_apply ..).2, muxNew_eq]
+  rw [foldl_exec, muxForward_onInput, (foldl_apply ..).1, (foldl_apply ..).2, muxNew_eq]
 
 end ROSlean.Mux

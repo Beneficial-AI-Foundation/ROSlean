@@ -40,6 +40,7 @@ The same five links hold for both nodes.
 | --- | --- | --- |
 | `step`, `run` | [`CODE/ROSleanCore/Mux.lean`](../SRC/LEAN/CODE/ROSleanCore/Mux.lean) | The decision for one message (`step`), and for a list of messages (`run`) |
 | `muxNew`, `muxOnInput`, `muxOnLock`, `muxForward`, `Mux.apply` | [`CODE/ROSleanCore/FFI.lean`](../SRC/LEAN/CODE/ROSleanCore/FFI.lean) | The exported functions. The object they pass around holds a configuration, a state and the last decision |
+| `Call`, `Call.exec`, `Call.event` | [`SPEC/DEFS/Mux/FFI.lean`](../SRC/LEAN/SPEC/DEFS/Mux/FFI.lean) | A call to `muxOnInput` or `muxOnLock` with its arguments, and the event of the model it delivers |
 | `forwarding_rule` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | The main theorem |
 | `running_program_follows_the_rule`, `settings_keep_their_order` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | Links 2 and 3, linking the exported function to `step` and `run`  |
 | `mux.hpp`, `twist_mux_node.cpp` | [`ros/roslean_core/include/roslean_core/`](../ros/roslean_core/include/roslean_core/), [`ros/roslean_twist_mux/src/`](../ros/roslean_twist_mux/src/) | The C++ that calls the exported functions |
@@ -62,23 +63,27 @@ when the conditions on the right hold. Nothing here mentions the C interface.
 of link 1:
 
 ```lean
-muxForward (muxOnInput (es.foldl Mux.apply (muxNew b)) i t) =
+muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
   (step (Config.ofRaw b.inputs b.locks)
-    (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks)) es).1
+    (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
+      (cs.map Call.event)).1
     (.input i.toNat t.toNat)).2
 ```
 
 The left side is the program as C drives it: create the object with
-`roslean_mux_new`, apply the earlier events, call `roslean_mux_on_input`,
+`roslean_mux_new`, make the earlier calls, call `roslean_mux_on_input`,
 read `roslean_mux_forward`. The right side is the expression `forwarding_rule`
 characterises. Substituting one into the other gives: the boolean the node
 reads is `true` exactly when the rule's conditions hold.
 
-The earlier events appear as `es.foldl Mux.apply`, not as calls to the
-exported functions. That gap is closed by definition: `muxOnInput m i t` is
-`m.apply (.input …)` and `muxOnLock m j v t` is `m.apply (.lock …)`
-(`muxOnInput_eq`, `muxOnLock_eq` in
-[`PROOF/ROSlean/Mux/FFI.lean`](../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean)).
+The earlier calls are a list `cs` of calls to the two exported functions the
+node uses once the mux is built. `Call.exec` performs one of them
+(`muxOnInput` or `muxOnLock`) on the object the previous call returned, and
+`Call.event` is the event of the model that the call delivers. Both are
+defined in
+[`SPEC/DEFS/Mux/FFI.lean`](../SRC/LEAN/SPEC/DEFS/Mux/FFI.lean). So the
+statement covers the lock handler and the state every call hands to the
+next, not only the last command.
 
 ### Link 3: the settings
 

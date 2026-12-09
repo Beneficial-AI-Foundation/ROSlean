@@ -141,7 +141,7 @@ or the random test.
 | D10 | `max_points: 1` makes the threshold 2; `min_points: 4294967297` is 1 | refused | `probe-max-points`, `probe-min-points-wraps` |
 | D11 | `base_shift_correction: true` | refused | `offset-shift-correction`, `shift-correction-same-frame`, `no-odom` |
 | D11 | scan frame placed by a static transform | placed by `scan.roslean_sensor_pose`; same answers except D4 | `offset`, `rotated`, `roslean-vertex-*`; random test, with yaw 0, π and other angles |
-| D11 | missing transform: the stop is delayed until the node clock has advanced by `transform_tolerance` | the stop is published at once; the parameter is ignored | `transform-wait` |
+| — | missing transform: the stop is delayed until the node clock has advanced by `transform_tolerance`; no answer while a simulated clock stands still | the same since the node uses TF as upstream does (D11): it waits, and does not answer while the clock stands still. Earlier it published the stop at once and ignored the parameter | `transform-wait` |
 | D13 | `state_topic` publishes the acting zone | parameter refused; no state messages | `roslean-state-topic`; no scenario checks a state message for the Lean node |
 | D14 | a refused configuration fails the `configure` transition | exit code 1 | all refusals above, `triangle`, `probe-wrong-type` |
 
@@ -459,7 +459,7 @@ command that is not finite.
 
 | Statement (UB) | Relation to the source reading and the Lean node |
 | --- | --- |
-| 10: a missing transform delays the stop by `transform_tolerance` of node time; no answer at all while a simulated clock stands still | Not in the source reading. The Lean node answers at once (`transform-wait`); covered by D11, "accepted and ignored" |
+| 10: a missing transform delays the stop by `transform_tolerance` of node time; no answer at all while a simulated clock stands still | Not in the source reading. The Lean node now does the same (`transform-wait`; [differences.md](differences.md), "What is reproduced"). Earlier it answered at once |
 | 10: with `base_shift_correction: true` a transform from `odom` is needed even for a scan in the base frame | Not in the source reading; the Lean node refuses the setting (D11) |
 | 11: of N commands sent back to back only some are answered | Follows from the command subscription keeping one message (keep-last 1). The Lean node behaves alike (measured) |
 | 12: the state topic reports changes of the zone name only | Outside the subset built at the time (D13) |
