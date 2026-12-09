@@ -5,11 +5,11 @@ or Nav2 supplies commands. The keyboard can take over, and a stop lock
 blocks both sources.
 
 Allow about 20 minutes after setup. If you built the project in the
-[turtlesim tutorial](TUTORIAL.md), skip to step 3. The furnished demo was
+[turtlesim tutorial](TUTORIAL_TURTLESIM.md), skip to step 3. The furnished demo was
 checked on macOS arm64. The Linux x86-64 run used Xvfb, software rendering,
 and a room without furniture.
 
-![The apartment in Gazebo](images/gazebo.png)
+![The apartment in Gazebo](../images/gazebo.png)
 
 ## 1. Install the two tools
 
@@ -184,7 +184,7 @@ between the narrator's messages.
 
 A second window, RViz, shows what Nav2 knows:
 
-![RViz with the map, costmap and plan](images/rviz.png)
+![RViz with the map, costmap and plan](../images/rviz.png)
 
 - black: walls and furniture on the map;
 - purple and blue: the cost Nav2 assigns near obstacles, which keeps its
@@ -253,7 +253,7 @@ mux output to the robot and sends zero velocity once the mux has been silent
 for 0.3 s. It plays the part of the robot's firmware and is ordinary,
 unverified code. The theorems say when a message is forwarded; that the
 robot stops when none is, they leave to the base
-([twist_mux/differences.md](twist_mux/differences.md#assumptions)). To
+([twist_mux/differences.md](differences.md#assumptions)). To
 see the difference, change `TIMEOUT` in `base_watchdog.py` to a large value
 such as `1000`, restart, and engage the e-stop while the robot is moving.
 
@@ -278,7 +278,7 @@ sofa, armchair, bed and dining set as solid.
 | Engaged the e-stop | Stops, because nothing is forwarded and the base watchdog brakes | `not_forward_of_top_lock` |
 
 The theorems are about the Lean function `step`, which the node calls for
-every message. [THEOREMS.md](twist_mux/THEOREMS.md) lists them with their statements.
+every message. [THEOREMS.md](THEOREMS.md) lists them with their statements.
 
 ## 8. Go further
 

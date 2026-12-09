@@ -19,7 +19,7 @@ use_composition, use_respawn, log_level, use_localization. What differs:
 
 With the default parameters the monitor is configured as in stock Nav2: one
 `approach` zone on the footprint. What the Lean-backed node proves of that
-action and what it trusts is in docs/DROP_IN_COLLISION_MONITOR.md.
+action and what it trusts is in docs/collision_monitor/DROP_IN.md.
 """
 
 import os

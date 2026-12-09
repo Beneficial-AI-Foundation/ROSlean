@@ -83,7 +83,7 @@ agent; the findings and what was done about them are in
 - **Stretch: silence leads to zero.** A timer and a proved stop command, as a
   deliberate difference from upstream.
 - **Upstream extras.** Diagnostics, `twist_marker`, `joystick_relay` (D3).
-  The launch file is done (D9 withdrawn; `docs/DROP_IN_TWIST_MUX.md`).
+  The launch file is done (D9 withdrawn; `docs/twist_mux/DROP_IN.md`).
 
 ## The collision monitor
 

@@ -7,7 +7,7 @@ cloud can render. Read [README.md](README.md) first.
 ## Do
 
 1. Extend the Gazebo demo (`ros/roslean_collision_monitor/demo/gazebo/`,
-   `docs/TUTORIAL_COLLISION_MONITOR.md`) with a variant in which Nav2's own
+   `docs/collision_monitor/TUTORIAL.md`) with a variant in which Nav2's own
    bring-up starts `roslean_collision_monitor` in place of
    `nav2_collision_monitor`: the lifecycle manager activates it, the lidar
    pose comes from TF, the zone is Nav2's footprint with `action_type: stop`
@@ -25,6 +25,6 @@ cloud can render. Read [README.md](README.md) first.
 
 ## May change
 
-`ros/roslean_collision_monitor/demo/`, `docs/TUTORIAL_COLLISION_MONITOR.md`,
+`ros/roslean_collision_monitor/demo/`, `docs/collision_monitor/TUTORIAL.md`,
 `docs/images/`, `pixi.toml` (tasks), the marked demo block of the package's
 `CMakeLists.txt`.

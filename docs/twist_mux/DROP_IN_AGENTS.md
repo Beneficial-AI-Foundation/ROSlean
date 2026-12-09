@@ -2,7 +2,7 @@
 
 Audience: a coding agent asked to make a ROS 2 workspace use the node of this
 repository instead of upstream `twist_mux`. Background and the list of what
-was tested: [DROP_IN_TWIST_MUX.md](DROP_IN_TWIST_MUX.md).
+was tested: [DROP_IN.md](DROP_IN.md).
 
 Conventions: `$WS` is the root of the user's colcon workspace (it has `src/`).
 `$ROSLEAN` is the checkout of this repository, normally `$WS/src/ROSlean`.
@@ -24,7 +24,7 @@ Stop before changing anything, and ask, in each of these cases:
    the user's home directory (step 3).
 5. The node exits at start-up with a FATAL line (step 5). Typical causes: a
    timeout that is NaN, infinite or ≥ 9.2e9 s (refused on purpose, D5 of
-   [twist_mux/differences.md](twist_mux/differences.md));
+   [twist_mux/differences.md](differences.md));
    a timeout written as an integer (`0` instead of `0.0`) or a missing field
    (refused by upstream as well). Do not "fix" the user's configuration
    without asking, except for nothing: report the line.
@@ -235,4 +235,4 @@ human.
 - Whether the helper nodes are in use and that they are still upstream's.
 - Which checks were skipped and why.
 - The platform, and that this procedure was tested only on the platforms
-  listed in [DROP_IN_TWIST_MUX.md](DROP_IN_TWIST_MUX.md#what-was-tested).
+  listed in [DROP_IN.md](DROP_IN.md#what-was-tested).

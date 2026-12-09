@@ -390,7 +390,7 @@ collision_monitor:
     # slowdown zone. A stop zone answers every command with zero while it is
     # occupied, also the turn or the retreat that would clear it and Nav2's
     # recovery behaviours: under Nav2's planner a robot can end up standing
-    # for good (docs/DROP_IN_COLLISION_MONITOR.md, "The bring-up package"). The other file
+    # for good (docs/collision_monitor/DROP_IN.md, "The bring-up package"). The other file
     # of this package, nav2_params_slowdown.yaml (zones:=slowdown), has no
     # stop zone.
     #

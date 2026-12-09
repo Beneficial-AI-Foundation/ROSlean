@@ -17,7 +17,7 @@ proofs.
 `docs/collision_monitor/SPEC.md` (all of it), `UPSTREAM_BEHAVIOUR.md`,
 `THEOREMS.md`, both collision monitor sections of `docs/REVIEWS.md`,
 `core/ROSleanCore/CollisionMonitor{,FFI,Convert}.lean`, the node source, and
-the drop-in findings in `docs/TUTORIAL_COLLISION_MONITOR.md`. The upstream
+the drop-in findings in `docs/collision_monitor/TUTORIAL.md`. The upstream
 source is `nav2_collision_monitor` on the `jazzy` branch of
 ros-navigation/navigation2, at the version SPEC.md names; clone it outside
 the repository tree. The upstream binary is in the pixi environment

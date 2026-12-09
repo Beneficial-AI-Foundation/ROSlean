@@ -18,7 +18,7 @@ proofs, or run a demo.
 
 **Reading order.**
 
-0. [docs/TUTORIAL.md](docs/TUTORIAL.md) if you want to run it first: from an empty machine to the turtlesim experiment. [docs/TUTORIAL_GAZEBO.md](docs/TUTORIAL_GAZEBO.md) does the same in Gazebo with a TurtleBot3 and Nav2.
+0. [docs/twist_mux/TUTORIAL_TURTLESIM.md](docs/twist_mux/TUTORIAL_TURTLESIM.md) if you want to run it first: from an empty machine to the turtlesim experiment. [docs/twist_mux/TUTORIAL_GAZEBO.md](docs/twist_mux/TUTORIAL_GAZEBO.md) does the same in Gazebo with a TurtleBot3 and Nav2.
 1. The rest of this file: why `twist_mux`, what the package does, what was to
    be proved.
 2. [docs/twist_mux/differences.md](docs/twist_mux/differences.md): each place where this node

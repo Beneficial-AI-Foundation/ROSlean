@@ -6,7 +6,7 @@ A proposal. Nothing here is built. The description of upstream is from `docs/col
 
 A `stop` zone looks only at where the lidar points are. While enough points are inside it, every command becomes zero: forward, backward and turning alike. A robot that has stopped in front of an obstacle cannot back away from it through the monitor.
 
-- With Nav2's planner the robot ended standing for good in 3 of 6 simulated tours with a stop zone, with either node: Nav2's recovery behaviours (back up, spin) are zeroed too (`docs/TUTORIAL_COLLISION_MONITOR.md`, section 7.5).
+- With Nav2's planner the robot ended standing for good in 3 of 6 simulated tours with a stop zone, with either node: Nav2's recovery behaviours (back up, spin) are zeroed too (`docs/collision_monitor/TUTORIAL.md`, section 7.5).
 - With a person at the controls and the monitor as the last node before the base, as in this project's Gazebo demo, the person cannot drive out either.
 
 Upstream has three answers: the `approach` action, a source that bypasses the monitor during the silence after `stop_pub_timeout`, and **velocity polygons**. This node has none of them. Velocity polygons are the smallest of the three to add.

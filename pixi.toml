@@ -69,7 +69,7 @@ gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 
 # With gazebo-nav2 running and tour:=false: pixi run gazebo-goal X Y  (map coordinates, metres)
 gazebo-goal = "bash -c 'source install/setup.bash && ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \"{pose: {header: {frame_id: map}, pose: {position: {x: $0, y: $1}, orientation: {w: 1.0}}}}\"'"
 gazebo-teleop = "bash -c 'source install/setup.bash && ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=key_vel -p stamped:=true -p speed:=0.2 -p turn:=1.0'"
-# Collision monitor demo (docs/TUTORIAL_COLLISION_MONITOR.md): the mux and the
+# Collision monitor demo (docs/collision_monitor/TUTORIAL.md): the mux and the
 # monitor in series on the TurtleBot3. cm-gazebo-scenario drops a box in front
 # of the robot and takes it away again by itself.
 cm-gazebo = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_gazebo_launch.py'", depends-on = ["build"] }
@@ -85,7 +85,7 @@ cm-gazebo-nav2 = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ro
 cm-gazebo-bringup = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py \"$@\"' --", depends-on = ["build"] }
 cm-gazebo-bringup-scenario = { cmd = "bash -c 'source install/setup.bash && ros2 launch $(ros2 pkg prefix roslean_demos)/share/roslean_demos/gazebo/monitor/cm_nav2_launch.py driver:=patrol scenario:=true zones:=stop \"$@\"' --", depends-on = ["build"] }
 # Nav2 started by the package roslean_nav2_bringup, which has the Lean monitor wired in
-# (docs/DROP_IN_COLLISION_MONITOR.md, "The bring-up package"). nav2-bringup: the launch file alone, for a robot
+# (docs/collision_monitor/DROP_IN.md, "The bring-up package"). nav2-bringup: the launch file alone, for a robot
 # or a simulator that is already running (pixi run nav2-bringup map:=MAP.yaml); its default,
 # zones:=approach, is Nav2's own parameter file with Nav2's approach zone, and
 # zones:=stop_slowdown or zones:=slowdown select the package's files with fixed zones.

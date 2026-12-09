@@ -119,8 +119,8 @@ ros2 lifecycle get /collision_monitor     # second terminal: active [3]
   to them. A launch file starts the Lean node only where it names
   `roslean_twist_mux` or `roslean_collision_monitor`.
 - **Replacing the upstream nodes in a robot's bring-up** is a change of the
-  package name in the launch file: [docs/DROP_IN_TWIST_MUX.md](docs/DROP_IN_TWIST_MUX.md)
-  and [docs/DROP_IN_COLLISION_MONITOR.md](docs/DROP_IN_COLLISION_MONITOR.md).
+  package name in the launch file: [docs/twist_mux/DROP_IN.md](docs/twist_mux/DROP_IN.md)
+  and [docs/collision_monitor/DROP_IN.md](docs/collision_monitor/DROP_IN.md).
   Read the second one before you rely on the collision monitor: it lists the
   configurations the node refuses.
 - **The build writes into the checkout** (`SRC/LEAN/CODE/.lake`), so the clone
@@ -146,8 +146,8 @@ ros2 lifecycle get /collision_monitor     # second terminal: active [3]
 - **pixi.** In a clone of this repository, `pixi run build` installs ROS 2
   Jazzy, Nav2 and Gazebo into `.pixi/` and builds everything, including the
   demos. Allow 21 to 24 GB if you run every step. The tutorials start from there:
-  [turtlesim](docs/TUTORIAL.md), [Gazebo](docs/TUTORIAL_GAZEBO.md),
-  [collision monitor with Gazebo and Nav2](docs/TUTORIAL_COLLISION_MONITOR.md).
+  [turtlesim](docs/twist_mux/TUTORIAL_TURTLESIM.md), [Gazebo](docs/twist_mux/TUTORIAL_GAZEBO.md),
+  [collision monitor with Gazebo and Nav2](docs/collision_monitor/TUTORIAL.md).
 
 ### Run the browser simulator
 
@@ -185,7 +185,7 @@ Lean code, see [site/playground/README.md](site/playground/README.md).
 <tr><td>Differences from upstream, what is left out, what is trusted</td><td><a href="docs/twist_mux/differences.md">differences.md</a></td><td><a href="docs/collision_monitor/differences.md">differences.md</a></td></tr>
 <tr><td>The theorems</td><td><a href="docs/twist_mux/THEOREMS.md">THEOREMS.md</a></td><td><a href="docs/collision_monitor/THEOREMS.md">THEOREMS.md</a></td></tr>
 <tr><td>Comparison with upstream</td><td><a href="docs/twist_mux/BENCHMARK.md">BENCHMARK.md</a></td><td><a href="docs/collision_monitor/COMPARISON.md">COMPARISON.md</a></td></tr>
-<tr><td>Use in place of upstream</td><td><a href="docs/DROP_IN_TWIST_MUX.md">Drop-in guide</a></td><td><a href="docs/DROP_IN_COLLISION_MONITOR.md">Drop-in guide</a></td></tr>
+<tr><td>Use in place of upstream</td><td><a href="docs/twist_mux/DROP_IN.md">Drop-in guide</a></td><td><a href="docs/collision_monitor/DROP_IN.md">Drop-in guide</a></td></tr>
 </tbody>
 </table>
 

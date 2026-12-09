@@ -79,7 +79,7 @@ install(TARGETS collision_monitor DESTINATION lib/${PROJECT_NAME})
 install(TARGETS collision_monitor_component
   LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
 # launch/collision_monitor_node.launch.py and params/collision_monitor_params.yaml
-# have the names and the place of upstream's (docs/DROP_IN_COLLISION_MONITOR.md).
+# have the names and the place of upstream's (docs/collision_monitor/DROP_IN.md).
 install(DIRECTORY config launch params DESTINATION share/${PROJECT_NAME})
 # ros2 run roslean_collision_monitor check_params.py FILE.yaml; roslean_nav2_bringup's
 # launch files run it on the parameter file before they start Nav2.
@@ -91,7 +91,7 @@ install(PROGRAMS scripts/check_params.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY test DESTINATION share/${PROJECT_NAME} USE_SOURCE_PERMISSIONS
   PATTERN "__pycache__" EXCLUDE)
 
-# The Gazebo demo (docs/TUTORIAL_COLLISION_MONITOR.md) is in the package
+# The Gazebo demo (docs/collision_monitor/TUTORIAL.md) is in the package
 # roslean_demos, gazebo/monitor.
 
 if(BUILD_TESTING)

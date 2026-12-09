@@ -2,8 +2,8 @@
 
 Build the Lean-backed `twist_mux` and use turtlesim to see how it handles
 planner commands, keyboard input, and a stop lock. See the
-[README](../README.md#installation) for other ways to install and the
-[audit](../.dev/AUDIT.md) for disk space and platform results.
+[README](../../README.md#installation) for other ways to install and the
+[audit](../../.dev/AUDIT.md) for disk space and platform results.
 
 ## 1. Install the two tools
 
@@ -234,7 +234,7 @@ apartment, simulated with physics, with either a patrol script or Nav2 as
 the planner. It has its own tutorial:
 [TUTORIAL_GAZEBO.md](TUTORIAL_GAZEBO.md).
 
-![The apartment in Gazebo](images/gazebo.png)
+![The apartment in Gazebo](../images/gazebo.png)
 
 ## 9. Without pixi: the Docker build (Linux)
 

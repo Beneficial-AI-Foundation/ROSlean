@@ -34,7 +34,7 @@ manager and the remappings are the same. Three things differ:
 
 A parameter file with an `approach` or `limit` zone, a source other than one
 laser scan, or a velocity polygon is refused when the node is configured
-(docs/DROP_IN_COLLISION_MONITOR.md).
+(docs/collision_monitor/DROP_IN.md).
 """
 
 import os

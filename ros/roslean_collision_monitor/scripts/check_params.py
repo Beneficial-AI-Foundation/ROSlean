@@ -23,7 +23,7 @@ This is not the node's own check and does not replace it. It does not see
 values that come from launch substitutions or from the command line, and it
 does not check numbers (timeouts, coordinates, `min_points`). The authority
 is the node: its `configure` transition fails with one message that names
-every refused parameter (docs/DROP_IN_COLLISION_MONITOR.md, "Check your
+every refused parameter (docs/collision_monitor/DROP_IN.md, "Check your
 parameters first").
 """
 

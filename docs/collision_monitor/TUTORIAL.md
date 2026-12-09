@@ -4,11 +4,11 @@ Run the mux and collision monitor on a TurtleBot3 in Gazebo. The robot
 slows and stops when a box enters its zones, then resumes when the box
 is removed. Step 7 shows how Nav2 can launch the Lean monitor.
 
-First [install the tools and build](TUTORIAL_GAZEBO.md#2-get-the-code-and-build).
+First [install the tools and build](../twist_mux/TUTORIAL_GAZEBO.md#2-get-the-code-and-build).
 Allow about 20 minutes after setup. The demos and checks below were run
 on macOS arm64. An earlier version of the box check also ran on Linux
-x86-64 with a virtual display. The [mux demo clip](../site/media/cm_gazebo_window.mp4)
-and [Nav2 clip](../site/media/cm_nav2_window.mp4) show the box scenarios.
+x86-64 with a virtual display. The [mux demo clip](../../site/media/cm_gazebo_window.mp4)
+and [Nav2 clip](../../site/media/cm_nav2_window.mp4) show the box scenarios.
 
 ## 1. What is in the simulation
 
@@ -27,7 +27,7 @@ uses them from where `roslean_twist_mux` installs them. New are:
   and the base. It is a replacement for the core of Nav2's
   `nav2_collision_monitor`; how it differs from upstream and what it leaves
   out is listed in
-  [collision_monitor/differences.md](collision_monitor/differences.md).
+  [collision_monitor/differences.md](differences.md).
 - **Two zones** in front of the robot, in
   `ros/roslean_demos/gazebo/monitor/monitor.yaml`:
 
@@ -121,11 +121,11 @@ a quarter of a metre from the box:
 [obstacle] the robot is at rest, 0.26 m from the box; the box stays for 6 s
 ```
 
-![The robot at rest in front of the box](images/cm_gazebo_stop.png)
+![The robot at rest in front of the box](../images/cm_gazebo_stop.png)
 
 *The Gazebo window at that moment, captured from the screen, with the
 camera moved next to the robot (see the top of this page). The run as a
-clip: [cm_gazebo_window.mp4](../site/media/cm_gazebo_window.mp4).*
+clip: [cm_gazebo_window.mp4](../../site/media/cm_gazebo_window.mp4).*
 
 The patrol does not know any of this and keeps commanding 0.18 m/s. One
 second later the monitor's output changes once more:
@@ -417,7 +417,7 @@ polygons (comments left out; the section is
 
 `state_topic`, `base_shift_correction: True`, the topics and the timeouts
 are Nav2's and stay. The rest of the parameter file is the one of the
-[Gazebo tutorial](TUTORIAL_GAZEBO.md), which differs from Nav2's in what the
+[Gazebo tutorial](../twist_mux/TUTORIAL_GAZEBO.md), which differs from Nav2's in what the
 TurtleBot3 burger needs and in nothing that concerns the monitor: AMCL
 starts from the spawn pose and knows the lidar's range (3.5 m), every
 velocity topic is stamped (`enable_stamped_cmd_vel: true` in five sections,
@@ -561,13 +561,13 @@ publishes on Nav2's state topic, `collision_monitor_state`:
     theorems evaluate_isStop_iff, run_stop, stop_not_pass_or_slowdown
 ```
 
-![The robot at rest in front of the box, Nav2 variant](images/cm_nav2_stop.png)
+![The robot at rest in front of the box, Nav2 variant](../images/cm_nav2_stop.png)
 
 *The Gazebo window while the robot stood in front of the box in this
 variant, captured from the screen. The run as a clip:
-[cm_nav2_window.mp4](../site/media/cm_nav2_window.mp4).*
+[cm_nav2_window.mp4](../../site/media/cm_nav2_window.mp4).*
 
-![RViz at the same moment](images/cm_nav2_rviz.png)
+![RViz at the same moment](../images/cm_nav2_rviz.png)
 
 *RViz at the same moment, with Nav2's default view: the map, the
 costmaps, the scan, and both of Nav2's panels reporting `active`. The
@@ -752,14 +752,14 @@ Three later runs with the slowdown zone alone (`zones:=slowdown`, no stop
 zone): 3, 1 and 6 places; the monitor never held the robot, two of the
 three runs still ended with the robot stuck for Nav2's own reasons, and the
 robot came within centimetres of obstacles. The table is in
-[DROP_IN_COLLISION_MONITOR.md](DROP_IN_COLLISION_MONITOR.md#which-zones-and-what-was-measured).
+[DROP_IN.md](DROP_IN.md#which-zones-and-what-was-measured).
 
 **Measured again on 2026-12-01, with `approach` in the Lean node.** The same
 tour, 300 simulated seconds per run, in rounds of three runs one after the
 other (stock Nav2, the Lean node with Nav2's `approach` zone, the Lean node
 with the stop and slowdown zones), 49 runs on one Apple M5 Pro with other
 work on it. The summaries are in `bench/results/cm_tour/`; the account is
-in [.dev/issues/nav2-bringup-zones.md](../.dev/issues/nav2-bringup-zones.md).
+in [.dev/issues/nav2-bringup-zones.md](../../.dev/issues/nav2-bringup-zones.md).
 
 | Monitor and zones | Runs | Places reached: least, median, most | Longest time non-zero commands were answered with zero or nothing: most | Ended standing (under 0.5 m in the last 30 s) |
 | --- | ---: | --- | ---: | ---: |
@@ -860,7 +860,7 @@ whose decision is proved in full, with a cruder protection than Nav2's own.
 It is not a replacement for Nav2's default behaviour. The node's `approach`
 (2026-12-01) is the other way: Nav2's own zone, with the prediction trusted
 and not proved
-([collision_monitor/differences.md](collision_monitor/differences.md#what-is-trusted)).
+([collision_monitor/differences.md](differences.md#what-is-trusted)).
 
 **As a component.** Nav2 composes its nodes into one container by default
 (`use_composition:=True`). The Lean node can be loaded there too
@@ -948,7 +948,7 @@ much), and the base watchdog sends zeros of its own once the monitor has
 been silent for 0.3 s. A base that needs fresh commands to hold still, or
 that also takes commands from elsewhere, is not protected during the
 silence
-([collision_monitor/differences.md](collision_monitor/differences.md#assumptions)).
+([collision_monitor/differences.md](differences.md#assumptions)).
 
 **What the check does not cover.** One approach, head-on, at one speed, on
 a flat floor, against one box, in simulation, with a planner that does not
@@ -961,7 +961,7 @@ it does not exercise a stale scan, a disabled source or malformed input.
 up in TF, computes the points of a scan in the base frame in metres, and
 multiplies the command by the ratio in a slowdown; none of the three is
 covered by a theorem
-([collision_monitor/differences.md](collision_monitor/differences.md#what-is-trusted)). The
+([collision_monitor/differences.md](differences.md#what-is-trusted)). The
 lifecycle transitions reach the Lean core as events, but that Nav2's
 lifecycle manager sends them, and when, is Nav2's business. The narrator sees topics, not the
 node's reasoning: it reports a stop when a non-zero command is answered with
@@ -999,7 +999,7 @@ refused Nav2's parameter file at three places. The first three are done
 - **Smaller things**: no `~/toggle` service, no change of parameters at
   run time, no collision point markers, sources other than a laser scan,
   velocity polygons. The list, and the numbered differences, are in
-  [collision_monitor/differences.md](collision_monitor/differences.md).
+  [collision_monitor/differences.md](differences.md).
 
 What needed no change: the parameter file is the same for both nodes, in
 both variants of the demo; the node can be renamed from the launch file
@@ -1009,7 +1009,7 @@ upstream's do.
 
 ## If something goes wrong
 
-See also the table at the end of the [Gazebo tutorial](TUTORIAL_GAZEBO.md).
+See also the table at the end of the [Gazebo tutorial](../twist_mux/TUTORIAL_GAZEBO.md).
 
 | Symptom | Likely cause |
 | --- | --- |

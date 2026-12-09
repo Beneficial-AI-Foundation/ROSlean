@@ -4,7 +4,7 @@ You run upstream [`twist_mux`](https://index.ros.org/p/twist_mux/) on ROS 2
 Jazzy today. This page says what to change to run the node of this repository
 instead, how to check that it is the one running, how to go back, and what is
 different. The same procedure as checkable steps for a coding agent is in
-[DROP_IN_TWIST_MUX_AGENTS.md](DROP_IN_TWIST_MUX_AGENTS.md).
+[DROP_IN_AGENTS.md](DROP_IN_AGENTS.md).
 
 The repository is in an exploratory phase. What was actually run is listed
 under [What was tested](#what-was-tested); nothing here has been run on a
@@ -140,7 +140,7 @@ upstream's node.
 ## Differences from upstream
 
 The full list, with reasons, is the table "Differences from upstream"
-in [differences.md](twist_mux/differences.md#differences-from-upstream) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
+in [differences.md](differences.md#differences-from-upstream) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
 user can meet:
 
 - **No `/diagnostics`** (D3). Upstream publishes
@@ -162,7 +162,7 @@ user can meet:
 The decisions (which message is forwarded) are otherwise the same in every
 comparison run so far: fixed scenarios and a randomised differential test
 against upstream, part of `pixi run test`. That the model matches upstream is
-tested, not proved; see "What is not proved" in [PROVED.md](../PROVED.md).
+tested, not proved; see "What is not proved" in [PROVED.md](../../PROVED.md).
 
 ## What was tested
 
