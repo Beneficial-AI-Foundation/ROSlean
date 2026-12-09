@@ -4,7 +4,7 @@ import PROOF.ROSlean.Mux.Basic
 # Properties of the twist_mux model
 
 The property table of `twist_mux.md`, as theorems about `ROSleanCore.Mux.step`
-and `ROSleanCore.Mux.run`. Rule numbers refer to `docs/SPEC.md`.
+and `ROSleanCore.Mux.run`. Rule numbers refer to `docs/twist_mux/SPEC.md`.
 
 The central result is `forward_iff`: the decision for a message on input `i`
 is a function of the state *before* the message and of the arrival time, and

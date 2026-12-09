@@ -2,7 +2,7 @@
 """Stand-in for the robot base's own command watchdog.
 
 twist_mux forwards messages and never invents one: when every input is silent
-or blocked it publishes nothing (docs/SPEC.md, R13 and assumption A3). A real
+or blocked it publishes nothing (docs/twist_mux/SPEC.md, R13 and assumption A3). A real
 base stops when commands stop arriving; Gazebo's differential drive does not,
 it keeps executing the last command. This node supplies that behaviour: it
 passes the mux output on to the robot and, once the mux has been silent for

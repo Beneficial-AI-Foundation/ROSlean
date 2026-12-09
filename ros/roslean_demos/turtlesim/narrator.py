@@ -31,7 +31,7 @@ EXPLANATION = {
         '    theorem not_forward_of_top_lock',
     (None, False):
         'nothing is forwarded: no input is publishing (the mux sends no stop command;\n'
-        '    stopping is left to the base, see docs/SPEC.md R13)',
+        '    stopping is left to the base, see docs/twist_mux/SPEC.md R13)',
     ('waiting', False):
         'nothing is forwarded: teleop went silent but counts as live until its 0.5 s\n'
         '    timeout has passed, so the planner is still suppressed\n'

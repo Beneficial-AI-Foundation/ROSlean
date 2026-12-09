@@ -1,4 +1,4 @@
-/-! Experiment only, for docs/BENCHMARK.md: the decision rule of
+/-! Experiment only, for docs/twist_mux/BENCHMARK.md: the decision rule of
 `ROSleanCore.Mux.step` over arrays, in one pass, with the state updated in
 place. Not proved, not compared with the model, and not used by any node.
 

@@ -242,7 +242,7 @@ places: desk `-2.3 -2.3`, kitchen `0.2 2.4`, sofa `-2.6 0.6`, bedroom door
 
 **The mux never stops the robot; something else must.** When every input is
 silent or blocked, the mux publishes nothing. It does not send a stop
-command (docs/SPEC.md, rule R13). turtlesim stops on its own after a second
+command (docs/twist_mux/SPEC.md, rule R13). turtlesim stops on its own after a second
 without commands, as a real robot base does. Gazebo's drive does not: it
 keeps executing the last command it received. When this demo was first put
 together, engaging the e-stop made the mux go silent, correctly, and the
@@ -277,7 +277,7 @@ sofa, armchair, bed and dining set as solid.
 | Engaged the e-stop | Stops, because nothing is forwarded and the base watchdog brakes | `not_forward_of_top_lock` |
 
 The theorems are about the Lean function `step`, which the node calls for
-every message. [THEOREMS.md](THEOREMS.md) lists them with their statements.
+every message. [THEOREMS.md](twist_mux/THEOREMS.md) lists them with their statements.
 
 ## 8. Go further
 

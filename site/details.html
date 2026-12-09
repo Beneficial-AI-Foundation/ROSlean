@@ -96,7 +96,7 @@
 
     <section id="theorems">
       <h2>Theorems</h2>
-      <p>All theorems are in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/SRC/LEAN/PROOF/ROSlean/Mux"><code>SRC/LEAN/PROOF/ROSlean/Mux/</code></a>, with no <code>sorry</code> and only Lean's three standard axioms. "Forwarded" means <code>step</code> returned <code>true</code> for a message on input <em>i</em> at time <em>t</em>. A plain-language guide with links to every statement is in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/THEOREMS.md">THEOREMS.md</a>.</p>
+      <p>All theorems are in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/tree/main/SRC/LEAN/PROOF/ROSlean/Mux"><code>SRC/LEAN/PROOF/ROSlean/Mux/</code></a>, with no <code>sorry</code> and only Lean's three standard axioms. "Forwarded" means <code>step</code> returned <code>true</code> for a message on input <em>i</em> at time <em>t</em>. A plain-language guide with links to every statement is in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/THEOREMS.md">THEOREMS.md</a>.</p>
 
       <h3>The decision, in one step</h3>
       <p><a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L122"><code>forward_iff</code></a> is the central result: a message is forwarded if and only if its input is configured with positive priority, no active lock outranks it, and every other live input ranks below it (lower priority, or equal priority and later in the list). The rest of this table is that statement read in one direction at a time. Nothing is assumed about the clock.</p>
@@ -150,7 +150,7 @@
 
     <section id="correspondence">
       <h2>Correspondence to the original code</h2>
-      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. The reading is recorded as sixteen numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/SPEC.md">SPEC.md</a>, and each Lean definition cites the rule it implements.</p>
+      <p>The model was written from the upstream C++ source, <a href="https://github.com/ros-teleop/twist_mux/tree/4.5.1"><code>ros-teleop/twist_mux</code> 4.5.1</a>, not from its documentation. The reading is recorded as sixteen numbered rules in <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/SPEC.md">SPEC.md</a>, and each Lean definition cites the rule it implements.</p>
 
       <h3>Side by side</h3>
       <p>The selection loop is a direct transcription. Both start from priority 0 and no selection, scan the inputs in order, and replace the candidate only on a strictly greater priority.</p>
@@ -243,7 +243,7 @@
     <section id="performance">
       <h2>Performance compared with the original</h2>
       <p>For the configurations robots use (a handful of inputs, one or two locks, commands at 10 to 1000 Hz) the two nodes are indistinguishable in latency, loss and CPU time. The Lean node uses about 50 MB more memory. The Lean core has one weakness: its cost grows with the square of the number of inputs.</p>
-      <p class="note">Measured on 2026-11-23 on 4 virtual cores of a 2.3 GHz Xeon, ROS 2 Jazzy with Fast DDS. A shared virtual machine, not a robot computer: compare the columns with each other. Method and raw data are in the <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/BENCHMARK.md">benchmark report</a>.</p>
+      <p class="note">Measured on 2026-11-23 on 4 virtual cores of a 2.3 GHz Xeon, ROS 2 Jazzy with Fast DDS. A shared virtual machine, not a robot computer: compare the columns with each other. Method and raw data are in the <a href="https://github.com/Beneficial-AI-Foundation/ROSlean/blob/main/docs/twist_mux/BENCHMARK.md">benchmark report</a>.</p>
 
       <h3>The whole node, over real topics</h3>
       <p>Latency from the load generator's <code>publish</code> to a subscriber on <code>cmd_vel_out</code>.</p>

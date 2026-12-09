@@ -3,7 +3,7 @@
 // This file is the shim: it reads parameters, creates subscriptions, reads the
 // clock and publishes. It contains no arbitration logic. Each callback passes
 // (handle index, node-clock time in ns) to the Lean core and forwards the
-// message iff the core says so. See docs/SPEC.md for the rules (R…) and the
+// message iff the core says so. See docs/twist_mux/SPEC.md for the rules (R…) and the
 // deliberate differences from upstream (D…).
 
 #include <algorithm>

@@ -35,7 +35,7 @@ test = { cmd = "colcon test --base-paths ros --event-handlers console_direct+ &&
 # minutes instead of forty. For iterating; run `pixi run test` before a merge.
 test-quick = { cmd = "colcon test --base-paths ros --event-handlers console_direct+ --ctest-args -LE long && colcon test-result --verbose", depends-on = ["build"] }
 prove = { cmd = "lake exe cache get && lake build ROSlean", cwd = "SRC/LEAN" }
-# Run-time comparison with upstream twist_mux (docs/BENCHMARK.md). Fetches upstream's sources.
+# Run-time comparison with upstream twist_mux (docs/twist_mux/BENCHMARK.md). Fetches upstream's sources.
 bench-build = { cmd = "colcon build --symlink-install --base-paths ros bench --cmake-args -G Ninja" }
 bench = { cmd = "bash -c 'source install/setup.bash && python3 bench/roslean_bench/scripts/run_bench.py all --out bench/results'", depends-on = ["bench-build"] }
 # Collision monitor against upstream nav2_collision_monitor (docs/collision_monitor/COMPARISON.md).

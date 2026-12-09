@@ -257,7 +257,7 @@ Matters of substance, left as they are. Numbered for reference.
    `ros/roslean_core/CMakeLists.txt` says the macOS library is "about
    4 MB"; it is 2.5 MB (README corrected, the comment is code).
 8. **The twist_mux comparison is with version 4.5.0, the specification is
-   read from 4.5.1.** `details.html` and `docs/SPEC.md` name the source tag
+   read from 4.5.1.** `details.html` and `docs/twist_mux/SPEC.md` name the source tag
    4.5.1; the environment's binary and BENCHMARK.md's sources are 4.5.0.
    `details.html` does not say which version the 69 decisions and 4,692
    random decisions were compared with ("`ros-jazzy-twist-mux` from apt").
@@ -351,7 +351,7 @@ Against the repository's files (read), unless "observed":
   with its three headers ("2,000"); `transforms.hpp` 259 ("260"), with
   `conversions.hpp` 521 ("500"); `Geometry.lean` 715 ("700");
   `Convert.lean` and `Bits.lean` 724 ("700").
-- Rule numbers: R1–R16 in `docs/SPEC.md` ("sixteen"); the ranges R1–R19,
+- Rule numbers: R1–R16 in `docs/twist_mux/SPEC.md` ("sixteen"); the ranges R1–R19,
   N1–N36, D1–D15, ND1–ND13, T1–T10, A1–A4 as the README gives them;
   15 + 13 = 28 differences ("Twenty-eight").
 - twist_mux: 69 of 69 decisions and 0 divergences in 4,692 (REVIEWS.md);

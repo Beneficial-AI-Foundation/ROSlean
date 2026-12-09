@@ -4,7 +4,7 @@
 The node runs with `use_sim_time` and this script publishes `/clock`, so the
 node-clock time of every event is chosen exactly. Each command carries a
 unique id, and the script records which commands come out on `cmd_vel_out`,
-checks them against the expectation derived from docs/SPEC.md, and checks
+checks them against the expectation derived from docs/twist_mux/SPEC.md, and checks
 that a forwarded message is identical to the one sent.
 
     scenario.py NODE            # check NODE against the expectations

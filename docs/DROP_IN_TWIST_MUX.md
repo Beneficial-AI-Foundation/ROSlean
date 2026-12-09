@@ -35,10 +35,6 @@ What is not there: the `/diagnostics` publisher, and the helper nodes
 `twist_marker` and `joystick_relay.py`. For the helpers, upstream's own are
 used when upstream is installed; see [Differences](#differences-from-upstream).
 
-Until 2026-12-08 the repository also shipped this node as a package named
-`twist_mux`, which took the place of upstream's package when it was built in
-a workspace. It was removed so that which node runs is always visible in the
-launch file. It is in the git history, last present at commit `d190f19`.
 
 ## Install
 
@@ -122,20 +118,6 @@ The process that launches must have your workspace sourced. If it has not
 `/opt/ros/jazzy/setup.bash`), the launch fails because the package
 `roslean_twist_mux` is not found; it does not start upstream's node instead.
 
-### A launch file you cannot edit
-
-Bring-up packages that use `twist_mux` (Clearpath's and TurtleBot 4's do, as
-far as I remember; I did not check their current sources) start it with a
-`Node(package='twist_mux', executable='twist_mux', ...)` action with their own
-yaml file and a remapping of `cmd_vel_out`. Such a launch file, installed
-under `/opt/ros` by a vendor's package, cannot be changed in place. Copy it
-(or the whole bring-up package) into a package of your own in your
-workspace, edit that one `Node` action in the copy, and launch the copy. If
-another installed launch file includes the one you copied, it still includes
-the installed one: copy that file too, or write a launch file of your own
-that includes your copy.
-
-Nav2 itself does not start a `twist_mux`.
 
 ## Check which node is running
 
@@ -158,7 +140,7 @@ upstream's node.
 ## Differences from upstream
 
 The full list, with reasons, is the table "Deliberate differences in ROSlean"
-in [SPEC.md](SPEC.md#deliberate-differences-in-roslean) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
+in [SPEC.md](twist_mux/SPEC.md#deliberate-differences-in-roslean) (D2 to D8; D9, the missing launch file, is withdrawn). Those a
 user can meet:
 
 - **No `/diagnostics`** (D3). Upstream publishes

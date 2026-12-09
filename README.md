@@ -21,15 +21,14 @@ are about that function, so ROS, the shim and the robot are outside them.
 People wrote or reviewed the properties, AI agents wrote the code and the
 proofs, and Lean checks the proofs.
 
+- **What is proved, and what is trusted:** [PROVED.md](PROVED.md) and [FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md).
 - **Website, with videos and a simulator in the browser:**
   <https://beneficial-ai-foundation.github.io/ROSlean/>
-- **What is proved, and what is not:** [PROVED.md](PROVED.md)
 - **How the repository is organized, and how to add a node:**
   [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> The project is exploratory and unstable. Nothing here has been run on a
-> physical robot.
+> The project is an exploration in vericoding: AI agents wrote most of the code and proofs, and humans only guided and checked theorem statements. The formal checks cover exactly the properties stated in the documentation [PROVED.md](PROVED.md)
 
 ## Installation
 
@@ -113,12 +112,6 @@ ros2 launch roslean_collision_monitor collision_monitor_launch.py
 ros2 lifecycle get /collision_monitor     # second terminal: active [3]
 ```
 
-Both sets of steps were run as written on 2026-12-08 from a fresh clone: on
-Linux in a stock `ros:jazzy-ros-base` container (Ubuntu 24.04, arm64), and on
-macOS arm64 in a new RoboStack Jazzy environment made with pixi. In both, the
-mux forwarded the command and the collision monitor reached `active`. Linux
-x86-64 was not run this time.
-
 #### Things to know
 
 - **Nothing is replaced behind your back.** The packages have names of their
@@ -184,13 +177,10 @@ Lean code, see [site/playground/README.md](site/playground/README.md).
 
 | | twist_mux | Collision monitor |
 | --- | --- | --- |
-| The rules, in prose | [SPEC.md](docs/SPEC.md) | [SPEC.md](docs/collision_monitor/SPEC.md), [Nav2 integration](docs/collision_monitor/SPEC_NAV2.md) |
-| The theorems | [THEOREMS.md](docs/THEOREMS.md) | [THEOREMS.md](docs/collision_monitor/THEOREMS.md) |
-| Comparison with upstream | [BENCHMARK.md](docs/BENCHMARK.md) | [COMPARISON.md](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
+| The rules, in prose | [SPEC.md](docs/twist_mux/SPEC.md) | [SPEC.md](docs/collision_monitor/SPEC.md), [Nav2 integration](docs/collision_monitor/SPEC_NAV2.md) |
+| The theorems | [THEOREMS.md](docs/twist_mux/THEOREMS.md) | [THEOREMS.md](docs/collision_monitor/THEOREMS.md) |
+| Comparison with upstream | [BENCHMARK.md](docs/twist_mux/BENCHMARK.md) | [COMPARISON.md](docs/collision_monitor/COMPARISON.md), [upstream behavior](docs/collision_monitor/UPSTREAM_BEHAVIOUR.md) |
 | Use in place of upstream | [Drop-in guide](docs/DROP_IN_TWIST_MUX.md) | [Drop-in guide](docs/DROP_IN_COLLISION_MONITOR.md) |
-
-Also: the [fresh-machine audit](docs/AUDIT.md), the
-[review findings](docs/REVIEWS.md), and the [open issues](issues/README.md).
 
 ## License
 

@@ -6,7 +6,7 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 roslean_twist_mux reimplements the arbitration rules of twist_mux
 (https://github.com/ros-teleop/twist_mux), which is also licensed under the
 Apache License, Version 2.0. The rules were read from the upstream source;
-docs/SPEC.md lists them and every deliberate difference.
+docs/twist_mux/SPEC.md lists them and every deliberate difference.
 
 site/playground/roslean_core.wasm and roslean_core.js are compiled files that
 contain, besides this project's code, the runtime and standard library of

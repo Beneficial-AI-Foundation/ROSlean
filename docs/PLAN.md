@@ -49,7 +49,7 @@ agent; the findings and what was done about them are in
 | | Milestone | Status | Result |
 | --- | --- | --- | --- |
 | M0 | Pipeline spike | done | `ros/roslean_noop`: an `rclcpp` node calling a Lean function. |
-| M1 | Specification from the upstream source | done | `docs/SPEC.md`: rules R1–R16, differences D1–D9. |
+| M1 | Specification from the upstream source | done | `docs/twist_mux/SPEC.md`: rules R1–R16, differences D1–D9. |
 | M2 | Lean model | done | `SRC/LEAN/CODE/ROSleanCore/Mux.lean`, examples in `SRC/LEAN/PROOF/ROSlean/Mux/Examples.lean`. |
 | M3 | FFI surface | done | `SRC/LEAN/CODE/ROSleanCore/FFI.lean`, `ros/roslean_core` (C++ wrapper, build-time signature check, tests). |
 | M4 | `roslean_twist_mux` node | done | Same parameter format, topics and QoS as upstream. Accepts every configuration upstream accepts except non-finite or huge timeouts (D5), including its example config with two inputs at priority 100. |

@@ -21,7 +21,7 @@ The launch arguments, their defaults, the remappings and the parameters are
 the same; the default config files are this package's copies of upstream's.
 
 The mux is `roslean_twist_mux/twist_mux`. This package has no `twist_marker`
-and no `joystick_relay.py` (docs/SPEC.md, D3). They are started from the
+and no `joystick_relay.py` (docs/twist_mux/SPEC.md, D3). They are started from the
 package `twist_mux` when one is installed, exactly as upstream's launch file
 starts them, and left out with a message when it is not.
 """

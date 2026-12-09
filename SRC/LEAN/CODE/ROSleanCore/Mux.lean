@@ -2,7 +2,7 @@
 # twist_mux arbitration model
 
 Executable model of the arbitration logic of the ROS 2 `twist_mux` node, as
-specified in `docs/SPEC.md` (rule numbers `R…` and differences `D…` refer to
+specified in `docs/twist_mux/SPEC.md` (rule numbers `R…` and differences `D…` refer to
 that file). The message body never enters this model: the node asks "a message
 just arrived on input `i` at time `t`; forward it?".
 

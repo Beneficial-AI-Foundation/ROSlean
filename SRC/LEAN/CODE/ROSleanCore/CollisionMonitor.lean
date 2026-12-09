@@ -3,40 +3,38 @@ import ROSleanCore.CollisionMonitorPoint
 /-!
 # Collision monitor model
 
-Executable model of the core of Nav2's `nav2_collision_monitor` for one laser
-scan source, one velocity input, circle and polygon zones and the `stop` and
-`slowdown` actions, as specified in `docs/collision_monitor/SPEC.md` (rule
-numbers `R…` and `N…`, differences `D…` and `ND…` and assumptions `A…` refer
-to that file), with the Nav2 extension (events `E1`–`E8`, numbered in
-`docs/collision_monitor/SPEC_NAV2.md`, section 3.2): the lifecycle, scan points and zone
-vertices that arrive with each command already in the base frame, zones whose
-shape arrives on a topic, and the report for the state topic.
+Executable model of the core of Nav2's `nav2_collision_monitor`: one laser
+scan source, one velocity input, circle and polygon zones, and the `stop`,
+`slowdown` and `approach` actions. It covers the lifecycle, zones whose shape
+arrives on a topic, and the report for the state topic.
 
-The transform from a sensor's frame to the base frame is **not** in this
-model. The C++ shim applies it in `double`, as upstream does (option A of
-SPEC_NAV2, section 5), and hands over coordinates in the base frame. What the
-model decides is everything after that: which readings count, the conversion
-to millimetres, the zones and the action.
+The rules are specified in `docs/collision_monitor/SPEC.md` (`R…`, `N…`,
+differences `D…` and `ND…`, trusted items `T…`) and the events `E1`–`E8` in
+`docs/collision_monitor/SPEC_NAV2.md`, section 3.2. `E9`, a command that
+arrives without a valid clock reading, is `stepNoClock` (SPEC, D15).
 
-The core decides; it does not compute velocities. For each velocity command it
-answers "publish nothing", "publish the command unchanged", "publish zero" or
-"publish the command scaled by this ratio" (SPEC, "Where the velocity is
-computed").
+The model decides: `step` answers each event, and for a velocity command the
+answer is "publish nothing", "unchanged", "zero" or "scaled by this ratio".
+Three things are left to the C++ shim, which hands over their results:
 
-Everything is an integer:
+* the transform to the base frame: each command carries the coordinates of
+  the scan's readings and of the zone vertices, already in the base frame;
+* the simulation behind `approach` (T11): each command carries, per approach
+  zone, a *claim*, the predicted time before a collision as a fraction of the
+  horizon. What a zone demands for a claim is the model's (`Zone.demand`);
+* the velocity itself: the shim multiplies by the ratio.
 
-* times are node-clock readings or message stamps in nanoseconds;
-* zone shapes are in millimetres in the robot's base frame; of a scan the
-  ranges are kept as received, and each command carries the base-frame
-  coordinates of the stored scan's readings as bit patterns, which become
-  points in millimetres when the command is evaluated (`scanPointMm`, in
-  `ROSleanCore.CollisionMonitorPoint`);
-* floating-point values that are only classified or compared (scan ranges and
-  range limits, velocity components, slowdown ratios) are passed as their
-  IEEE-754 bit patterns, so that the comparison is exact.
+Everything is a `Nat` or an `Int`:
 
-All of these are plain `Nat` or `Int`. This file must not import Mathlib.
-Theorems about it live in `ROSlean.CollisionMonitor`.
+* times are in nanoseconds;
+* zone shapes and points are in millimetres in the base frame
+  (`scanPointMm`, in `ROSleanCore.CollisionMonitorPoint`);
+* floating-point values that are only classified or compared (ranges,
+  velocity components, ratios, claims) are their IEEE-754 bit patterns, so
+  that the comparison is exact.
+
+This file must not import Mathlib. The theorems about it are in
+`SRC/LEAN/PROOF/ROSlean/CollisionMonitor/`.
 -/
 
 namespace ROSleanCore.CollisionMonitor

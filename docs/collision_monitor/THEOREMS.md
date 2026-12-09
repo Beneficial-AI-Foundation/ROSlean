@@ -1,5 +1,10 @@
 # Collision monitor: the main theorems
 
+This is the reference list of the theorems in the proof library for the
+Lean-backed collision monitor, by their Lean names, with a link to each
+statement. For a summary in plain English of what is proved about both nodes,
+read [PROVED.md](../../PROVED.md) first.
+
 Run `lake build` in `SRC/LEAN` to check the proofs. The
 proofs use Lean’s three standard axioms: `propext`, `Classical.choice`,
 and `Quot.sound`. The [audit](../AUDIT.md) lists the axiom checks.
@@ -27,10 +32,28 @@ Approach zones were added on 2026-12-01 ("Approach zones" below). The line
 numbers in the links of this document were regenerated on 2026-12-03, when the
 Lean sources moved to `SRC/LEAN`.
 
-The statements a reader should care about are also collected, without their
-proofs and with a description in plain English, in
-[`SRC/LEAN/SPEC/SPECS_FOR_HUMANS`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS) and as
-a table in [`specs.csv`](../../specs.csv); see
+## From the specs to these theorems
+
+The specs in
+[`SRC/LEAN/SPEC/SPECS_FOR_HUMANS`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS)
+restate these theorems under descriptive names, without their proofs. The
+seven specs of
+[`CollisionMonitorDecision.lean`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean),
+which [PROVED.md](../../PROVED.md) walks through, are these:
+
+| Spec | Theorems below |
+| --- | --- |
+| `answer_rule` | `velocity_eq_pass_iff`, `velocity_eq_slowdown_iff`, `velocity_eq_approach_iff`, `velocity_eq_stopZone_iff`, `velocity_eq_stopSource_iff` |
+| `answer_for_one_command` | `velocity_eq_some_iff`, `velocity_eq_none_iff`, `report_eq_some_iff` |
+| `stop_for_one_command` | `stop`, `velocity_of_isStop` |
+| `never_speeds_up_for_one_event` | `no_amplification` |
+| `slowdown_is_strong_enough_for_one_command` | `slowdown_bound`, `demand_bound` |
+| `clear_surroundings_for_one_command` | `pass_through`, `pass_through_of_nonzero` |
+| `more_obstacle_points_never_lift_a_stop` | `zonesAction_stop_mono`, `zonesAction_ratio_mono` |
+
+The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
+theorems behind every other spec, and [`specs.csv`](../../specs.csv) has all
+the descriptions as one table; see
 [`SRC/LEAN/README.md`](../../SRC/LEAN/README.md).
 
 ## What the theorems are about
@@ -692,6 +715,10 @@ Two limits of these theorems:
   parameters are read, not in Lean.
 
 ## What is not proved
+
+The short list for both nodes is in
+[PROVED.md, "What is not proved"](../../PROVED.md#what-is-not-proved). This
+is the detailed list for the collision monitor.
 
 - **That the model equals upstream `nav2_collision_monitor`.** The rules were
   read from the source and tested by the reviewer; the known differences are

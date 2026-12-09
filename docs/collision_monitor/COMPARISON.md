@@ -1,5 +1,8 @@
 # Collision monitor: the Lean node against upstream
 
+> [!NOTE] 
+> This comparison is run entirely by an agent.
+
 The ROSlean collision monitor (`ros/roslean_collision_monitor`) run through
 the black-box harness that pins down upstream's `nav2_collision_monitor`
 (`ros/roslean_collision_monitor/test/`, findings in
@@ -709,7 +712,7 @@ are what was measured and because they are the reason to look at the cost
 again; **the timing comparison must be repeated after T05b and T06.** The
 figures "before the extension" (commit `91c21f9`) are given alongside.
 
-In the manner of [BENCHMARK.md](../BENCHMARK.md). Sources:
+In the manner of [BENCHMARK.md](../twist_mux/BENCHMARK.md). Sources:
 `bench/roslean_bench/src/bench_cm.cpp`, `cm_load.cpp`,
 `scripts/run_cm_bench.py`; raw data in `bench/results/cm_*.json` (macOS),
 `bench/results/cm_comparison/linux/cm_*.json`, and for the node before the

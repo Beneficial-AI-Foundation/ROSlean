@@ -69,7 +69,7 @@ table; `scripts/specs_csv.py` writes it from the Lean files.
 
 | Path | Contents |
 | --- | --- |
-| `docs/` | Per node: the specification in prose (`SPEC.md`), the theorem list (`THEOREMS.md`), tutorials, the drop-in guides, the comparison with upstream. Also the fresh-machine audit and the review findings. |
+| `docs/` | Per node, in `docs/twist_mux/` and `docs/collision_monitor/`: the specification in prose (`SPEC.md`), the theorem list (`THEOREMS.md`), the comparison with upstream. Also tutorials, the drop-in guides, the fresh-machine audit and the review findings. |
 | `site/` | The website, published as it is by GitHub Pages. `site/playground/` is the browser simulator: the Lean core compiled to WebAssembly, with the compiled files committed. |
 | `docker/` | The image with both nodes on Ubuntu 24.04, and `check_install.sh`, which fails if the install tree still refers to the Lean toolchain. |
 | `bench/` | Benchmarks against upstream and their recorded results. Not part of the normal build. |

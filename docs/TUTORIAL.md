@@ -180,7 +180,7 @@ Stop everything with Ctrl-C in terminals 1 and 2.
 
 ### What you just saw
 
-| You did | The turtle | Rule (docs/SPEC.md) | Theorem |
+| You did | The turtle | Rule (docs/twist_mux/SPEC.md) | Theorem |
 | --- | --- | --- | --- |
 | Nothing | Circles | The highest live input is forwarded | `forward_of_highest_live` |
 | Held a key | Follows the keyboard | A lower input is dropped while a higher one is live | `run_not_forward_of_higher_live` |

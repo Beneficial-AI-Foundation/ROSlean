@@ -35,7 +35,7 @@ simplest statements of what happens to one message
 
 - **That the models behave like upstream `twist_mux` and `nav2_collision_monitor`.** The models
   are readings of the C++ sources, checked by running both nodes side by side, not proved
-  ([`docs/BENCHMARK.md`](../../../../../docs/BENCHMARK.md),
+  ([`docs/twist_mux/BENCHMARK.md`](../../../../../docs/twist_mux/BENCHMARK.md),
   [`docs/collision_monitor/COMPARISON.md`](../../../../../docs/collision_monitor/COMPARISON.md)).
 - **The approach simulation** (T11). The time before a predicted collision is computed in C++ and
   handed to the core as a claim; what is proved is that no claim can make the monitor less safe,

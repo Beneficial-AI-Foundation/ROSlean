@@ -11,7 +11,7 @@ was built. If you are new to the repository, read the next section first.
 
 Lean decides which velocity messages to forward. C++ handles parameters,
 topics, and the clock. The upstream YAML format works with the
-[documented differences](docs/SPEC.md#deliberate-differences-in-roslean).
+[documented differences](docs/twist_mux/SPEC.md#deliberate-differences-in-roslean).
 
 Start with the [README](README.md#installation) to build, test, check the
 proofs, or run a demo.
@@ -21,7 +21,7 @@ proofs, or run a demo.
 0. [docs/TUTORIAL.md](docs/TUTORIAL.md) if you want to run it first: from an empty machine to the turtlesim experiment. [docs/TUTORIAL_GAZEBO.md](docs/TUTORIAL_GAZEBO.md) does the same in Gazebo with a TurtleBot3 and Nav2.
 1. The rest of this file: why `twist_mux`, what the package does, what was to
    be proved.
-2. [docs/SPEC.md](docs/SPEC.md): the rules R1–R16 as read from the upstream
+2. [docs/twist_mux/SPEC.md](docs/twist_mux/SPEC.md): the rules R1–R16 as read from the upstream
    C++ source, and each place where this node deliberately differs (D2–D9).
    The Lean code and the tests cite these numbers.
 3. [`SRC/LEAN/CODE/ROSleanCore/Mux.lean`](SRC/LEAN/CODE/ROSleanCore/Mux.lean): the model, about 150
@@ -55,7 +55,7 @@ proofs, or run a demo.
 - *A rule:* edit `step` or its helpers in `SRC/LEAN/CODE/ROSleanCore/Mux.lean`, then run
   `pixi run prove` (the theorems that no longer hold will fail) and
   `pixi run test` (the comparison with upstream will show the difference).
-  Record a deliberate difference in `docs/SPEC.md`.
+  Record a deliberate difference in `docs/twist_mux/SPEC.md`.
 - *The C interface:* an `@[export]` in `SRC/LEAN/CODE/ROSleanCore/FFI.lean` must be mirrored
   by hand in `ros/roslean_core/include/roslean_core/ffi.h` and `mux.hpp`. The
   build fails if the C prototypes disagree with what Lean generated.
@@ -88,7 +88,7 @@ It is also the right first build regardless of ranking, as set out in the [main 
 | Output | The selected message, republished unchanged. |
 | When it decides | In the input callbacks, each time a message arrives. There is no timer. |
 
-Three things are left open by the documentation and were settled from the C++ source ([docs/SPEC.md](docs/SPEC.md)):
+Three things are left open by the documentation and were settled from the C++ source ([docs/twist_mux/SPEC.md](docs/twist_mux/SPEC.md)):
 
 - **Equal priorities.** The first live input in the node's handle list wins. That list is in ASCII order of the handle names (upper case before lower case), not the order in the YAML file.
 - **Lock against an input of equal priority.** Not blocked; a lock blocks only strictly lower priorities.
