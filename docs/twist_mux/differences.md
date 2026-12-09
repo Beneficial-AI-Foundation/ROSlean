@@ -39,7 +39,11 @@ arithmetic (`double(ns) / 1e9`):
 - At Unix-scale clock values both directions occur: upstream may expire a
   handle up to a few hundred nanoseconds early or late.
 - Timeouts that are binary fractions (0.25, 0.5, …) show no difference under
-  simulated time.
+  simulated time as long as the stamp and the clock reading are binary
+  fractions too. Otherwise the same early expiry occurs exactly at the
+  boundary: with a stamp of 0.6 s, a clock reading of 1.1 s and a timeout of
+  0.5 s, upstream's subtraction gives an age just above 0.5 s and it expires
+  the handle; ROSlean does not.
 
 ROSlean applies the documented rule exactly: a handle has expired when its
 timeout is above zero and `now − stamp > timeout`.
