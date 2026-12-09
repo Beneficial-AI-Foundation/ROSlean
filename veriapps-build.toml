@@ -11,7 +11,7 @@
 
 [app]
 slug = "roslean"
-version = "0.1.0"
+version = "0.2.0"
 lean_toolchain = "leanprover/lean4:v4.37.0-rc1"   # must equal SRC/LEAN/lean-toolchain
 
 # The Lean code the certificate is about. SRC/LEAN is the Lake project. CODE (package ROSleanCore,
