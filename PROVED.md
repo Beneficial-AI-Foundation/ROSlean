@@ -112,7 +112,17 @@ For fully trusting the Lean node, one may want other assurances. The main ones a
   nothing on in that case, as upstream's does. Stopping is left to the base.
 - **That an accepted configuration protects anything.** The monitor accepts
   no zones, a disabled source, or a circle of radius 0.
-- The Lean compiler and runtime, ROS, tf2 and the middleware.
+- **Trusted components**: The correctness of Lean compiler and runtime, ROS, tf2 and the middleware. 
+
+**A concrete example** The base controller must stop the robot on its own
+when commands cease, within a time the deployment chooses. Lean checks what
+the collision monitor decides and whether the mux forwards a command. It does
+not check that the decision arrives: that depends on ROS delivery.
+Furthermore, we cannot claim what happens once no command is passed, this is an implicit assumption on the behavior of the robot's base.
+For instance, the mux passes nothing on while a lock blocks a
+command or every source is silent. A base that keeps its last command forever keeps
+driving even in that case. 
+(This is not the case in reality, just a thought experiment to illustrate limitations of the existing proofs.)
 
 ## Check it yourself
 
