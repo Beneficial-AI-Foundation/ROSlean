@@ -42,10 +42,6 @@ theorem ROSlean.CollisionMonitor.Proved.step_shutdown :
     ROSlean.CollisionMonitor.Spec.step_shutdown :=
   @ROSlean.CollisionMonitor.step_shutdown
 
-theorem ROSlean.CollisionMonitor.Proved.step_scan :
-    ROSlean.CollisionMonitor.Spec.step_scan :=
-  @ROSlean.CollisionMonitor.step_scan
-
 theorem ROSlean.CollisionMonitor.Proved.placeVerts_eq_some_iff :
     ROSlean.CollisionMonitor.Spec.placeVerts_eq_some_iff :=
   @ROSlean.CollisionMonitor.placeVerts_eq_some_iff

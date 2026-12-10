@@ -160,8 +160,8 @@ checks on every push.
 
 ## The other specs
 
-The two files above are 16 of the 55 specs meant to be read by people. The
-other 39 are in nine more files under
+The two files above are 16 of the 57 specs meant to be read by people. The
+other 41 are in nine more files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
 that the two rules survive bad input and the trip through the compiled
 program, or cover one topic of the collision monitor in detail.
@@ -169,16 +169,16 @@ program, or cover one topic of the collision monitor in detail.
 | File | Specs | What it tells you |
 | --- | ---: | --- |
 | [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | What the running program does with out-of-range settings: it never passes on a source whose priority was set to zero or less; a source with a time limit of zero or less never goes stale; a lock with such a time limit never blocks by being silent; no lock blocks a source set to 255 or more; and a source set above 255 does not outrank an earlier source set to 255. |
-| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 3 | No scan, an old scan, or no position for the scanner means stop. Which obstacle points the zones are tested against: the stored scan's valid readings, each at the position handed over for it. One caveat: with the time limit set to 0 the check is off. |
+| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 4 | No scan, an old scan, or no position for the scanner means stop. Which obstacle points the zones are tested against: the stored scan's valid readings, each at the position handed over for it. A new scan replaces the stored one and changes nothing else. One caveat: with the time limit set to 0 the check is off. |
 | [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 7 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop, and a stored shape that follows another frame is given exactly the positions handed over with the command. One caveat: such a zone does nothing before its first shape arrives. |
-| [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop. |
+| [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop, and exactly what it changes in the monitor's records. |
 | [`Correctness/CollisionMonitorGeometry.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorGeometry.lean) | 4 | The core works in whole millimetres. Rounding never loses an obstacle: a point inside a zone as configured, or on its edge, is counted as inside. |
 | [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from 0 up to 1. |
-| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 4 | The compiled program, fed raw bytes through its C interface, answers as the rule says, and settings arrive intact. This ties the other specs to the code that runs. |
+| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 5 | The compiled program, fed raw bytes through its C interface, answers as the description says after any sequence of requests, commands without a clock reading included; bytes laid out the agreed way are read as written; and settings arrive intact. This ties the other specs to the code that runs. |
 | [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
-- [`specs.csv`](specs.csv) has all 55 descriptions as one table, without the
+- [`specs.csv`](specs.csv) has all 57 descriptions as one table, without the
   Lean.
 - The folders `Security` and `Privacy` hold no specs, and a README that says
   why:
@@ -187,10 +187,10 @@ program, or cover one topic of the collision monitor in detail.
   code is a pure function that opens no connection and writes no file. All
   communication is done by the C++ node and by ROS, which are outside the
   proofs.
-- The stepping stones behind the 55 specs are in
+- The stepping stones behind the 57 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 55 specs cover
-  150 theorems.
+  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 57 specs cover
+  157 theorems.
 
 ## How the theorems reach the code
 
@@ -207,7 +207,7 @@ in one line at the end of its header:
 | Node | Link to the running program | What it says |
 | --- | --- | --- |
 | Twist mux | `running_program_follows_the_rule` | After any set-up calls and any sequence of calls to the two exported functions, the decision the program reports is the description's decision for the same messages and for the sources and locks the set-up calls stand for. |
-| Collision monitor | `running_program_answers_as_described` | With accepted settings, after any sequence of requests, the answer and the stage the program reports are the description's for the same events. `settings_are_recorded_as_given` adds which settings that description has. |
+| Collision monitor | `running_program_answers_as_described` | With accepted settings, after any sequence of requests (commands that arrive while the clock cannot be read included), the answer and the stage the program reports are the description's for the same requests. `request_data_is_read_as_written` says what the description is told for the bytes of a request. `settings_are_recorded_as_given` adds which settings that description has. |
 
 So a spec such as `forwarding_rule` or `answer_rule` is read together with
 its node's link: the rule holds for the description, and the program reports
@@ -215,7 +215,9 @@ what the description says. A spec that already speaks of the program's own
 calls (for example `out_of_range_settings_behavior`,
 `no_clock_means_stop`, `refused_settings_mean_stop`) needs no link.
 
-The collision monitor's link covers requests that come with a clock reading.
-A command that arrives while the clock cannot be read is a separate call,
-covered by `no_clock_means_stop`, `after_the_clock_returns` and
-`clockless_commands_do_not_escape_the_other_guarantees`.
+The collision monitor's link covers every request the node makes of a
+running monitor, including a command that arrives while the clock cannot be
+read. The description handles such a command with a step of its own;
+`no_clock_means_stop` and `after_the_clock_returns` say what that step does,
+and `clockless_commands_do_not_escape_the_other_guarantees` relates runs that
+contain such commands to runs that do not.

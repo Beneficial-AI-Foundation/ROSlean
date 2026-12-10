@@ -100,14 +100,6 @@ def step_shutdown : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .shutdown = ({ st with phase := .finalized }, .silent)
 
-/-- SECONDARY SPEC. A scan is stored while the node is inactive
-or active, and nothing else changes; nothing is published. -/
-def step_scan : Prop :=
-  ∀ (cfg : Config) (st : State) (now : Nat) (s : Scan),
-    step cfg st (.scan now s) =
-      (if st.phase = .inactive ∨ st.phase = .active then { st with scan := some s } else st,
-        .silent)
-
 /-- SECONDARY SPEC. What `placeVerts` accepts: every vertex, rounded to the
 millimetre, lies within the coordinate limit of `Shape.ok`; the result is the
 rounded vertices, in order. -/

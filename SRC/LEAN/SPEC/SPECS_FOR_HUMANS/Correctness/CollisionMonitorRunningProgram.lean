@@ -42,40 +42,108 @@ The link that makes every other spec apply to the real robot.
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: Create the monitor with accepted settings, then feed it any
-sequence of requests (switch on or off, a new scan, a new zone shape, a
-driving command) in any order. The answer the running program reports for the
-next driving command, and the stage it reports being in, are exactly those of
-the mathematical description for the same sequence of events. This holds for
-the fast command path the robot actually uses (for up to about four billion
-zones) as well as for the plain one. -/
+/-- PRIMARY SPEC: Create the monitor with accepted settings, then make any
+sequence of requests of it, in any order: switch on or off, a new scan, a new
+zone shape, a driving command, a driving command while the clock cannot be
+read. These are all the requests the surrounding program makes of a running
+monitor. Proved: (1) the answer the running program reports for the next
+driving command is exactly the answer of the mathematical description for the
+same sequence (for up to about four billion zones); (2) the same for the
+next driving command that arrives while the clock cannot be read; (3) the
+stage the program reports being in is the stage of the description; (4) the
+fast command call that the robot uses returns exactly what the plain one
+returns, which only tests call. 'The description for the same sequence' is
+describedState in SPEC/DEFS/CollisionMonitor/Fast.lean: from start-up, one
+step of the description (step) for each thing a call hands over, and its
+clockless step (stepNoClock) for each command without a clock reading. What
+a call hands over is read from its bytes by the program;
+request_data_is_read_as_written says what is proved about that.
+clockless_commands_do_not_escape_the_other_guarantees relates sequences with
+clockless commands to sequences without. -/
 def running_program_answers_as_described : Prop :=
   (∀ (b : Builder)
-      (cs : List Call)
+      (rs : List Request)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints : UInt8)
       (points zoneVerts claims : ByteArray)
       (hok : cmOk (cmNew b) = true)
       (hz : b.zones.length ≤ 2 ^ 32),
-    let m := cmOnCmdFast (cs.foldl Call.execFast (cmNew b)) now lx ly lz ax ay az hasPoints points
+    let m := cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints points
       zoneVerts claims
     outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
         (cmOutReportZone m).toNat =
-      (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
+      (step b.cfg (describedState b.cfg rs)
         (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2) ∧
   (∀ (b : Builder)
-      (cs : List Call)
+      (rs : List Request)
+      (lx ly lz ax ay az : UInt64)
+      (hok : cmOk (cmNew b) = true),
+    let m := cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az
+    outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
+        (cmOutReportZone m).toNat =
+      (stepNoClock (describedState b.cfg rs)
+        ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩).2) ∧
+  (∀ (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true),
+    cmPhase (rs.foldl Request.exec (cmNew b)) = phaseCode (describedState b.cfg rs).phase) ∧
+  (∀ (m : Monitor)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints : UInt8)
-      (points zoneVerts claims : ByteArray)
-      (hok : cmOk (cmNew b) = true),
-    (cmOnCmd (cs.foldl Call.exec (cmNew b)) now lx ly lz ax ay az hasPoints points zoneVerts
-        claims).out =
-      (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
-        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2) ∧
-  (∀ (b : Builder) (cs : List Call) (hok : cmOk (cmNew b) = true),
-    cmPhase (cs.foldl Call.exec (cmNew b)) =
-      phaseCode (run b.cfg (State.init b.cfg) (events cs)).1.phase)
+      (points zoneVerts claims : ByteArray),
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
+      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims)
+
+end ROSlean.CollisionMonitor.FFI.Spec
+
+namespace ROSlean.CollisionMonitor.FFI.Spec
+open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
+
+/-- PRIMARY SPEC: The data of a request reaches the description as it was
+written, if the bytes are laid out the agreed way. Proved, for each kind of
+call, what the description is told (Call.events, the term
+running_program_answers_as_described is stated on): (1) a switch request
+with code 0, 1, 2, 3 or 4 is 'set up', 'switch on', 'switch off', 'clean up'
+or 'shut down', and any other code is nothing at all; (2) a scan request
+carries the time given, the stamp given (a negative stamp counts as 0), the
+two range limits given, and the readings in order; (3) a zone-shape request
+carries the zone number, the corners in order (or none if the 'has corners'
+flag is 0) and whether the 'other frame' flag is non-zero; (4) a driving
+command carries the time, the six numbers in the order linear x, y, z,
+angular x, y, z, the positions in order (or none if the 'has positions' flag
+is 0), for each zone its corners or none, and the estimates in order. The
+agreed layout is the encoders in SPEC/DEFS/CollisionMonitor/FFI.lean
+(encodeRanges, encodePairs, encodeZoneVerts, encodeClaims): every number
+least significant byte first, 4 bytes per reading, 8 + 8 bytes per position
+or corner, per zone a 4-byte count followed by its corners with the count
+0xFFFFFFFF for 'none', 8 bytes per estimate. Each number must fit its field
+and a zone must have fewer than 0xFFFFFFFF corners. Not proved: that the
+surrounding C++ program writes the bytes this way (ros/roslean_core tests it
+in test_cm_ffi.cpp), and nothing is said here about bytes laid out any other
+way. A command without a clock reading has no bytes: its six numbers are
+handed over directly. -/
+def request_data_is_read_as_written : Prop :=
+  (Call.events (.lifecycle 0) = [.configure] ∧ Call.events (.lifecycle 1) = [.activate] ∧
+      Call.events (.lifecycle 2) = [.deactivate] ∧ Call.events (.lifecycle 3) = [.cleanup] ∧
+      Call.events (.lifecycle 4) = [.shutdown] ∧
+      ∀ t : UInt8, 4 < t → Call.events (.lifecycle t) = []) ∧
+  (∀ (now : UInt64) (stamp : Int64) (rmin rmax : UInt32) (rs : List Nat)
+      (h : ∀ r ∈ rs, r < 2 ^ 32),
+    Call.events (.scan now stamp rmin rmax (encodeRanges rs)) =
+      [.scan now.toNat
+        { stamp := stamp.toInt.toNat, rangeMin := rmin.toNat, rangeMax := rmax.toNat,
+          beams := rs.map (fun r => { range := r }) }]) ∧
+  (∀ (zone : UInt32) (foreign hasVerts : UInt8) (cs : List Coords)
+      (h : ∀ c ∈ cs, c.1 < 2 ^ 64 ∧ c.2 < 2 ^ 64),
+    Call.events (.shape zone foreign hasVerts (encodePairs cs)) =
+      [.shape zone.toNat (if hasVerts ≠ 0 then some cs else none) (foreign != 0)]) ∧
+  (∀ (now lx ly lz ax ay az : UInt64) (hasPoints : UInt8)
+      (pts : List Coords) (zs : List (Option (List Coords))) (cl : List Nat)
+      (hp : ∀ c ∈ pts, c.1 < 2 ^ 64 ∧ c.2 < 2 ^ 64)
+      (hz : ∀ z ∈ zs, ZoneEntryFits z)
+      (hc : ∀ c ∈ cl, c < 2 ^ 64),
+    Call.events (.cmd now lx ly lz ax ay az hasPoints (encodePairs pts) (encodeZoneVerts zs)
+        (encodeClaims cl)) =
+      [.cmd now.toNat ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩
+        (if hasPoints ≠ 0 then some pts else none) zs cl])
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -197,32 +265,50 @@ namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
 /-- PRIMARY SPEC: Before a command, the program says how much data the answer
-will need: none, zone shapes only, or everything. When it says 'none', the
-answer is the same whatever data is handed over; when it says 'zone shapes
-only', the answer does not depend on the scan positions. It asks for
-everything exactly when the monitor is switched on, the command consists of
-ordinary numbers, the scanner is enabled and a scan is stored that is not too
-old. -/
+will need: none, zone shapes only, or everything. Proved, on the calls the
+robot uses: (1) it always says one of the three; (2) with accepted settings,
+after any sequence of requests, it asks for everything exactly when the
+monitor is switched on, the command consists of ordinary numbers, the scanner
+is enabled and a scan is stored that is not too old (its stamp plus the time
+limit is not before now, or the time limit is 0); (3) a monitor whose
+settings were refused always says 'none'; (4) when it says 'none', the
+command call returns the same whatever data is handed over; (5) when it says
+'zone shapes only', the command call returns the same whatever scan positions
+are handed over. 'Switched on' and 'a scan is stored' are read off the
+description for the same requests (describedState,
+running_program_answers_as_described). Read from the code, not proved:
+'ordinary numbers' is the program's Twist.finite
+(ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
+about it). -/
 def skipping_unneeded_work_changes_nothing : Prop :=
-  (∀ (cfg : Config) (st : State) (now : Nat) (v : Twist),
-    cmdPlan cfg st now v = 0 ∨ cmdPlan cfg st now v = 1 ∨ cmdPlan cfg st now v = 3) ∧
-  (∀ (cfg : Config) (st : State) (now : Nat) (v : Twist),
-    cmdPlan cfg st now v = 3 ↔
-      st.phase = .active ∧ v.finite = true ∧ cfg.sourceEnabled = true ∧
-        ∃ s, st.scan = some s ∧ ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now)) ∧
+  (∀ (m : Monitor) (now lx ly lz ax ay az : UInt64),
+    cmCmdPlan m now lx ly lz ax ay az = 0 ∨ cmCmdPlan m now lx ly lz ax ay az = 1 ∨
+      cmCmdPlan m now lx ly lz ax ay az = 3) ∧
+  (∀ (b : Builder)
+      (rs : List Request)
+      (now lx ly lz ax ay az : UInt64)
+      (hok : cmOk (cmNew b) = true),
+    cmCmdPlan (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az = 3 ↔
+      (describedState b.cfg rs).phase = .active ∧
+        Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ = true ∧
+        b.cfg.sourceEnabled = true ∧
+        ∃ s, (describedState b.cfg rs).scan = some s ∧
+          ¬ (0 < b.cfg.sourceTimeout ∧ s.stamp + b.cfg.sourceTimeout < now.toNat)) ∧
+  (∀ (m : Monitor) (now lx ly lz ax ay az : UInt64) (h : cmOk m = false),
+    cmCmdPlan m now lx ly lz ax ay az = 0) ∧
   (∀ (m : Monitor)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints hasPoints' : UInt8)
       (points points' zoneVerts zoneVerts' claims claims' : ByteArray)
       (h : cmCmdPlan m now lx ly lz ax ay az = 0),
-    cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims =
-      cmOnCmd m now lx ly lz ax ay az hasPoints' points' zoneVerts' claims') ∧
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
+      cmOnCmdFast m now lx ly lz ax ay az hasPoints' points' zoneVerts' claims') ∧
   (∀ (m : Monitor)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints hasPoints' : UInt8)
       (points points' zoneVerts claims : ByteArray)
       (h : cmCmdPlan m now lx ly lz ax ay az = 1),
-    cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims =
-      cmOnCmd m now lx ly lz ax ay az hasPoints' points' zoneVerts claims)
+    cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
+      cmOnCmdFast m now lx ly lz ax ay az hasPoints' points' zoneVerts claims)
 
 end ROSlean.CollisionMonitor.FFI.Spec

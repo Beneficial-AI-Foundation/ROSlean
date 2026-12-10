@@ -143,6 +143,28 @@ def points_tested_are_the_scans_valid_readings : Prop :=
 end ROSlean.CollisionMonitor.Spec
 
 /-!
+## What a new scan changes
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: A scan that arrives while the monitor is set up or switched
+on replaces the stored scan, and nothing else the monitor remembers changes:
+not the stage, the zone shapes, the stop-repeat record, the time the last
+stop began or the status reported last. In any other stage a scan changes
+nothing at all. Nothing is sent for a scan. The scan stored is the one
+received last, whatever its time stamp says. This is about the description;
+running_program_answers_as_described ties the running program to it. -/
+def scan_changes_only_the_stored_scan : Prop :=
+  ∀ (cfg : Config) (st : State) (now : Nat) (s : Scan),
+    step cfg st (.scan now s) =
+      (if st.phase = .inactive ∨ st.phase = .active then { st with scan := some s } else st,
+        .silent)
+
+end ROSlean.CollisionMonitor.Spec
+
+/-!
 ## A caveat: the check can be switched off
 
 This is the behaviour of the original software, kept deliberately. It is not

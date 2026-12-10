@@ -147,11 +147,11 @@ the rule covers it.
 The first part of `running_program_answers_as_described` reads:
 
 ```lean
-let m := cmOnCmdFast (cs.foldl Call.execFast (cmNew b)) now lx ly lz ax ay az hasPoints points
+let m := cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints points
   zoneVerts claims
 outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
     (cmOutReportZone m).toNat =
-  (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
+  (step b.cfg (describedState b.cfg rs)
     (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2
 ```
 
@@ -160,9 +160,14 @@ there are at most 2³² zones.
 
 Read it from the outside in.
 
-- `cs` is any sequence of the four calls the node makes: lifecycle, scan,
-  shape, command. `Call.execFast` performs each with the function that is
-  actually exported.
+- `rs` is any sequence of the five requests the node makes of a running
+  monitor: lifecycle, scan, shape, command, and command without a clock
+  reading (`Request`). `Request.exec` performs each with the function that
+  is actually exported.
+- `describedState b.cfg rs` is the state of the description after the same
+  requests from start-up: `step` for every event a call delivers,
+  `stepNoClock` for every command without a clock reading
+  (`SPEC/DEFS/CollisionMonitor/Fast.lean`).
 - `cmOnCmdFast` is `roslean_cm_on_cmd`, the command call.
 - `cmOutKind`, `cmOutReport`, `cmOutZone`, `cmOutRatio`, `cmOutReportZone`
   are the five queries the C++ makes afterwards. `outputOfCodes` decodes the
@@ -181,7 +186,7 @@ Five smaller theorems sit under this one, all in
 | `stepCmdFast_eq` (`Fast.lean`) | `stepCmdFast` returns the state and the output that `step` returns on the command event, for every configuration, state, time and velocity. Its one assumption is that the function handing over the scan points agrees with the model's conversion to millimetres |
 | `pointAt_eq` (`Fast.lean`) | That assumption holds for the real caller: the point decoded straight from the bytes is the model's point for that coordinate pair |
 | `cmOnCmdFast_eq` (`Fast.lean`) | The exported command call returns the same object as `cmOnCmd`, for every input. It follows from the two rows above. The fast path is therefore not a second implementation to trust |
-| `foldl_exec_run` (`FFI.lean`) | After any sequence of calls on an accepted monitor, the stored state is the one `run` reaches on the delivered events |
+| `foldl_request_run` (`Requests.lean`) | After any sequence of requests on an accepted monitor, clockless commands included, the stored state is `describedState` |
 | `readBack_eq` (`FFI.lean`) | Decoding the five query results gives back the stored output |
 
 ### Link 3: the settings
@@ -200,12 +205,15 @@ command with a stop. Link 2 does not apply to it, and does not need to.
 ### What the command's data stands for
 
 `answer_rule` speaks of `scanPts`, `zoneVerts` and `claims`. In link 2 these
-are decoded from the three byte arrays the C++ passes in. The theorems hold
-for whatever bytes arrive. That the bytes are the scan's points in the
-robot's frame, and the true time to collision, is the C++'s work and is not
-proved
+are decoded from the three byte arrays the C++ passes in, and link 2 holds
+for whatever bytes arrive. `request_data_is_read_as_written` says what the
+decoding gives for bytes laid out the agreed way (little-endian, 4 bytes per
+reading, 16 per position or corner, a count before each zone's corners, 8 per
+estimate): exactly the values written, in order. Two things are the C++'s
+work and are not proved: that it lays the bytes out this way (tested in
+`test_cm_ffi.cpp`), and that the values are the scan's points in the robot's
+frame and the true time to collision
 ([differences.md](collision_monitor/differences.md#what-is-trusted)).
-
 
 
 ## Limits of the connection
@@ -236,13 +244,14 @@ These are the places where the chain is thinner than the strictest possible vers
   link 1  (This is obvious, but Lean does not check it. I believe this is a good choice for readability of the main theorem.)
   The same holds for `answer_rule` and
   `running_program_answers_as_described` in the collision monitor.
-- **Commands without a clock are outside the history.** `roslean_cm_on_cmd_no_clock`
-  is not one of the four calls in `Call`. A call history that contains one is
-  not covered by `foldl_exec_run`. What is proved instead: each such call
-  answers with a stop (`no_clock_means_stop`), and at the level of the model,
-  mixing such commands into a history leaves the other guarantees standing
-  (`clockless_commands_do_not_escape_the_other_guarantees`). The second is
-  stated on `step` and `stepNoClock`, not on the exported functions.
+- **Commands without a clock are in the history, on a description of their
+  own.** `roslean_cm_on_cmd_no_clock` is not an event of `step`; the
+  description handles it with `stepNoClock`. Link 2 covers histories that
+  contain such commands (`Request`, `describedState`), and its second part
+  says the same for the answer to such a command. How those histories relate
+  to runs of `step` alone is
+  `clockless_commands_do_not_escape_the_other_guarantees`, which covers the
+  speed sent and not the status message.
 - **Timeout arithmetic is tested, not proved.** The theorems say which
   timeout values are refused. That an accepted value becomes the same number
   of nanoseconds as upstream computes (`nearest`, `mulE9Trunc`,

@@ -11,8 +11,8 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorDecision`: when a command is let through, slowed down or stopped; when a
     zone is triggered, what a zone demands and which zones a command is tested against; and what follows for one command in any situation: a stop, a slowdown that is strong enough,
     never faster, and never more permissive with more obstacle points.
-  - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data, and which
-    obstacle points the zones are tested against.
+  - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data, which
+    obstacle points the zones are tested against, and what a new scan changes.
   - `CollisionMonitorApproachZones`: an approach zone's estimate can never make the monitor less
     safe.
   - `CollisionMonitorSwitchingOnAndOff`: switched off means silent; zones whose shape arrives
@@ -23,12 +23,14 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorNumberFormats`: special values in the standard number formats are read as
     the standard prescribes.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description
-    says, and settings arrive intact.
+    says after any sequence of requests, bytes laid out the agreed way are read as written, and
+    settings arrive intact.
 
-Six specs here are promoted (a seventh is in Stability): the proofs of other specs use them, so
-by the dependency graph alone they would be secondary. Four are `answer_for_one_command`,
-`stop_for_one_command`, `slowdown_is_strong_enough_for_one_command` and
-`command_while_switched_off_is_dropped`, kept with the primary specs because they are the
+Eight specs here are promoted (a ninth is in Stability): the proofs of other specs use them, so
+by the dependency graph alone they would be secondary. Six are `answer_for_one_command`,
+`stop_for_one_command`, `slowdown_is_strong_enough_for_one_command`,
+`command_while_switched_off_is_dropped`, `scan_changes_only_the_stored_scan` and
+`after_the_clock_returns`, kept with the primary specs because they are the
 simplest statements of what happens to one message. Two are the twist mux's `forwarding_rule`
 and `running_program_follows_the_rule`, which the proofs of
 `out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use

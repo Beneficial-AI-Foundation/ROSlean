@@ -7,6 +7,7 @@ import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Geometry
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Margin
+import PROOF.ROSlean.CollisionMonitor.Requests
 
 /-!
 Each primary spec of `SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput` holds. The proofs are the theorems of the
@@ -23,9 +24,8 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.bad_settings_are_never_accepted :
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
     ROSlean.CollisionMonitor.FFI.Spec.refused_settings_mean_stop :=
-  ⟨@ROSlean.CollisionMonitor.FFI.cm_not_ok_after,
-   @ROSlean.CollisionMonitor.FFI.apply_cmd_of_not_ok,
-   @ROSlean.CollisionMonitor.FFI.apply_out_of_not_ok⟩
+  ⟨@ROSlean.CollisionMonitor.FFI.cm_not_ok_after_requests,
+   @ROSlean.CollisionMonitor.FFI.cm_not_ok_noClock_after_requests⟩
 
 theorem ROSlean.CollisionMonitor.Convert.Proved.which_values_are_refused :
     ROSlean.CollisionMonitor.Convert.Spec.which_values_are_refused :=
@@ -49,7 +49,8 @@ theorem ROSlean.CollisionMonitor.Proved.what_a_valid_reading_is :
 
 theorem ROSlean.CollisionMonitor.Proved.non_numeric_command_is_dropped :
     ROSlean.CollisionMonitor.Spec.non_numeric_command_is_dropped :=
-  @ROSlean.CollisionMonitor.step_cmd_of_not_finite
+  ⟨@ROSlean.CollisionMonitor.step_cmd_of_not_finite,
+   @ROSlean.CollisionMonitor.FFI.noClock_drops_non_numeric⟩
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.far_away_points_change_nothing :
     ROSlean.CollisionMonitor.Margin.Spec.far_away_points_change_nothing :=

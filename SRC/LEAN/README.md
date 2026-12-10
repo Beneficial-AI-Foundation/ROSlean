@@ -51,13 +51,15 @@ change a description in the Lean file and run the script, not the other way
 round.
 
 A primary spec often merges several closely related theorems into one
-statement (a conjunction), so that the list stays readable: 55 primary specs
-cover 150 theorems.
+statement (a conjunction), so that the list stays readable: 57 primary specs
+cover 157 theorems.
 
-Seven of the primary specs are *promoted*: the proofs of other specs use
-them, so by the dependency graph alone they would be secondary. Five speak of
-a single message in an arbitrary situation; they are kept with the primary
-specs because they are the simplest statements of what happens to one message.
+Nine of the primary specs are *promoted*: the proofs of other specs use
+them, so by the dependency graph alone they would be secondary. Seven speak of
+a single message in an arbitrary situation (among them
+`scan_changes_only_the_stored_scan` and `after_the_clock_returns`); they are
+kept with the primary specs because they are the simplest statements of what
+happens to one message.
 The other two are the twist mux's rule and its link to the running program
 (`forwarding_rule`, `running_program_follows_the_rule`), which the proofs of
 `out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.

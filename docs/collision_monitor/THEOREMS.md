@@ -27,6 +27,7 @@ coordinates using TF and floating-point arithmetic.
 | [`FFI.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean) | C interface equivalence and the active-phase fallback for a refused configuration |
 | [`NoClock.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/NoClock.lean) | Invalid clock: zero for finite commands received while active (D15) |
 | [`Fast.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Fast.lean) | The command path that C calls computes the same function as `step` |
+| [`Requests.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean) | Any sequence of the node's requests, commands without a clock included, against the description; the plan query and refused monitors on the exported calls; the round trips of the byte decoders |
 | [`Approach.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Approach.lean) | The claims of approach zones: without approach zones nothing depends on them; a claim of an earlier collision never gives a larger ratio |
 
 Approach zones were added on 2026-12-01 ("Approach zones" below). The line
@@ -635,6 +636,8 @@ applies**: not `cm_readBack_after`, `cm_out_after`, `run_stop`,
 `run_withheld_last_published_zero`, `reachable_inv`; also not on the
 stretches without such commands. What does apply:
 
+- the end-to-end theorems stated on mixed histories
+  (`cm_readBack_after_requests`, "Any sequence of requests" below);
 - every theorem about one step from an arbitrary state, and every trace
   theorem stated from an arbitrary state (`noClock_state`: only `prevZero`
   and `prevReport` change);
@@ -668,6 +671,29 @@ stretches without such commands. What does apply:
 
 Not proved, and trusted: *when* the node has no valid clock reading.
 That is decided in C++, by the sign of `sec` in the `/clock` message.
+
+### Any sequence of requests, commands without a clock included
+
+[`Requests.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean) puts the two together
+(added on 2026-12-10, review 2). A
+[`Request`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Fast.lean) is one of
+the four calls of `Call` or a command without a clock reading: all the
+exported calls that change a monitor. `describedState cfg rs` is the state
+of the description after the requests `rs` from start-up: `step` for every
+event of a call, `stepNoClock` for every command without a clock reading.
+The primary specs `running_program_answers_as_described`,
+`refused_settings_mean_stop`, `no_clock_means_stop`,
+`skipping_unneeded_work_changes_nothing` and
+`request_data_is_read_as_written` are stated on these.
+
+| Theorem | Statement |
+| --- | --- |
+| [`cm_readBack_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L108), [`cm_readBack_noClock_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L132), [`cm_phase_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L150), [`foldl_request_run`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L68) | **End to end, for every history the node can produce.** Create a monitor from a builder that is ok, make any sequence of requests, then deliver a command with a clock reading (the exported `cmOnCmdFast`, at most 2³² zones) or without one (`cmOnCmdNoClock`). The five numbers read back determine the output of `step`, respectively `stepNoClock`, in `describedState`. The phase read back is that of `describedState`. |
+| [`cm_not_ok_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L217), [`cm_not_ok_noClock_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L234), [`foldl_request_phase`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L202) | **Fail closed, on both command calls.** If the builder is not ok, both command calls answer kind 4 if `describedState` is in the active phase and kind 0 otherwise, after any requests. The phase of a monitor, ok or not, follows the lifecycle requests. |
+| [`cm_noClock_kind_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L253) | With an ok builder, after any requests, the clockless call reads back kind 4 iff `describedState` is active and the command is finite, and kind 0 iff not. |
+| [`noClock_handled`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L271), [`noClock_not_handled`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L278), [`noClock_drops_non_numeric`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L289) | The exact effect of `stepNoClock`: a handled command sets `prevZero := false` and `prevReport := source` and changes nothing else; one that is not handled changes nothing and is silent. |
+| [`cmCmdPlan_cases`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L295), [`cmCmdPlan_three_after_requests`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L313), [`cmCmdPlan_of_refused`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L304), [`cmOnCmdFast_of_plan_zero`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L327), [`cmOnCmdFast_of_plan_one`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L336) | **The plan query, on the exported calls.** `cmCmdPlan` is 0, 1 or 3; for an ok builder after any requests it is 3 iff `describedState` is active, the command is finite, the source is enabled and a scan is stored that is not too old; it is 0 for a monitor that is not ok; with plan 0 `cmOnCmdFast` returns the same for any data, with plan 1 for any scan coordinates. |
+| [`events_lifecycle`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L385), [`events_scan_encoded`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L396), [`events_shape_encoded`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L406), [`events_cmd_encoded`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L415), [`decodeClaims_encodeClaims`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Requests.lean#L376) | **What each call tells the description, for bytes written the agreed way.** For arrays built by the spec-side encoders (`encodeRanges`, `encodePairs`, `encodeZoneVerts`, `encodeClaims` in `SPEC/DEFS/CollisionMonitor/FFI.lean`), `Call.events` is the event that carries exactly the values encoded. That the shim writes the bytes this way is tested (`test_cm_ffi.cpp`), not proved. |
 
 ### The command path that C calls
 
@@ -713,13 +739,14 @@ Two limits of these theorems:
   [differences.md](differences.md#what-is-trusted); tested in `smoke_transforms` and by the scenarios
   of `scenario_nav2.py`). The model checks the number of pairs and of
   vertices, and nothing else about them.
-- **Commands without a clock reading are not in `Call`.** `cmOnCmdNoClock`
-  is not an event of the model; a sequence of calls that contains such
-  commands is not covered by `foldl_exec_run`, and after the first processed
-  one no theorem stated from start-up applies as it stands. What holds is
-  `mixed_from_init` on the model's states ("A command without a clock
-  reading"); it is not lifted to the exported functions: there is no
-  "`cm_readBack_after` for mixed sequences of calls".
+- **Commands without a clock reading are not in `Call`, but they are in
+  `Request`.** `cmOnCmdNoClock` is not an event of the model; a sequence of
+  calls that contains such commands is not covered by `foldl_exec_run`, and
+  after the first processed one no theorem stated from start-up on `run`
+  applies as it stands. The end-to-end theorems for such sequences are
+  `cm_readBack_after_requests` and its companions ("Any sequence of
+  requests"), stated on `describedState`; `mixed_from_init` relates that
+  state to a run of `step` alone.
 - **Zone names are the shim's.** A report carries a zone index; the name in
   the state message is the shim's table, and that names are distinct
   and none is `invalid source` or empty (ND5) is checked in C++ when the

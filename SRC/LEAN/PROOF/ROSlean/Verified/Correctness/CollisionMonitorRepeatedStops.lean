@@ -2,6 +2,7 @@ import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.NoClock
+import PROOF.ROSlean.CollisionMonitor.Requests
 
 /-!
 Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
@@ -22,13 +23,13 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop :
     ROSlean.CollisionMonitor.FFI.Spec.no_clock_means_stop :=
   ⟨@ROSlean.CollisionMonitor.noClock_velocity_isStop,
    @ROSlean.CollisionMonitor.noClock_processed_iff,
-   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_kind,
-   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_kind_cases⟩
+   @ROSlean.CollisionMonitor.FFI.cm_noClock_kind_after_requests⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.after_the_clock_returns :
     ROSlean.CollisionMonitor.FFI.Spec.after_the_clock_returns :=
-  ⟨@ROSlean.CollisionMonitor.velocity_after_noClock,
-   @ROSlean.CollisionMonitor.inv_noClock,
+  ⟨@ROSlean.CollisionMonitor.FFI.noClock_handled,
+   @ROSlean.CollisionMonitor.FFI.noClock_not_handled,
+   @ROSlean.CollisionMonitor.velocity_after_noClock,
    @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_keeps⟩
 
 theorem ROSlean.CollisionMonitor.Proved.clockless_commands_do_not_escape_the_other_guarantees :

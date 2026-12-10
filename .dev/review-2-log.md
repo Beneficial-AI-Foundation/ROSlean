@@ -12,7 +12,7 @@ this repository, so every accepted replacement is proved again here.
 1. Mux settings path (the "most damaging" gap): **done, closed by the user on 10 December 2026**
 2. The reading rule (must every spec itself reach the exported calls?): **done**
 3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, closed by the user on 10 December 2026**
-4. Clockless command and scan effects on state; the collision monitor bridge: **decided, to implement**
+4. Clockless command and scan effects on state; the collision monitor bridge: **done (implemented in the cloud session; independent review recorded below)**
 5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
 6. Settings acceptance (refused values, time-limit scale, "recorded as given")
 7. Geometry (polygon sign, interior, zones bounded from above, rounding direction)
@@ -750,7 +750,7 @@ that ties each named helper to the stored bits.
 
 ## Group 4: the clockless command, what a scan leaves alone, the bridge
 
-**Status:** decided by the user on 10 December 2026; not yet implemented.
+**Status:** decided by the user on 10 December 2026; implemented the same day in the cloud session (see "What changed" below).
 
 **Gaps (from the review), and whether I agree.**
 
@@ -805,6 +805,113 @@ Expected count: 55 → 57 primary specs.
 
 **Deferred.** The clockless stop being sent with the scan check off
 (`with_the_check_off_scan_data_never_causes_a_stop`): group 8.
+
+**What changed (implementation).** The proofs written on the user's machine
+were never pushed, so everything was proved again here.
+
+- *New spec-side definitions* (`SPEC/DEFS/CollisionMonitor/Fast.lean`):
+  `Request` (one of the four calls of `Call`, or a command without a clock
+  reading), `Request.exec` (the exported function for each), `Request.told`
+  (what the description is told: the call's events, or a clockless command
+  with the six numbers), `describedState cfg rs` (the description's state
+  after the requests from start-up). `encodeClaims` in
+  `SPEC/DEFS/CollisionMonitor/FFI.lean`.
+- *New proof file* `PROOF/ROSlean/CollisionMonitor/Requests.lean`.
+- `running_program_answers_as_described` (gap 1): four conjuncts over any
+  `rs : List Request`: (1) read-back of `cmOnCmdFast` = `step` on
+  `describedState`; (2) read-back of `cmOnCmdNoClock` = `stepNoClock` on
+  `describedState`; (3) the phase; (4) `cmOnCmdFast = cmOnCmd` on every
+  monitor. The old statement over `List Call` is gone (it is the special case
+  without clockless requests).
+- `request_data_is_read_as_written` (gap 4, new primary): for byte arrays
+  built by the spec-side encoders, `Call.events` of each of the four calls is
+  the event carrying exactly the values encoded; lifecycle codes 0–4 and
+  "any other code is nothing". Stated on `Call.events`, the term the bridge
+  is built from (checklist 1). The docstring gives the layout in words, names
+  the encoders' file, and says the C++ side is tested, not proved.
+- `scan_changes_only_the_stored_scan` (gap 2, new primary): the statement of
+  the former secondary spec `step_scan`, which is removed (one theorem cannot
+  be the proof of two specs). It is promoted: four secondary proofs use it.
+- `after_the_clock_returns` (gap 2): the `Inv` conjunct is replaced by two:
+  a handled clockless command gives exactly
+  `{ st with prevZero := false, prevReport := .source }`; one that is not
+  handled gives `(st, .silent)`. Docstring: (3) is about the first command
+  after a *handled* clockless command (the review's point that after an
+  unhandled one a stop may still be withheld).
+- `skipping_unneeded_work_changes_nothing` (gap 3): on `cmCmdPlan` and
+  `cmOnCmdFast`. The "asks for everything exactly when" conjunct is stated
+  for the program after any requests, with "switched on" and "a scan is
+  stored" read off `describedState` (not off a monitor's fields, checklist
+  1). New conjunct: a refused monitor always says 'none'.
+- `refused_settings_mean_stop` (gap 3): two conjuncts, on `cmOnCmdFast` and
+  `cmOnCmdNoClock`, after any requests, with "switched on" =
+  `describedState`'s phase (a refused monitor follows lifecycle requests;
+  `foldl_request_phase`).
+- `no_clock_means_stop` (gap 3): the two conjuncts on an arbitrary monitor
+  are replaced by one for accepted settings after any requests: kind 4 iff
+  (switched on and ordinary numbers), kind 0 iff not.
+- `non_numeric_command_is_dropped` (gap 3): "With accepted settings"; second
+  conjunct for the clockless step. Both on the description; the docstring
+  points to the bridge and to `refused_settings_mean_stop`.
+- `clockless_commands_do_not_escape_the_other_guarantees`: docstring only.
+  It now says what the replacement is (off and on again for a handled
+  command, nothing otherwise) and that the status message is not covered.
+
+**Conjuncts dropped, and what they were for (checklist 2).**
+
+- `refused_settings_mean_stop`, old conjuncts 2 and 3 (on `Monitor.apply`):
+  "a refused monitor in the active phase answers a command event with a
+  stop" and "every event's output is silent or a stop". They covered a
+  monitor in an arbitrary state and the outputs of scan, shape and lifecycle
+  events. Dropped because `Monitor.apply` is a helper, the node reads the
+  output only after a command call, and the new conjuncts give the exact
+  answer for both command calls after any requests.
+- `no_clock_means_stop`, old conjuncts 3 and 4 (any monitor: active and
+  finite gives kind 4; kind is 0 or 4). They covered refused monitors and
+  monitors not made by `cmNew`. The refused case is now exact in
+  `refused_settings_mean_stop`; a monitor not made by `cmNew` does not occur.
+- `after_the_clock_returns`, the `Inv` conjunct: it let theorems with the
+  hypothesis `Inv` apply after a clockless command. The exact effect is
+  stronger for a reader; `inv_noClock` stays in the proof library.
+- `skipping_unneeded_work_changes_nothing`, the two conjuncts on the helper
+  `cmdPlan`: replaced by the same facts on the exported query.
+
+**Secondary specs removed** because no spec's proof uses them any more (the
+theorems stay in the proof library): `cm_readBack_after`, `execFast_eq`,
+`foldl_exec_not_ok`, `foldl_exec_cfg`, `foldl_exec_run`; and `step_scan`,
+now the primary `scan_changes_only_the_stored_scan`.
+
+**Counts.** 57 primary specs (9 promoted: `scan_changes_only_the_stored_scan`
+and `after_the_clock_returns` are new), 157 parts, 185 secondary.
+
+**Program functions left in the changed statements, and where each is
+described (checklist 3).** `cmNew`, `Builder.cfg`, `cmOk`:
+`settings_are_recorded_as_given`. `cmOutKind` and the other four queries,
+`outputOfCodes`: the bridge itself decodes them (spec-side `outputOfCodes`).
+`cmdEvent`: `request_data_is_read_as_written`. `Twist.finite`:
+`ordinary_number_means_neither_infinite_nor_not_a_number` (docstrings point
+to it). `step`, `stepNoClock`: the description. `cmOnCmd` (bridge, conjunct
+4): test-only; the docstring says so.
+
+**Tooling note.** `DEPENDENCY_GRAPH.md` and `.dot` are now regenerated from
+`dependencies.json` by `.dev/gen_dependency_graph.py` (the header of the
+`.md` is kept by hand). Run on the old `dependencies.json` it reproduced the
+committed files except for three stale spots in them (two node colours, one
+missing "→" line).
+
+**For the user to confirm.**
+
+- `site/details.html` ("The code that runs") still says the end-to-end
+  theorem's history excludes no-clock commands, and links to `main`. Left
+  alone because the site points at `main`; to update when this branch is
+  merged.
+- Conjunct (4) of the bridge (`cmOnCmdFast = cmOnCmd`) is kept as decided,
+  although only tests call `cmOnCmd`. If "only state what is needed" should
+  win, it can go.
+- The five unused end-to-end theorems of the old bridge (`cm_out_after`,
+  `cm_readBack_after`, `cm_readBack_after_fast`, `cm_phase_after`,
+  `cm_not_ok_after`) are kept in the proof library because
+  `docs/collision_monitor/THEOREMS.md` and the site cite them.
 
 ## Standing instruction for the rest of the walkthrough (user, 10 December 2026)
 

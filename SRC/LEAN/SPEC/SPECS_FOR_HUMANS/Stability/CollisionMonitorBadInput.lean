@@ -82,30 +82,32 @@ namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
 /-- PRIMARY SPEC: A monitor whose settings were refused never lets a command
-through and never merely slows one. While it is switched on it answers every
-command with a stop, and otherwise it sends nothing. This holds after any
-sequence of events and whatever the command or the scan contains. -/
+through and never merely slows one. Proved, for the two command calls the
+robot uses, after any sequence of requests and whatever the command, the scan
+or the other data contain: (1) a driving command is answered with 'send zero'
+if the monitor is switched on and with 'send nothing' otherwise; (2) the same
+for a driving command that arrives while the clock cannot be read. 'Switched
+on' is the stage the description is in for the same requests (describedState
+in SPEC/DEFS/CollisionMonitor/Fast.lean): a refused monitor follows the
+switch requests like an accepted one. Not proved, done by the C++ node: the
+node is written to fail its set-up step for such a monitor, so it is never
+switched on; this is the safeguard if it were. -/
 def refused_settings_mean_stop : Prop :=
   (∀ (b : Builder)
-      (cs : List Call)
+      (rs : List Request)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints : UInt8)
       (points zoneVerts claims : ByteArray)
       (hok : cmOk (cmNew b) = false),
-    cmOutKind (cmOnCmd (cs.foldl Call.exec (cmNew b)) now lx ly lz ax ay az hasPoints points
-        zoneVerts claims) =
-      if (cs.foldl Call.exec (cmNew b)).st.phase = .active then 4 else 0) ∧
-  (∀ (m : Monitor)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (h : m.ok = false)
-      (hp : m.st.phase = .active),
-    (m.apply (.cmd now v scanPts zoneVerts claims)).out = .answer (some .stopSource) none) ∧
-  (∀ (m : Monitor) (e : Event) (h : m.ok = false),
-    (m.apply e).out = .silent ∨ (m.apply e).out = .answer (some .stopSource) none)
+    cmOutKind (cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints
+        points zoneVerts claims) =
+      if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+  (∀ (b : Builder)
+      (rs : List Request)
+      (lx ly lz ax ay az : UInt64)
+      (hok : cmOk (cmNew b) = false),
+    cmOutKind (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) =
+      if (describedState b.cfg rs).phase = .active then 4 else 0)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -226,11 +228,19 @@ A driving command is six numbers (speeds along and around three axes).
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: In any situation, a driving command in which any of the six
-numbers is infinite or 'not a number' changes nothing the monitor remembers,
-and nothing is sent for it. -/
+/-- PRIMARY SPEC: With accepted settings, in any situation, a driving
+command in which any of the six numbers is infinite or 'not a number' changes
+nothing the monitor remembers, and nothing is sent for it. Proved for the
+description: (1) for a command with a clock reading; (2) for a command that
+arrives while the clock cannot be read. running_program_answers_as_described
+ties the running program to the description for both. With refused settings
+this does not hold: a switched-on monitor answers every command with a stop
+(refused_settings_mean_stop). Read from the code, not proved: 'infinite or
+not a number' is the program's Twist.finite
+(ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
+about it). -/
 def non_numeric_command_is_dropped : Prop :=
-  ∀ (cfg : Config)
+  (∀ (cfg : Config)
       (st : State)
       (now : Nat)
       (v : Twist)
@@ -238,7 +248,8 @@ def non_numeric_command_is_dropped : Prop :=
       (zoneVerts : List (Option (List Coords)))
       (claims : List Nat)
       (h : v.finite = false),
-    step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent)
+    step cfg st (.cmd now v scanPts zoneVerts claims) = (st, .silent)) ∧
+  (∀ (st : State) (v : Twist) (h : v.finite = false), stepNoClock st v = (st, .silent))
 
 end ROSlean.CollisionMonitor.Spec
 
