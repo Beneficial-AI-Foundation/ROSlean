@@ -119,7 +119,12 @@ refused. A time limit is accepted only if it is an ordinary number, not
 negative (minus zero is allowed), and below 9.2 billion seconds; the scanner's
 time limit is refused whenever the general one is, or its own if it has one. A
 required number of points is accepted exactly when it fits a 32-bit whole
-number, and a negative one then counts as 0. -/
+number, and a negative one then counts as 0. Read from the code, not proved:
+'ordinary number', 'negative' and 'below 9.2 billion' are taken here with the
+program's own functions for stored numbers (F32.finite, F64.finite, F64.neg,
+F64.mant, and val64 in SPEC/DEFS/CollisionMonitor, which is built from them).
+That these read a number as the floating-point standard prescribes has to be
+checked by reading them. -/
 def which_values_are_refused : Prop :=
   (∀ (x y : UInt32),
     vertexOfRaw x y = none ↔ F32.finite x.toNat = false ∨ F32.finite y.toNat = false) ∧

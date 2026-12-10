@@ -31,6 +31,13 @@ rounded. These specs say that the rounding never causes an obstacle to be
 missed: every zone is treated as very slightly larger than drawn, never
 smaller.
 
+A caveat on how numbers are read. These specs compare the whole millimetres
+with "the number that was handed over". That number is taken with the
+program's own functions for the sign and size of a stored floating-point
+number (`sval64`, `val64`, `val32` in `SPEC/DEFS/CollisionMonitor`). That those
+functions follow the floating-point standard is read from the code, not
+proved; each spec below says so where it applies.
+
 Link to the running program: `running_program_answers_as_described`.
 -/
 
@@ -46,7 +53,14 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 /-- PRIMARY SPEC: If an obstacle point lies strictly inside a circular zone as
 configured, calculated exactly, the monitor counts it as inside. This still
 holds if the position the monitor is given is off by up to half a millimetre
-in each direction from the true one. -/
+in each direction from the true one.
+Read from the code, not proved: the number that a stored value stands for is
+taken here with the program's own functions for the sign and size of a
+64-bit number (sval64 and val64 in SPEC/DEFS/CollisionMonitor, built from
+F64.neg, F64.mant, F64.shift and F64.bias). That these read a number as the
+floating-point standard prescribes has to be checked by reading them; the one
+part that is proved is that the size before scaling agrees with the specs'
+own definition (ordinary_number_means_neither_infinite_nor_not_a_number). -/
 def circle_never_misses_an_obstacle : Prop :=
   (∀ (br bx by' r : Nat)
       (hr : radiusMm br = some r)
@@ -80,7 +94,14 @@ true edge counts as inside. This also holds when the positions handed to the
 monitor differ slightly from the true ones (by up to 1/25 mm when the shape
 arrives while running, 2/25 mm for a fixed shape). Not proved: that a point
 well inside a polygon can only come to be counted as outside by first crossing
-this covered edge; that step is argued in the project's documents. -/
+this covered edge; that step is argued in the project's documents.
+Read from the code, not proved: the number that a stored value stands for is
+taken here with the program's own functions for the sign and size of a
+64-bit number (sval64 and val64 in SPEC/DEFS/CollisionMonitor, built from
+F64.neg, F64.mant, F64.shift and F64.bias). That these read a number as the
+floating-point standard prescribes has to be checked by reading them; the one
+part that is proved is that the size before scaling agrees with the specs'
+own definition (ordinary_number_means_neither_infinite_nor_not_a_number). -/
 def polygon_edge_is_covered_by_a_safety_margin : Prop :=
   (∀ (δ : ℝ)
       (hδ0 : 0 ≤ δ)
@@ -207,7 +228,18 @@ at most half a millimetre. A corner of a polygon received on a topic, if after
 rounding it is at most 999,997 mm from the origin along each axis, came from
 ordinary numbers and moved by at most half a millimetre along each axis. A
 circle's radius is taken without its sign, never exceeds the cap, and exceeds
-the configured radius by less than 2 mm. -/
+the configured radius by less than 2 mm.
+Read from the code, not proved: the number that a stored value stands for is
+taken here with the program's own functions for the sign and size of a
+64-bit number (sval64 and val64 in SPEC/DEFS/CollisionMonitor, built from
+F64.neg, F64.mant, F64.shift and F64.bias). That these read a number as the
+floating-point standard prescribes has to be checked by reading them; the one
+part that is proved is that the size before scaling agrees with the specs'
+own definition (ordinary_number_means_neither_infinite_nor_not_a_number).
+The same goes for the 32-bit numbers of configured corners (val32, built from
+F32.mant, F32.shift and F32.bias), of which no part is proved, and for the
+sign test (F64.neg) and the 'not a number' test (F64.isNaN) that this spec
+uses directly. -/
 def rounding_errors_are_small_and_cautious : Prop :=
   (∀ (b : Nat) (hlt : (coordMm b).natAbs < coordLimit),
     val64 b * 1000 < |((coordMm b : ℤ) : ℝ)| + 1) ∧
