@@ -30,6 +30,8 @@ laser readings that are not numbers, commands that are not numbers, settings
 that make no sense, and raw data of the wrong size. In each case the monitor
 ignores the broken part or falls back to stopping the robot; it never lets
 broken input loosen its decision.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!

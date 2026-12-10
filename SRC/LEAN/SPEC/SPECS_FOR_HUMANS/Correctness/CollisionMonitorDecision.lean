@@ -26,6 +26,8 @@ least a set number of the scan's obstacle points lie inside it. A *stop zone*
 then demands a stop, a *slowdown zone* a slowdown by its factor (a number from
 0 up to, but not including, 1), and an *approach zone* limits speed according
 to how soon a collision is expected.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!
@@ -306,7 +308,9 @@ on, the command consists of ordinary numbers, the scan data is usable, no zone
 is triggered and every approach zone is told 'no collision expected', then the
 decision is to let the command through. A command that is not zero is then
 always sent unchanged; a command that is itself zero is sent too, unless zero
-speed has already been called for longer than the stop-repeat time. -/
+speed has already been called for longer than the stop-repeat time. A command
+is zero when its forward, sideways and turning speeds are all zero
+(zero_means_plus_or_minus_zero); its other three components do not count. -/
 def clear_surroundings_for_one_command : Prop :=
   (∀ (cfg : Config)
       (st : State)

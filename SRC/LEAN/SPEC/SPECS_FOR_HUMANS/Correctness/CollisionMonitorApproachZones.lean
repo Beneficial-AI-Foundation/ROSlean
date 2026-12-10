@@ -30,6 +30,8 @@ program estimates how much the robot must slow down to keep a set time away
 from a collision, and hands that estimate over as a factor between 0 and 1 (1
 meaning 'no collision expected'). The estimate is computed outside the
 verified part, so these specs say what holds *whatever* estimate arrives.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!

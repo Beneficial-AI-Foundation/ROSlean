@@ -30,6 +30,8 @@ monitor keeps sending 'zero' for a configured *stop-repeat time* and then
 falls silent, as the original software does, until movement is called for
 again. The monitor also needs the time of day to judge how old a scan is;
 occasionally the clock cannot be read.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!

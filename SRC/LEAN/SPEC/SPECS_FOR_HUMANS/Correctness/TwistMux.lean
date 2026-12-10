@@ -13,6 +13,8 @@ source at a time. Every source has a *priority* (a number; higher wins) and
 may have a *time limit* after which, if it has been silent, it is considered
 stale. A *lock* is an on/off signal with a priority of its own, for example an
 emergency-stop button: while it is on, sources of lower priority are blocked.
+
+Link to the running program: `running_program_follows_the_rule`.
 -/
 
 /-!
@@ -31,11 +33,14 @@ of the configured sources and its priority is above zero. (2) No engaged lock
 has a priority above the source's. A lock is engaged if its latest message
 said 'on', or if it has a time limit and has been silent for longer than that.
 (3) Every other source that is still fresh has a lower priority, or the same
-priority and a later place in the list of sources. A source is fresh if it has
-no time limit, or its latest command is no older than its time limit. A source
-or lock that has not yet sent anything counts as having last spoken at time 0,
-the start. Only the latest message of each source and lock matters, and
-nothing is assumed about the clock running forwards. -/
+priority and a later place in the list of sources (the set-up order, see
+settings_keep_their_order). A source is fresh if it has no time limit, or its
+latest command is no older than its time limit. Priorities are those in use: a
+priority above 255 counts as 255. A source or lock that has not yet sent
+anything counts as having last spoken at clock time 0, the clock's zero, which
+need not be the moment the node started. Only the latest message of each
+source and lock matters, and nothing is assumed about the clock running
+forwards. -/
 def forwarding_rule : Prop :=
   ∀ (cfg : Config) (es : List Event) (i t : Nat),
     (step cfg (run cfg (State.init cfg) es).1 (.input i t)).2 = true ↔
@@ -115,8 +120,9 @@ namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux
 
 /-- PRIMARY SPEC: A command is not passed on while another source with a
-higher priority is still fresh, or while an earlier-listed source with the
-same priority is still fresh. -/
+higher priority is still fresh, or while a source with the same priority that
+comes earlier in the list of sources (the set-up order, see
+settings_keep_their_order) is still fresh. -/
 def stronger_fresh_source_wins : Prop :=
   (∀ (cfg : Config)
       (es : List Event)

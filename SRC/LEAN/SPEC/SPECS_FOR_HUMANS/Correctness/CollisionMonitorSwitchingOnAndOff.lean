@@ -29,6 +29,8 @@ to how soon a collision is expected. Like other parts of the robot, the
 monitor is taken through stages: set up, switched on (active), switched off
 again, reset, shut down. Some zones get their shape from messages that arrive
 while the robot runs.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!

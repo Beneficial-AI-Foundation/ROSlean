@@ -29,6 +29,8 @@ to how soon a collision is expected. To use a scan, the monitor needs it to be
 recent, and needs the position of each reading relative to the robot; those
 positions are worked out by the surrounding program and handed over with every
 command.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!
@@ -46,7 +48,11 @@ on and the command made of ordinary numbers: if the scanner check is on and no
 scan is stored, or the stored scan is older than the time limit (whatever
 positions the command carries), or the command carries no usable positions for
 it (whatever scan is stored), then a stop is called for and sent, unless zero
-speed has already been called for longer than the stop-repeat time. -/
+speed has already been called for longer than the stop-repeat time. Two
+details, both as in the original: the time limit counts in whole nanoseconds,
+so a positive setting below one nanosecond counts as 0 and switches the check
+off; and a scan stamped in the future is not too old until its stamp plus the
+time limit has passed. -/
 def unusable_scan_data_for_one_command : Prop :=
   (∀ (cfg : Config)
       (st : State)

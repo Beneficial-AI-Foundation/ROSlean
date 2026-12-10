@@ -192,3 +192,23 @@ the compiled program. [From the main theorems to the running
 code](docs/FROM_THEOREMS_TO_CODE.md) shows, link by link, how a statement
 about that description becomes a statement about what the C++ node reads back
 from the library, which links are proved, and which are trusted.
+
+A spec about the description does not repeat the link to the program. The
+link is a spec of its own, stated once per node, and each spec file names it
+in one line at the end of its header:
+
+| Node | Link to the running program | What it says |
+| --- | --- | --- |
+| Twist mux | `running_program_follows_the_rule` | After any sequence of calls to the two exported functions, the decision the program reports is the description's decision for the same messages. `settings_keep_their_order` adds which sources and locks that description has. |
+| Collision monitor | `running_program_answers_as_described` | With accepted settings, after any sequence of requests, the answer and the stage the program reports are the description's for the same events. `settings_are_recorded_as_given` adds which settings that description has. |
+
+So a spec such as `forwarding_rule` or `answer_rule` is read together with
+its node's link: the rule holds for the description, and the program reports
+what the description says. A spec that already speaks of the program's own
+calls (for example `unreasonable_settings_made_harmless`,
+`no_clock_means_stop`, `refused_settings_mean_stop`) needs no link.
+
+The collision monitor's link covers requests that come with a clock reading.
+A command that arrives while the clock cannot be read is a separate call,
+covered by `no_clock_means_stop`, `after_the_clock_returns` and
+`clockless_commands_do_not_escape_the_other_guarantees`.
