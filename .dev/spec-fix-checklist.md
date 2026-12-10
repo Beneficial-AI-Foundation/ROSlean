@@ -18,6 +18,12 @@ same review `f32Value` and `what_a_valid_reading_is` were rewritten on the
 bit pattern; the user had them reverted to the helper form with a
 disclosure.)
 
+**Three levels, do not mix them up.** (1) Stated by a primary spec. (2) Proved
+in the proof library but stated by no spec (for example `isNaN_iff`). (3) Only
+read from the code. Before writing "not proved" about a helper, search the
+proof library for a theorem about it; if one exists, say "proved in the proof
+library (name), not part of a primary spec".
+
 Written after the review of the group 1 fix (review 2, `review-2-log.md`).
 Go through it before committing any change to a primary spec.
 

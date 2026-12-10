@@ -11,8 +11,8 @@ this repository, so every accepted replacement is proved again here.
 
 1. Mux settings path (the "most damaging" gap): **done, closed by the user on 10 December 2026**
 2. The reading rule (must every spec itself reach the exported calls?): **done**
-3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, commit `2a85076`; waiting for the user to close it**
-4. Clockless command and scan effects on state; the collision monitor bridge
+3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, closed by the user on 10 December 2026**
+4. Clockless command and scan effects on state; the collision monitor bridge: **in discussion**
 5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
 6. Settings acceptance (refused values, time-limit scale, "recorded as given")
 7. Geometry (polygon sign, interior, zones bounded from above, rounding direction)
@@ -713,3 +713,37 @@ unpinned functions. Three are now described by primary specs
 (`sourcePoints`, `liveConfig`, `Zone.triggered`). The fourth, `F32.isNaN`
 inside `validBeam`, is disclosed, not pinned: a wrong `F32.isNaN` would still
 leave `what_a_valid_reading_is` true.
+
+### `isNaN_iff`: proved in the library, not in a spec (user question)
+
+**Status:** done, commit `32e554c`.
+
+**Question (user).** `Bits.lean` has a theorem `isNaN_iff`. How does it
+relate to the discussion?
+
+**Answer.** It states `F32.isNaN b = true ↔ 0x7F800000 < b % 0x80000000`,
+the fact the review wanted pinned. It is proved in the library, but no
+primary or secondary spec states it and no other proof uses it. So the
+review's `F32.isNaN` mutant does break the build; the review counted only the
+50 spec statements. And my disclosure in `what_a_valid_reading_is` ("not
+proved: 'not a number' is the program's own test") was wrong.
+
+**Decision (user).** Option A: correct the docstring only (not: lift the
+theorem into a spec). Check the other disclosures for the same mistake.
+
+**What changed.** The docstring of `what_a_valid_reading_is` now says that
+what `F32.isNaN` tests is proved in the proof library (`isNaN_iff`) but is
+not part of a primary spec; "read from the code, not proved" remains for
+`F32.neg` and `F32.mag` in `f32Value`.
+
+**Check of the other disclosures.** Searched the proof library for a theorem
+that ties each named helper to the stored bits.
+
+- `F64.mant`, `F64.shift`: `mant_shift_eq_magVal`, which is part of a primary
+  spec; the disclosures already say so.
+- `F64.neg`, `F64.bias`, `F64.finite`, `F64.isNaN`, `F32.finite`, `F32.mant`,
+  `F32.shift`, `F32.bias`, `F32.neg`, `F32.mag`: no such theorem. They appear
+  only as hypotheses or inside proofs. The disclosures stand.
+- Close but not the same: `isFinite_iff` (a secondary spec) is about
+  `F64.isFinite`, a second function written like `F64.finite`; no theorem
+  says the two agree, so `F64.finite` stays "read from the code".
