@@ -238,6 +238,44 @@ speak of the program's calls directly; each docstring sentence has a conjunct
 of the same generality. `scripts/build_all.sh --skip-ros --skip-playground`
 passes (axioms ok for 50 specs).
 
+### Docstring and content of `settings_keep_their_order` (user feedback)
+
+**Status:** done, commit `38b7e2a`. Group 1 stays open until the user says it
+is done.
+
+**Feedback 1 (user).** The docstring is confusing: it does not make clear what
+is not proved (done by C++), and it lists conditions that the Lean does not
+state explicitly but only through helper definitions. Name the properties,
+then refer to the helper so that a reader can check it there.
+
+**Feedback 2 (user).** "Where are all those properties of `configOf` proven?"
+Answer: nowhere. The spec proved one equation, `cfg = configOf (sourcesOf s)
+(locksOf s)`; the listed properties were a reading of three definitions. A
+wrong `configOf` with matching code would keep the theorem true.
+
+**Options offered.** (1) say so honestly in the docstring; (2) prove the
+properties as conjuncts in elementary terms; (3) inline the explicit
+configuration. **Decision (user): option 2.**
+
+**What changed.** `settings_keep_their_order` now has four conjuncts:
+
+1. Before any set-up call the mux holds no source and no lock.
+2. For any set-up calls `s` and any `p t`: after `s ++ [addInput p t]` the
+   sources are those after `s` plus exactly one handle `h` at the end, the
+   locks are unchanged, and `h` satisfies: `p < 0 → priority 0`;
+   `0 ≤ p ≤ 255 → priority p`; `255 < p → priority 255`;
+   `t < 0 → time limit 0`; `0 ≤ t → time limit t`.
+3. The same for `addLock`, with sources and locks swapped.
+4. The one-formula form used by the other specs:
+   `(muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s)`.
+
+Conjuncts 1–3 name no spec-side definition except `builderAfter`; together
+with 4 they pin `configOf (sourcesOf s) (locksOf s)` by proof. Docstring:
+five numbered proved things, then the three unproved C++ steps.
+`running_program_follows_the_rule`: docstring names the formula and points to
+`settings_keep_their_order` for what it is and for the unproved steps.
+Parts: 137. Checklist point 8 extended ("read" is not "proved").
+
 ---
 
 ## Group 2: the reading rule

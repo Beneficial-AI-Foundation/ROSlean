@@ -56,3 +56,23 @@ stay.
 
 Ask: could the code keep two copies of something (a shown value and a used
 value) and satisfy every statement? If yes, the chain has a gap (point 1).
+
+## 8. Write the docstring as: properties, then where to check, then what is not proved
+
+(User feedback on `settings_keep_their_order`, group 1.)
+
+- Name each property the spec proves explicitly, one sentence each, numbered
+  if there are several. Do not leave them implicit in a phrase such as "the
+  configuration those calls stand for".
+- When the Lean states a property through a spec-side definition (`configOf`,
+  `sourcesOf`), name the definition and say which file it is in, so a reader
+  can check it there.
+- A property that holds only because a spec-side definition is written a
+  certain way is not proved: it is read. Do not write "proved" for it. Either
+  say so, or (preferred where the bug class lives, as for priorities and time
+  limits) add conjuncts that state the property in elementary terms on the
+  program's own values, so that a wrong definition would fail the proof.
+- Keep what is not proved in a separate, final part: say who does it (the C++
+  node), when (before the set-up calls) and list each step.
+- The docstring is flattened into one `specs.csv` cell, so use sentences and
+  "(1) … (2) …", not bullet lists.
