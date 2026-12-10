@@ -276,6 +276,40 @@ five numbered proved things, then the three unproved C++ steps.
 `settings_keep_their_order` for what it is and for the unproved steps.
 Parts: 137. Checklist point 8 extended ("read" is not "proved").
 
+### "Proven" only if proven and needed (user rule)
+
+**Status:** done, commit `e6424c3`. Group 1 stays open until the user says it
+is done.
+
+**Rule (user).** Whenever we say something is proven, it needs to be proven.
+And only say something is proven if it is actually needed. In this case: does
+it matter that no priority in use is above 255? It may matter.
+
+**Answer.** The bare fact does not matter to anyone by itself; two
+consequences do, and the second is a hazard for whoever configures an
+emergency stop:
+
+- two sources set above the cap tie, so list order decides between them;
+- a lock set to 255 or more does not block a source set to 255 or more,
+  because a lock blocks only strictly lower priorities.
+
+**What changed in `unreasonable_settings_made_harmless`.**
+
+- Removed: the conjunct "no priority of `configOf …` is above 255" (a bare
+  fact, and stated on a spec-side definition).
+- Added: no lock blocks a source set to 255 or more. For any set-ups `s`, `s'`
+  with the same sources where `s'` has no locks, and a source `i` of `s` with
+  raw priority ≥ 255, the two programs decide source `i`'s commands the same
+  way after any history (`forward_eq_without_locks_of_top_priority`).
+- Added: a source is never passed on if a source with raw priority ≥ 255 and
+  time limit ≤ 0 was added before it, whatever its own priority
+  (`not_forward_of_earlier_top_unlimited`).
+- Docstring rewritten as five numbered points, one per conjunct, each saying
+  exactly what its conjunct says. The cap itself is proved in
+  `settings_keep_their_order` (`255 < p → priority 255`), which the docstring
+  cites.
+- Parts: 138.
+
 ---
 
 ## Group 2: the reading rule

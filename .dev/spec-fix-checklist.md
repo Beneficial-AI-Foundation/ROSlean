@@ -1,5 +1,14 @@
 # Checklist for changing a spec
 
+**The rule (user, 10 December 2026), which overrides everything below:**
+whenever we say something is proven, it must be proven: a conjunct of a proved
+Lean statement says it, at the same generality. And only say that something is
+proven if the claim is actually needed: for a bare fact, ask what depends on
+it, and state and prove that instead. Example: "no priority in use is above
+255" matters only through its consequences (no lock blocks a source set to
+255 or more; a source set above 255 does not outrank one set to 255), so
+those are what `unreasonable_settings_made_harmless` states.
+
 Written after the review of the group 1 fix (review 2, `review-2-log.md`).
 Go through it before committing any change to a primary spec.
 
