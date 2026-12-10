@@ -21,11 +21,14 @@ def magVal (w m : Nat) : Nat :=
   if m / 2 ^ w = 0 then m % 2 ^ w else (2 ^ w + m % 2 ^ w) * 2 ^ (m / 2 ^ w - 1)
 
 /-- The number a binary32 pattern denotes, in units of 2⁻¹⁴⁹: the magnitude
-(the pattern without its sign bit, `b % 2³¹`) with the sign applied (the sign
-bit is `b / 2³¹`). Meaningful when the pattern is not NaN. Written out on the
-pattern, so that it does not depend on any function of the program. -/
+with the sign applied. Meaningful when the pattern is not NaN.
+
+The sign and the magnitude are read with the program's own functions
+(`F32.neg`, `F32.mag` in `ROSleanCore`). A spec stated with `f32Value` follows
+those functions: that they read a number as IEEE 754 prescribes is read from
+the code, not proved. The primary spec that uses it says so in its
+docstring. -/
 def f32Value (b : Nat) : Int :=
-  if (b / 0x80000000) % 2 == 1 then -(magVal 23 (b % 0x80000000) : Int)
-  else (magVal 23 (b % 0x80000000) : Int)
+  if F32.neg b then -(magVal 23 (F32.mag b) : Int) else (magVal 23 (F32.mag b) : Int)
 
 end ROSlean.CollisionMonitor

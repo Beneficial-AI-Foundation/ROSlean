@@ -37,7 +37,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.Convert.timeoutNs_of_huge`, `CollisionMonitor.Convert.timeoutNs_of_neg`, `CollisionMonitor.Convert.timeoutNs_of_not_finite`, `CollisionMonitor.Convert.vertexMm_isSome_iff`
 * **`faulty_readings_are_ignored`** (parts: `CollisionMonitor.output_filter_validBeam`, `CollisionMonitor.points_of_not_validBeam`, `CollisionMonitor.mem_points_iff`, `CollisionMonitor.points_length_le`, `CollisionMonitor.points_eq_nil_iff`)
   → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.points_eq`, `CollisionMonitor.points_length`, `CollisionMonitor.step_cmd`
-* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_pattern`)
+* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_value`)
   → `CollisionMonitor.le_iff_value`
 * **`non_numeric_command_is_dropped`** ⬆ (`CollisionMonitor.step_cmd_of_not_finite`)
   → *(no other spec)*

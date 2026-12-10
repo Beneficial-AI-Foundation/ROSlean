@@ -45,7 +45,7 @@ theorem ROSlean.CollisionMonitor.Proved.faulty_readings_are_ignored :
 
 theorem ROSlean.CollisionMonitor.Proved.what_a_valid_reading_is :
     ROSlean.CollisionMonitor.Spec.what_a_valid_reading_is :=
-  @ROSlean.CollisionMonitor.validBeam_iff_pattern
+  @ROSlean.CollisionMonitor.validBeam_iff_value
 
 theorem ROSlean.CollisionMonitor.Proved.non_numeric_command_is_dropped :
     ROSlean.CollisionMonitor.Spec.non_numeric_command_is_dropped :=

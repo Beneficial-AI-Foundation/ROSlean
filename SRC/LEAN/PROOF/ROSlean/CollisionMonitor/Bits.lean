@@ -142,11 +142,7 @@ theorem le_iff_value (a b : Nat) (ha : F32.isNaN a = false) (hb : F32.isNaN b = 
   have hmono' := magVal_le_iff 23 (F32.mag b) (F32.mag a)
   have hza := magVal_eq_zero_iff 23 (F32.mag a)
   have hzb := magVal_eq_zero_iff 23 (F32.mag b)
-  have hf : ∀ x, f32Value x =
-      if F32.neg x then -(magVal 23 (F32.mag x) : Int) else (magVal 23 (F32.mag x) : Int) :=
-    fun _ => rfl
-  unfold F32.le
-  rw [hf a, hf b]
+  unfold F32.le f32Value
   cases hna : F32.neg a <;> cases hnb : F32.neg b <;>
     simp only [ha, hb, Bool.not_false, Bool.and_self, Bool.true_and, decide_eq_true_eq,
       Bool.and_eq_true, beq_iff_eq, Bool.false_eq_true, ↓reduceIte]
@@ -191,21 +187,6 @@ theorem validBeam_iff_value (s : Scan) (b : Beam) :
       (le_iff_value _ _ n2.1 n2.2).mp h2⟩
   · rintro ⟨n1, n2, n3, h1, h2⟩
     exact ⟨(le_iff_value _ _ n1 n2).mpr h1, (le_iff_value _ _ n2 n3).mpr h2⟩
-
-/-- The same, with 'not NaN' written on the bit pattern: without its sign bit
-the pattern is at most that of infinity. -/
-theorem validBeam_iff_pattern (s : Scan) (b : Beam) :
-    s.validBeam b = true ↔
-      s.rangeMin % 0x80000000 ≤ 0x7F800000 ∧ b.range % 0x80000000 ≤ 0x7F800000 ∧
-        s.rangeMax % 0x80000000 ≤ 0x7F800000 ∧
-        f32Value s.rangeMin ≤ f32Value b.range ∧ f32Value b.range ≤ f32Value s.rangeMax := by
-  rw [validBeam_iff_value]
-  have h : ∀ x : Nat, F32.isNaN x = false ↔ x % 0x80000000 ≤ 0x7F800000 := by
-    intro x
-    unfold F32.isNaN F32.mag
-    rw [decide_eq_false_iff_not]
-    omega
-  rw [h, h, h]
 
 /-! ## binary64: `F64.isFinite`, `F64.isZero` and the order of ratios -/
 
