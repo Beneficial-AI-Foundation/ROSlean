@@ -15,7 +15,8 @@ add bit-level detail to the spec to remove the helper. Say in the docstring,
 in a sentence starting "Read from the code, not proved:", which helpers the
 claim relies on and what, if anything, is proved about them. (Earlier in the
 same review `f32Value` and `what_a_valid_reading_is` were rewritten on the
-bit pattern; that was before this decision and stays.)
+bit pattern; the user had them reverted to the helper form with a
+disclosure.)
 
 Written after the review of the group 1 fix (review 2, `review-2-log.md`).
 Go through it before committing any change to a primary spec.

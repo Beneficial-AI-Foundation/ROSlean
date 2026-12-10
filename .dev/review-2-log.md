@@ -685,3 +685,31 @@ about the claims that are referring to the code."
 **For the remaining groups.** When a statement reads a number through a
 program helper, do not rewrite it on the bit pattern; say in the docstring
 that the reading is taken from the code.
+
+### The two bit-pattern rewrites are reverted (user decision)
+
+**Status:** done, commit `254e58b`. Group 3 stays open until the user says
+it is done.
+
+**Question (mine).** `f32Value` and `what_a_valid_reading_is` were rewritten
+on the bit pattern earlier in this group, before the decision above. Leave
+them or revert?
+
+**Decision (user).** Revert them to the helper form with a disclosure.
+
+**What changed.**
+
+- `f32Value` (SPEC/DEFS): back to `F32.neg` and `F32.mag`; its docstring says
+  the reading is taken from the code.
+- `what_a_valid_reading_is`: back to `F32.isNaN … = false`. Docstring: keeps
+  the sentence that infinity is not excluded; drops the sentence describing
+  the bit pattern; adds "Read from the code, not proved" naming `F32.isNaN`
+  and `f32Value` (`F32.neg`, `F32.mag`).
+- Proofs: the spec is proved by `validBeam_iff_value` again; the theorem
+  `validBeam_iff_pattern` is removed; `le_iff_value` is as before.
+
+**Consequence, stated for the record.** The group 3 table listed four
+unpinned functions. Three are now described by primary specs
+(`sourcePoints`, `liveConfig`, `Zone.triggered`). The fourth, `F32.isNaN`
+inside `validBeam`, is disclosed, not pinned: a wrong `F32.isNaN` would still
+leave `what_a_valid_reading_is` true.
