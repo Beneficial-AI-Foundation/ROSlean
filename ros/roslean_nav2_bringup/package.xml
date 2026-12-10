@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>roslean_nav2_bringup</name>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <description>Launch files and a parameter file that start Nav2 with roslean_collision_monitor in the place of nav2_collision_monitor. Not stock Nav2's behaviour: there is no approach zone.</description>
   <maintainer email="noreply@beneficialaifoundation.org">Beneficial AI Foundation</maintainer>
   <license>Apache-2.0</license>
