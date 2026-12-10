@@ -112,3 +112,38 @@ value) and satisfy every statement? If yes, the chain has a gap (point 1).
   node), when (before the set-up calls) and list each step.
 - The docstring is flattened into one `specs.csv` cell, so use sentences and
   "(1) … (2) …", not bullet lists.
+
+## 9. Lessons from groups 6 to 12 (cloud session, 10 December 2026)
+
+- **One wrapper per library theorem.** A library theorem wrapped by one
+  primary spec and used in the proof of a theorem wrapped by another makes
+  the first spec "promoted". To avoid a new promotion, wrap a restating
+  alias (or an `_aux`/primed version) that nothing else uses.
+- **Orphaned secondary specs.** Replacing a conjunct can leave a secondary
+  spec that no spec uses; `SpecGraph` reports it as "problem:". Remove it
+  with `python3 ../../.dev/remove_secondary.py NAME` from `SRC/LEAN`,
+  rebuild and run the graph again (removal can cascade). The theorem stays
+  in the library. Record the removal in the log.
+- **Pin the constants and helpers a statement leans on.** If a spec says
+  "within the limit", a part of some primary spec gives the limit as a
+  number (`coordLimit`, `Point.inRange`).
+- **A definition in SPEC/DEFS used in a hypothesis needs a part that ties it
+  to the program** (`phaseAfter` → `silent_unless_switched_on` (8)), or the
+  hypothesis may not mean what the English says.
+- **Write the top-level function out once** (`evaluate` →
+  `answer_for_one_command` (8); `zonesAction` → `what_the_zones_decide`).
+  Statements about the output being sent do not pin a function in the cases
+  where nothing is sent.
+- **State hypotheses in English.** Every Lean hypothesis (one position per
+  reading, same estimates, "request" rather than "switch") appears in the
+  docstring.
+- **A sentence starting "so …" needs its own conjunct or goes.** ("so no
+  later answer changes either" was false as read.)
+- **A spec name is a claim too.** Check it against the Lean like any
+  sentence.
+- **Verify a code comment before citing it** in a docstring or the log.
+- **Do not use `git stash` around `SpecGraph`**: it rewrites
+  `dependencies.json` and the pop conflicts.
+- **After renaming or adding a primary spec**, grep the docs for the count
+  of primary specs and for the old name (`PROVED.md`, `SRC/LEAN/README.md`,
+  `DEPENDENCY_GRAPH.md`, `THEOREMS.md`).
