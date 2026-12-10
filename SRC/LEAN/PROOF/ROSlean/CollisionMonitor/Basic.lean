@@ -259,6 +259,23 @@ theorem demand_of_approach {z : Zone} {c : Nat} (pts : List Point) (h : z.action
       else none := by
   simp [Zone.demand, h]
 
+/-- The coordinate limit for vertices, written out: both coordinates are at
+most 999,997 mm in size. -/
+theorem inRange_vertex_limit_iff (p : Point) :
+    p.inRange (coordLimit - 3) = true ↔ p.x.natAbs ≤ 999997 ∧ p.y.natAbs ≤ 999997 := by
+  have hc : coordLimit - 3 = 999997 := rfl
+  rw [hc]
+  unfold Point.inRange
+  rw [Bool.and_eq_true]
+  exact ⟨fun h => ⟨of_decide_eq_true h.1, of_decide_eq_true h.2⟩,
+    fun h => ⟨decide_eq_true h.1, decide_eq_true h.2⟩⟩
+
+/-- Beyond the coordinate limit for vertices, written out. -/
+theorem inRange_vertex_limit_eq_false_iff (p : Point) :
+    p.inRange (coordLimit - 3) = false ↔ 999997 < p.x.natAbs ∨ 999997 < p.y.natAbs := by
+  rw [← Bool.not_eq_true, inRange_vertex_limit_iff]
+  omega
+
 /-- What a stop zone demands, in the form of the primary spec
 `what_a_zone_demands`: nothing. -/
 theorem demand_eq_none_of_stop (z : Zone) (pts : List Point) (ha : z.action = .stop) :

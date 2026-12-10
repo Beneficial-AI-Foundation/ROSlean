@@ -86,7 +86,8 @@ def polygon_edge_is_covered_by_a_safety_margin : Prop :=
       (hδ0 : 0 ≤ δ)
       (hδ : δ ≤ 1 / 25)
       (raw : List Coords)
-      (hraw : ∀ v ∈ raw, (vertexPointMm v).inRange (coordLimit - 3) = true)
+      (hraw : ∀ v ∈ raw,
+        (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997)
       (up : Coords → ℝ × ℝ)
       (hup : ∀ v ∈ raw, |(up v).1 - sval64 v.1 * 1000| ≤ δ ∧ |(up v).2 - sval64 v.2 * 1000| ≤ δ)
       (c : Coords)
@@ -200,8 +201,11 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 
 /-- PRIMARY SPEC: Converting incoming measurements to whole millimetres moves
 them only slightly. A position (below the 1 kilometre cap) is cut short by
-less than 1 mm and keeps its sign. A polygon corner moves by at most half a
-millimetre, and a corner that was accepted came from ordinary numbers. A
+less than 1 mm and keeps its sign; the point of a laser reading is its two
+positions, each converted this way. A corner of a configured polygon moves by
+at most half a millimetre. A corner of a polygon received on a topic, if after
+rounding it is at most 999,997 mm from the origin along each axis, came from
+ordinary numbers and moved by at most half a millimetre along each axis. A
 circle's radius is taken without its sign, never exceeds the cap, and exceeds
 the configured radius by less than 2 mm. -/
 def rounding_errors_are_small_and_cautious : Prop :=
@@ -212,8 +216,15 @@ def rounding_errors_are_small_and_cautious : Prop :=
     (F64.neg b = true → F64.isNaN (b % 0x8000000000000000) = false → coordMm b ≤ 0)) ∧
   (∀ (b : Nat) (v : Int) (h : vertexMm b = some v),
     |(|(v : ℝ)| - val32 b * 1000)| ≤ 1 / 2) ∧
-  (∀ (v : Coords) (h : (vertexPointMm v).inRange (coordLimit - 3) = true),
+  (∀ (v : Coords)
+      (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997),
     F64.finite v.1 = true ∧ F64.finite v.2 = true) ∧
+  (∀ (v : Coords)
+      (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997),
+    |sval64 v.1 * 1000 - ((vertexPointMm v).x : ℝ)| ≤ 1 / 2 ∧
+      |sval64 v.2 * 1000 - ((vertexPointMm v).y : ℝ)| ≤ 1 / 2) ∧
+  (∀ (c : Coords),
+    (scanPointMm c).x = coordMm c.1 ∧ (scanPointMm c).y = coordMm c.2) ∧
   (∀ (b : Nat),
  radiusMm (b % 0x8000000000000000) = radiusMm b) ∧
   (∀ (b r : Nat) (h : radiusMm b = some r),

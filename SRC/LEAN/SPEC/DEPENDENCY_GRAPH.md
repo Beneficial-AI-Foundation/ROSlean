@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 55 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 148 in all). 48 of them
+  merge closely related statements (their *parts*, 150 in all). 48 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -115,7 +115,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.zonesAction_eq_of_map`
 * **`refreshed_shape_has_the_positions_handed_over`** (parts: `CollisionMonitor.refresh_eq_of_foreign`, `CollisionMonitor.refresh_eq_self`)
   → `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`
-* **`unusable_shape_means_stop`** (parts: `CollisionMonitor.run_stop_after_unusable`, `CollisionMonitor.acceptShape_unusable_iff`, `CollisionMonitor.triggered_unusable_of_triggered`)
+* **`unusable_shape_means_stop`** (parts: `CollisionMonitor.run_stop_after_unusable`, `CollisionMonitor.acceptShape_unusable_iff_mm`, `CollisionMonitor.triggered_unusable_of_triggered`)
   → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.output_of_unusable`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_append`, `CollisionMonitor.run_keeps_unusable`, `CollisionMonitor.step_shape_unusable`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.triggered_of_unusable`, `CollisionMonitor.withShape_fields`
 * **`zone_without_shape_never_acts`** (`CollisionMonitor.run_output_of_no_shape`)
   → `CollisionMonitor.no_shape_of_unconfigured`, `CollisionMonitor.output_of_no_shape`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_append`, `CollisionMonitor.run_no_shape`, `CollisionMonitor.run_phase`
@@ -137,12 +137,12 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 * **`circle_never_misses_an_obstacle`** (parts: `CollisionMonitor.Convert.circle_safe`, `CollisionMonitor.Margin.circle_safe_shim`)
   → `CollisionMonitor.Convert.coordMm_abs_le`, `CollisionMonitor.Convert.radiusMm_ge`, `CollisionMonitor.contains_circle_of_truncated`
-* **`polygon_edge_is_covered_by_a_safety_margin`** (parts: `CollisionMonitor.Margin.contains_of_shim`, `CollisionMonitor.Margin.contains_of_shim_fixed`, `CollisionMonitor.Margin.contains_of_rounded`, `CollisionMonitor.nearBoundary_of_rounded`)
+* **`polygon_edge_is_covered_by_a_safety_margin`** (parts: `CollisionMonitor.Margin.contains_of_shim_mm`, `CollisionMonitor.Margin.contains_of_shim_fixed`, `CollisionMonitor.Margin.contains_of_rounded`, `CollisionMonitor.nearBoundary_of_rounded`)
   → `CollisionMonitor.Margin.contains_of_close`, `CollisionMonitor.Margin.scanPointMm_sub_lt`, `CollisionMonitor.Margin.vertexPointMm_sub_le`, `CollisionMonitor.nearSegment_of_close`
 * **`inside_test_is_the_usual_one_plus_the_margin`** (parts: `CollisionMonitor.contains_polygon_iff`, `CollisionMonitor.crosses_iff_upstream`, `CollisionMonitor.insidePolygon_box`)
   → *(no other spec)*
-* **`rounding_errors_are_small_and_cautious`** (parts: `CollisionMonitor.Convert.coordMm_abs_gt`, `CollisionMonitor.Convert.coordMm_sign`, `CollisionMonitor.Convert.vertexMm_abs_sub_le`, `CollisionMonitor.Margin.vertexPointMm_finite`, `CollisionMonitor.Convert.radiusMm_abs`, `CollisionMonitor.Convert.radiusMm_le_limit`, `CollisionMonitor.Convert.radiusMm_lt`)
-  → `CollisionMonitor.Margin.vertexCoordMm_finite_of_lt`
+* **`rounding_errors_are_small_and_cautious`** (parts: `CollisionMonitor.Convert.coordMm_abs_gt`, `CollisionMonitor.Convert.coordMm_sign`, `CollisionMonitor.Convert.vertexMm_abs_sub_le`, `CollisionMonitor.Margin.vertexPointMm_finite_mm`, `CollisionMonitor.Margin.vertexPointMm_sub_le_mm`, `CollisionMonitor.Margin.scanPointMm_coords`, `CollisionMonitor.Convert.radiusMm_abs`, `CollisionMonitor.Convert.radiusMm_le_limit`, `CollisionMonitor.Convert.radiusMm_lt`)
+  → `CollisionMonitor.Margin.vertexCoordMm_finite_of_lt`, `CollisionMonitor.Margin.vertexPointMm_sub_le`
 
 ### Correctness / CollisionMonitorNumberFormats
 

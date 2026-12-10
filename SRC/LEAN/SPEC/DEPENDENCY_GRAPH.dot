@@ -211,6 +211,7 @@ digraph specs {
   "inside_test_is_the_usual_one_plus_the_margin" [style=filled, fillcolor=lightyellow];
   "rounding_errors_are_small_and_cautious" [style=filled, fillcolor=lightyellow];
   "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Margin.vertexCoordMm_finite_of_lt";
+  "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Margin.vertexPointMm_sub_le";
   "zero_means_plus_or_minus_zero" [style=filled, fillcolor=lightyellow];
   "zero_means_plus_or_minus_zero" -> "CollisionMonitor.magVal_strictMono";
   "below_one_means_from_zero_up_to_one" [style=filled, fillcolor=lightyellow];

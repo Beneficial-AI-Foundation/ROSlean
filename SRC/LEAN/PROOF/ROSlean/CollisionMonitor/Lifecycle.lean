@@ -1103,10 +1103,11 @@ when there are as many as it has and all are within the coordinate limit;
 nothing else about it changes. -/
 theorem refresh_eq_of_foreign (sh : TopicShape) (vs : List Coords) (hf : sh.foreign = true)
     (hlen : vs.length = sh.current.length)
-    (hr : ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true) :
+    (hr : ∀ v ∈ vs, (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
     sh.refresh (some vs) = { sh with current := vs.map vertexPointMm } := by
   have hp : placeVerts vs = some (vs.map vertexPointMm) :=
-    (placeVerts_eq_some_iff _ _).mpr ⟨hr, rfl⟩
+    (placeVerts_eq_some_iff _ _).mpr
+      ⟨fun v hv => (inRange_vertex_limit_iff _).mpr (hr v hv), rfl⟩
   simp [TopicShape.refresh, hf, hp, hlen]
 
 /-- In every other case the refresh leaves the shape as it is. -/
@@ -1114,7 +1115,8 @@ theorem refresh_eq_self (sh : TopicShape) (verts : Option (List Coords))
     (h : sh.foreign = false ∨ verts = none ∨
       ∃ vs, verts = some vs ∧
         (vs.length ≠ sh.current.length ∨
-          ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false)) :
+          ∃ v ∈ vs,
+            (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs))) :
     sh.refresh verts = sh := by
   rcases h with h | rfl | ⟨vs, rfl, h | ⟨v, hv, hout⟩⟩
   · exact refresh_of_base sh verts h
@@ -1125,7 +1127,19 @@ theorem refresh_eq_self (sh : TopicShape) (verts : Option (List Coords))
     | none => rfl
     | some ps =>
       have := ((placeVerts_eq_some_iff vs ps).mp hp).1 v hv
-      rw [hout] at this
+      rw [(inRange_vertex_limit_eq_false_iff _).mpr hout] at this
       cases this
+
+/-- `acceptShape_unusable_iff` with the coordinate limit written out. -/
+theorem acceptShape_unusable_iff_mm (cfg : Config) (st : State) (k : Nat)
+    (verts : Option (List Coords)) (foreign : Bool) :
+    (∃ sh, acceptShape cfg st k verts foreign = some sh ∧ sh.unusable = true) ↔
+      (st.phase = .inactive ∨ st.phase = .active) ∧
+      (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
+      ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
+        ∃ v ∈ vs,
+              (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs) := by
+  rw [acceptShape_unusable_iff]
+  simp only [inRange_vertex_limit_eq_false_iff]
 
 end ROSlean.CollisionMonitor

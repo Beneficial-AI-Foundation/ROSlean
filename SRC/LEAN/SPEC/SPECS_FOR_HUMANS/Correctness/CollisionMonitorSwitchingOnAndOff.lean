@@ -193,8 +193,10 @@ def shape_message_changes_only_its_own_zone : Prop :=
 command hands over as many positions as the shape has corners, each within
 999.997 m of the robot's origin along both axes, then the corners become
 exactly those positions, rounded to whole millimetres, and nothing else about
-the stored shape changes (rounding_errors_are_small_and_cautious says what is
-proved about that rounding). (2) In every other case the stored shape stays
+the stored shape changes. (rounding_errors_are_small_and_cautious proves that
+this rounding moves a corner by at most half a millimetre along each axis, and
+polygon_edge_is_covered_by_a_safety_margin that the edges of the rounded shape
+are still covered.) The limit is on the rounded position: at most 999,997 mm. (2) In every other case the stored shape stays
 exactly as it was: the shape was received in the robot's own frame, or the
 command hands over no positions for it, or not as many as it has corners, or
 one of them is beyond that limit. -/
@@ -202,13 +204,14 @@ def refreshed_shape_has_the_positions_handed_over : Prop :=
   (∀ (sh : TopicShape) (vs : List Coords)
       (hf : sh.foreign = true)
       (hlen : vs.length = sh.current.length)
-      (hr : ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true),
+      (hr : ∀ v ∈ vs, (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997),
     sh.refresh (some vs) = { sh with current := vs.map vertexPointMm }) ∧
   (∀ (sh : TopicShape) (verts : Option (List Coords))
       (h : sh.foreign = false ∨ verts = none ∨
         ∃ vs, verts = some vs ∧
           (vs.length ≠ sh.current.length ∨
-            ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false)),
+            ∃ v ∈ vs,
+              (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs))),
     sh.refresh verts = sh)
 
 end ROSlean.CollisionMonitor.Spec
@@ -217,8 +220,9 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: If a shape message for a switched-on stop zone has at least
-three corners but one of them is unusable (not an ordinary number, or about 1
-kilometre or more from the robot), the zone is marked unusable, and from then
+three corners but one of them is unusable (after rounding to whole
+millimetres it is more than 999,997 mm from the robot's origin along an axis,
+which is also what a corner that is not an ordinary number gives), the zone is marked unusable, and from then
 on every answer the monitor sends is a stop, until a later shape message for
 that zone is taken or the monitor is reset. Marking a zone unusable never
 makes it less cautious than any shape it could have had: whatever would have
@@ -248,7 +252,8 @@ def unusable_shape_means_stop : Prop :=
       (st.phase = .inactive ∨ st.phase = .active) ∧
       (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
       ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
-        ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false) ∧
+        ∃ v ∈ vs,
+              (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs)) ∧
   (∀ (z0 : Zone)
       (o : Option TopicShape)
       (t : TopicShape)
