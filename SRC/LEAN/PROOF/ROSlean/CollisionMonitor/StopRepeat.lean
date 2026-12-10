@@ -287,4 +287,14 @@ theorem sent_only_when_switched_on (cfg : Config) (st : State) (es : List Event)
       (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true :=
   run_processed cfg st es n o h ho
 
+/-- **The stage after a run** is worked out from the stage before it and the
+events in it (`run_phase`, restated). -/
+theorem stage_after_run (cfg : Config) (st : State) (es : List Event) :
+    (run cfg st es).1.phase = phaseAfter st.phase es ∧
+      phaseAfter st.phase [] = st.phase ∧
+      ∀ e es', phaseAfter st.phase (e :: es') = phaseAfter (step cfg st e).1.phase es' := by
+  refine ⟨run_phase cfg st es, rfl, ?_⟩
+  intro e es'
+  rw [phaseAfter_cons, step_phase]
+
 end ROSlean.CollisionMonitor

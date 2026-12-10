@@ -63,8 +63,11 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: A slowdown or approach factor is stored as a bit pattern,
 and the specs say 'below 1' by comparing patterns. A pattern compares below
-the pattern of 1 exactly when the number it stands for is at least 0 and
-strictly below 1: its sign bit is clear and its size is below that of 1.0. -/
+the pattern of 1 exactly when its sign bit is clear and its size is below
+that of 1.0, that is, when it stands for a number from plus zero up to, but
+not including, 1. Minus zero, whose sign bit is set, does not count as below
+1, and neither does any other negative number, an infinity or 'not a
+number'. -/
 def below_one_means_from_zero_up_to_one : Prop :=
   ∀ (r : Nat),
     r < F64.one ↔ r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074

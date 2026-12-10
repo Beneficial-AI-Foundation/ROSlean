@@ -175,7 +175,7 @@ program, or cover one topic of the collision monitor in detail.
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 7 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop, and a stored shape that follows another frame is given exactly the positions handed over with the command. One caveat: such a zone does nothing before its first shape arrives. |
 | [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop, and exactly what it changes in the monitor's records. |
 | [`Correctness/CollisionMonitorGeometry.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorGeometry.lean) | 4 | The core works in whole millimetres. Rounding is kept from losing an obstacle: a point strictly inside a circle as configured is counted as inside, and so is a point on a polygon's edge or within the rounding error of it. That a point well inside a polygon is still inside after rounding is argued in the documents, not proved. |
-| [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from 0 up to 1. |
+| [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from plus zero up to, but not including, 1 (minus zero does not count). |
 | [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 6 | The compiled program, fed raw bytes through its C interface, answers as the description says after any sequence of requests, commands without a clock reading included; bytes laid out the agreed way are read as written; settings arrive intact, each request changing only what it names; and an accepted time limit becomes the number of nanoseconds it stands for, up to rounding. This ties the other specs to the code that runs. |
 | [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, with exactly which values are refused and what the zone checks are, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
@@ -191,7 +191,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 59 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 59 specs cover
-  193 theorems.
+  194 theorems.
 
 ## How the theorems reach the code
 

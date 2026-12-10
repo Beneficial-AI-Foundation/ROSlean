@@ -164,6 +164,7 @@ digraph specs {
   "silent_unless_switched_on" -> "CollisionMonitor.run_output";
   "silent_unless_switched_on" -> "CollisionMonitor.run_phase";
   "silent_unless_switched_on" -> "CollisionMonitor.run_processed";
+  "silent_unless_switched_on" -> "CollisionMonitor.step_phase";
   "silent_unless_switched_on" -> "command_while_switched_off_is_dropped";
   "first_command_after_switching_on_is_answered" [style=filled, fillcolor=lightyellow];
   "first_command_after_switching_on_is_answered" -> "CollisionMonitor.reachable_inv";

@@ -18,7 +18,8 @@ theorem ROSlean.CollisionMonitor.Proved.silent_unless_switched_on :
    @ROSlean.CollisionMonitor.run_silent_of_no_activate,
    @ROSlean.CollisionMonitor.step_of_finalized,
    @ROSlean.CollisionMonitor.lifecycle_steps,
-   @ROSlean.CollisionMonitor.sent_only_when_switched_on⟩
+   @ROSlean.CollisionMonitor.sent_only_when_switched_on,
+   @ROSlean.CollisionMonitor.stage_after_run⟩
 
 theorem ROSlean.CollisionMonitor.Proved.first_command_after_switching_on_is_answered :
     ROSlean.CollisionMonitor.Spec.first_command_after_switching_on_is_answered :=

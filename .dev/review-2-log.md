@@ -1518,3 +1518,46 @@ docstring. `F64.one`: `below_one_means_from_zero_up_to_one`.
   numbers on 0 to 1 "is a property of the number format and is not proved
   here". Only the threshold at 1 is proved
   (`below_one_means_from_zero_up_to_one`).
+
+## Group 11: wording only
+
+- `below_one_means_from_zero_up_to_one`: the docstring said "at least 0 and
+  strictly below 1", which reads as including minus zero; the Lean (sign bit
+  clear) does not. Now: "from plus zero up to, but not including, 1. Minus
+  zero … does not count as below 1, and neither does any other negative
+  number, an infinity or 'not a number'." No Lean change. Same wording in
+  the `PROVED.md` row for the number-format file.
+- `docs/collision_monitor/differences.md` on infinite readings: already
+  corrected with group 3 ("valid only if the limit on its side is infinite
+  too"); checked against `what_a_valid_reading_is`.
+- `PROVED.md` on a point deep inside a polygon: already corrected with group
+  7 (said to be argued, not proved); checked.
+- Left open from the group 8 review (G8-5) and closed here:
+  `silent_unless_switched_on` (8) ties `phaseAfter` (SPEC/DEFS), which three
+  specs use in their hypotheses, to the program: the stage after a run is
+  `phaseAfter` of the stage before and the events, and `phaseAfter` unfolds
+  along `step`. Proof `stage_after_run` (restating `run_phase`). 7 → 8 parts.
+
+**Counts.** 59 primary specs (9 promoted), 194 parts, 177 secondary specs.
+
+## Group 12: what the C++ shim decides (disclosure only)
+
+Nothing here can be proved in Lean; the task was to make sure each decision
+is disclosed where a reader looks. Checked against the node sources:
+
+| Decision in C++ | Where it was already disclosed | Added |
+|---|---|---|
+| Which command call is made (`clock_valid_`, `collision_monitor_node.cpp`) | `differences.md`, "Whether the clock is valid" | one sentence in the docstring of `no_clock_means_stop`; bullet in `FROM_THEOREMS_TO_CODE.md` |
+| A shape message without transform is handed over without positions (`on_shape`) | `differences.md`, "The transforms" | docstring of `shape_message_changes_only_its_own_zone` (group 9); bullet |
+| Estimates for approach zones, positions of readings | `differences.md`, first two items | docstring of `faulty_readings_are_ignored` (group 8 review); bullet |
+| Zone outlines published for every acknowledged command; `apply_answer` | `differences.md`, "The shim as a messenger" | `answer_for_one_command` (9) docstring; bullet |
+| Mux: order of set-up calls (`list_parameters`), seconds to nanoseconds (`timeout_to_ns`) | `FROM_THEOREMS_TO_CODE.md` link 3; mux `differences.md` | bullet |
+
+New bullet "What the C++ decides before Lean is asked" under "Limits of the
+connection" in `docs/FROM_THEOREMS_TO_CODE.md`, with pointers to the two
+"What is trusted" lists.
+
+**For the user to confirm.** Whether disclosure is enough for the clock
+flag. The alternative would be to move the decision into Lean (hand over the
+raw clock reading and let the core decide), which changes the exported
+interface.

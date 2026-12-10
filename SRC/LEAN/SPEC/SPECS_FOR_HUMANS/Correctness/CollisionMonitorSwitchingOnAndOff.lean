@@ -57,7 +57,15 @@ every received shape; 'shut down' ends it from any stage; a request that does
 not fit the current stage changes nothing, and nothing is sent for any of
 them; (7) the headline itself: whenever anything is sent or acknowledged in a
 run, it is for a driving command of ordinary numbers that arrived while the
-monitor was switched on. The start-up situation in (1):
+monitor was switched on; (8) the stage after a run of events is the one
+worked out from the stage before it and the events alone (phaseAfter in
+SPEC/DEFS/CollisionMonitor/Trace.lean, which other specs use to say 'after
+these events the monitor is set up'): with no events it is the stage before,
+and otherwise it is worked out from the stage the first event leaves and the
+remaining events. Which stage an event leaves: (6) for the stage requests;
+scan_changes_only_the_stored_scan, shape_message_changes_only_its_own_zone
+(1), answer_for_one_command (4) and the two specs for a command that is not
+handled say that no other event changes it. The start-up situation in (1):
 settings_are_recorded_as_given (11). What such a command gets:
 answer_for_one_command. Read from the code, not proved: a run of events is
 the program's run, which handles the events one after the other, each from
@@ -120,7 +128,11 @@ def silent_unless_switched_on : Prop :=
       (h : (run cfg st es).2[n]? = some o)
       (ho : o ≠ .silent),
     ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
-      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true)
+      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true) ∧
+  (∀ (cfg : Config) (st : State) (es : List Event),
+    (run cfg st es).1.phase = phaseAfter st.phase es ∧
+      phaseAfter st.phase [] = st.phase ∧
+      ∀ e es', phaseAfter st.phase (e :: es') = phaseAfter (step cfg st e).1.phase es')
 
 end ROSlean.CollisionMonitor.Spec
 

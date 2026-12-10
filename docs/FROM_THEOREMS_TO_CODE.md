@@ -252,6 +252,29 @@ These are the places where the chain is thinner than the strictest possible vers
   to runs of `step` alone is
   `clockless_commands_do_not_escape_the_other_guarantees`, which covers the
   speed sent and not the status message.
+- **What the C++ decides before Lean is asked.** The theorems start at the
+  exported calls. Decided in C++, and covered by no theorem:
+  - in the collision monitor, which of the two command calls is made, that
+    is, whether the clock counts as valid (`clock_valid_`, D15). A flag stuck
+    at "valid" would have commands evaluated with whatever time is handed
+    over;
+  - in the collision monitor, whether a shape message is handed over with
+    corner positions: it is handed over without any when its transform to
+    the robot's frame is not available, and the core then ignores it
+    (`shape_message_changes_only_its_own_zone` (2));
+  - in the collision monitor, the estimates for the approach zones and the
+    positions of the scan's readings, computed from the scan and the
+    transforms;
+  - in the collision monitor, that the outlines of the zones are published
+    for every command the core acknowledges (`answer_for_one_command` (9)),
+    and that an answer is carried out as it says (`apply_answer`);
+  - in the mux, the order of the set-up calls (that of `list_parameters`)
+    and the conversion of each time limit from seconds to nanoseconds
+    (`timeout_to_ns`).
+
+  The full lists are under "What is trusted" in
+  [collision_monitor/differences.md](collision_monitor/differences.md#what-is-trusted)
+  and [twist_mux/differences.md](twist_mux/differences.md#what-is-trusted).
 - **Timeout arithmetic is proved up to rounding, and tested beyond that.**
   The theorems say which timeout values are refused, and that an accepted
   value becomes its number of nanoseconds up to one part in 2⁵³ and the cut

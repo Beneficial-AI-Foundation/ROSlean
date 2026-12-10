@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 59 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 193 in all). 50 of them
+  merge closely related statements (their *parts*, 194 in all). 50 of them
   are used by no other spec.
 * 9 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Seven are single-step
@@ -110,8 +110,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Correctness / CollisionMonitorSwitchingOnAndOff
 
-* **`silent_unless_switched_on`** (parts: `CollisionMonitor.run_silent_before_activate`, `CollisionMonitor.run_silent_after_deactivate`, `CollisionMonitor.run_silent_after_shutdown`, `CollisionMonitor.run_silent_of_no_activate`, `CollisionMonitor.step_of_finalized`, `CollisionMonitor.lifecycle_steps`, `CollisionMonitor.sent_only_when_switched_on`)
-  → **`command_while_switched_off_is_dropped`**, `CollisionMonitor.output_of_not_active`, `CollisionMonitor.run_output`, `CollisionMonitor.run_phase`, `CollisionMonitor.run_processed`
+* **`silent_unless_switched_on`** (parts: `CollisionMonitor.run_silent_before_activate`, `CollisionMonitor.run_silent_after_deactivate`, `CollisionMonitor.run_silent_after_shutdown`, `CollisionMonitor.run_silent_of_no_activate`, `CollisionMonitor.step_of_finalized`, `CollisionMonitor.lifecycle_steps`, `CollisionMonitor.sent_only_when_switched_on`, `CollisionMonitor.stage_after_run`)
+  → **`command_while_switched_off_is_dropped`**, `CollisionMonitor.output_of_not_active`, `CollisionMonitor.run_output`, `CollisionMonitor.run_phase`, `CollisionMonitor.run_processed`, `CollisionMonitor.step_phase`
 * **`first_command_after_switching_on_is_answered`** (`CollisionMonitor.run_first_command`)
   → **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.reachable_inv`, `CollisionMonitor.report_cmd`, `CollisionMonitor.run_append`, `CollisionMonitor.run_phase`, `CollisionMonitor.step_activate`, `CollisionMonitor.velocity_of_not_prevZero`
 * **`command_while_switched_off_is_dropped`** ⬆ (`CollisionMonitor.step_cmd_of_not_active`)

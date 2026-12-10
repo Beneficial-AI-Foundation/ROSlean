@@ -182,7 +182,9 @@ conditions hold and 'send nothing' exactly when they do not, so never 'let
 through' and never 'slow down'. 'Switched on' in (3) is read off the
 description for the same requests (describedState,
 running_program_answers_as_described). With refused settings the condition
-on the numbers falls away: refused_settings_mean_stop. Read from the code,
+on the numbers falls away: refused_settings_mean_stop. When the clock counts
+as unreadable, and so which of the two command requests is made, is decided
+by the surrounding program and is not covered here. Read from the code,
 not proved: 'ordinary numbers' is the program's Twist.finite
 (ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
 about it). -/
