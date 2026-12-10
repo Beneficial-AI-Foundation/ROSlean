@@ -396,6 +396,33 @@ were settled by the group 2 decision).
 - `PROVED.md` quoted the old Lean as its example of a spec; updated.
 - Parts: 138 (settings 4 → 3, emergency lock 1 → 2).
 
+### `emergency_lock_blocks_everything`: point (2) removed (user question)
+
+**Status:** done, commit `fe7da03`. Group 1 stays open until the user says it
+is done.
+
+**Question (user).** Why is there a point (2)? Point (1) seems enough for the
+spec's name. If (2) is really necessary, make it a separate property.
+
+**Answer.** Not necessary. It was added to back an unproved sentence of the
+old docstring, without asking whether the spec needs the sentence.
+
+- It does not belong under the name: it is about when a lock does not block.
+- It is covered: `forwarding_rule` is an "exactly when" (passed on exactly
+  when no engaged lock has a priority above the source's, …), and
+  `running_program_follows_the_rule` carries it to the program. The 255 case
+  is point (4) of `out_of_range_settings_behavior`.
+- What a user needs for an emergency stop is in the conditions of point (1).
+
+**What changed.** The spec is one statement again (the program-level one):
+lock `j`'s latest message said 'on', every source's raw priority is below
+lock `j`'s and below 255, then nothing is forwarded. The docstring says the
+spec says nothing about a lock that is not above every source and points to
+`forwarding_rule`. Theorem `forward_eq_of_lock_not_above` removed. Parts: 137.
+
+**Lesson (added to the checklist).** When a docstring sentence has no
+conjunct, first ask whether the sentence is needed; cut it if not.
+
 ---
 
 ## Group 2: the reading rule

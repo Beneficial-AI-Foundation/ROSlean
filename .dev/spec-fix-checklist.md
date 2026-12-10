@@ -42,6 +42,9 @@ log.
   the same generality: same quantifiers, same number of sources, locks or
   zones, same history ("latest message" is not "no message ever").
 - If the Lean covers a special case, the English names the special case.
+- When a sentence has no conjunct, first ask whether the sentence is needed
+  under this spec's name and is not already said by another spec. If not, cut
+  the sentence; do not prove it just because it was there.
 
 ## 4. State hypotheses the way the Lean has them
 
