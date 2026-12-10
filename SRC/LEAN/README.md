@@ -60,7 +60,7 @@ a single message in an arbitrary situation; they are kept with the primary
 specs because they are the simplest statements of what happens to one message.
 The other two are the twist mux's rule and its link to the running program
 (`forwarding_rule`, `running_program_follows_the_rule`), which the proof of
-`unreasonable_settings_made_harmless` uses.
+`out_of_range_settings_behavior` uses.
 `DEPENDENCY_GRAPH.md` marks them.
 
 ## PROOF

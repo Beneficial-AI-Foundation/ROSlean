@@ -30,7 +30,7 @@ by the dependency graph alone they would be secondary. Four are `answer_for_one_
 `command_while_switched_off_is_dropped`, kept with the primary specs because they are the
 simplest statements of what happens to one message. Two are the twist mux's `forwarding_rule`
 and `running_program_follows_the_rule`, which the proof of
-`unreasonable_settings_made_harmless` uses
+`out_of_range_settings_behavior` uses
 ([`SRC/LEAN/README.md`](../../../README.md), [`DEPENDENCY_GRAPH.md`](../../DEPENDENCY_GRAPH.md)).
 
 ## Not proved here (open obligations)

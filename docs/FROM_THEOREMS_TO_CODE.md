@@ -42,7 +42,7 @@ The same five links hold for both nodes.
 | `muxNew`, `muxOnInput`, `muxOnLock`, `muxForward`, `Mux.apply` | [`CODE/ROSleanCore/FFI.lean`](../SRC/LEAN/CODE/ROSleanCore/FFI.lean) | The exported functions. The object they pass around holds a configuration, a state and the last decision |
 | `Call`, `Call.exec`, `Call.event` | [`SPEC/DEFS/Mux/FFI.lean`](../SRC/LEAN/SPEC/DEFS/Mux/FFI.lean) | A call to `muxOnInput` or `muxOnLock` with its arguments, and the event of the model it delivers |
 | `forwarding_rule` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | The main theorem |
-| `running_program_follows_the_rule`, `settings_keep_their_order` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | Links 2 and 3, linking the exported function to `step` and `run`  |
+| `running_program_follows_the_rule`, `settings_are_kept_as_given_within_limits` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | Links 2 and 3, linking the exported function to `step` and `run`  |
 | `mux.hpp`, `twist_mux_node.cpp` | [`ros/roslean_core/include/roslean_core/`](../ros/roslean_core/include/roslean_core/), [`ros/roslean_twist_mux/src/`](../ros/roslean_twist_mux/src/) | The C++ that calls the exported functions |
 
 ### Link 1: the main theorem
@@ -101,13 +101,13 @@ source, or decided by another configuration than the one it holds, would make
 link 2 false.
 
 `configOf` is a definition, and a definition is read, not proved.
-`settings_keep_their_order` therefore proves its content piece by piece on the
+`settings_are_kept_as_given_within_limits` therefore proves its content piece by piece on the
 mux itself, without naming it: before any set-up call the mux holds nothing;
 each call appends exactly one source or lock and changes nothing else; the
 priority is the number handed over, with a negative one as 0 and one above 255
 as 255; the time limit is the number handed over, with a negative one as 0.
 Its last part says that what the mux holds is `configOf (sourcesOf s)
-(locksOf s)`, so a wrong `configOf` would contradict the other parts. And `unreasonable_settings_made_harmless` says what the running
+(locksOf s)`, so a wrong `configOf` would contradict the other parts. And `out_of_range_settings_behavior` says what the running
 program does with values of zero or less.
 
 Not proved, because it happens in C++: reading the sources and locks from the

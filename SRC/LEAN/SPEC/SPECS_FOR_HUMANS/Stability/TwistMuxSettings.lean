@@ -4,7 +4,7 @@ import SPEC.DEFS.Mux.FFI
 set_option linter.unusedVariables false
 
 /-!
-# Twist mux: unreasonable settings are made harmless
+# Twist mux: what out-of-range settings do
 
 The twist mux is a switch between the robot's motors and everything that wants
 to steer it (a joystick, the autopilot, a remote operator). Each of these
@@ -13,11 +13,12 @@ source at a time. Every source has a *priority* (a number; higher wins) and
 may have a *time limit* after which, if it has been silent, it is considered
 stale. A *lock* is an on/off signal with a priority of its own, for example an
 emergency-stop button: while it is on, sources of lower priority are blocked.
-This file is about settings that make no sense, such as a negative priority.
+This file is about settings that are out of range, such as a negative priority
+or a priority above 255.
 -/
 
 /-!
-## Unreasonable settings
+## Out-of-range settings
 
 What the switch does with a priority or time limit that is zero, negative or
 huge.
@@ -39,9 +40,9 @@ blocks a source whose priority was set to 255 or more: every decision about
 such a source is the same as if no lock had been set up. (5) A source is never
 passed on if a source set to 255 or more, with a time limit of zero or less,
 was added before it, however high its own priority was set. Points (4) and (5)
-are what the cap at 255 means in practice (settings_keep_their_order proves
+are what the cap at 255 means in practice (settings_are_kept_as_given_within_limits proves
 the cap itself). -/
-def unreasonable_settings_made_harmless : Prop :=
+def out_of_range_settings_behavior : Prop :=
   -- a source with priority zero or less is never passed on
   (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64) (p t : Int64)
       (hi : (sourcesOf s)[i.toNat]? = some (p, t))

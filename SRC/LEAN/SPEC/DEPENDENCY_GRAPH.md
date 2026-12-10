@@ -12,7 +12,7 @@ by hand.
   statements, kept with the primary specs because they are the simplest
   statements of what happens to one message. Two are the twist mux's rule and
   its link to the running program, which the proof of
-  `unreasonable_settings_made_harmless` uses.
+  `out_of_range_settings_behavior` uses.
 * A **secondary spec** is used in the proof of at least one other spec and was
   not promoted. These are the 191 specs in `SECONDARY_SPECS`.
 
@@ -24,7 +24,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Stability / TwistMuxSettings
 
-* **`unreasonable_settings_made_harmless`** (parts: `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`, `Mux.forward_eq_without_locks_of_top_priority`, `Mux.not_forward_of_earlier_top_unlimited`)
+* **`out_of_range_settings_behavior`** (parts: `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`, `Mux.forward_eq_without_locks_of_top_priority`, `Mux.not_forward_of_earlier_top_unlimited`)
   → **`forwarding_rule`**, **`running_program_follows_the_rule`**
 
 ### Stability / CollisionMonitorBadInput
@@ -56,7 +56,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
 * **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after_setup`)
   → *(no other spec)*
-* **`settings_keep_their_order`** (parts: `Mux.muxNew_builderAfter_nil`, `Mux.muxNew_builderAfter_addInput`, `Mux.muxNew_builderAfter_addLock`, `Mux.muxNew_builderAfter_cfg`)
+* **`settings_are_kept_as_given_within_limits`** (parts: `Mux.muxNew_builderAfter_nil`, `Mux.muxNew_builderAfter_addInput`, `Mux.muxNew_builderAfter_addLock`, `Mux.muxNew_builderAfter_cfg`)
   → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision

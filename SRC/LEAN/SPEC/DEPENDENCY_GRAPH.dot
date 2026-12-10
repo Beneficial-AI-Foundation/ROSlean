@@ -1,8 +1,8 @@
 digraph specs {
   rankdir=LR; node [shape=box, fontsize=10];
-  "unreasonable_settings_made_harmless" [style=filled, fillcolor=lightyellow];
-  "unreasonable_settings_made_harmless" -> "forwarding_rule";
-  "unreasonable_settings_made_harmless" -> "running_program_follows_the_rule";
+  "out_of_range_settings_behavior" [style=filled, fillcolor=lightyellow];
+  "out_of_range_settings_behavior" -> "forwarding_rule";
+  "out_of_range_settings_behavior" -> "running_program_follows_the_rule";
   "bad_settings_are_never_accepted" [style=filled, fillcolor=lightyellow];
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.cmOk_iff";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.exec_marked_mono";
@@ -58,7 +58,7 @@ digraph specs {
   "stronger_fresh_source_wins" -> "Mux.inputLive_iff";
   "stronger_fresh_source_wins" -> "Mux.passed_on_command_respects_priorities_and_locks";
   "running_program_follows_the_rule" [style=filled, fillcolor=lightyellow];
-  "settings_keep_their_order" [style=filled, fillcolor=lightyellow];
+  "settings_are_kept_as_given_within_limits" [style=filled, fillcolor=lightyellow];
   "answer_rule" [style=filled, fillcolor=lightyellow];
   "answer_rule" -> "CollisionMonitor.evaluate_eq_approach_iff";
   "answer_rule" -> "CollisionMonitor.evaluate_eq_pass_iff";

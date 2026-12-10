@@ -49,7 +49,7 @@ on/off signal with a priority of its own.
 | `emergency_lock_blocks_everything` | While a lock whose priority is strictly above every source's is on, nothing is passed on. |
 | `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. |
 | `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
-| `settings_keep_their_order` | Before any set-up call the mux holds no source and no lock. Each set-up call adds exactly one source or lock at the end and changes nothing else, so each is there once, in the order of the calls; the order decides ties. Its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
+| `settings_are_kept_as_given_within_limits` | Before any set-up call the mux holds no source and no lock. Each set-up call adds exactly one source or lock at the end and changes nothing else, so each is there once, in the order of the calls; the order decides ties. Its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
 
 Worth knowing before you configure one: a lock blocks only sources of
 *strictly* lower priority, and priorities are capped at 255. An emergency
@@ -205,7 +205,7 @@ in one line at the end of its header:
 So a spec such as `forwarding_rule` or `answer_rule` is read together with
 its node's link: the rule holds for the description, and the program reports
 what the description says. A spec that already speaks of the program's own
-calls (for example `unreasonable_settings_made_harmless`,
+calls (for example `out_of_range_settings_behavior`,
 `no_clock_means_stop`, `refused_settings_mean_stop`) needs no link.
 
 The collision monitor's link covers requests that come with a clock reading.

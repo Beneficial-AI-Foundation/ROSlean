@@ -30,8 +30,8 @@ theorem ROSlean.Mux.Proved.running_program_follows_the_rule :
     ROSlean.Mux.Spec.running_program_follows_the_rule :=
   @ROSlean.Mux.muxForward_after_setup
 
-theorem ROSlean.Mux.Proved.settings_keep_their_order :
-    ROSlean.Mux.Spec.settings_keep_their_order :=
+theorem ROSlean.Mux.Proved.settings_are_kept_as_given_within_limits :
+    ROSlean.Mux.Spec.settings_are_kept_as_given_within_limits :=
   ⟨ROSlean.Mux.muxNew_builderAfter_nil,
    @ROSlean.Mux.muxNew_builderAfter_addInput,
    @ROSlean.Mux.muxNew_builderAfter_addLock,

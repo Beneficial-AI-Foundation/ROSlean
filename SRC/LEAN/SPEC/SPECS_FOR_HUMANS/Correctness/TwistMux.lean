@@ -34,7 +34,7 @@ has a priority above the source's. A lock is engaged if its latest message
 said 'on', or if it has a time limit and has been silent for longer than that.
 (3) Every other source that is still fresh has a lower priority, or the same
 priority and a later place in the list of sources (the set-up order, see
-settings_keep_their_order). A source is fresh if it has no time limit, or its
+settings_are_kept_as_given_within_limits). A source is fresh if it has no time limit, or its
 latest command is no older than its time limit. Priorities are those in use: a
 priority above 255 counts as 255. A source or lock that has not yet sent
 anything counts as having last spoken at clock time 0, the clock's zero, which
@@ -122,7 +122,7 @@ open ROSleanCore.Mux
 /-- PRIMARY SPEC: A command is not passed on while another source with a
 higher priority is still fresh, or while a source with the same priority that
 comes earlier in the list of sources (the set-up order, see
-settings_keep_their_order) is still fresh. -/
+settings_are_kept_as_given_within_limits) is still fresh. -/
 def stronger_fresh_source_wins : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -165,13 +165,13 @@ receive any messages. The decision the running program reports for a command
 is exactly the decision of the rule (forwarding_rule). The rule is applied to
 the messages received so far and to the sources and locks that the set-up
 calls added, written `configOf (sourcesOf s) (locksOf s)` (definitions in
-SPEC/DEFS/Mux/FFI.lean). settings_keep_their_order proves what that is, piece
+SPEC/DEFS/Mux/FFI.lean). settings_are_kept_as_given_within_limits proves what that is, piece
 by piece: each added source and lock once, in the order of the calls, with its
 priority cut to 0–255 and its time limit cut at 0. The messages are those
 delivered by the two functions the robot's software actually calls, one for a
 command and one for a lock message, each call working on what the call before
 it left behind. What the C++ node does before the set-up calls is not proved
-(settings_keep_their_order lists it). -/
+(settings_are_kept_as_given_within_limits lists it). -/
 def running_program_follows_the_rule : Prop :=
   ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (t : UInt64),
     muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
@@ -204,7 +204,7 @@ and locks from the parameters; it converts each time limit from seconds to
 nanoseconds; and it chooses the order of the calls, which is the alphabetical
 (ASCII) order of the names, as in the original, not the order in the parameter
 file. -/
-def settings_keep_their_order : Prop :=
+def settings_are_kept_as_given_within_limits : Prop :=
   -- (1) nothing before the first set-up call
   ((muxNew (builderAfter [])).cfg = { inputs := [], locks := [] }) ∧
   -- (2)–(4) one more source
