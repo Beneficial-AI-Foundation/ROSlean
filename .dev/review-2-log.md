@@ -310,6 +310,39 @@ emergency stop:
   cites.
 - Parts: 138.
 
+### Renames (user decision)
+
+**Status:** done, commit `b9c2bf2`. Group 1 stays open until the user says it
+is done.
+
+- `settings_keep_their_order` → **`settings_are_kept_as_given_within_limits`**:
+  the spec now covers the empty start, "each once", the order, the priority
+  rule and the time-limit rule, so "keep their order" was too narrow.
+- `unreasonable_settings_made_harmless` → **`out_of_range_settings_behavior`**:
+  points (4) and (5) are not "made harmless".
+
+Earlier entries of this log use the old names.
+
+**Question (user).** Is point (4) (no lock blocks a source set to 255 or more)
+a bug in the original? Should priorities above 255 be forbidden? Are they not
+also clamped to 255, in which case the claim of harm is false?
+
+**Answer.** Not a bug; it is the original's design, and the port matches it.
+
+- The original clamps every priority, of sources and of locks, to 0–255 and
+  logs a warning (`topic_handle.hpp:83,96`); a lock masks only strictly lower
+  priorities. So both a lock set to 1000 and a source set to 300 are 255, and
+  the lock does not block the source. Point (4) is true of both programs.
+- Our node logs the same clamping warning and an extra one for a source at
+  255 or more: "no lock can block it" (`twist_mux_node.cpp:83-86,151-154`).
+  The warnings are C++ and not proved.
+- Calling it a "hazard" in chat was too strong. It is documented behaviour
+  (range 0–255, `twist_mux.md:85`; R10a in `.dev/twist_mux/SPEC.md`) that
+  surprises only someone who sets values above the range and expects them to
+  be ordered. The docstring does not use the word.
+- Forbidding priorities above 255 would be a new difference from the
+  original (which accepts and clamps them). Not recommended; not done.
+
 ---
 
 ## Group 2: the reading rule

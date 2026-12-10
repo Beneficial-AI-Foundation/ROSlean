@@ -7,7 +7,7 @@ proven if the claim is actually needed: for a bare fact, ask what depends on
 it, and state and prove that instead. Example: "no priority in use is above
 255" matters only through its consequences (no lock blocks a source set to
 255 or more; a source set above 255 does not outrank one set to 255), so
-those are what `unreasonable_settings_made_harmless` states.
+those are what `out_of_range_settings_behavior` states.
 
 Written after the review of the group 1 fix (review 2, `review-2-log.md`).
 Go through it before committing any change to a primary spec.
@@ -17,7 +17,7 @@ Go through it before committing any change to a primary spec.
 When two specs are meant to compose (settings → link to the program → rule),
 the term one ends on must be literally the term the next starts from.
 
-- Mistake made: `settings_keep_their_order` pinned `(muxNew b).cfg`, while
+- Mistake made: `settings_are_kept_as_given_within_limits` pinned `(muxNew b).cfg`, while
   `running_program_follows_the_rule` speaks of `Config.ofRaw b.inputs b.locks`.
   Nothing said the two are equal, so a program that shows one configuration
   and runs with another satisfied every spec.
@@ -68,7 +68,7 @@ value) and satisfy every statement? If yes, the chain has a gap (point 1).
 
 ## 8. Write the docstring as: properties, then where to check, then what is not proved
 
-(User feedback on `settings_keep_their_order`, group 1.)
+(User feedback on `settings_are_kept_as_given_within_limits`, group 1.)
 
 - Name each property the spec proves explicitly, one sentence each, numbered
   if there are several. Do not leave them implicit in a phrase such as "the
