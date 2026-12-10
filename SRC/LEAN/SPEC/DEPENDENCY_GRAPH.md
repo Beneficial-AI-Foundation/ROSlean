@@ -5,13 +5,13 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 50 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 139 in all). 42 of them
+  merge closely related statements (their *parts*, 134 in all). 43 of them
   are used by no other spec.
-* 8 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
+* 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
   statements, kept with the primary specs because they are the simplest
-  statements of what happens to one message. Three are the twist mux's rule,
-  its link to the running program and its settings, which the proof of
+  statements of what happens to one message. Two are the twist mux's rule and
+  its link to the running program, which the proof of
   `unreasonable_settings_made_harmless` uses.
 * A **secondary spec** is used in the proof of at least one other spec and was
   not promoted. These are the 191 specs in `SECONDARY_SPECS`.
@@ -24,8 +24,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Stability / TwistMuxSettings
 
-* **`unreasonable_settings_made_harmless`** (parts: `Mux.handleOfRaw_priority_of_nonpos`, `Mux.handleOfRaw_timeout_of_nonpos`, `Mux.ofRaw_priority_le`, `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_of_unlimited_locks`)
-  → **`forwarding_rule`**, **`running_program_follows_the_rule`**, **`settings_keep_their_order`**
+* **`unreasonable_settings_made_harmless`** (parts: `Mux.configOf_priority_le`, `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`)
+  → **`forwarding_rule`**, **`running_program_follows_the_rule`**
 
 ### Stability / CollisionMonitorBadInput
 
@@ -54,9 +54,9 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.lockActive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
 * **`stronger_fresh_source_wins`** (parts: `Mux.run_not_forward_of_higher_live`, `Mux.run_not_forward_of_earlier_equal_live`)
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
-* **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after`)
+* **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after_setup`)
   → *(no other spec)*
-* **`settings_keep_their_order`** ⬆ (parts: `Mux.muxNew_builderOf_cfg`, `Mux.ofRaw_inputs`, `Mux.builderAddInput_inputs`, `Mux.builderAddLock_locks`)
+* **`settings_keep_their_order`** (`Mux.muxNew_builderAfter_cfg`)
   → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision

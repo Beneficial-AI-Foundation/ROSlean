@@ -24,12 +24,12 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description
     says, and settings arrive intact.
 
-Seven specs here are promoted (an eighth is in Stability): the proofs of other specs use them, so
+Six specs here are promoted (a seventh is in Stability): the proofs of other specs use them, so
 by the dependency graph alone they would be secondary. Four are `answer_for_one_command`,
 `stop_for_one_command`, `slowdown_is_strong_enough_for_one_command` and
 `command_while_switched_off_is_dropped`, kept with the primary specs because they are the
-simplest statements of what happens to one message. Three are the twist mux's `forwarding_rule`,
-`running_program_follows_the_rule` and `settings_keep_their_order`, which the proof of
+simplest statements of what happens to one message. Two are the twist mux's `forwarding_rule`
+and `running_program_follows_the_rule`, which the proof of
 `unreasonable_settings_made_harmless` uses
 ([`SRC/LEAN/README.md`](../../../README.md), [`DEPENDENCY_GRAPH.md`](../../DEPENDENCY_GRAPH.md)).
 

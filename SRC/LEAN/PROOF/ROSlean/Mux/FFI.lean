@@ -10,9 +10,10 @@ The ROS node does not call `step` directly: it calls the exported wrappers in
 properties proved about `step` and `run` are properties of what the node
 executes:
 
-* the configuration the node runs with is exactly the handles it added, in
-  order, with priorities clamped (`ofRaw_inputs`, `builderAddInput_inputs`,
-  `muxNew_eq`); the order is what decides ties between equal priorities;
+* the configuration the node runs with is exactly the one its set-up calls
+  stand for: the handles it added, in order, with priorities cut to 0–255 and
+  time limits cut at 0 (`muxForward_after_setup`, `muxNew_builderAfter_cfg`);
+  the order is what decides ties between equal priorities;
 * the decision returned for an input message is `step`'s, and the state after
   any sequence of calls to the exported functions is `run`'s
   (`muxForward_onInput`, `foldl_exec`, `foldl_apply`).
@@ -128,48 +129,57 @@ theorem muxForward_after (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64
 
 /-! ## Settings, end to end -/
 
-private theorem foldl_addInput (ins : List (Int64 × Int64)) (b : Builder) :
-    (ins.foldl (fun b pt => builderAddInput b pt.1 pt.2) b) =
-      { inputs := b.inputs ++ ins.map (fun pt => handleOfRaw pt.1 pt.2), locks := b.locks } := by
-  induction ins generalizing b with
-  | nil => simp
-  | cons x xs ih => rw [List.foldl_cons, ih]; simp [builderAddInput]
+private theorem foldl_setup (s : List SetupCall) (b : Builder) :
+    s.foldl SetupCall.exec b =
+      { inputs := b.inputs ++ (sourcesOf s).map (fun pt => handleOfRaw pt.1 pt.2),
+        locks := b.locks ++ (locksOf s).map (fun pt => handleOfRaw pt.1 pt.2) } := by
+  induction s generalizing b with
+  | nil => simp [sourcesOf, locksOf]
+  | cons c s ih =>
+    cases c <;>
+      simp [List.foldl_cons, ih, SetupCall.exec, builderAddInput, builderAddLock, sourcesOf,
+        locksOf]
 
-private theorem foldl_addLock (locks : List (Int64 × Int64)) (b : Builder) :
-    (locks.foldl (fun b pt => builderAddLock b pt.1 pt.2) b) =
-      { inputs := b.inputs, locks := b.locks ++ locks.map (fun pt => handleOfRaw pt.1 pt.2) } := by
-  induction locks generalizing b with
-  | nil => simp
-  | cons x xs ih => rw [List.foldl_cons, ih]; simp [builderAddLock]
+/-- The raw handles of the set-up calls, clamped, are the configuration the
+calls stand for. -/
+theorem ofRaw_builderAfter (s : List SetupCall) :
+    Config.ofRaw (builderAfter s).inputs (builderAfter s).locks =
+      configOf (sourcesOf s) (locksOf s) := by
+  simp [builderAfter, foldl_setup, builderNew, Config.ofRaw, Handle.clamp, handleOfRaw,
+    maxPriority, configOf, Function.comp_def]
 
-/-- **The settings, end to end.** The mux built from the node's set-up calls
-runs with exactly the given sources and locks, in order: each priority cut to
-0–255 and each time limit cut at 0, nothing else changed. -/
-theorem muxNew_builderOf_cfg (ins locks : List (Int64 × Int64)) :
-    (muxNew (builderOf ins locks)).cfg =
-      { inputs := ins.map (fun pt =>
-          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)),
-        locks := locks.map (fun pt =>
-          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)) } := by
-  simp [builderOf, foldl_addLock, foldl_addInput, builderNew, muxNew, Config.ofRaw, Handle.clamp,
-    handleOfRaw, maxPriority, Function.comp_def]
+/-- **The settings, end to end.** After any set-up calls the mux holds exactly
+the configuration those calls stand for. -/
+theorem muxNew_builderAfter_cfg (s : List SetupCall) :
+    (muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s) :=
+  ofRaw_builderAfter s
 
-/-- The decision of the program set up with `ins` and `locks`, as the rule on
-the configuration `muxNew_builderOf_cfg` gives. -/
-private theorem forward_builderOf (ins locks : List (Int64 × Int64)) (cs : List Call)
-    (i : UInt32) (t : UInt64) :
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i t) =
-      (step (muxNew (builderOf ins locks)).cfg
-        (run (muxNew (builderOf ins locks)).cfg (State.init (muxNew (builderOf ins locks)).cfg)
-          (cs.map Call.event)).1
-        (.input i.toNat t.toNat)).2 := muxForward_after ..
+/-- **End to end, from the raw settings.** The decision the node reads after
+any set-up calls and any message calls is the model's, for the configuration
+the set-up calls stand for. -/
+theorem muxForward_after_setup (s : List SetupCall) (cs : List Call) (i : UInt32) (t : UInt64) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
+      (step (configOf (sourcesOf s) (locksOf s))
+        (run (configOf (sourcesOf s) (locksOf s))
+          (State.init (configOf (sourcesOf s) (locksOf s))) (cs.map Call.event)).1
+        (.input i.toNat t.toNat)).2 := by
+  rw [muxForward_after, ofRaw_builderAfter]
+
+/-- No priority of the configuration that raw settings stand for is above 255. -/
+theorem configOf_priority_le (s : List SetupCall) :
+    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).inputs, h.priority ≤ 255) ∧
+    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).locks, h.priority ≤ 255) := by
+  constructor <;>
+  · intro x hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
+    exact Nat.min_le_right ..
 
 /-- A source set up with a priority of zero or less is never passed on. -/
-theorem not_forward_of_priority_nonpos (ins locks : List (Int64 × Int64)) (cs : List Call)
-    (i : UInt32) (now : UInt64) (p t : Int64) (hi : ins[i.toNat]? = some (p, t))
+theorem not_forward_of_priority_nonpos (s : List SetupCall) (cs : List Call)
+    (i : UInt32) (now : UInt64) (p t : Int64) (hi : (sourcesOf s)[i.toNat]? = some (p, t))
     (hp : p.toInt ≤ 0) :
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false := by
-  rw [forward_builderOf, Bool.eq_false_iff, Ne, run_forward_iff_history, muxNew_builderOf_cfg]
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false := by
+  rw [muxForward_after_setup, Bool.eq_false_iff, Ne, run_forward_iff_history, configOf]
   rintro ⟨h, hg, hpos, -⟩
   simp only [List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
   subst hg
@@ -178,12 +188,12 @@ theorem not_forward_of_priority_nonpos (ins locks : List (Int64 × Int64)) (cs :
 
 /-- A source set up with a time limit of zero or less never goes stale: it
 blocks a source of lower priority at any time. -/
-theorem not_forward_of_stronger_unlimited (ins locks : List (Int64 × Int64)) (cs : List Call)
+theorem not_forward_of_stronger_unlimited (s : List SetupCall) (cs : List Call)
     (i : UInt32) (now : UInt64) (p t : Int64) (k : Nat) (pk tk : Int64)
-    (hi : ins[i.toNat]? = some (p, t)) (hk : ins[k]? = some (pk, tk)) (htk : tk.toInt ≤ 0)
-    (hlow : p.toInt < pk.toInt) (hcap : p.toInt < 255) :
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false := by
-  rw [forward_builderOf, Bool.eq_false_iff, Ne, run_forward_iff_history, muxNew_builderOf_cfg]
+    (hi : (sourcesOf s)[i.toNat]? = some (p, t)) (hk : (sourcesOf s)[k]? = some (pk, tk))
+    (htk : tk.toInt ≤ 0) (hlow : p.toInt < pk.toInt) (hcap : p.toInt < 255) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false := by
+  rw [muxForward_after_setup, Bool.eq_false_iff, Ne, run_forward_iff_history, configOf]
   rintro ⟨h, hg, hpos, -, hothers⟩
   simp only [List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
   subst hg
@@ -198,47 +208,29 @@ theorem not_forward_of_stronger_unlimited (ins locks : List (Int64 × Int64)) (c
   simp only at this hpos
   omega
 
-private theorem lastLockValue_false (j : Nat) (cs : List Call)
-    (hoff : ∀ (j : UInt32) (tl : UInt64), Call.lock j true tl ∉ cs) :
-    lastLockValue j (cs.map Call.event) false = false := by
-  induction cs with
-  | nil => rfl
-  | cons c cs ih =>
-    have ih := ih fun j tl h => hoff j tl (List.mem_cons_of_mem _ h)
-    cases c with
-    | input i t => simpa [Call.event, lastLockValue] using ih
-    | lock j' v t =>
-      cases v with
-      | true => exact absurd List.mem_cons_self (hoff j' t)
-      | false => simpa [Call.event, lastLockValue] using ih
-
-/-- Locks set up with a time limit of zero or less never block by silence: a
-lone source with a priority above zero is passed on at any time, as long as no
-lock message said 'on'. -/
-theorem forward_of_unlimited_locks (locks : List (Int64 × Int64)) (cs : List Call)
-    (now : UInt64) (p t : Int64) (hp : 0 < p.toInt) (hlocks : ∀ pt ∈ locks, pt.2.toInt ≤ 0)
-    (hoff : ∀ (j : UInt32) (tl : UInt64), Call.lock j true tl ∉ cs) :
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf [(p, t)] locks))) 0 now) =
-      true := by
-  rw [forward_builderOf, run_forward_iff_history, muxNew_builderOf_cfg]
-  refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, by simp, by simp only; omega, ?_, ?_⟩
-  · intro j hj hg hact
-    rw [lastLockValue_false j cs hoff] at hact
-    simp only [List.getElem?_map, Option.map_eq_some_iff] at hg
-    obtain ⟨pt, hpt, rfl⟩ := hg
-    have := hlocks pt (List.mem_of_getElem? hpt)
-    have h0 : pt.2.toInt.toNat = 0 := Int.toNat_of_nonpos this
-    rcases hact with ⟨hact, -⟩ | hact
-    · exact absurd hact (by simp [h0])
-    · exact absurd hact (by simp)
-  · intro k hk hg hne
-    have : k = 0 := by
-      by_contra h
-      have : (0 : UInt32).toNat = 0 := rfl
-      simp only [List.map_cons, List.map_nil] at hg
-      have hlt := (List.getElem?_eq_some_iff.mp hg).1
-      simp at hlt
-      omega
-    exact absurd this (by simpa using hne)
+/-- A lock set up with a time limit of zero or less, whose latest message did
+not say 'on', changes no decision: the set-up that differs only in giving that
+lock the priority 0 decides every command the same way. -/
+theorem forward_eq_of_unlimited_lock_off (s s' : List SetupCall) (cs : List Call)
+    (i : UInt32) (now : UInt64) (j : Nat) (p t : Int64)
+    (hsrc : sourcesOf s' = sourcesOf s) (hj : (locksOf s)[j]? = some (p, t))
+    (hlocks : locksOf s' = (locksOf s).set j (0, t)) (ht : t.toInt ≤ 0)
+    (hoff : lastLockValue j (cs.map Call.event) false = false) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now) := by
+  rw [Bool.eq_iff_iff, muxForward_after_setup, muxForward_after_setup, run_forward_iff_history,
+    run_forward_iff_history, hsrc, hlocks]
+  have h0 : t.toInt.toNat = 0 := Int.toNat_of_nonpos ht
+  refine exists_congr fun hi => and_congr_right fun _ => and_congr_right fun _ => and_congr ?_
+    Iff.rfl
+  refine forall_congr' fun j' => ?_
+  by_cases hjj : j' = j
+  · subst hjj
+    obtain ⟨hlt, he⟩ := List.getElem?_eq_some_iff.mp hj
+    have h0' : ¬ (0 < t) := fun h => by
+      have := Int64.lt_iff_toInt_lt.mp h
+      simp at this; omega
+    simp [configOf, hlt, he, h0', hoff]
+  · simp [configOf, Ne.symm hjj]
 
 end ROSlean.Mux

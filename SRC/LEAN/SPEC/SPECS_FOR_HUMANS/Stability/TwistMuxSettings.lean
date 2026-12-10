@@ -26,41 +26,44 @@ huge.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: A priority set to zero or less is treated as 0, and the
-running program never passes on a command from a source with priority 0. A
-time limit set to zero or less is treated as 0, which switches the time limit
-off: such a source stays fresh however long it is silent, so it keeps blocking
-every source of lower priority, and such a lock never blocks by being silent,
-only by saying 'on'. Whatever is entered, no priority in use is ever above
-255. -/
+/-- PRIMARY SPEC: Whatever is entered, no priority in use is ever above 255.
+The running program never passes on a command from a source whose priority was
+set to zero or less. A time limit set to zero or less switches the time limit
+off. Such a source stays fresh however long it is silent: it blocks, at any
+time, every source whose priority is lower and below 255 (above the cap of 255
+all priorities count the same). Such a lock never blocks by being silent:
+while its latest message did not say 'on', or it has never spoken, every
+decision is the same as if its priority were 0, and by forwarding_rule a lock
+of priority 0 blocks no source. -/
 def unreasonable_settings_made_harmless : Prop :=
-  (∀ (p t : Int64) (h : p.toInt ≤ 0),
-    (handleOfRaw p t).priority = 0) ∧
-  (∀ (p t : Int64) (h : t.toInt ≤ 0),
-    (handleOfRaw p t).timeout = 0) ∧
-  (∀ (ins locks : List Handle),
-    (∀ hi ∈ (Config.ofRaw ins locks).inputs, hi.priority ≤ maxPriority) ∧
-    (∀ hj ∈ (Config.ofRaw ins locks).locks, hj.priority ≤ maxPriority)) ∧
+  -- no priority in use is above 255
+  (∀ (s : List SetupCall),
+    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).inputs, h.priority ≤ 255) ∧
+    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).locks, h.priority ≤ 255)) ∧
   -- a source with priority zero or less is never passed on
-  (∀ (ins locks : List (Int64 × Int64)) (cs : List Call) (i : UInt32) (now : UInt64) (p t : Int64)
-      (hi : ins[i.toNat]? = some (p, t))
+  (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64) (p t : Int64)
+      (hi : (sourcesOf s)[i.toNat]? = some (p, t))
       (hp : p.toInt ≤ 0),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false) ∧
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false) ∧
   -- a source with a time limit of zero or less blocks weaker sources at any time
-  (∀ (ins locks : List (Int64 × Int64)) (cs : List Call) (i : UInt32) (now : UInt64)
+  (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
       (p t : Int64) (k : Nat) (pk tk : Int64)
-      (hi : ins[i.toNat]? = some (p, t))
-      (hk : ins[k]? = some (pk, tk))
+      (hi : (sourcesOf s)[i.toNat]? = some (p, t))
+      (hk : (sourcesOf s)[k]? = some (pk, tk))
       (htk : tk.toInt ≤ 0)
       (hlow : p.toInt < pk.toInt)
       (hcap : p.toInt < 255),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false) ∧
-  -- locks with a time limit of zero or less never block by silence: a lone source
-  -- with a priority above zero is passed on at any time, unless a lock said 'on'
-  (∀ (locks : List (Int64 × Int64)) (cs : List Call) (now : UInt64) (p t : Int64)
-      (hp : 0 < p.toInt)
-      (hlocks : ∀ pt ∈ locks, pt.2.toInt ≤ 0)
-      (hoff : ∀ (j : UInt32) (tl : UInt64), Call.lock j true tl ∉ cs),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf [(p, t)] locks))) 0 now) = true)
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false) ∧
+  -- a lock with a time limit of zero or less whose latest message did not say 'on'
+  -- changes no decision: the same set-up with that lock's priority 0 decides the same
+  (∀ (s s' : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+      (j : Nat) (p t : Int64)
+      (hsrc : sourcesOf s' = sourcesOf s)
+      (hj : (locksOf s)[j]? = some (p, t))
+      (hlocks : locksOf s' = (locksOf s).set j (0, t))
+      (ht : t.toInt ≤ 0)
+      (hoff : lastLockValue j (cs.map Call.event) false = false),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now))
 
 end ROSlean.Mux.Spec

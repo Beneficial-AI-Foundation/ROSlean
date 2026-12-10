@@ -28,11 +28,8 @@ theorem ROSlean.Mux.Proved.stronger_fresh_source_wins :
 
 theorem ROSlean.Mux.Proved.running_program_follows_the_rule :
     ROSlean.Mux.Spec.running_program_follows_the_rule :=
-  @ROSlean.Mux.muxForward_after
+  @ROSlean.Mux.muxForward_after_setup
 
 theorem ROSlean.Mux.Proved.settings_keep_their_order :
     ROSlean.Mux.Spec.settings_keep_their_order :=
-  ⟨@ROSlean.Mux.muxNew_builderOf_cfg,
-   @ROSlean.Mux.ofRaw_inputs,
-   @ROSlean.Mux.builderAddInput_inputs,
-   @ROSlean.Mux.builderAddLock_locks⟩
+  @ROSlean.Mux.muxNew_builderAfter_cfg

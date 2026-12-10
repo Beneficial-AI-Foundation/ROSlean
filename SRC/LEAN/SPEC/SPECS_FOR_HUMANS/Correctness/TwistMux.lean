@@ -160,20 +160,23 @@ tie that description to the compiled program the robot runs.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: The decision the running program reports for a command is
-exactly the decision of the rule, for the sources and locks it was set up with
-and the messages it has received so far. Each priority and time limit is taken
-as entered, except that a negative value counts as 0 and a priority above 255
-as 255 (settings_keep_their_order). The messages are those delivered by the
-two functions the robot's software actually calls, one for a command and one
-for a lock message, each call working on what the call before it left
-behind. -/
+/-- PRIMARY SPEC: Set the twist mux up with any sources and locks, then let
+it receive any messages. The decision the running program reports for a
+command is exactly the decision of the rule (forwarding_rule), applied to
+those sources and locks and to the messages received so far. The sources and
+locks are the ones added by the set-up calls, each once, in the order of the
+calls. Each priority is taken as handed over, except that a negative one
+counts as 0 and one above 255 as 255. Each time limit is the whole number of
+nanoseconds handed over, where zero or less means 'no time limit'. The
+messages are those delivered by the two functions the robot's software
+actually calls, one for a command and one for a lock message, each call
+working on what the call before it left behind. -/
 def running_program_follows_the_rule : Prop :=
-  ∀ (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
-      (step (Config.ofRaw b.inputs b.locks)
-        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
-          (cs.map Call.event)).1
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (t : UInt64),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
+      (step (configOf (sourcesOf s) (locksOf s))
+        (run (configOf (sourcesOf s) (locksOf s))
+          (State.init (configOf (sourcesOf s) (locksOf s))) (cs.map Call.event)).1
         (.input i.toNat t.toNat)).2
 
 end ROSlean.Mux.Spec
@@ -181,31 +184,19 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: The sources and locks the twist mux runs with are exactly
-the configured ones, each once, in the order in which they were set up. None
-is dropped, added or reordered. Each keeps its time limit to the nanosecond
-(zero or less means 'no time limit') and its priority, except that a negative
-priority counts as 0 and a priority above 255 as 255. The order matters
-because it decides ties between sources of equal priority. The set-up order is
-the order in which the node reads the sources and locks from its parameters,
-as the original does: the alphabetical (ASCII) order of their names, not the
-order in the parameter file. Reading the parameters and handing them over in
-that order is done by the C++ node and is not proved. -/
+/-- PRIMARY SPEC: After any set-up calls, in any order, the configuration the
+twist mux holds is exactly the one those calls stand for: the sources and
+locks that were added, each once, in the order in which they were added, none
+dropped, added or reordered, with priorities cut to 0–255 and time limits cut
+at 0 and nothing else changed. It is the configuration the running program
+decides by (running_program_follows_the_rule). The order matters because it
+decides ties between sources of equal priority. Not proved, because it is done
+by the C++ node: reading the sources and locks from the parameters, converting
+each time limit from seconds to whole nanoseconds, and making the set-up calls
+in the order of the original, which is the alphabetical (ASCII) order of the
+names, not the order in the parameter file. -/
 def settings_keep_their_order : Prop :=
-  (∀ (ins locks : List (Int64 × Int64)),
-    (muxNew (builderOf ins locks)).cfg =
-      { inputs := ins.map (fun pt =>
-          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)),
-        locks := locks.map (fun pt =>
-          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)) }) ∧
-  (∀ (ins locks : List Handle),
-    (Config.ofRaw ins locks).inputs = ins.map Handle.clamp ∧
-    (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧
-  (∀ (b : Builder) (p t : Int64),
-    (builderAddInput b p t).inputs = b.inputs ++ [handleOfRaw p t] ∧
-    (builderAddInput b p t).locks = b.locks) ∧
-  (∀ (b : Builder) (p t : Int64),
-    (builderAddLock b p t).locks = b.locks ++ [handleOfRaw p t] ∧
-    (builderAddLock b p t).inputs = b.inputs)
+  ∀ (s : List SetupCall),
+    (muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s)
 
 end ROSlean.Mux.Spec

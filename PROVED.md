@@ -48,8 +48,8 @@ on/off signal with a priority of its own.
 | `lock_blocks_weaker_sources` | A lock blocks every source of lower priority when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
 | `emergency_lock_blocks_everything` | While a lock whose priority is strictly above every source's is on, nothing is passed on. |
 | `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. |
-| `running_program_follows_the_rule` | The decision the compiled program reports for a command is the decision of the rule, for the sources and locks it was set up with and the messages it has received. Each priority and time limit is taken as entered, except that a negative value counts as 0 and a priority above 255 as 255. |
-| `settings_keep_their_order` | The mux runs with exactly the configured sources and locks, each once, in set-up order, each with its time limit and its priority (cut to 0–255). The order matters because it decides ties. Set-up order is the order in which the node reads its parameters (ASCII order of the names, not file order); that step is C++ and is not proved. |
+| `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
+| `settings_keep_their_order` | After any set-up calls, in any order, the configuration the mux holds is exactly the one they stand for: the sources and locks added, each once, in order. The order matters because it decides ties. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
 
 Worth knowing before you configure one: a lock blocks only sources of
 *strictly* lower priority, and priorities are capped at 255. An emergency
@@ -161,7 +161,7 @@ program, or cover one topic of the collision monitor in detail.
 
 | File | Specs | What it tells you |
 | --- | ---: | --- |
-| [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | Priorities and time limits of zero or less are made harmless: the running program never passes on a source with priority 0, and a time limit of 0 never runs out. No priority in use is above 255. |
+| [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | Priorities and time limits of zero or less are made harmless: the running program never passes on a source with priority 0; a source with a time limit of 0 never goes stale; a lock with a time limit of 0 never blocks by being silent. No priority in use is above 255. |
 | [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 2 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
 | [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 6 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop. One caveat: such a zone does nothing before its first shape arrives. |
@@ -183,7 +183,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 50 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  139 theorems.
+  134 theorems.
 
 ## How the theorems reach the code
 
@@ -199,7 +199,7 @@ in one line at the end of its header:
 
 | Node | Link to the running program | What it says |
 | --- | --- | --- |
-| Twist mux | `running_program_follows_the_rule` | After any sequence of calls to the two exported functions, the decision the program reports is the description's decision for the same messages. `settings_keep_their_order` adds which sources and locks that description has. |
+| Twist mux | `running_program_follows_the_rule` | After any set-up calls and any sequence of calls to the two exported functions, the decision the program reports is the description's decision for the same messages and for the sources and locks the set-up calls stand for. |
 | Collision monitor | `running_program_answers_as_described` | With accepted settings, after any sequence of requests, the answer and the stage the program reports are the description's for the same events. `settings_are_recorded_as_given` adds which settings that description has. |
 
 So a spec such as `forwarding_rule` or `answer_rule` is read together with

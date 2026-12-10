@@ -63,14 +63,15 @@ when the conditions on the right hold. Nothing here mentions the C interface.
 of link 1:
 
 ```lean
-muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
-  (step (Config.ofRaw b.inputs b.locks)
-    (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
-      (cs.map Call.event)).1
+muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
+  (step (configOf (sourcesOf s) (locksOf s))
+    (run (configOf (sourcesOf s) (locksOf s))
+      (State.init (configOf (sourcesOf s) (locksOf s))) (cs.map Call.event)).1
     (.input i.toNat t.toNat)).2
 ```
 
-The left side is the program as C drives it: create the object with
+The left side is the program as C drives it: start with
+`roslean_mux_builder_new`, make the set-up calls `s`, create the object with
 `roslean_mux_new`, make the earlier calls, call `roslean_mux_on_input`,
 read `roslean_mux_forward`. The right side is the expression `forwarding_rule`
 characterises. Substituting one into the other gives: the boolean the node
@@ -87,17 +88,26 @@ next, not only the last command.
 
 ### Link 3: the settings
 
-The configuration in link 2 is `Config.ofRaw b.inputs b.locks`: whatever the
-builder holds. `settings_keep_their_order` says what that is for the node's
-set-up calls (`roslean_mux_builder_new`, then `roslean_mux_builder_add_input`
-per source and `…_add_lock` per lock): exactly the given sources and locks, in
-the order given, each with its time limit cut at 0 and its priority cut to
-0–255. The statement names no helper of the code, so a conversion that
-changed a priority or dropped a time limit would make it false.
-`unreasonable_settings_made_harmless` says what the running program does with
-values of zero or less. So the `cfg` of the main theorem is the list of
-sources and locks the node was launched with. The order in which the node
-hands them over (that of `list_parameters`) is fixed in C++ and is not proved.
+The configuration in link 2 is `configOf (sourcesOf s) (locksOf s)`. None of
+the three names is code of the program; they are definitions on the spec side
+([`SPEC/DEFS/Mux/FFI.lean`](../SRC/LEAN/SPEC/DEFS/Mux/FFI.lean)). `s` is the
+list of set-up calls (`roslean_mux_builder_add_input`, `…_add_lock`) in any
+order, `sourcesOf s` and `locksOf s` are the raw (priority, time limit) pairs
+those calls carried, in order, and `configOf` is the configuration they stand
+for: priority cut to 0–255, time limit cut at 0, nothing else changed. So
+link 2 itself says which sources and locks the rule is applied to. A program
+that converted a priority or a time limit differently, dropped or reordered a
+source, or decided by another configuration than the one it holds, would make
+link 2 false.
+
+`settings_keep_their_order` adds that the configuration the mux holds is that
+same one, and `unreasonable_settings_made_harmless` says what the running
+program does with values of zero or less.
+
+Not proved, because it happens in C++: reading the sources and locks from the
+parameters, converting each time limit from seconds to whole nanoseconds
+(`timeout_to_ns`), and making the set-up calls in the order of
+`list_parameters`.
 
 ## Collision monitor
 
