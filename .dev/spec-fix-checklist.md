@@ -42,6 +42,10 @@ log.
   the same generality: same quantifiers, same number of sources, locks or
   zones, same history ("latest message" is not "no message ever").
 - If the Lean covers a special case, the English names the special case.
+- After stating a spec, list every program function left in the statement.
+  Each needs its own description in a primary spec, or a pointer in the
+  docstring to the spec that says what is proved about it. "A later review
+  group covers it" is not a pointer.
 - When a sentence has no conjunct, first ask whether the sentence is needed
   under this spec's name and is not already said by another spec. If not, cut
   the sentence; do not prove it just because it was there.

@@ -554,3 +554,52 @@ claim that an infinite reading's point lies beyond every zone.
 **Still spoken through program functions (later groups).**
 `Shape.contains` (group 7), `TopicShape.refresh` (group 9), `scanPointMm`
 (group 7, rounding).
+
+### Review of the group 3 fix (user-supplied)
+
+**Status:** done, commit `d02f834`. Group 3 stays open until the user says
+it is done.
+
+**Findings and judgement.**
+
+1. *`TopicShape.refresh` is named, not described.* Case (3) of
+   `zones_tested_are_the_configured_zones` follows `refresh` wherever it
+   goes; the only primary statement about it was "keeps the frame flag and
+   the number of corners". **Valid.**
+2. *Points spec wording.* The sentence about the valid readings was false for
+   a disabled scanner. **Valid.**
+3. *Functions named with no pointer* (`Shape.contains`, `scanPointMm`), and
+   "the shortest is a number" wrong (an infinite shortest range is allowed).
+   **Valid.**
+4. *Out of scope: `Zone.demand` is a fifth unpinned function.* **Partly
+   valid.** The mutant given (nothing for an untriggered approach zone) is
+   caught by `estimate_caps_the_speed`. But `answer_rule` speaks through
+   `demand`, and nothing stopped, for example, a triggered slowdown zone from
+   demanding a smaller factor than configured.
+
+**Decision (user).** Do all of it in group 3.
+
+**What changed.** Primary specs 53 → 55, parts 143 → 148.
+
+- `refreshed_shape_has_the_positions_handed_over` (new, SwitchingOnAndOff
+  file), two conjuncts: foreign shape, as many positions as corners, all in
+  range → `refresh (some vs) = { sh with current := vs.map vertexPointMm }`;
+  in every other case `refresh verts = sh`. Proofs `refresh_eq_of_foreign`,
+  `refresh_eq_self`.
+- `shape_message_changes_only_its_own_zone`: the conjunct "the refresh keeps
+  the frame flag and the number of corners" and its docstring sentence are
+  removed; the new spec implies it. (This spec is otherwise group 9's.)
+- `what_a_zone_demands` (new, Decision file), four conjuncts: stop zone →
+  none; slowdown zone → `if triggered then some r else none`; approach zone,
+  enabled, with a shape → `some (if triggered then 0 else if c ≤ F64.one then
+  c else 0)`; approach zone disabled or without shape → none. The estimate
+  rule is written out, not through `claimRatio`. Planned for group 10; moved
+  here.
+- Docstrings: points spec starts with "If the scanner is enabled" and names
+  the conditions of each no-points case; pointers added for "inside a shape"
+  (the two geometry specs), the millimetre conversions (the rounding spec)
+  and the refresh; `what_a_valid_reading_is` says "is not 'not a number'".
+
+**Lesson (added to the checklist).** After stating a spec, list every program
+function left in the statement; each needs either its own description or a
+pointer, and "a later group covers it" is not a pointer.
