@@ -649,3 +649,39 @@ scan points) are left for group 7.
 **Lesson (added to the checklist).** A pointer must deliver: open the spec
 pointed to and check that it states the property about the same function. A
 number in the English must be a number in the Lean.
+
+### Numbers read through the program's helpers (user decision)
+
+**Status:** done, commit `3a6d6e7`. Group 3 stays open until the user says
+it is done.
+
+**Observation (review, for the geometry group).** The new half-millimetre
+conjunct compares against `sval64`, which is built from the program's
+`F64.neg`, `F64.mant`, `F64.shift`, `F64.bias`. Only `mant * 2^shift` is tied
+to the spec-side `magVal`. A sign test that always answers "positive" would
+move `sval64`, `vertexCoordMm` and `coordMm` together. Proposed fix: write
+`sval64` and `val64` on the bit pattern, as done for `f32Value`.
+
+**Decision (user).** No. "At this point, I don't believe it makes sense to
+add numerical details to the spec. Instead, be explicit in the docstring
+about the claims that are referring to the code."
+
+**What changed (docstrings only, no Lean statement).**
+
+- `circle_never_misses_an_obstacle`,
+  `polygon_edge_is_covered_by_a_safety_margin`,
+  `rounding_errors_are_small_and_cautious`: a sentence "Read from the code,
+  not proved" naming `sval64`/`val64` and the four `F64` functions, and the
+  one part that is proved (the size before scaling, in
+  `ordinary_number_means_neither_infinite_nor_not_a_number`). The rounding
+  spec also names `val32` (nothing proved) and its direct uses of `F64.neg`
+  and `F64.isNaN`.
+- `which_values_are_refused` (group 6's spec, same pattern): names
+  `F32.finite`, `F64.finite`, `F64.neg`, `F64.mant`, `val64`.
+- Header of the geometry file: a caveat on how numbers are read.
+- `val64`, `val32`, `sval64` in `SPEC/DEFS`: docstrings say they read the
+  pattern with the program's functions and what is and is not proved.
+
+**For the remaining groups.** When a statement reads a number through a
+program helper, do not rewrite it on the bit pattern; say in the docstring
+that the reading is taken from the code.

@@ -9,6 +9,14 @@ it, and state and prove that instead. Example: "no priority in use is above
 255 or more; a source set above 255 does not outrank one set to 255), so
 those are what `out_of_range_settings_behavior` states.
 
+**Numeric helpers (user, 10 December 2026).** When a statement reads a stored
+number through a helper of the program (sign, size, "not a number"), do not
+add bit-level detail to the spec to remove the helper. Say in the docstring,
+in a sentence starting "Read from the code, not proved:", which helpers the
+claim relies on and what, if anything, is proved about them. (Earlier in the
+same review `f32Value` and `what_a_valid_reading_is` were rewritten on the
+bit pattern; that was before this decision and stays.)
+
 Written after the review of the group 1 fix (review 2, `review-2-log.md`).
 Go through it before committing any change to a primary spec.
 
