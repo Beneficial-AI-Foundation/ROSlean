@@ -116,8 +116,10 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: An estimate below 1 for a switched-on approach zone that
-has a shape is always honoured, and a lower estimate never leads to a higher
-speed. Proved: (1) provided the scan gives a list of obstacle points to test,
+has a shape is honoured, and lowering an estimate that is at most 1 never
+leads to a higher speed. Nothing is claimed for an estimate that is above 1
+and is lowered to a number above 0 and at most 1: an estimate above 1 counts
+as zero. Proved: (1) provided the scan gives a list of obstacle points to test,
 if such a zone's estimate is below 1, the decision for the command is a stop
 by a zone, or a slowdown or an approach limit by a factor no larger than the
 estimate; (2) take two commands that differ only in their estimates, such

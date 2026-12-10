@@ -19,7 +19,8 @@ set_option linter.style.longLine false
 The collision monitor is a safety filter between whatever steers the robot and
 its motors. It keeps the latest laser scan of the surroundings and, for every
 driving command, answers in one of three ways: let the command through
-unchanged, slow it down by a factor, or order a stop. What it does depends on
+unchanged (its forward, sideways and turning speeds; see `answer_rule`), slow
+it down by a factor, or order a stop. What it does depends on
 *zones*: areas around the robot (circles or polygons) drawn by whoever set the
 robot up. A zone is *triggered* when it is switched on, has a shape, and at
 least a set number of the scan's obstacle points lie inside it. A *stop zone*
@@ -71,7 +72,9 @@ zone_is_triggered_exactly_when. What a zone demands: what_a_zone_demands.
 'Ordinary numbers': ordinary_number_means_neither_infinite_nor_not_a_number.
 'Zero speed': zero_means_plus_or_minus_zero, and when it is called for:
 answer_for_one_command (6). The record of how long zero speed has been called
-for: answer_for_one_command (4). -/
+for: answer_for_one_command (4). 'Unchanged' is about the forward, sideways
+and turning speeds: the node sends a new message with those three, and with
+the other three components zero (read from the C++ code, not proved). -/
 def answer_rule : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -156,8 +159,7 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: A zone is triggered by a list of points exactly when it is
 switched on, has a shape, and at least its set number of the points lie inside
-that shape. (So a zone without a shape is never triggered, and a zone whose
-set number is 0 is triggered by any points, also by none.) What is proved
+that shape. What is proved
 about 'inside a shape' is in inside_test_is_the_usual_one_plus_the_margin for
 polygons and circle_never_misses_an_obstacle for circles. -/
 def zone_is_triggered_exactly_when : Prop :=
@@ -326,9 +328,9 @@ speeds are already zero; (8) the decision the zones and the scan call for is
 the 'unusable scan data' stop if the scan gives no list of obstacle points,
 and otherwise the zones' decision for those points, with the zones as they
 are for this command; (9) a command is acknowledged exactly when it is
-handled, also when neither a speed decision nor a status is sent (the
-surrounding program publishes the outlines of the zones for every
-acknowledged command). When the scan gives a list of points and which:
+handled, also when neither a speed decision nor a status is sent (read from
+the C++ code, not proved: for every acknowledged command the node publishes
+the outlines of the enabled zones that are set to be shown). When the scan gives a list of points and which:
 points_tested_are_the_scans_valid_readings. The zones as they are for this
 command: zones_tested_are_the_configured_zones. 'Ordinary numbers':
 ordinary_number_means_neither_infinite_nor_not_a_number. What 'zero' means
@@ -453,9 +455,10 @@ open ROSleanCore.CollisionMonitor
 /-- PRIMARY SPEC: For one command in any situation: if the monitor is switched
 on, the command consists of ordinary numbers, the scan data is usable and a
 stop zone is triggered, then a stop is called for, naming the first triggered
-stop zone. Any stop that is called for, whether by a zone or for unusable scan
-data, is sent, unless zero speed has already been called for longer than the
-stop-repeat time; then, and only then, it is held back. -/
+stop zone. While the monitor is switched on and the command consists of
+ordinary numbers, any stop that is called for, whether by a zone or for
+unusable scan data, is sent, unless zero speed has already been called for
+longer than the stop-repeat time; then, and only then, it is held back. -/
 def stop_for_one_command : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -571,7 +574,8 @@ open ROSleanCore.CollisionMonitor
 on, the command consists of ordinary numbers, the scan data is usable, no zone
 is triggered and every approach zone is told 'no collision expected', then the
 decision is to let the command through. A command that is not zero is then
-always sent unchanged; a command that is itself zero is sent too, unless zero
+always sent unchanged ('unchanged' as in answer_rule: its forward, sideways
+and turning speeds); a command that is itself zero is sent too, unless zero
 speed has already been called for longer than the stop-repeat time. A command
 is zero when its forward, sideways and turning speeds are all zero
 (zero_means_plus_or_minus_zero); its other three components do not count. -/

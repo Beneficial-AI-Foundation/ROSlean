@@ -174,9 +174,9 @@ command made of ordinary numbers), and the only speed ever sent for it is
 zero. Proved: (1) in the description, the answer to such a command that is
 handled is exactly: send the stop for unusable scan data, and send the status
 'unusable scan data' unless that was the status reported last; (2) in the
-description, something is
-reported for it exactly when the monitor is switched on and the command
-consists of ordinary numbers; (3) with accepted settings, after any sequence
+description, such a command is answered at all (the answer is not silence)
+exactly when the monitor is switched on and the command consists of ordinary
+numbers; (3) with accepted settings, after any sequence
 of requests, the running program reports 'send zero' exactly when those two
 conditions hold and 'send nothing' exactly when they do not, so never 'let
 through' and never 'slow down'. 'Switched on' in (3) is read off the
@@ -250,15 +250,18 @@ end ROSlean.CollisionMonitor.FFI.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A run that contains commands without a clock reading
-behaves, for what is sent, like an ordinary run. Proved: (1) take any
+/-- PRIMARY SPEC: After a run that contains commands without a clock
+reading, an ordinary event gets the speed answer it would get after an
+ordinary run. Proved: (1) take any
 sequence of ordinary events and clockless commands from start-up, and the
 ordinary sequence in which every handled clockless command (monitor switched
 on, ordinary numbers) is replaced by switching the monitor off and on again,
 and every other clockless command is left out; for any next event the speed
 answer is the same after both, and so is whether the event is a handled
-command. So the guarantees about ordinary runs that concern the speed sent
-apply. The status message is not covered: after a handled clockless command
+command. This is how the guarantees about ordinary runs that concern the
+speed sent carry over to the ordinary events of such a run; that step is an
+argument from (1), not a statement in Lean. What a clockless command itself
+is answered with: no_clock_means_stop. The status message is not covered: after a handled clockless command
 the monitor remembers 'unusable scan data' as the status reported last, so
 the next status message can differ from the ordinary run's. (2) This needs
 saying because the monitor's records after a handled clockless command are

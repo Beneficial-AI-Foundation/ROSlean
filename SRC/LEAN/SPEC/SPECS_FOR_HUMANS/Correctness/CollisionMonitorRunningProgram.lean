@@ -123,8 +123,9 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 
 /-- PRIMARY SPEC: The data of a request reaches the description as it was
 written, if the bytes are laid out the agreed way. Proved, for each kind of
-call, what the description is told (Call.events, the term
-running_program_answers_as_described is stated on): (1) a switch request
+call, what the description is told (Call.events, which
+running_program_answers_as_described uses through describedState and
+Request.told in SPEC/DEFS/CollisionMonitor/Fast.lean): (1) a switch request
 with code 0, 1, 2, 3 or 4 is 'set up', 'switch on', 'switch off', 'clean up'
 or 'shut down', and any other code is nothing at all; (2) a scan request
 carries the time given, the stamp given (a negative stamp counts as 0), the

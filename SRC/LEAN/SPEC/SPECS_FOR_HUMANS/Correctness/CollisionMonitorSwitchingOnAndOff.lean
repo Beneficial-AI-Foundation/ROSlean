@@ -314,13 +314,14 @@ def shape_message_changes_only_its_own_zone : Prop :=
 
 /-- PRIMARY SPEC: What the refresh of a stored shape for a command gives.
 (1) If the shape was received in a frame other than the robot's, and the
-command hands over as many positions as the shape has corners, each within
-999.997 m of the robot's origin along both axes, then the corners become
+command hands over as many positions as the shape has corners, each, after
+rounding to whole millimetres, at most 999997 mm from the robot's origin
+along both axes, then the corners become
 exactly those positions, rounded to whole millimetres, and nothing else about
 the stored shape changes. (rounding_errors_are_small_and_cautious proves that
 this rounding moves a corner by at most half a millimetre along each axis, and
 polygon_edge_is_covered_by_a_safety_margin that the edges of the rounded shape
-are still covered.) The limit is on the rounded position: at most 999,997 mm. (2) In every other case the stored shape stays
+are still covered.) (2) In every other case the stored shape stays
 exactly as it was: the shape was received in the robot's own frame, or the
 command hands over no positions for it, or not as many as it has corners, or
 one of them is beyond that limit. -/
@@ -363,10 +364,11 @@ are at least three corners and one of them is beyond the limit; (3) marking
 a zone unusable never makes it less cautious than any shape it could have
 had: whatever would have triggered it still does. When a message is accepted
 at all: shape_message_changes_only_its_own_zone (2). What a clean-up request
-does: what_the_stage_requests_do (1). This spec is about stop zones. A
-slowdown or approach zone that is marked unusable counts as triggered by any
-points too (zones_tested_are_the_configured_zones (3)), so it demands its
-slowdown, or zero speed, for every command; that is not restated here.
+does: what_the_stage_requests_do (1). This spec is about stop zones. An
+enabled slowdown or approach zone that is marked unusable counts as triggered
+by any points too (zones_tested_are_the_configured_zones (3),
+zone_is_triggered_exactly_when). What it then demands and what the answer is:
+what_a_zone_demands, answer_rule. That is not restated here.
 Commands without a clock reading among the events are answered with a stop
 anyway (no_clock_means_stop). Start-up: settings_are_recorded_as_given (11).
 Read from the code, not proved: a run of events is the program's run; (3)

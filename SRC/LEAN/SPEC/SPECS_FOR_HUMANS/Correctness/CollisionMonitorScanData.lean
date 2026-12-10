@@ -44,11 +44,13 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: For one command in any situation, with the monitor switched
-on and the command made of ordinary numbers: if the scanner check is on and no
-scan is stored, or the stored scan is older than the time limit (whatever
-positions the command carries), or the command carries no usable positions for
-it (whatever scan is stored), then a stop is called for and sent, unless zero
-speed has already been called for longer than the stop-repeat time. Two
+on and the command made of ordinary numbers: if the scanner is enabled with a
+time limit above 0, and one of these holds: no scan is stored; the stored
+scan is older than the time limit (whatever positions the command carries);
+the command hands over no positions, or not exactly one for each reading of
+the stored scan (whatever scan is stored); then a stop is called for and
+sent, unless zero speed has already been called for longer than the
+stop-repeat time. Two
 details, both as in the original: the time limit counts in whole nanoseconds,
 so a positive setting below one nanosecond counts as 0 and switches the check
 off; and a scan stamped in the future is not too old until its stamp plus the
@@ -119,7 +121,7 @@ not too old, and the command carries one position for each of its readings,
 the points are the scan's valid readings, in scan order, each at the position
 handed over for it, converted to whole millimetres
 (rounding_errors_are_small_and_cautious says what is proved about that
-conversion). There are no points at all in three cases: the
+conversion). In three further cases there is a list and it is empty: the
 scanner is disabled; the scanner is enabled, the time limit is 0 and no scan is
 stored; or the scanner is enabled, the time limit is 0, a scan is stored, and
 the command does not carry one position for each of its readings. In

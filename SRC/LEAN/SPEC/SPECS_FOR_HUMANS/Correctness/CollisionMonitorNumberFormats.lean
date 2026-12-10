@@ -79,8 +79,10 @@ namespace ROSlean.CollisionMonitor.Convert.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 
 /-- PRIMARY SPEC: A driving command counts as made of ordinary numbers exactly
-when none of its six numbers is infinite or 'not a number'. (Also proved here:
-the two ways the proofs read the size of a stored number agree.) -/
+when none of its six numbers is infinite or 'not a number'. (Also proved here,
+for a pattern without its sign bit: the size the program reads from it,
+F64.mant times 2 to the power F64.shift, is twice the specs' own reading,
+magVal.) -/
 def ordinary_number_means_neither_infinite_nor_not_a_number : Prop :=
   (∀ (v : Twist),
     v.finite = true ↔

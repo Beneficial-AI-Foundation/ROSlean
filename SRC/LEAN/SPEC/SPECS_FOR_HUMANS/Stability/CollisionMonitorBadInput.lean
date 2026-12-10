@@ -191,13 +191,12 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 a polygon corner is refused exactly when one of its two coordinates is not an
 ordinary number (it is infinite or 'not a number'); (2) a circle radius is
 refused exactly when it is not an ordinary number or its size, without the
-sign, times 1000 is more than 999999 (more than 999999 mm; the stored number
-nearest to 999.999 m is slightly more than that and is refused); (3) a time limit
+sign, times 1000 is more than 999999 (more than 999999 mm); (3) a time limit
 is accepted exactly when it is an ordinary number, not negative (minus zero is
 allowed), and below 9200000000 seconds; (4) the scanner's time limit is
 refused exactly when the general one is, or when it has its own and that one
-is; (5) a required number of points is accepted exactly when it fits a 32-bit
-whole number, and a negative one then counts as 0. What a refused value leads
+is; (5) a required number of points is accepted exactly when it fits a signed
+32-bit whole number, and a negative one then counts as 0. What a refused value leads
 to, and how a polygon can be refused as a whole: bad_settings_are_never_accepted.
 What an accepted time limit is converted to: accepted_time_limit_is_used_as_given.
 Read from the code, not proved: 'ordinary number', 'negative', 'size' and
@@ -244,9 +243,9 @@ position, leaves the obstacle points the same; (4) the obstacle points of a
 scan are exactly the positions handed over for its valid readings, each
 cut to whole millimetres; (5) so there are never more points than valid
 readings; (6) with one position per reading, a scan has no points exactly
-when it has no valid reading. A later command sees the stored scan, so after
-(2) its answer is the same only if its positions are thinned out in the same
-way; that is (1) again, not a separate statement. How far the cut moves a
+when it has no valid reading. A later command sees the stored scan; after
+(2) its answer is the same provided its positions are thinned out in the same
+way, which is (1) again, not a separate statement. How far the cut moves a
 point: rounding_errors_are_small_and_cautious (1) to (3). When the obstacle points of
 the stored scan are the ones tested: points_tested_are_the_scans_valid_readings.
 The approach estimates are worked out from the scan by the surrounding
