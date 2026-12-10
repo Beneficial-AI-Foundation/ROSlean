@@ -19,7 +19,8 @@ theorem ROSlean.Mux.Proved.lock_blocks_weaker_sources :
 
 theorem ROSlean.Mux.Proved.emergency_lock_blocks_everything :
     ROSlean.Mux.Spec.emergency_lock_blocks_everything :=
-  @ROSlean.Mux.not_forward_of_top_lock
+  ⟨@ROSlean.Mux.not_forward_of_top_lock_on,
+   @ROSlean.Mux.forward_eq_of_lock_not_above⟩
 
 theorem ROSlean.Mux.Proved.stronger_fresh_source_wins :
     ROSlean.Mux.Spec.stronger_fresh_source_wins :=
@@ -32,7 +33,6 @@ theorem ROSlean.Mux.Proved.running_program_follows_the_rule :
 
 theorem ROSlean.Mux.Proved.settings_are_kept_as_given_within_limits :
     ROSlean.Mux.Spec.settings_are_kept_as_given_within_limits :=
-  ⟨ROSlean.Mux.muxNew_builderAfter_nil,
-   @ROSlean.Mux.muxNew_builderAfter_addInput,
-   @ROSlean.Mux.muxNew_builderAfter_addLock,
-   @ROSlean.Mux.muxNew_builderAfter_cfg⟩
+  ⟨ROSlean.Mux.configOf_nil,
+   @ROSlean.Mux.configOf_addInput,
+   @ROSlean.Mux.configOf_addLock⟩

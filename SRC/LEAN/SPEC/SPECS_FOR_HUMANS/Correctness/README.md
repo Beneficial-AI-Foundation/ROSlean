@@ -29,8 +29,8 @@ by the dependency graph alone they would be secondary. Four are `answer_for_one_
 `stop_for_one_command`, `slowdown_is_strong_enough_for_one_command` and
 `command_while_switched_off_is_dropped`, kept with the primary specs because they are the
 simplest statements of what happens to one message. Two are the twist mux's `forwarding_rule`
-and `running_program_follows_the_rule`, which the proof of
-`out_of_range_settings_behavior` uses
+and `running_program_follows_the_rule`, which the proofs of
+`out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use
 ([`SRC/LEAN/README.md`](../../../README.md), [`DEPENDENCY_GRAPH.md`](../../DEPENDENCY_GRAPH.md)).
 
 ## Not proved here (open obligations)

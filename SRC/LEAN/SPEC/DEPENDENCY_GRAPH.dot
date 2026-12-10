@@ -51,8 +51,8 @@ digraph specs {
   "lock_blocks_weaker_sources" -> "Mux.passed_on_command_respects_priorities_and_locks";
   "lock_blocks_weaker_sources" -> "Mux.silent_lock_blocks_in_any_situation";
   "emergency_lock_blocks_everything" [style=filled, fillcolor=lightyellow];
-  "emergency_lock_blocks_everything" -> "Mux.lockActive_iff";
-  "emergency_lock_blocks_everything" -> "Mux.passed_on_command_respects_priorities_and_locks";
+  "emergency_lock_blocks_everything" -> "forwarding_rule";
+  "emergency_lock_blocks_everything" -> "running_program_follows_the_rule";
   "stronger_fresh_source_wins" [style=filled, fillcolor=lightyellow];
   "stronger_fresh_source_wins" -> "Mux.getD_setPad";
   "stronger_fresh_source_wins" -> "Mux.inputLive_iff";

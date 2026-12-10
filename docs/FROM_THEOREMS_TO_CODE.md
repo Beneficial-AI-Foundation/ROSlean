@@ -101,13 +101,12 @@ source, or decided by another configuration than the one it holds, would make
 link 2 false.
 
 `configOf` is a definition, and a definition is read, not proved.
-`settings_are_kept_as_given_within_limits` therefore proves its content piece by piece on the
-mux itself, without naming it: before any set-up call the mux holds nothing;
-each call appends exactly one source or lock and changes nothing else; the
-priority is the number handed over, with a negative one as 0 and one above 255
-as 255; the time limit is the number handed over, with a negative one as 0.
-Its last part says that what the mux holds is `configOf (sourcesOf s)
-(locksOf s)`, so a wrong `configOf` would contradict the other parts. And `out_of_range_settings_behavior` says what the running
+`settings_are_kept_as_given_within_limits` therefore proves, piece by piece,
+what `configOf (sourcesOf s) (locksOf s)` is: with no set-up call it has no
+source and no lock; each call appends exactly one source or lock and changes
+nothing else; the priority is the number handed over, with a negative one as 0
+and one above 255 as 255; the time limit is the number handed over, with a
+negative one as 0. A wrong `configOf` would make that spec false. And `out_of_range_settings_behavior` says what the running
 program does with values of zero or less.
 
 Not proved, because it happens in C++: reading the sources and locks from the

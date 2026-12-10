@@ -166,46 +166,45 @@ private theorem locksOf_append (s₁ s₂ : List SetupCall) :
   | nil => rfl
   | cons c s ih => cases c <;> simp [locksOf, ih]
 
-/-- Before any set-up call the mux holds no source and no lock. -/
-theorem muxNew_builderAfter_nil :
-    (muxNew (builderAfter [])).cfg = { inputs := [], locks := [] } := rfl
+/-- With no set-up call the configuration has no source and no lock. -/
+theorem configOf_nil : configOf (sourcesOf []) (locksOf []) = { inputs := [], locks := [] } := rfl
 
-/-- A call that adds a source appends exactly one source and changes nothing
-else; its priority is the raw one cut to 0–255 and its time limit the raw one
-cut at 0. -/
-theorem muxNew_builderAfter_addInput (s : List SetupCall) (p t : Int64) :
+/-- A call that adds a source appends exactly one source to the configuration
+and changes nothing else; its priority is the raw one cut to 0–255 and its
+time limit the raw one cut at 0. -/
+theorem configOf_addInput (s : List SetupCall) (p t : Int64) :
     ∃ h : Handle,
-      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.inputs =
-        (muxNew (builderAfter s)).cfg.inputs ++ [h] ∧
-      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.locks =
-        (muxNew (builderAfter s)).cfg.locks ∧
+      (configOf (sourcesOf (s ++ [.addInput p t])) (locksOf (s ++ [.addInput p t]))).inputs =
+        (configOf (sourcesOf s) (locksOf s)).inputs ++ [h] ∧
+      (configOf (sourcesOf (s ++ [.addInput p t])) (locksOf (s ++ [.addInput p t]))).locks =
+        (configOf (sourcesOf s) (locksOf s)).locks ∧
       (p.toInt < 0 → h.priority = 0) ∧
       (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
       (255 < p.toInt → h.priority = 255) ∧
       (t.toInt < 0 → h.timeout = 0) ∧
       (0 ≤ t.toInt → (h.timeout : Int) = t.toInt) := by
   refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [muxNew_builderAfter_cfg, sourcesOf_append, sourcesOf, configOf]
-  · simp [muxNew_builderAfter_cfg, locksOf_append, locksOf, configOf]
+  · simp [sourcesOf_append, sourcesOf, configOf]
+  · simp [locksOf_append, locksOf, configOf]
   all_goals (intros; dsimp only; omega)
 
-/-- A call that adds a lock appends exactly one lock and changes nothing else;
-its priority is the raw one cut to 0–255 and its time limit the raw one cut at
-0. -/
-theorem muxNew_builderAfter_addLock (s : List SetupCall) (p t : Int64) :
+/-- A call that adds a lock appends exactly one lock to the configuration and
+changes nothing else; its priority is the raw one cut to 0–255 and its time
+limit the raw one cut at 0. -/
+theorem configOf_addLock (s : List SetupCall) (p t : Int64) :
     ∃ h : Handle,
-      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.locks =
-        (muxNew (builderAfter s)).cfg.locks ++ [h] ∧
-      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.inputs =
-        (muxNew (builderAfter s)).cfg.inputs ∧
+      (configOf (sourcesOf (s ++ [.addLock p t])) (locksOf (s ++ [.addLock p t]))).locks =
+        (configOf (sourcesOf s) (locksOf s)).locks ++ [h] ∧
+      (configOf (sourcesOf (s ++ [.addLock p t])) (locksOf (s ++ [.addLock p t]))).inputs =
+        (configOf (sourcesOf s) (locksOf s)).inputs ∧
       (p.toInt < 0 → h.priority = 0) ∧
       (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
       (255 < p.toInt → h.priority = 255) ∧
       (t.toInt < 0 → h.timeout = 0) ∧
       (0 ≤ t.toInt → (h.timeout : Int) = t.toInt) := by
   refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [muxNew_builderAfter_cfg, locksOf_append, locksOf, configOf]
-  · simp [muxNew_builderAfter_cfg, sourcesOf_append, sourcesOf, configOf]
+  · simp [locksOf_append, locksOf, configOf]
+  · simp [sourcesOf_append, sourcesOf, configOf]
   all_goals (intros; dsimp only; omega)
 
 /-- **End to end, from the raw settings.** The decision the node reads after
@@ -323,5 +322,55 @@ theorem not_forward_of_earlier_top_unlimited (s : List SetupCall) (cs : List Cal
     (by simp [List.getElem?_map, hk]) (by omega) (Or.inl (Int.toNat_of_nonpos htk))
   simp only at this
   omega
+
+/-- **Emergency lock.** If the latest message of a lock said 'on' and every
+source was set up with a priority below the lock's and below 255, the running
+program passes nothing on. -/
+theorem not_forward_of_top_lock_on (s : List SetupCall) (cs : List Call) (i : UInt32)
+    (now : UInt64) (j : Nat) (pj tj : Int64) (hj : (locksOf s)[j]? = some (pj, tj))
+    (hon : lastLockValue j (cs.map Call.event) false = true)
+    (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false := by
+  rw [muxForward_after_setup, Bool.eq_false_iff, Ne, run_forward_iff_history]
+  rintro ⟨h, hg, hpos, hlocks, -⟩
+  simp only [configOf, List.getElem?_map, Option.map_eq_some_iff] at hg
+  obtain ⟨pt, hpt, rfl⟩ := hg
+  have hlt := htop pt (List.mem_of_getElem? hpt)
+  have := hlocks j ⟨min pj.toInt.toNat 255, tj.toInt.toNat⟩
+    (by simp [configOf, List.getElem?_map, hj]) (Or.inr hon)
+  simp only at this hpos
+  omega
+
+/-- A lock never blocks a source whose priority is the same as the lock's or
+higher (after the cap at 255): the set-up that differs only in giving the lock
+the priority 0 decides that source's commands the same way. -/
+theorem forward_eq_of_lock_not_above (s s' : List SetupCall) (cs : List Call) (i : UInt32)
+    (now : UInt64) (j : Nat) (pj tj p t : Int64) (hsrc : sourcesOf s' = sourcesOf s)
+    (hj : (locksOf s)[j]? = some (pj, tj)) (hlocks : locksOf s' = (locksOf s).set j (0, tj))
+    (hi : (sourcesOf s)[i.toNat]? = some (p, t)) (hnotbelow : pj.toInt ≤ p.toInt ∨ 255 ≤ p.toInt) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now) := by
+  rw [Bool.eq_iff_iff, muxForward_after_setup, muxForward_after_setup, run_forward_iff_history,
+    run_forward_iff_history, hsrc, hlocks]
+  refine exists_congr fun h => and_congr_right fun hg => and_congr_right fun hpos => and_congr ?_
+    Iff.rfl
+  simp only [configOf, List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
+  subst hg
+  simp only at hpos
+  refine forall_congr' fun j' => ?_
+  by_cases hjj : j' = j
+  · subst hjj
+    obtain ⟨hlt, he⟩ := List.getElem?_eq_some_iff.mp hj
+    refine iff_of_true ?_ ?_
+    · intro hj' hg _
+      simp only [configOf, List.getElem?_map, hj, Option.map_some, Option.some.injEq] at hg
+      subst hg
+      dsimp only
+      omega
+    · intro hj' hg _
+      simp [configOf, hlt] at hg
+      subst hg
+      simp
+  · simp [configOf, Ne.symm hjj]
 
 end ROSlean.Mux

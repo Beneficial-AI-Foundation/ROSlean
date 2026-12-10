@@ -11,8 +11,8 @@ by hand.
   use them. By the graph alone they would be secondary. Five are single-step
   statements, kept with the primary specs because they are the simplest
   statements of what happens to one message. Two are the twist mux's rule and
-  its link to the running program, which the proof of
-  `out_of_range_settings_behavior` uses.
+  its link to the running program, which the proofs of
+  `out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.
 * A **secondary spec** is used in the proof of at least one other spec and was
   not promoted. These are the 191 specs in `SECONDARY_SPECS`.
 
@@ -50,13 +50,13 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.forwarding_rule_for_one_command`, `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.lockActive_iff`
 * **`lock_blocks_weaker_sources`** (parts: `Mux.run_not_forward_of_lock_true`, `Mux.run_not_forward_of_silent_lock`)
   → `Mux.getD_setPad`, `Mux.lockActive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`, `Mux.silent_lock_blocks_in_any_situation`
-* **`emergency_lock_blocks_everything`** (`Mux.not_forward_of_top_lock`)
-  → `Mux.lockActive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
+* **`emergency_lock_blocks_everything`** (parts: `Mux.not_forward_of_top_lock_on`, `Mux.forward_eq_of_lock_not_above`)
+  → **`forwarding_rule`**, **`running_program_follows_the_rule`**
 * **`stronger_fresh_source_wins`** (parts: `Mux.run_not_forward_of_higher_live`, `Mux.run_not_forward_of_earlier_equal_live`)
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
 * **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after_setup`)
   → *(no other spec)*
-* **`settings_are_kept_as_given_within_limits`** (parts: `Mux.muxNew_builderAfter_nil`, `Mux.muxNew_builderAfter_addInput`, `Mux.muxNew_builderAfter_addLock`, `Mux.muxNew_builderAfter_cfg`)
+* **`settings_are_kept_as_given_within_limits`** (parts: `Mux.configOf_nil`, `Mux.configOf_addInput`, `Mux.configOf_addLock`)
   → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision

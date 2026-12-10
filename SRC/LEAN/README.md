@@ -59,8 +59,8 @@ them, so by the dependency graph alone they would be secondary. Five speak of
 a single message in an arbitrary situation; they are kept with the primary
 specs because they are the simplest statements of what happens to one message.
 The other two are the twist mux's rule and its link to the running program
-(`forwarding_rule`, `running_program_follows_the_rule`), which the proof of
-`out_of_range_settings_behavior` uses.
+(`forwarding_rule`, `running_program_follows_the_rule`), which the proofs of
+`out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.
 `DEPENDENCY_GRAPH.md` marks them.
 
 ## PROOF
