@@ -45,13 +45,25 @@ namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
 /-- PRIMARY SPEC: If any setting is unusable, the whole set of settings is
-refused, whatever other settings are given before or after it. Unusable means:
-a time limit that is negative, not a number or too large; a circle radius that
-is not a number or too large; a required number of points outside the range of
-a 32-bit whole number; a polygon corner with a coordinate that is not a
-number; a corner given when the zone before it is not a polygon; or never
-saying how the laser scanner should be checked. Leaving something out never
-counts as agreeing to a default. -/
+refused, whatever other settings are given before or after it. Proved: (1) a
+request that carries a refused value makes the settings refused, whether the
+value is a time limit, a circle radius, a required number of points or a
+polygon corner (which values are refused is stated exactly in
+which_values_are_refused); (2) so does a corner given when the zone before it
+is not a polygon; (3) so does never saying, after starting from fresh
+settings, how the laser scanner should be checked: this is refused rather
+than taken as 'no check'; (4) so does any zone that is marked as carrying a
+refused value or that fails the zone checks; (5) a polygon with a refused
+corner is so marked; (6) the zone checks are exactly these: a circle has a
+radius of at most 1000000 mm, a polygon has at least 4 corners, each within
+999997 mm of the robot along both axes, a zone whose shape arrives while
+running has no shape to check, and a slowdown factor is stored as a pattern
+below 2 to the power 63. Read from the code, not proved: that a pattern below
+2 to the power 63 is a factor that is not negative and not minus zero (the
+sign is the top bit of the 64). Not claimed: that leaving out anything else is
+refused. Settings without a stop-repeat time (it stays 0) or without zones are
+accepted, and the defaults the C++ node fills in for parameters that are not
+set are not covered. -/
 def bad_settings_are_never_accepted : Prop :=
   (∀ (b : Builder) (cs : List BuilderCall) (h : ∃ c ∈ cs, c.Refused),
  cmOk (cmNew (cs.foldl BuilderCall.exec b)) = false) ∧
@@ -74,7 +86,15 @@ def bad_settings_are_never_accepted : Prop :=
       (ps : List (UInt32 × UInt32))
       (h : ∃ xy ∈ ps, vertexOfRaw xy.1 xy.2 = none),
     ∃ ze, (ps.foldl (fun b xy => builderAddVertex b xy.1 xy.2)
-      (builderAddPolygon b a r mp en)).zones = b.zones ++ [ze] ∧ ze.2 ≠ 0)
+      (builderAddPolygon b a r mp en)).zones = b.zones ++ [ze] ∧ ze.2 ≠ 0) ∧
+  (∀ (z : Zone),
+    z.ok = true ↔
+      (match z.shape with
+        | .fixed (.circle r) => r ≤ 1000000
+        | .fixed (.polygon vs) => 4 ≤ vs.length ∧
+            ∀ v ∈ vs, -999997 ≤ v.x ∧ v.x ≤ 999997 ∧ -999997 ≤ v.y ∧ v.y ≤ 999997
+        | .topic => True) ∧
+      ∀ r, z.action = .slowdown r → r < 2 ^ 63)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -114,31 +134,35 @@ end ROSlean.CollisionMonitor.FFI.Spec
 namespace ROSlean.CollisionMonitor.Convert.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: Exactly which values are refused. A polygon corner is
-refused exactly when one of its two coordinates is not an ordinary number (it
-is infinite or 'not a number'). A radius that is not an ordinary number is
-refused. A time limit is accepted only if it is an ordinary number, not
-negative (minus zero is allowed), and below 9.2 billion seconds; the scanner's
-time limit is refused whenever the general one is, or its own if it has one. A
-required number of points is accepted exactly when it fits a 32-bit whole
-number, and a negative one then counts as 0. Read from the code, not proved:
-'ordinary number', 'negative' and 'below 9.2 billion' are taken here with the
-program's own functions for stored numbers (F32.finite, F64.finite, F64.neg,
-F64.mant, and val64 in SPEC/DEFS/CollisionMonitor, which is built from them).
-That these read a number as the floating-point standard prescribes has to be
-checked by reading them. -/
+/-- PRIMARY SPEC: Exactly which values are refused. Proved: (1) the value of
+a polygon corner is refused exactly when one of its two coordinates is not an
+ordinary number (it is infinite or 'not a number'); (2) a circle radius is
+refused exactly when it is not an ordinary number or its size, without the
+sign, times 1000 is more than 999999 (more than 999.999 m); (3) a time limit
+is accepted exactly when it is an ordinary number, not negative (minus zero is
+allowed), and below 9200000000 seconds; (4) the scanner's time limit is
+refused exactly when the general one is, or when it has its own and that one
+is; (5) a required number of points is accepted exactly when it fits a 32-bit
+whole number, and a negative one then counts as 0. What a refused value leads
+to, and how a polygon can be refused as a whole: bad_settings_are_never_accepted.
+What an accepted time limit is converted to: accepted_time_limit_is_used_as_given.
+Read from the code, not proved: 'ordinary number', 'negative', 'size' and
+'below 9200000000' are taken here with the program's own functions for stored
+numbers (F32.finite, F64.finite, F64.neg, F64.mant, and val64 in
+SPEC/DEFS/CollisionMonitor, which is built from F64.mant, F64.shift and
+F64.bias). That these read a number as the floating-point standard prescribes
+has to be checked by reading them. -/
 def which_values_are_refused : Prop :=
   (∀ (x y : UInt32),
     vertexOfRaw x y = none ↔ F32.finite x.toNat = false ∨ F32.finite y.toNat = false) ∧
-  (∀ (b : Nat) (h : F64.finite b = false),
- radiusMm b = none) ∧
-  (∀ (b : Nat) (h : (timeoutNs b).isSome = true),
-    F64.finite b = true ∧ (F64.neg b = true → F64.mant b = 0) ∧ val64 b < 9200000000) ∧
-  (∀ (node : Nat)
-      (hasOwn : Bool)
-      (own : Nat)
-      (h : timeoutNs node = none ∨ (hasOwn = true ∧ timeoutNs own = none)),
-    sourceTimeoutNs node hasOwn own = none) ∧
+  (∀ (b : Nat),
+    radiusMm b = none ↔ F64.finite b = false ∨ 999999 < val64 b * 1000) ∧
+  (∀ (b : Nat),
+    (timeoutNs b).isSome = true ↔
+      F64.finite b = true ∧ (F64.neg b = true → F64.mant b = 0) ∧ val64 b < 9200000000) ∧
+  (∀ (node : Nat) (hasOwn : Bool) (own : Nat),
+    sourceTimeoutNs node hasOwn own = none ↔
+      timeoutNs node = none ∨ (hasOwn = true ∧ timeoutNs own = none)) ∧
   (∀ (v : Int) (n : Nat),
     minPointsOfRaw v = some n ↔ -2 ^ 31 ≤ v ∧ v ≤ 2 ^ 31 - 1 ∧ n = v.toNat)
 

@@ -160,8 +160,8 @@ checks on every push.
 
 ## The other specs
 
-The two files above are 16 of the 57 specs meant to be read by people. The
-other 41 are in nine more files under
+The two files above are 16 of the 58 specs meant to be read by people. The
+other 42 are in nine more files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
 that the two rules survive bad input and the trip through the compiled
 program, or cover one topic of the collision monitor in detail.
@@ -175,10 +175,10 @@ program, or cover one topic of the collision monitor in detail.
 | [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop, and exactly what it changes in the monitor's records. |
 | [`Correctness/CollisionMonitorGeometry.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorGeometry.lean) | 4 | The core works in whole millimetres. Rounding never loses an obstacle: a point inside a zone as configured, or on its edge, is counted as inside. |
 | [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from 0 up to 1. |
-| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 5 | The compiled program, fed raw bytes through its C interface, answers as the description says after any sequence of requests, commands without a clock reading included; bytes laid out the agreed way are read as written; and settings arrive intact. This ties the other specs to the code that runs. |
-| [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
+| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 6 | The compiled program, fed raw bytes through its C interface, answers as the description says after any sequence of requests, commands without a clock reading included; bytes laid out the agreed way are read as written; settings arrive intact, each request changing only what it names; and an accepted time limit becomes the number of nanoseconds it stands for, up to rounding. This ties the other specs to the code that runs. |
+| [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, with exactly which values are refused and what the zone checks are, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
-- [`specs.csv`](specs.csv) has all 57 descriptions as one table, without the
+- [`specs.csv`](specs.csv) has all 58 descriptions as one table, without the
   Lean.
 - The folders `Security` and `Privacy` hold no specs, and a README that says
   why:
@@ -187,10 +187,10 @@ program, or cover one topic of the collision monitor in detail.
   code is a pure function that opens no connection and writes no file. All
   communication is done by the C++ node and by ROS, which are outside the
   proofs.
-- The stepping stones behind the 57 specs are in
+- The stepping stones behind the 58 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 57 specs cover
-  157 theorems.
+  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 58 specs cover
+  163 theorems.
 
 ## How the theorems reach the code
 

@@ -2,6 +2,7 @@ import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram
 import PROOF.ROSlean.CollisionMonitor.Fast
 import PROOF.ROSlean.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.Requests
+import PROOF.ROSlean.CollisionMonitor.Timeout
 
 /-!
 Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram` holds. The proofs are the theorems of the
@@ -31,14 +32,22 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.shape_request_reports_what_happened 
 theorem ROSlean.CollisionMonitor.FFI.Proved.settings_are_recorded_as_given :
     ROSlean.CollisionMonitor.FFI.Spec.settings_are_recorded_as_given :=
   ⟨@ROSlean.CollisionMonitor.FFI.builderNew_eq,
-   @ROSlean.CollisionMonitor.FFI.builderSetSource_cfg,
-   @ROSlean.CollisionMonitor.FFI.builderSetStopPubTimeout_cfg,
+   @ROSlean.CollisionMonitor.FFI.builderSetSource_eq,
+   @ROSlean.CollisionMonitor.FFI.builderSetStopPubTimeout_eq,
    @ROSlean.CollisionMonitor.FFI.zoneOfRaw_fields,
+   @ROSlean.CollisionMonitor.FFI.actionOfRaw_cases,
    @ROSlean.CollisionMonitor.FFI.builderAddCircle_zones,
-   @ROSlean.CollisionMonitor.FFI.builderAddTopicPolygon_zones,
+   @ROSlean.CollisionMonitor.FFI.builderAddTopicPolygon_eq,
    @ROSlean.CollisionMonitor.FFI.foldl_addVertex,
    @ROSlean.CollisionMonitor.FFI.cmNew_eq,
-   @ROSlean.CollisionMonitor.FFI.cmOk_cfg_ok⟩
+   @ROSlean.CollisionMonitor.FFI.cmOk_zones_ok⟩
+
+theorem ROSlean.CollisionMonitor.Convert.Proved.accepted_time_limit_is_used_as_given :
+    ROSlean.CollisionMonitor.Convert.Spec.accepted_time_limit_is_used_as_given :=
+  ⟨@ROSlean.CollisionMonitor.Convert.timeoutNs_value,
+   @ROSlean.CollisionMonitor.Convert.sourceTimeoutNs_own,
+   @ROSlean.CollisionMonitor.Convert.sourceTimeoutNs_default,
+   @ROSlean.CollisionMonitor.Convert.nsViaSeconds_bounds⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.skipping_unneeded_work_changes_nothing :
     ROSlean.CollisionMonitor.FFI.Spec.skipping_unneeded_work_changes_nothing :=

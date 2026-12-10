@@ -80,9 +80,9 @@ One step, from an arbitrary state. Nothing is assumed about the clock.
 | Lock | [`forward_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L190) | If a message on *i* is forwarded, no active lock has higher priority than *i*. |
 | Dead lock publisher | [`lockActive_of_silent`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L208), [`not_forward_of_silent_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L216) | A lock whose publisher is silent past its timeout is active, whatever its last value; inputs below it are not forwarded. |
 | Liveness | [`forward_of_highest_live`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L230) | If *i* has positive priority, no active lock outranks it, and every other live input ranks below it, its message *is* forwarded. |
-| Expiry | [`forward_of_others_expired`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L243) | An input that has timed out never suppresses another. |
-| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L262) | An input with a timeout is live up to and including `stamp + timeout`, and not after. |
-| E-stop | [`not_forward_of_top_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L272) | If a lock with priority strictly above every input has last value `true`, nothing is forwarded. |
+| Expiry | [`forward_of_others_expired`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L242) | An input that has timed out never suppresses another. |
+| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L261) | An input with a timeout is live up to and including `stamp + timeout`, and not after. |
+| E-stop | [`not_forward_of_top_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L271) | If a lock with priority strictly above every input has last value `true`, nothing is forwarded. |
 | Lock messages | [`step_lock_snd`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L88) | A lock message is never forwarded. |
 
 The first six of these are the two directions of `forward_iff` read

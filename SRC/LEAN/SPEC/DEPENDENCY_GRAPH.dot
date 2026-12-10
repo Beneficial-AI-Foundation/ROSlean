@@ -8,6 +8,7 @@ digraph specs {
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.exec_marked_mono";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.exec_marked_of_refused";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.not_ok_of_marked";
+  "bad_settings_are_never_accepted" -> "CollisionMonitor.shape_ok_iff";
   "refused_settings_mean_stop" [style=filled, fillcolor=lightyellow];
   "refused_settings_mean_stop" -> "CollisionMonitor.FFI.apply_of_ok";
   "refused_settings_mean_stop" -> "CollisionMonitor.FFI.cmOnCmdFast_eq";
@@ -252,6 +253,7 @@ digraph specs {
   "settings_are_recorded_as_given" [style=filled, fillcolor=lightyellow];
   "settings_are_recorded_as_given" -> "CollisionMonitor.FFI.builderAddPolygon_zones";
   "settings_are_recorded_as_given" -> "CollisionMonitor.FFI.cmOk_iff";
+  "accepted_time_limit_is_used_as_given" [style=filled, fillcolor=lightyellow];
   "skipping_unneeded_work_changes_nothing" [style=filled, fillcolor=lightyellow];
   "skipping_unneeded_work_changes_nothing" -> "CollisionMonitor.FFI.applyNoClock_of_ok";
   "skipping_unneeded_work_changes_nothing" -> "CollisionMonitor.FFI.cmCmdPlan_of_ok";

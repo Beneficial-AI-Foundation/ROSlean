@@ -436,4 +436,72 @@ theorem minPointsOfRaw_eq_some_iff (v : Int) (n : Nat) :
     · intro h'; exact ⟨by omega, by omega, (Option.some.inj h').symm⟩
     · rintro ⟨-, -, rfl⟩; rfl
 
+/-! ## Exactly which values are refused -/
+
+/-- **A radius is refused exactly when** it is not finite or its magnitude is
+more than 999,999 mm (the rounding up and the added 1 mm would pass
+`coordLimit`). -/
+theorem radiusMm_eq_none_iff (b : Nat) :
+    radiusMm b = none ↔ F64.finite b = false ∨ 999999 < val64 b * 1000 := by
+  unfold radiusMm
+  cases hf : F64.finite b
+  · simp
+  · rw [val64_mul_1000']
+    unfold radiusOfQuot
+    have hD : 0 < 2 ^ F64.bias := by positivity
+    generalize F64.mant b * 1000 * 2 ^ F64.shift b = n
+    generalize (2 : ℕ) ^ F64.bias = D at hD ⊢
+    have hD' : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
+    have key : coordLimit < (n + (D - 1)) / D + 1 ↔ 999999 * D < n := by
+      rw [show coordLimit = 1000000 from rfl, Nat.lt_add_one_iff, Nat.le_div_iff_mul_le hD]
+      omega
+    have real : (999999 : ℝ) < (n : ℝ) / (D : ℝ) ↔ 999999 * D < n := by
+      rw [lt_div_iff₀ hD']; exact_mod_cast Iff.rfl
+    simp only [Bool.not_true, Bool.false_eq_true, if_false]
+    rw [real]
+    split
+    · rename_i h; simp [key.mp h]
+    · rename_i h; simp [mt key.mpr h]
+
+/-- **A time limit is accepted exactly when** it is finite, not negative (up
+to `-0.0`), and below 9.2·10⁹ s. -/
+theorem timeoutNs_isSome_iff (b : Nat) :
+    (timeoutNs b).isSome = true ↔
+      F64.finite b = true ∧ (F64.neg b = true → F64.mant b = 0) ∧ val64 b < 9200000000 := by
+  refine ⟨timeoutNs_isSome b, ?_⟩
+  rintro ⟨hf, hn, hv⟩
+  unfold timeoutNs
+  rw [if_neg (by simp [hf])]
+  have h2 : ¬ ((F64.neg b && F64.mant b != 0) = true) := by
+    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, not_and, not_not]
+    exact hn
+  rw [if_neg h2]
+  have h3 : ¬ (9200000000 * 2 ^ F64.bias ≤ F64.mant b * 2 ^ F64.shift b) := by
+    intro hc
+    unfold val64 at hv
+    have hD : 0 < 2 ^ F64.bias := by positivity
+    generalize (2 : ℕ) ^ F64.bias = D at hv hD hc
+    rw [div_lt_iff₀ (by exact_mod_cast hD)] at hv
+    have : ((9200000000 * D : ℕ) : ℝ) ≤ ((F64.mant b * 2 ^ F64.shift b : ℕ) : ℝ) := by
+      exact_mod_cast hc
+    push_cast at this hv
+    linarith
+  simp only [h3, if_false, Option.isSome_some]
+
+/-- **The source's time limit is refused exactly when** the node's is, or its
+own is, if it has one. -/
+theorem sourceTimeoutNs_eq_none_iff (node : Nat) (hasOwn : Bool) (own : Nat) :
+    sourceTimeoutNs node hasOwn own = none ↔
+      timeoutNs node = none ∨ (hasOwn = true ∧ timeoutNs own = none) := by
+  unfold sourceTimeoutNs
+  cases timeoutNs node with
+  | none => simp
+  | some n => cases hasOwn <;> simp
+
+/-- Without its own parameter, the source's time limit is the node's passed
+through `nsViaSeconds`. -/
+theorem sourceTimeoutNs_default (node own n : Nat) (h : timeoutNs node = some n) :
+    sourceTimeoutNs node false own = some (nsViaSeconds n) := by
+  unfold sourceTimeoutNs; rw [h]; rfl
+
 end ROSlean.CollisionMonitor.Convert

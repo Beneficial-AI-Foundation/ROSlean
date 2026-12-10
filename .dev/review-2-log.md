@@ -932,3 +932,119 @@ So, from group 4 on, and until the user says otherwise:
   under "For the user to confirm" in that group's entry;
 - the earlier rules still hold: proven only if proven and needed; numeric
   helpers disclosed in the docstring; the three levels; concise bridge names.
+
+## Group 6: which settings are accepted, and what an accepted one becomes
+
+**Status:** implemented on 10 December 2026 in the cloud session, under the
+standing instruction above. Independent review: see the end of this entry.
+
+**Gaps (from the review), and whether I agree.**
+
+1. `which_values_are_refused` says "exactly" but three of its five parts were
+   one direction only: a radius, a time limit and the scanner's time limit.
+   A conversion that also refuses 0 s, or that accepts a radius of 2 km,
+   kept the spec true. The 999.999 m cap on a radius was not stated at all.
+   Agree.
+2. `bad_settings_are_never_accepted`: "unusable" was nowhere tied to exact
+   values, the sentence "leaving something out never counts as agreeing to a
+   default" is false (settings without a stop-repeat time or without zones
+   are accepted), and "fails the zone checks" (`Zone.ok`) was a program
+   function with no primary spec saying what it is. Agree.
+3. `settings_are_recorded_as_given`: "each request changes only what it
+   names" was proved on `.cfg` for the scanner and stop-repeat requests and
+   on `.cfg.zones` for the topic polygon, so a topic-polygon request that
+   also switches the scanner check off kept the spec true. `actionOfRaw`
+   (which action code means what) had no spec. The last part said "within
+   the 1 kilometre cap" where Lean said `Config.ok`. Agree.
+4. Gap: an accepted time limit was not pinned to its value. A conversion
+   returning 1000 times too many nanoseconds kept every spec true; the docs
+   disclosed it as tested, not proved. Agree, and this one matters: the
+   scanner's time limit is what turns a silent laser into a stop.
+
+**Recommendation taken.**
+
+- (1) Make the three parts exact (iff). Keep the program's helpers
+  (`F64.finite`, `F64.neg`, `F64.mant`, `val64`) with the existing
+  disclosure; not the review's bit-pattern forms (user rule).
+- (2) Docstring: numbered properties; "unusable" points to
+  `which_values_are_refused`; the false sentence is replaced by what is
+  proved (never setting the scanner is refused) and what is not claimed. Add
+  one conjunct that says what the zone checks are (`Zone.ok` iff), on the
+  same term conjunct (4) uses.
+- (3) Whole-builder equations for the scanner, stop-repeat and topic-polygon
+  requests; a conjunct for the action codes; the last conjunct gives both
+  `Config.ok` (the hypothesis later specs take) and `Zone.ok` for every
+  zone (the term `bad_settings_are_never_accepted` spells out).
+- (4) Prove it instead of disclosing it: new primary spec
+  `accepted_time_limit_is_used_as_given`.
+
+**What changed.**
+
+- New proof file `PROOF/ROSlean/CollisionMonitor/Timeout.lean`:
+  `nearest_rel` (the rounded quotient is within one part in 2⁵³ of the exact
+  one, and its first component is positive), `truncDyadic_bounds`,
+  `mulE9Trunc_bounds`, `timeoutNs_value`, `nsViaSeconds_bounds`.
+- `Convert.lean` (proofs): `radiusMm_eq_none_iff`, `timeoutNs_isSome_iff`,
+  `sourceTimeoutNs_eq_none_iff`, `sourceTimeoutNs_default`.
+- `FFI.lean` (proofs): `builderSetSource_eq`, `builderSetStopPubTimeout_eq`,
+  `builderAddTopicPolygon_eq` (replaces `builderAddTopicPolygon_zones`),
+  `actionOfRaw_cases`, `cmOk_zones_ok`. `Geometry.lean`: `zone_ok_iff`.
+- `which_values_are_refused`: parts 2, 3, 4 are now iffs; the radius part
+  states the cap (`999999 < val64 b * 1000`).
+- `bad_settings_are_never_accepted`: docstring rewritten; sixth conjunct
+  `zone_ok_iff`.
+- `settings_are_recorded_as_given`: 9 → 10 conjuncts as described above.
+- New primary spec `accepted_time_limit_is_used_as_given` (4 parts):
+  nanoseconds = seconds × 1000000000 up to one part in 2⁵³ and the cut to a
+  whole number; the scanner's own time limit; the default path; the default
+  conversion changes a number by at most 3 such roundings and the cut.
+
+**Conjuncts replaced, and what they were for.** `builderSetSource_cfg`,
+`builderSetStopPubTimeout_cfg` (equations on `.cfg`) and
+`builderAddTopicPolygon_zones` (on `.cfg.zones`) are implied by the new
+whole-builder equations. `radiusMm_of_not_finite`, `timeoutNs_isSome`,
+`sourceTimeoutNs_eq_none` are one direction of the new iffs. `cmOk_cfg_ok` is
+the first half of `cmOk_zones_ok`. Nothing they said is lost.
+
+**Counts.** 58 primary specs (9 promoted, unchanged), 163 parts, 185
+secondary specs.
+
+**Program functions left in the changed statements, and where each is
+stated.** `timeoutNs`, `radiusMm`, `minPointsOfRaw`, `vertexOfRaw`,
+`sourceTimeoutNs`: accepted/refused in `which_values_are_refused`; value in
+`accepted_time_limit_is_used_as_given` (time limits),
+`rounding_errors_are_small_and_cautious` (radius, corners). `nsViaSeconds`:
+bounded in `accepted_time_limit_is_used_as_given`. `actionOfRaw`,
+`zoneOfRaw`, the builder requests, `cmNew`: `settings_are_recorded_as_given`.
+`Zone.ok`: `bad_settings_are_never_accepted` (6). `Config.ok`: by definition
+`Zone.ok` for every zone (`cfg.zones.all Zone.ok`); the spec gives both.
+`entryError`, `Builder.error` (in the `cmNew` equation): error codes for
+messages; read from the code. `F64.*`, `F32.finite`, `val64`: disclosed in
+the docstrings as read from the code.
+
+**Tooling.** New helper `.dev/fix_line_anchors.py`: re-points the
+`[`name`](File.lean#L123)` links of the Markdown docs at the line where
+`name` is declared now. Its first run corrected 131 anchors, most of them
+already stale before this group.
+
+**Not done, on purpose.**
+
+- No statement of when settings *are* accepted as a whole (an iff over a
+  sequence of requests). A monitor that refuses too much only ever stops, so
+  nothing unsafe hides there; `cmOk_iff` in the proof library says it on the
+  builder's internal fields.
+- The review's bit-pattern forms (`b % 0x8000… < 0x7FF0…`) were not adopted
+  (user rule: helpers are disclosed, not rewritten).
+
+**For the user to confirm.**
+
+- The time-limit bound is "one part in 2⁵³ plus the cut to whole
+  nanoseconds", and three such roundings on the default path. That rules out
+  a wrong scale but is weaker than the code comment's "the same number or 1
+  less" and weaker than "equal to upstream's number", which stays tested, not
+  proved. If the sharper statement is wanted, it needs a formal IEEE-754
+  multiplication to compare against.
+- The slowdown-factor check is stated as the program has it, "stored pattern
+  below 2 to the power 63", with a read-from-code note that this means not
+  negative and not minus zero. It could instead be stated with `F64.neg`,
+  but then only for patterns below 2⁶⁴.

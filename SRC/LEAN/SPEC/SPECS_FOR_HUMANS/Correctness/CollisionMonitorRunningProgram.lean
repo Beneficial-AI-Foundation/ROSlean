@@ -190,13 +190,28 @@ No setting is lost, reordered or reinterpreted on the way in.
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: Settings are recorded exactly as given. A fresh set of
-settings has no zones and is not yet acceptable. Each setting request changes
-only what it names. Zones are kept in the order they were added; a circle gets
-the radius given, and a polygon gets exactly the corners given, in order. A
-monitor starts out not set up and silent, with exactly those settings, and
-counts as acceptable only if no setting was refused, in which case all its
-zones are within the 1 kilometre cap. -/
+/-- PRIMARY SPEC: Settings are recorded exactly as given. Proved: (1) a fresh
+set of settings has no zones, the scanner check switched on and both time
+limits 0, and is not yet acceptable; (2) a scanner request with accepted time
+limits changes only the scanner's on/off flag, its time limit and the record
+that the scanner was set; (3) a stop-repeat request with an accepted time
+limit changes only that time limit; (4) a zone gets the shape, the required
+number of points and the on/off flag given, and (5) its action from the action
+code: 1 is slowdown by the factor given, 2 is approach, and any other code is
+stop; (6) a circle request with an accepted radius appends exactly one zone, a
+circle of the converted radius, and changes nothing else; (7) a request for a
+polygon whose shape arrives while running appends exactly one zone without a
+shape and changes nothing else; (8) a polygon request followed by accepted
+corners appends exactly one zone with exactly those corners, in order, and
+changes nothing else; (9) a monitor starts out not set up and silent, with
+exactly those settings; (10) if it counts as acceptable, its settings pass the
+check that later specs assume (Config.ok) and every zone passes the zone
+checks. What the zone checks are, and that a refused value makes the settings
+refused: bad_settings_are_never_accepted. Which values are accepted:
+which_values_are_refused. What an accepted value is converted to: a time limit
+in accepted_time_limit_is_used_as_given; a radius (rounded up to whole
+millimetres, plus 1 mm) and a corner (rounded to the nearest millimetre) in
+rounding_errors_are_small_and_cautious. -/
 def settings_are_recorded_as_given : Prop :=
   (∀ (u : Unit),
     (builderNew u).cfg =
@@ -209,10 +224,10 @@ def settings_are_recorded_as_given : Prop :=
       (own : UInt64)
       (t : Nat)
       (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t),
-    (builderSetSource b enabled node hasOwn own).cfg =
-      { b.cfg with sourceEnabled := enabled != 0, sourceTimeout := t }) ∧
+    builderSetSource b enabled node hasOwn own =
+      { b with sourceEnabled := enabled != 0, sourceTimeout := t, sourceSet := true }) ∧
   (∀ (b : Builder) (timeout : UInt64) (t : Nat) (h : timeoutNs timeout.toNat = some t),
-    (builderSetStopPubTimeout b timeout).cfg = { b.cfg with stopPubTimeout := t }) ∧
+    builderSetStopPubTimeout b timeout = { b with stopPubTimeout := t }) ∧
   (∀ (s : ZoneShape)
       (a : UInt8)
       (r : UInt64)
@@ -222,6 +237,9 @@ def settings_are_recorded_as_given : Prop :=
       (h : minPointsOfRaw mp.toInt = some n),
     zoneOfRaw s a r mp en =
       ({ shape := s, action := actionOfRaw a r, minPoints := n, enabled := en != 0 }, 0)) ∧
+  (∀ (a : UInt8) (r : UInt64),
+    actionOfRaw a r =
+      if a = 1 then .slowdown r.toNat else if a = 2 then .approach 0 else .stop) ∧
   (∀ (b : Builder)
       (radius : UInt64)
       (a : UInt8)
@@ -233,8 +251,8 @@ def settings_are_recorded_as_given : Prop :=
     builderAddCircle b radius a r mp en =
       { b with zones := b.zones ++ [zoneOfRaw (.fixed (.circle rmm)) a r mp en] }) ∧
   (∀ (b : Builder) (a : UInt8) (r : UInt64) (mp : Int64) (en : UInt8),
-    (builderAddTopicPolygon b a r mp en).cfg.zones =
-      b.cfg.zones ++ [(zoneOfRaw .topic a r mp en).1]) ∧
+    builderAddTopicPolygon b a r mp en =
+      { b with zones := b.zones ++ [zoneOfRaw .topic a r mp en] }) ∧
   (∀ (b : Builder)
       (a : UInt8)
       (r : UInt64)
@@ -250,9 +268,42 @@ def settings_are_recorded_as_given : Prop :=
                 zoneErrs := b.zones.map entryError, st := State.init b.cfg, out := .silent,
                 accepted := false }) ∧
   (∀ (b : Builder) (h : cmOk (cmNew b) = true),
- (cmNew b).cfg.ok = true)
+    (cmNew b).cfg.ok = true ∧ ∀ z ∈ (cmNew b).cfg.zones, z.ok = true)
 
 end ROSlean.CollisionMonitor.FFI.Spec
+
+namespace ROSlean.CollisionMonitor.Convert.Spec
+open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
+
+/-- PRIMARY SPEC: An accepted time limit is used as the number of nanoseconds
+it stands for. Proved: (1) the nanoseconds of an accepted time limit are its
+value in seconds times 1000000000, up to one part in 2 to the power 53 (the
+rounding of the one multiplication, which the program computes as upstream
+does) and the cut to a whole number of nanoseconds; (2) if the scanner has a
+time limit of its own and the general one is accepted, the scanner's time
+limit is the conversion of its own; (3) if it has none, the scanner's time
+limit is the general one's nanoseconds passed through the conversion upstream
+applies to a default; (4) that conversion changes a number of nanoseconds by
+at most 3 such roundings and the cut to a whole number. Not proved: the
+sharper statement in the code's comment, that the conversion of (4) returns
+the same number or 1 less. Read from the code, not proved: the value of a time
+limit in seconds is taken with val64 (SPEC/DEFS/CollisionMonitor/Convert.lean),
+which is built from the program's own functions F64.mant, F64.shift and
+F64.bias; that these read a number as the floating-point standard prescribes
+has to be checked by reading them. -/
+def accepted_time_limit_is_used_as_given : Prop :=
+  (∀ (b n : Nat) (h : timeoutNs b = some n),
+    (n : ℝ) ≤ val64 b * 1000000000 * (1 + (2 : ℝ)⁻¹ ^ 53) ∧
+      val64 b * 1000000000 * (1 - (2 : ℝ)⁻¹ ^ 53) < (n : ℝ) + 1) ∧
+  (∀ (node own n : Nat) (h : timeoutNs node = some n),
+    sourceTimeoutNs node true own = timeoutNs own) ∧
+  (∀ (node own n : Nat) (h : timeoutNs node = some n),
+    sourceTimeoutNs node false own = some (nsViaSeconds n)) ∧
+  (∀ (ns : Nat),
+    (nsViaSeconds ns : ℝ) ≤ (ns : ℝ) * (1 + (2 : ℝ)⁻¹ ^ 53) ^ 3 ∧
+      (ns : ℝ) * (1 - (2 : ℝ)⁻¹ ^ 53) ^ 3 < (nsViaSeconds ns : ℝ) + 1)
+
+end ROSlean.CollisionMonitor.Convert.Spec
 
 /-!
 ## A shortcut that saves work

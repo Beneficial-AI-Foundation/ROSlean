@@ -252,10 +252,13 @@ These are the places where the chain is thinner than the strictest possible vers
   to runs of `step` alone is
   `clockless_commands_do_not_escape_the_other_guarantees`, which covers the
   speed sent and not the status message.
-- **Timeout arithmetic is tested, not proved.** The theorems say which
-  timeout values are refused. That an accepted value becomes the same number
-  of nanoseconds as upstream computes (`nearest`, `mulE9Trunc`,
-  `nsViaSeconds`) has no theorem.
+- **Timeout arithmetic is proved up to rounding, and tested beyond that.**
+  The theorems say which timeout values are refused, and that an accepted
+  value becomes its number of nanoseconds up to one part in 2⁵³ and the cut
+  to a whole number (three such roundings on the default path through
+  `nsViaSeconds`): primary spec `accepted_time_limit_is_used_as_given`. That
+  the result is, to the nanosecond, the number upstream computes (`nearest`
+  as the IEEE-754 rounding) is tested and has no theorem.
 - **Link 4 is trusted.** Lean's compiler turns the definitions into C, and a
   C compiler turns that into machine code. Neither is verified.
 - **Link 5 is mostly trusted.** What is checked:

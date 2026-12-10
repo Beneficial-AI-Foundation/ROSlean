@@ -20,7 +20,8 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.bad_settings_are_never_accepted :
    @ROSlean.CollisionMonitor.FFI.not_ok_of_stray_vertex,
    @ROSlean.CollisionMonitor.FFI.not_ok_without_set_source,
    @ROSlean.CollisionMonitor.FFI.not_ok_of_entry,
-   @ROSlean.CollisionMonitor.FFI.foldl_addVertex_refused⟩
+   @ROSlean.CollisionMonitor.FFI.foldl_addVertex_refused,
+   @ROSlean.CollisionMonitor.zone_ok_iff⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
     ROSlean.CollisionMonitor.FFI.Spec.refused_settings_mean_stop :=
@@ -30,9 +31,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
 theorem ROSlean.CollisionMonitor.Convert.Proved.which_values_are_refused :
     ROSlean.CollisionMonitor.Convert.Spec.which_values_are_refused :=
   ⟨@ROSlean.CollisionMonitor.FFI.vertexOfRaw_eq_none_iff,
-   @ROSlean.CollisionMonitor.Convert.radiusMm_of_not_finite,
-   @ROSlean.CollisionMonitor.Convert.timeoutNs_isSome,
-   @ROSlean.CollisionMonitor.Convert.sourceTimeoutNs_eq_none,
+   @ROSlean.CollisionMonitor.Convert.radiusMm_eq_none_iff,
+   @ROSlean.CollisionMonitor.Convert.timeoutNs_isSome_iff,
+   @ROSlean.CollisionMonitor.Convert.sourceTimeoutNs_eq_none_iff,
    @ROSlean.CollisionMonitor.Convert.minPointsOfRaw_eq_some_iff⟩
 
 theorem ROSlean.CollisionMonitor.Proved.faulty_readings_are_ignored :

@@ -109,6 +109,59 @@ theorem builderSetStopPubTimeout_cfg (b : Builder) (timeout : UInt64) (t : Nat)
     (builderSetStopPubTimeout b timeout).cfg = { b.cfg with stopPubTimeout := t } := by
   simp [builderSetStopPubTimeout, Builder.cfg, h]
 
+/-- `set_source` with accepted time limits changes exactly three things: the
+source's flag, its time limit, and the record that the source was set. -/
+theorem builderSetSource_eq (b : Builder) (enabled : UInt8) (node : UInt64) (hasOwn : UInt8)
+    (own : UInt64) (t : Nat) (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t) :
+    builderSetSource b enabled node hasOwn own =
+      { b with sourceEnabled := enabled != 0, sourceTimeout := t, sourceSet := true } := by
+  have h1' : (timeoutNs node.toNat).isNone = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n => rfl
+  have h2' : (hasOwn != 0 && (timeoutNs own.toNat).isNone) = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n =>
+      rw [hh] at h
+      cases hb : (hasOwn != 0) with
+      | false => rfl
+      | true =>
+        rw [hb] at h
+        simp only [if_true] at h
+        rw [h]; rfl
+  unfold builderSetSource
+  rw [h, h1', h2']
+  cases b
+  simp only [Option.getD_some, Bool.false_eq_true, if_false, Builder.mk.injEq, true_and, and_true]
+  split
+  · rfl
+  · rename_i hne; exact (by simpa using hne : _ = (0 : UInt8)).symm
+
+/-- `set_stop_pub_timeout` with an accepted time limit changes that field and
+nothing else. -/
+theorem builderSetStopPubTimeout_eq (b : Builder) (timeout : UInt64) (t : Nat)
+    (h : timeoutNs timeout.toNat = some t) :
+    builderSetStopPubTimeout b timeout = { b with stopPubTimeout := t } := by
+  unfold builderSetStopPubTimeout
+  rw [h]
+  cases b
+  simp
+
+/-- The zone action from its code: 1 is a slowdown by the given factor, 2 is
+approach without a claim, every other code is stop. -/
+theorem actionOfRaw_cases (a : UInt8) (r : UInt64) :
+    actionOfRaw a r =
+      if a = 1 then .slowdown r.toNat else if a = 2 then .approach 0 else .stop := by
+  unfold actionOfRaw
+  by_cases h1 : a = 1
+  · simp [h1]
+  · by_cases h2 : a = 2
+    · simp [h2]
+    · simp [h1, h2]
+
 /-- Action code 1 is `slowdown` with the ratio pattern as given. -/
 theorem actionOfRaw_one (r : UInt64) : actionOfRaw 1 r = .slowdown r.toNat := rfl
 
@@ -157,11 +210,10 @@ theorem builderAddPolygon_zones (b : Builder) (a : UInt8) (r : UInt64) (mp : Int
 
 /-- `add_topic_polygon` appends a zone without shape, with the action,
 threshold and flag of the call. -/
-theorem builderAddTopicPolygon_zones (b : Builder) (a : UInt8) (r : UInt64) (mp : Int64)
+theorem builderAddTopicPolygon_eq (b : Builder) (a : UInt8) (r : UInt64) (mp : Int64)
     (en : UInt8) :
-    (builderAddTopicPolygon b a r mp en).cfg.zones =
-      b.cfg.zones ++ [(zoneOfRaw .topic a r mp en).1] := by
-  simp [builderAddTopicPolygon, Builder.cfg]
+    builderAddTopicPolygon b a r mp en =
+      { b with zones := b.zones ++ [zoneOfRaw .topic a r mp en] } := rfl
 
 /-- If the zone added last is a polygon, an accepted vertex is appended to
 it; the zones before it are untouched. -/
@@ -305,6 +357,14 @@ theorem cmOk_cfg_ok (b : Builder) (h : cmOk (cmNew b) = true) : (cmNew b).cfg.ok
   obtain ⟨-, -, -, -, hz⟩ := (cmOk_iff b).mp h
   simp only [cmNew, Builder.cfg, Config.ok, List.all_map, List.all_eq_true, Function.comp]
   exact fun ze hze => (hz ze hze).2
+
+/-- A monitor that is ok has settings that pass `Config.ok`, and each of its
+zones passes `Zone.ok`. -/
+theorem cmOk_zones_ok (b : Builder) (h : cmOk (cmNew b) = true) :
+    (cmNew b).cfg.ok = true ∧ ∀ z ∈ (cmNew b).cfg.zones, z.ok = true := by
+  have hc := cmOk_cfg_ok b h
+  refine ⟨hc, ?_⟩
+  simpa [Config.ok, List.all_eq_true] using hc
 
 /-- A zone that carries a refused value, or fails `Zone.ok`, makes the monitor
 not ok. -/

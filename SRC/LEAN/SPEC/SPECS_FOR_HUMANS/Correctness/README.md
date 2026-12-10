@@ -23,8 +23,9 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorNumberFormats`: special values in the standard number formats are read as
     the standard prescribes.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description
-    says after any sequence of requests, bytes laid out the agreed way are read as written, and
-    settings arrive intact.
+    says after any sequence of requests, bytes laid out the agreed way are read as written,
+    settings arrive intact, and an accepted time limit is the nanoseconds it stands for, up to
+    rounding.
 
 Eight specs here are promoted (a ninth is in Stability): the proofs of other specs use them, so
 by the dependency graph alone they would be secondary. Six are `answer_for_one_command`,

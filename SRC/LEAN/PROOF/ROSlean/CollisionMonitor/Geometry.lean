@@ -584,6 +584,29 @@ theorem config_ok_iff (cfg : Config) :
   refine forall_congr' fun z => forall_congr' fun _ => and_congr_right fun _ => ?_
   cases z.action <;> simp [ZoneAction.ok]
 
+/-- **What the zone checks are**: a circle of at most 1,000,000 mm; a polygon
+with at least four corners, each within 999,997 mm of the robot along both
+axes; a zone whose shape arrives on a topic has no shape to check; and a
+slowdown factor whose stored pattern is below 2⁶³ (sign bit clear). -/
+theorem zone_ok_iff (z : Zone) :
+    z.ok = true ↔
+      (match z.shape with
+        | .fixed (.circle r) => r ≤ 1000000
+        | .fixed (.polygon vs) => 4 ≤ vs.length ∧
+            ∀ v ∈ vs, -999997 ≤ v.x ∧ v.x ≤ 999997 ∧ -999997 ≤ v.y ∧ v.y ≤ 999997
+        | .topic => True) ∧
+      ∀ r, z.action = .slowdown r → r < 2 ^ 63 := by
+  unfold Zone.ok
+  rw [Bool.and_eq_true]
+  refine and_congr ?_ ?_
+  · cases z.shape with
+    | fixed s =>
+      cases s with
+      | circle r => simpa [ZoneShape.ok] using shape_ok_iff (.circle r)
+      | polygon vs => simpa [ZoneShape.ok] using shape_ok_iff (.polygon vs)
+    | topic => simp [ZoneShape.ok]
+  · cases z.action <;> simp [ZoneAction.ok]
+
 theorem shapeBounded_of_ok (s : Shape) (hok : s.ok = true) : ShapeBounded s := by
   rw [shape_ok_iff] at hok
   cases s with
