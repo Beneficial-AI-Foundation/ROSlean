@@ -26,7 +26,7 @@ which [PROVED.md](../../PROVED.md) walks through, are these:
 | --- | --- |
 | `forwarding_rule` | `run_forward_iff_history` |
 | `lock_blocks_weaker_sources` | `run_not_forward_of_lock_true`, `run_not_forward_of_silent_lock` |
-| `emergency_lock_blocks_everything` | `not_forward_of_top_lock_on`, `forward_eq_of_lock_not_above` |
+| `emergency_lock_blocks_everything` | `not_forward_of_top_lock_on` |
 | `stronger_fresh_source_wins` | `run_not_forward_of_higher_live`, `run_not_forward_of_earlier_equal_live` |
 | `running_program_follows_the_rule` | `muxForward_after_setup` |
 | `settings_are_kept_as_given_within_limits` | `configOf_nil`, `configOf_addInput`, `configOf_addLock` |
@@ -120,7 +120,6 @@ model.
 | [`configOf_nil`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L170), [`configOf_addInput`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L175), [`configOf_addLock`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L194) | About the configuration the program decides by, `configOf (sourcesOf s) (locksOf s)`: with no set-up call it has no source and no lock. Each call that adds a source (or a lock) appends exactly one and changes nothing else; its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. |
 | [`muxNew_builderAfter_cfg`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L153) | Stepping stone: the configuration stored in the mux is that same one. |
 | [`not_forward_of_top_lock_on`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L329) | **Emergency lock, on the running program.** If the latest message of a lock said 'on' and every source was set up with a priority below the lock's and below 255, nothing is passed on. |
-| [`forward_eq_of_lock_not_above`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L347) | A lock never blocks a source whose priority is the same as the lock's or higher, or is 255 or more: the set-up that gives the lock priority 0 decides that source's commands the same way. |
 | [`ofRaw_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L33), [`builderAddInput_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L65), [`builderAddLock_locks`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L70) | Stepping stones: one call appends one handle and leaves the rest alone; building the configuration only caps priorities. |
 | [`configOf_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L222), [`ofRaw_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L42) | Stepping stones: every priority in a built configuration is at most 255. |
 | [`not_forward_of_priority_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L231) | A source set up with a priority of zero or less is never passed on by the running program. |

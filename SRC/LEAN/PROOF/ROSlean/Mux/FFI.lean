@@ -341,36 +341,4 @@ theorem not_forward_of_top_lock_on (s : List SetupCall) (cs : List Call) (i : UI
   simp only at this hpos
   omega
 
-/-- A lock never blocks a source whose priority is the same as the lock's or
-higher (after the cap at 255): the set-up that differs only in giving the lock
-the priority 0 decides that source's commands the same way. -/
-theorem forward_eq_of_lock_not_above (s s' : List SetupCall) (cs : List Call) (i : UInt32)
-    (now : UInt64) (j : Nat) (pj tj p t : Int64) (hsrc : sourcesOf s' = sourcesOf s)
-    (hj : (locksOf s)[j]? = some (pj, tj)) (hlocks : locksOf s' = (locksOf s).set j (0, tj))
-    (hi : (sourcesOf s)[i.toNat]? = some (p, t)) (hnotbelow : pj.toInt ≤ p.toInt ∨ 255 ≤ p.toInt) :
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
-      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now) := by
-  rw [Bool.eq_iff_iff, muxForward_after_setup, muxForward_after_setup, run_forward_iff_history,
-    run_forward_iff_history, hsrc, hlocks]
-  refine exists_congr fun h => and_congr_right fun hg => and_congr_right fun hpos => and_congr ?_
-    Iff.rfl
-  simp only [configOf, List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
-  subst hg
-  simp only at hpos
-  refine forall_congr' fun j' => ?_
-  by_cases hjj : j' = j
-  · subst hjj
-    obtain ⟨hlt, he⟩ := List.getElem?_eq_some_iff.mp hj
-    refine iff_of_true ?_ ?_
-    · intro hj' hg _
-      simp only [configOf, List.getElem?_map, hj, Option.map_some, Option.some.injEq] at hg
-      subst hg
-      dsimp only
-      omega
-    · intro hj' hg _
-      simp [configOf, hlt] at hg
-      subst hg
-      simp
-  · simp [configOf, Ne.symm hjj]
-
 end ROSlean.Mux

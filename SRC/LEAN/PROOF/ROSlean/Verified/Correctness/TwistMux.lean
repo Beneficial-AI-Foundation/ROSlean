@@ -19,8 +19,7 @@ theorem ROSlean.Mux.Proved.lock_blocks_weaker_sources :
 
 theorem ROSlean.Mux.Proved.emergency_lock_blocks_everything :
     ROSlean.Mux.Spec.emergency_lock_blocks_everything :=
-  ⟨@ROSlean.Mux.not_forward_of_top_lock_on,
-   @ROSlean.Mux.forward_eq_of_lock_not_above⟩
+  @ROSlean.Mux.not_forward_of_top_lock_on
 
 theorem ROSlean.Mux.Proved.stronger_fresh_source_wins :
     ROSlean.Mux.Spec.stronger_fresh_source_wins :=

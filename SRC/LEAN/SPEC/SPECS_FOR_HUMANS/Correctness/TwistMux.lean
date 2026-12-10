@@ -99,31 +99,18 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: (1) If the latest message of a lock said 'on', and every
-source was set up with a priority below that lock's and below 255, the running
-program passes nothing at all on to the motors. (2) The lock must be strictly
-above: a lock never blocks a source whose priority is the same as the lock's
-or higher. Every decision about such a source is the same as if the lock's
-priority had been set to 0, the lowest there is (by forwarding_rule a lock
-blocks only sources of lower priority). Because priorities above 255 count as
-255, this holds for every source set to 255 or more, whatever the lock was set
-to. -/
+/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+was set up with a priority below that lock's and below 255, the running
+program passes nothing at all on to the motors. This spec says nothing about a
+lock that is not above every source; forwarding_rule says exactly when a lock
+blocks a source. -/
 def emergency_lock_blocks_everything : Prop :=
-  (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
       (j : Nat) (pj tj : Int64)
       (hj : (locksOf s)[j]? = some (pj, tj))
       (hon : lastLockValue j (cs.map Call.event) false = true)
       (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false) ∧
-  (∀ (s s' : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
-      (j : Nat) (pj tj p t : Int64)
-      (hsrc : sourcesOf s' = sourcesOf s)
-      (hj : (locksOf s)[j]? = some (pj, tj))
-      (hlocks : locksOf s' = (locksOf s).set j (0, tj))
-      (hi : (sourcesOf s)[i.toNat]? = some (p, t))
-      (hnotbelow : pj.toInt ≤ p.toInt ∨ 255 ≤ p.toInt),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
-      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now))
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
 
 end ROSlean.Mux.Spec
 

@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 50 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 138 in all). 43 of them
+  merge closely related statements (their *parts*, 137 in all). 43 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -50,7 +50,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.forwarding_rule_for_one_command`, `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.lockActive_iff`
 * **`lock_blocks_weaker_sources`** (parts: `Mux.run_not_forward_of_lock_true`, `Mux.run_not_forward_of_silent_lock`)
   → `Mux.getD_setPad`, `Mux.lockActive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`, `Mux.silent_lock_blocks_in_any_situation`
-* **`emergency_lock_blocks_everything`** (parts: `Mux.not_forward_of_top_lock_on`, `Mux.forward_eq_of_lock_not_above`)
+* **`emergency_lock_blocks_everything`** (`Mux.not_forward_of_top_lock_on`)
   → **`forwarding_rule`**, **`running_program_follows_the_rule`**
 * **`stronger_fresh_source_wins`** (parts: `Mux.run_not_forward_of_higher_live`, `Mux.run_not_forward_of_earlier_equal_live`)
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`

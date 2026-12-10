@@ -14,16 +14,16 @@ above it, and each has a proof that Lean checks on every build.
 A spec looks like this (shortened, from `TwistMux.lean`):
 
 ```lean
-/-- PRIMARY SPEC: (1) If the latest message of a lock said 'on', and every
-source was set up with a priority below that lock's and below 255, the running
+/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+was set up with a priority below that lock's and below 255, the running
 program passes nothing at all on to the motors. … -/
 def emergency_lock_blocks_everything : Prop :=
-  (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
       (j : Nat) (pj tj : Int64)
       (hj : (locksOf s)[j]? = some (pj, tj))
       (hon : lastLockValue j (cs.map Call.event) false = true)
       (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false) ∧ …
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
 ```
 
 - The comment is the claim in English, written for someone who does not
@@ -47,7 +47,7 @@ on/off signal with a priority of its own.
 | --- | --- |
 | `forwarding_rule` | **The rule.** After any history of messages, a command is passed on exactly when its source is configured with a priority above zero, no engaged lock outranks it, and every other fresh source has a lower priority or loses the tie on list position. It is an "exactly when", so it also says the mux never blocks without cause. |
 | `lock_blocks_weaker_sources` | A lock blocks every source of lower priority when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
-| `emergency_lock_blocks_everything` | If a lock's latest message said "on" and every source was set up with a priority below the lock's and below 255, the running program passes nothing on. And a lock never blocks a source whose priority is the same or higher, which includes every source set to 255 or more. |
+| `emergency_lock_blocks_everything` | If a lock's latest message said "on" and every source was set up with a priority below the lock's and below 255, the running program passes nothing on. |
 | `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. |
 | `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
 | `settings_are_kept_as_given_within_limits` | The sources and locks the running program decides by are exactly the ones the set-up calls added. With no set-up call there are none. Each call adds exactly one source or lock at the end and changes nothing else, so each is there once, in the order of the calls; the order decides ties. Its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
@@ -184,7 +184,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 50 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  138 theorems.
+  137 theorems.
 
 ## How the theorems reach the code
 
