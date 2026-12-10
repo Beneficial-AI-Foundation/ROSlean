@@ -46,6 +46,11 @@ log.
   Each needs its own description in a primary spec, or a pointer in the
   docstring to the spec that says what is proved about it. "A later review
   group covers it" is not a pointer.
+- A pointer must deliver. Open the spec pointed to and check that it states
+  the property about the same function, not a similar one (`vertexMm` is not
+  `vertexPointMm`).
+- A number in the English must be a number in the Lean, not the value of a
+  program constant.
 - When a sentence has no conjunct, first ask whether the sentence is needed
   under this spec's name and is not already said by another spec. If not, cut
   the sentence; do not prove it just because it was there.

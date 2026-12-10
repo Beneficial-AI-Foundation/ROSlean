@@ -603,3 +603,49 @@ it is done.
 **Lesson (added to the checklist).** After stating a spec, list every program
 function left in the statement; each needs either its own description or a
 pointer, and "a later group covers it" is not a pointer.
+
+### Second review of the group 3 fix (user-supplied)
+
+**Status:** done, commit `1248349`. Group 3 stays open until the user says
+it is done.
+
+**Findings and judgement.**
+
+1. *The pointer for "rounded to whole millimetres" does not deliver.*
+   `rounding_errors_are_small_and_cautious` proved the half-millimetre bound
+   only for `vertexMm` (configured shapes); about `vertexPointMm` (topic
+   corners) it proved only "came from ordinary numbers". **Valid.** That
+   spec's own docstring had the same flaw. Found by the same check: the
+   points spec's pointer for `scanPointMm` relied on reading that it applies
+   `coordMm` to each coordinate.
+2. *"Within 999.997 m" is read off the program.* The hypothesis was
+   `(vertexPointMm v).inRange (coordLimit - 3)`. **Valid, minor.**
+
+**Decision (user).** Do all of it now, in all five places.
+
+**What changed.** Primary specs 55, parts 148 → 150.
+
+- `rounding_errors_are_small_and_cautious`: two new conjuncts. A topic corner
+  whose rounded position is within the limit is within half a millimetre of
+  the number handed over, along each axis (`vertexPointMm_sub_le_mm`). The x
+  and y of `scanPointMm c` are `coordMm` of the two coordinates
+  (`scanPointMm_coords`). Docstring now distinguishes configured corners,
+  topic corners and reading points.
+- The range condition is written as
+  `x.natAbs ≤ 999997 ∧ y.natAbs ≤ 999997` (negated:
+  `999997 < x.natAbs ∨ 999997 < y.natAbs`) in all five places:
+  `refreshed_shape_has_the_positions_handed_over` (2),
+  `unusable_shape_means_stop` (1),
+  `polygon_edge_is_covered_by_a_safety_margin` (1),
+  `rounding_errors_are_small_and_cautious` (1). New theorems with the suffix
+  `_mm` restate the library theorems with the condition written out.
+- Docstrings: the refresh spec points to the rounding spec (half a
+  millimetre) and to the edge spec, and says the limit is on the rounded
+  position; `unusable_shape_means_stop` gives the limit as a number.
+
+**Not changed.** Other uses of `coordLimit` (the bound of 1,000,000 mm on
+scan points) are left for group 7.
+
+**Lesson (added to the checklist).** A pointer must deliver: open the spec
+pointed to and check that it states the property about the same function. A
+number in the English must be a number in the Lean.
