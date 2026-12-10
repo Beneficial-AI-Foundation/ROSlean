@@ -18,8 +18,8 @@ The two nodes decide what their descriptions say.
   - `CollisionMonitorSwitchingOnAndOff`: switched off means silent; zones whose shape arrives
     while running.
   - `CollisionMonitorRepeatedStops`: how long a stop is repeated, and commands without a clock.
-  - `CollisionMonitorGeometry`: rounding to millimetres never loses an obstacle, and how far it
-    moves things.
+  - `CollisionMonitorGeometry`: rounding to millimetres does not lose an obstacle inside a circle
+    or on a polygon's edge, what the inside test is, and how far rounding moves things.
   - `CollisionMonitorNumberFormats`: special values in the standard number formats are read as
     the standard prescribes.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description

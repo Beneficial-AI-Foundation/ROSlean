@@ -25,4 +25,5 @@ import PROOF.ROSlean.CollisionMonitor.NoClock
 import PROOF.ROSlean.CollisionMonitor.Fast
 import PROOF.ROSlean.CollisionMonitor.Requests
 import PROOF.ROSlean.CollisionMonitor.Timeout
+import PROOF.ROSlean.CollisionMonitor.Rounding
 import PROOF.ROSlean.Verified

@@ -1083,11 +1083,140 @@ already stale before this group.
 
 - The time-limit bound is "one part in 2⁵³ plus the cut to whole
   nanoseconds", and three such roundings on the default path. That rules out
-  a wrong scale but is weaker than the code comment's "the same number or 1
-  less" and weaker than "equal to upstream's number", which stays tested, not
-  proved. If the sharper statement is wanted, it needs a formal IEEE-754
+  a wrong scale but is weaker than "equal to upstream's number", which stays
+  tested, not proved. (An earlier version of this item cited the code
+  comment's "the same number or 1 less" for the default path; the independent
+  review showed that comment to be false, see G6-5 below.) If the sharper statement is wanted, it needs a formal IEEE-754
   multiplication to compare against.
 - The slowdown-factor check is stated as the program has it, "stored pattern
   below 2 to the power 63", with a read-from-code note that this means not
   negative and not minus zero. It could instead be stated with `F64.neg`,
   but then only for patterns below 2⁶⁴.
+
+### Independent review of the group 6 fix
+
+A fresh agent got the changed specs and `lean4-spec-review-prompt.md`, and
+neither `.dev/` nor `review-2-ROSlean.md`. It reported one blocking finding
+and ten smaller ones. All eleven are valid; all are fixed.
+
+| # | Finding | Ruling and fix |
+| --- | --- | --- |
+| G6-1 | `Builder.cfg` is in the `cmNew` equation but nowhere stated: a `cfg` that drops a zone or swaps the two time limits keeps the spec true. | Valid, blocking. New part (9) of `settings_are_recorded_as_given`: `b.cfg` is the zones in order, the scanner flag and the two time limits (`builder_cfg_eq`, by `rfl`). |
+| G6-2, G6-3 | The pointers "what a radius and a corner become: `rounding_errors_are_small_and_cautious`" pointed at a spec that dropped the corner's sign and gave no lower bound for the radius. | Valid. The target is fixed in group 7 (signed corner, radius at least 1 mm more); the pointer now says what it gives. |
+| G6-4 | "which the program computes as upstream does" stood inside "Proved (1)" of `accepted_time_limit_is_used_as_given`. | Valid. Moved out: "Tested, not proved: that the nanoseconds are exactly the number upstream computes". |
+| G6-5 | The remark "the default path returns the same number or 1 less" is false. | Valid, checked with `#eval`: `nsViaSeconds 8585487919789576 = 8585487919789577`. The remark is removed; (4) now says "smaller or larger". The comment on `nsViaSeconds` in `CODE/ROSleanCore/CollisionMonitorConvert.lean` said the same and is corrected (comment only, no code change). |
+| G6-6 | "Settings without a stop-repeat time or without zones are accepted" had no conjunct. | Valid. New part (7) of `bad_settings_are_never_accepted`: fresh settings plus one scanner request with accepted time limits are accepted (`cmOk_of_source_only`). |
+| G6-7 | `Builder.error`, `entryError`, `State.init`, `Config.ok` undisclosed. | Valid. `State.init` is now stated (part (11), `state_init_eq`, by `rfl`); the error codes and `Config.ok` are disclosed as read from the code. |
+| G6-8 | "2 is approach" hides that the zone is stored with the estimate 0. | Valid. Said, with a pointer to `zones_tested_are_the_configured_zones`. |
+| G6-9 | `lastIsPolygon = false` also covers "no zone at all". | Valid. (2) now reads "no zone before it or the zone before it is not a polygon", and names `lastIsPolygon`. |
+| G6-10 | "a pattern below 2⁶³" was glossed as if it bounded the factor. | Valid. Now: the sign is not set; the factor may be 1 or more, infinite or not a number. |
+| G6-11 | "(more than 999.999 m)" misleads: the stored number nearest 999.999 m is refused. | Valid. Reworded with that example. |
+
+`settings_are_recorded_as_given` has 12 parts now (was 10),
+`bad_settings_are_never_accepted` 7 (was 6).
+
+**For the user to confirm (added).** The comment on `nsViaSeconds` in the
+program's source was wrong and is corrected; only the comment changed.
+
+## Group 7: geometry and rounding
+
+**Status:** implemented on 10 December 2026 in the cloud session.
+Independent review: see the end of this entry.
+
+**Gaps (from the review), and whether I agree.**
+
+1. A configured corner was compared with `val32`, which has no sign: a
+   conversion that mirrors every corner kept
+   `rounding_errors_are_small_and_cautious` true. The polygon headline for a
+   shape from the settings (`contains_of_shim_fixed`) took corners as real
+   numbers and a rounding function, not the request data. Agree.
+2. "A position toward the robot, a radius upward" had no conjunct for the
+   direction: "cut by less than 1 mm" and "less than 2 mm more" are both
+   true of a conversion that rounds the other way. Agree.
+3. The margin (`nearSegment`) and the edge list (`edges`) were program
+   functions without a statement in a primary spec; the circle test was not
+   stated at all, so "never counts a point beyond the radius" was open.
+   Agree.
+4. `far_away_points_change_nothing` assumed `s.ok`, `cfg.ok` and `Inv`,
+   which no primary spec gave for the zones a running monitor tests against
+   (`liveConfig` with the command's corners). Agree.
+5. The file header and PROVED.md said "a point inside a zone as configured
+   is counted as inside". For polygons only the edge and its neighbourhood
+   are proved. Agree.
+
+**Recommendation taken.** State the missing facts (1 to 4); for 5, say in
+the header, the polygon spec and PROVED.md that the interior of a polygon is
+argued, not proved.
+
+**What changed.**
+
+- `SPEC/DEFS/CollisionMonitor/Margin.lean`: `sval32`, the 32-bit number with
+  its sign (read with `F32.neg`; disclosed as read from the code).
+- New library file `PROOF/ROSlean/CollisionMonitor/Rounding.lean`:
+  `vertexMm_sub_le`, `vertexOfRaw_sub_le` (signed corner),
+  `contains_of_shim_settings` (edge margin on the request data),
+  `described_live_zones_bounded` with `inv_foldl_mixedStep`,
+  `far_point_in_no_bounded_shape`, `bounded_zones_ignore_far_points`, and
+  restatements for the specs (`coordMm_toward_zero`,
+  `radiusMm_at_least_one_more`, `circle_test_exact`, `margin_is_sqrt5`,
+  `edges_are_cyclic_pairs`).
+- `circle_never_misses_an_obstacle`: 2 → 3 parts (the circle test as an
+  iff).
+- `polygon_edge_is_covered_by_a_safety_margin`: 4 → 3 parts. (2) is now on
+  the corners as the settings give them, sign included, and the polygon the
+  requests build.
+- `inside_test_is_the_usual_one_plus_the_margin`: 3 → 5 parts (the margin
+  is "some point of the edge at squared distance at most 5"; the edges are
+  the consecutive pairs, closed).
+- `rounding_errors_are_small_and_cautious`: 8 → 11 parts (toward zero;
+  signed corner; radius at least 1 mm more).
+- `far_away_points_change_nothing`: restated with `ShapeBounded` and
+  `ZonesBounded` (written out in SPEC/DEFS), and a new part: with accepted
+  settings, after any requests, the zones a command is tested against are
+  within the limit, whatever the command hands over.
+- Header of `CollisionMonitorGeometry.lean`, PROVED.md, the Correctness
+  README: no longer claim the polygon interior.
+
+**Conjuncts dropped, and what they were for.** `contains_of_shim_fixed`
+(polygon from the settings, on real-number corners and a rounding function):
+replaced by `contains_of_shim_settings`, which says it on the request data.
+`nearBoundary_of_rounded`: the special case of `contains_of_rounded` without
+the polygon; implied. `vertexMm_abs_sub_le` (unsigned corner): implied by the
+signed one. The three old far-away parts with `s.ok`, `cfg.ok` and `Inv`:
+replaced by the parts on bounded shapes and on `liveConfig`. All of these
+remain in the library.
+
+**Counts.** 58 primary specs (9 promoted), 172 parts (with the group 6
+review fixes), 184 secondary specs.
+
+**One-wrapper rule.** A theorem wrapped by one spec and used in the proof of
+another makes the first spec "promoted". Three such cases came up
+(`vertexMm_sub_le`, `vertexOfRaw_sub_le`, `edges_eq_cyclicPairs`); each is
+solved by proving the fact under an auxiliary name and wrapping a
+restatement.
+
+**Program functions left in the changed statements, and where each is
+stated.** `coordMm`, `radiusMm`, `vertexMm`, `vertexOfRaw`, `vertexPointMm`,
+`scanPointMm`: `rounding_errors_are_small_and_cautious`. `Shape.contains`:
+circle in `circle_never_misses_an_obstacle` (3), polygon in
+`inside_test_is_the_usual_one_plus_the_margin` (1). `nearSegment`, `edges`,
+`crosses`: the same spec, (3), (4), (2). `liveConfig`:
+`zones_tested_are_the_configured_zones`. `describedState`:
+`running_program_answers_as_described`. `zonesAction` (the
+decision on given zones and points): no primary spec ties it to the answer
+to a command yet; the link (`evaluate_of_sourcePoints`) and its four iffs
+(`zonesAction_eq_stopZone_iff` and the others) are in secondary specs. This
+is the same open point as in the monotonicity specs and is taken up in group
+10. `sval64`, `val64`, `sval32`, `val32`,
+`F64.finite`, `F64.neg`, `F64.isNaN`: disclosed as read from the code.
+
+**For the user to confirm.**
+
+- The polygon interior ("a point well inside a polygon as configured is
+  counted as inside after rounding") stays unproved and is now said so in
+  three places. Proving it needs a formal statement of "inside the real
+  polygon" and a crossing argument; I did not start it.
+- `sval32` is a new definition in SPEC/DEFS that uses the program's
+  `F32.neg`; like `sval64` it is disclosed, not proved against the
+  standard.
+

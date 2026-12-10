@@ -49,21 +49,25 @@ refused, whatever other settings are given before or after it. Proved: (1) a
 request that carries a refused value makes the settings refused, whether the
 value is a time limit, a circle radius, a required number of points or a
 polygon corner (which values are refused is stated exactly in
-which_values_are_refused); (2) so does a corner given when the zone before it
-is not a polygon; (3) so does never saying, after starting from fresh
-settings, how the laser scanner should be checked: this is refused rather
-than taken as 'no check'; (4) so does any zone that is marked as carrying a
-refused value or that fails the zone checks; (5) a polygon with a refused
-corner is so marked; (6) the zone checks are exactly these: a circle has a
-radius of at most 1000000 mm, a polygon has at least 4 corners, each within
-999997 mm of the robot along both axes, a zone whose shape arrives while
-running has no shape to check, and a slowdown factor is stored as a pattern
-below 2 to the power 63. Read from the code, not proved: that a pattern below
-2 to the power 63 is a factor that is not negative and not minus zero (the
-sign is the top bit of the 64). Not claimed: that leaving out anything else is
-refused. Settings without a stop-repeat time (it stays 0) or without zones are
-accepted, and the defaults the C++ node fills in for parameters that are not
-set are not covered. -/
+which_values_are_refused); (2) so does a corner given when there is no zone
+before it or the zone before it is not a polygon; (3) so does never saying,
+after starting from fresh settings, how the laser scanner should be checked:
+this is refused rather than taken as 'no check'; (4) so does any zone that is
+marked as carrying a refused value or that fails the zone checks; (5) a
+polygon with a refused corner is so marked; (6) the zone checks are exactly
+these: a circle has a radius of at most 1000000 mm, a polygon has at least 4
+corners, each within 999997 mm of the robot along both axes, a zone whose
+shape arrives while running has no shape to check, and a slowdown factor is
+stored as a pattern below 2 to the power 63; (7) not everything is refused:
+fresh settings followed by one scanner request with accepted time limits, and
+nothing else, are accepted, so leaving out the stop-repeat time (it stays 0)
+or having no zones is not a reason for refusal. Read from the code, not
+proved: that a pattern below 2 to the power 63 is a number whose sign is not
+set (the sign is the top bit of the 64), so not negative and not minus zero;
+nothing else about the factor is checked here, and it may be 1 or more,
+infinite or 'not a number'. Also read from the code: 'the zone before it is a
+polygon' is the program's lastIsPolygon. Not covered: the defaults the C++
+node fills in for parameters that are not set. -/
 def bad_settings_are_never_accepted : Prop :=
   (∀ (b : Builder) (cs : List BuilderCall) (h : ∃ c ∈ cs, c.Refused),
  cmOk (cmNew (cs.foldl BuilderCall.exec b)) = false) ∧
@@ -94,7 +98,15 @@ def bad_settings_are_never_accepted : Prop :=
         | .fixed (.polygon vs) => 4 ≤ vs.length ∧
             ∀ v ∈ vs, -999997 ≤ v.x ∧ v.x ≤ 999997 ∧ -999997 ≤ v.y ∧ v.y ≤ 999997
         | .topic => True) ∧
-      ∀ r, z.action = .slowdown r → r < 2 ^ 63)
+      ∀ r, z.action = .slowdown r → r < 2 ^ 63) ∧
+  (∀ (u : Unit)
+      (enabled : UInt8)
+      (node : UInt64)
+      (hasOwn : UInt8)
+      (own : UInt64)
+      (t : Nat)
+      (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t),
+    cmOk (cmNew (builderSetSource (builderNew u) enabled node hasOwn own)) = true)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -142,7 +154,8 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 a polygon corner is refused exactly when one of its two coordinates is not an
 ordinary number (it is infinite or 'not a number'); (2) a circle radius is
 refused exactly when it is not an ordinary number or its size, without the
-sign, times 1000 is more than 999999 (more than 999.999 m); (3) a time limit
+sign, times 1000 is more than 999999 (more than 999999 mm; the stored number
+nearest to 999.999 m is slightly more than that and is refused); (3) a time limit
 is accepted exactly when it is an ordinary number, not negative (minus zero is
 allowed), and below 9200000000 seconds; (4) the scanner's time limit is
 refused exactly when the general one is, or when it has its own and that one
@@ -289,30 +302,43 @@ their size or content is assumed.
 -/
 
 namespace ROSlean.CollisionMonitor.Margin.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor ROSlean.CollisionMonitor.Convert
+open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor ROSlean.CollisionMonitor.Convert ROSlean.CollisionMonitor.FFI
 
 /-- PRIMARY SPEC: Positions are capped at 1 kilometre from the robot in each
-direction, and with accepted settings every zone lies strictly within that
-distance. So a point at or beyond the cap is inside no zone, and removing such
-points changes no decision. This covers zones whose shape arrives while the
-robot is running, in every state the monitor can reach. -/
+direction, and with accepted settings every zone a command is tested against
+lies within that distance, so a point at or beyond the cap changes no
+decision. Proved: (1) a point at 1000000 mm or more from the robot along
+either axis is inside no shape that lies within the limit, that is, no circle
+of radius at most 1000000 mm and no polygon whose corners are all at most
+999997 mm from the robot along both axes; (2) zones whose shapes all lie
+within the limit give the same decision when the points more than 999999 mm
+from the robot along either axis are removed; (3) with accepted settings,
+after any sequence of requests (commands without a clock reading included),
+the zones a command is tested against all lie within the limit, whatever
+corners and estimates the command hands over; this includes a shape received
+while running, which may be a triangle; (4) every obstacle position is at most
+1000000 mm from the robot along each axis. 'The zones a command is tested
+against' is liveConfig (zones_tested_are_the_configured_zones says what they
+are), on the description for the same requests (describedState,
+running_program_answers_as_described). Not covered: the estimates for
+approach zones, which the surrounding program works out from the positions
+before they are rounded. -/
 def far_away_points_change_nothing : Prop :=
   (∀ (s : Shape)
       (p : Point)
-      (hok : s.ok = true)
+      (hb : ShapeBounded s)
       (hfar : coordLimit ≤ p.x.natAbs ∨ coordLimit ≤ p.y.natAbs),
- s.contains p = false) ∧
-  (∀ (cfg : Config) (hok : cfg.ok = true) (pts : List Point),
+    s.contains p = false) ∧
+  (∀ (cfg : Config) (hb : ZonesBounded cfg) (pts : List Point),
     zonesAction cfg (pts.filter (·.inRange (coordLimit - 1))) = zonesAction cfg pts) ∧
-  (∀ (cfg : Config)
-      (st : State)
+  (∀ (b : Builder)
+      (rs : List Request)
       (zoneVerts : List (Option (List Coords)))
       (claims : List Nat)
-      (hinv : Inv cfg st)
-      (hok : cfg.ok = true),
- ZonesBounded (liveConfig cfg st zoneVerts claims)) ∧
+      (hok : cmOk (cmNew b) = true),
+    ZonesBounded (liveConfig b.cfg (describedState b.cfg rs) zoneVerts claims)) ∧
   (∀ (c : Coords),
- (scanPointMm c).inRange coordLimit = true)
+    (scanPointMm c).inRange coordLimit = true)
 
 end ROSlean.CollisionMonitor.Margin.Spec
 

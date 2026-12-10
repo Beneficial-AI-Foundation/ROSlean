@@ -366,6 +366,46 @@ theorem cmOk_zones_ok (b : Builder) (h : cmOk (cmNew b) = true) :
   refine ⟨hc, ?_⟩
   simpa [Config.ok, List.all_eq_true] using hc
 
+/-- The settings a builder stands for: its zones in order, the source's flag
+and the two time limits. -/
+theorem builder_cfg_eq (b : Builder) :
+    b.cfg = { zones := b.zones.map (·.1), sourceEnabled := b.sourceEnabled,
+              sourceTimeout := b.sourceTimeout, stopPubTimeout := b.stopPubTimeout } := rfl
+
+/-- The start-up state: unconfigured, no scan, no shape for any zone, no zero
+on record, stop stamp 0, last report `normal`. -/
+theorem state_init_eq (cfg : Config) :
+    State.init cfg = { phase := .unconfigured, scan := none,
+                       shapes := cfg.zones.map (fun _ => none), prevZero := false,
+                       stopStamp := 0, prevReport := .normal } := rfl
+
+/-- **Something is accepted**: fresh settings followed by one source request
+with accepted time limits, and nothing else (no `stop_pub_timeout`, no zone),
+make a monitor that is ok. -/
+theorem cmOk_of_source_only (u : Unit) (enabled : UInt8) (node : UInt64) (hasOwn : UInt8)
+    (own : UInt64) (t : Nat) (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t) :
+    cmOk (cmNew (builderSetSource (builderNew u) enabled node hasOwn own)) = true := by
+  have h1' : (timeoutNs node.toNat).isNone = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n => rfl
+  have h2' : (hasOwn != 0 && (timeoutNs own.toNat).isNone) = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n =>
+      rw [hh] at h
+      cases ho : (hasOwn != 0) with
+      | false => rfl
+      | true =>
+        rw [ho] at h
+        cases hw : timeoutNs own.toNat with
+        | none => rw [hw] at h; cases h
+        | some m => rfl
+  rw [cmOk_iff]
+  simp [builderSetSource, builderNew, h1', h2']
+
 /-- A zone that carries a refused value, or fails `Zone.ok`, makes the monitor
 not ok. -/
 theorem not_ok_of_entry (b : Builder) (ze : Zone × UInt8) (hm : ze ∈ b.zones)

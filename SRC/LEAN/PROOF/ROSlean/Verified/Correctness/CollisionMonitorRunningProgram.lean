@@ -40,7 +40,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.settings_are_recorded_as_given :
    @ROSlean.CollisionMonitor.FFI.builderAddCircle_zones,
    @ROSlean.CollisionMonitor.FFI.builderAddTopicPolygon_eq,
    @ROSlean.CollisionMonitor.FFI.foldl_addVertex,
+   @ROSlean.CollisionMonitor.FFI.builder_cfg_eq,
    @ROSlean.CollisionMonitor.FFI.cmNew_eq,
+   @ROSlean.CollisionMonitor.FFI.state_init_eq,
    @ROSlean.CollisionMonitor.FFI.cmOk_zones_ok⟩
 
 theorem ROSlean.CollisionMonitor.Convert.Proved.accepted_time_limit_is_used_as_given :

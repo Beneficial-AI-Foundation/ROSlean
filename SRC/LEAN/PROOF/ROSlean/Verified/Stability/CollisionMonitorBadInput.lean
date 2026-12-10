@@ -8,6 +8,7 @@ import PROOF.ROSlean.CollisionMonitor.Geometry
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Margin
 import PROOF.ROSlean.CollisionMonitor.Requests
+import PROOF.ROSlean.CollisionMonitor.Rounding
 
 /-!
 Each primary spec of `SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput` holds. The proofs are the theorems of the
@@ -21,7 +22,8 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.bad_settings_are_never_accepted :
    @ROSlean.CollisionMonitor.FFI.not_ok_without_set_source,
    @ROSlean.CollisionMonitor.FFI.not_ok_of_entry,
    @ROSlean.CollisionMonitor.FFI.foldl_addVertex_refused,
-   @ROSlean.CollisionMonitor.zone_ok_iff⟩
+   @ROSlean.CollisionMonitor.zone_ok_iff,
+   @ROSlean.CollisionMonitor.FFI.cmOk_of_source_only⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
     ROSlean.CollisionMonitor.FFI.Spec.refused_settings_mean_stop :=
@@ -55,7 +57,7 @@ theorem ROSlean.CollisionMonitor.Proved.non_numeric_command_is_dropped :
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.far_away_points_change_nothing :
     ROSlean.CollisionMonitor.Margin.Spec.far_away_points_change_nothing :=
-  ⟨@ROSlean.CollisionMonitor.contains_eq_false_of_far,
-   @ROSlean.CollisionMonitor.zonesAction_filter_inRange,
-   @ROSlean.CollisionMonitor.liveConfig_bounded,
+  ⟨@ROSlean.CollisionMonitor.Margin.far_point_in_no_bounded_shape,
+   @ROSlean.CollisionMonitor.Margin.bounded_zones_ignore_far_points,
+   @ROSlean.CollisionMonitor.Margin.described_live_zones_bounded,
    @ROSlean.CollisionMonitor.Margin.scanPointMm_inRange⟩

@@ -214,21 +214,31 @@ limits changes only the scanner's on/off flag, its time limit and the record
 that the scanner was set; (3) a stop-repeat request with an accepted time
 limit changes only that time limit; (4) a zone gets the shape, the required
 number of points and the on/off flag given, and (5) its action from the action
-code: 1 is slowdown by the factor given, 2 is approach, and any other code is
-stop; (6) a circle request with an accepted radius appends exactly one zone, a
-circle of the converted radius, and changes nothing else; (7) a request for a
-polygon whose shape arrives while running appends exactly one zone without a
-shape and changes nothing else; (8) a polygon request followed by accepted
-corners appends exactly one zone with exactly those corners, in order, and
-changes nothing else; (9) a monitor starts out not set up and silent, with
-exactly those settings; (10) if it counts as acceptable, its settings pass the
-check that later specs assume (Config.ok) and every zone passes the zone
-checks. What the zone checks are, and that a refused value makes the settings
-refused: bad_settings_are_never_accepted. Which values are accepted:
+code: 1 is slowdown by the factor given, 2 is approach (stored with the
+estimate 0; zones_tested_are_the_configured_zones says how a command's
+estimate takes its place), and any other code is stop; (6) a circle request
+with an accepted radius appends exactly one zone, a circle of the converted
+radius, and changes nothing else; (7) a request for a polygon whose shape
+arrives while running appends exactly one zone without a shape and changes
+nothing else; (8) a polygon request followed by accepted corners appends
+exactly one zone with exactly those corners, in order, and changes nothing
+else; (9) the settings a monitor is created with are the zones in the order
+added, the scanner's on/off flag and the two time limits, and nothing else;
+(10) a monitor is created with exactly those settings, silent, and in the
+start-up state; (11) the start-up state is: not set up, no scan stored, no
+shape received for any zone, no stop on record and no status reported yet;
+(12) if the monitor counts as acceptable, its settings pass the check that
+later specs assume (Config.ok) and every zone passes the zone checks. What the
+zone checks are, and that a refused value makes the settings refused:
+bad_settings_are_never_accepted. Which values are accepted:
 which_values_are_refused. What an accepted value is converted to: a time limit
-in accepted_time_limit_is_used_as_given; a radius (rounded up to whole
-millimetres, plus 1 mm) and a corner (rounded to the nearest millimetre) in
-rounding_errors_are_small_and_cautious. -/
+in accepted_time_limit_is_used_as_given; a radius (at least 1 mm and less than
+2 mm more than the number given) and a corner (within half a millimetre of the
+number given, sign included) in rounding_errors_are_small_and_cautious. Read
+from the code, not proved: the error codes a monitor is created with
+(Builder.error, entryError), which the surrounding program uses for its
+messages only, and that Config.ok is the zone checks for every zone (it is
+defined so). -/
 def settings_are_recorded_as_given : Prop :=
   (∀ (u : Unit),
     (builderNew u).cfg =
@@ -281,9 +291,16 @@ def settings_are_recorded_as_given : Prop :=
     ps.foldl (fun b xy => builderAddVertex b xy.1 xy.2) (builderAddPolygon b a r mp en) =
       { b with zones := b.zones ++ [zoneOfRaw (.fixed (.polygon vs)) a r mp en] }) ∧
   (∀ (b : Builder),
+    b.cfg = { zones := b.zones.map (·.1), sourceEnabled := b.sourceEnabled,
+              sourceTimeout := b.sourceTimeout, stopPubTimeout := b.stopPubTimeout }) ∧
+  (∀ (b : Builder),
     cmNew b = { cfg := b.cfg, ok := b.error == 0, err := b.error,
                 zoneErrs := b.zones.map entryError, st := State.init b.cfg, out := .silent,
                 accepted := false }) ∧
+  (∀ (cfg : Config),
+    State.init cfg = { phase := .unconfigured, scan := none,
+                       shapes := cfg.zones.map (fun _ => none), prevZero := false,
+                       stopStamp := 0, prevReport := .normal }) ∧
   (∀ (b : Builder) (h : cmOk (cmNew b) = true),
     (cmNew b).cfg.ok = true ∧ ∀ z ∈ (cmNew b).cfg.zones, z.ok = true)
 
@@ -294,20 +311,22 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 
 /-- PRIMARY SPEC: An accepted time limit is used as the number of nanoseconds
 it stands for. Proved: (1) the nanoseconds of an accepted time limit are its
-value in seconds times 1000000000, up to one part in 2 to the power 53 (the
-rounding of the one multiplication, which the program computes as upstream
-does) and the cut to a whole number of nanoseconds; (2) if the scanner has a
-time limit of its own and the general one is accepted, the scanner's time
-limit is the conversion of its own; (3) if it has none, the scanner's time
-limit is the general one's nanoseconds passed through the conversion upstream
-applies to a default; (4) that conversion changes a number of nanoseconds by
-at most 3 such roundings and the cut to a whole number. Not proved: the
-sharper statement in the code's comment, that the conversion of (4) returns
-the same number or 1 less. Read from the code, not proved: the value of a time
-limit in seconds is taken with val64 (SPEC/DEFS/CollisionMonitor/Convert.lean),
-which is built from the program's own functions F64.mant, F64.shift and
-F64.bias; that these read a number as the floating-point standard prescribes
-has to be checked by reading them. -/
+value in seconds times 1000000000, up to one part in 2 to the power 53 and the
+cut to a whole number of nanoseconds; (2) if the scanner has a time limit of
+its own and the general one is accepted, the scanner's time limit is the
+conversion of its own; (3) if it has none, the scanner's time limit is the
+general one's nanoseconds passed through a second conversion (to seconds and
+back, as upstream does with a default); (4) that second conversion changes a
+number of nanoseconds by at most 3 such parts in 2 to the power 53 and the cut
+to a whole number, so it can return a slightly different number, smaller or
+larger. Tested, not proved: that the nanoseconds are exactly the number
+upstream computes (one multiplication in floating point, then the cut); the
+allowance of one part in 2 to the power 53 is there for the rounding of that
+multiplication. Read from the code, not proved: the value of a time limit in
+seconds is taken with val64 (SPEC/DEFS/CollisionMonitor/Convert.lean), which
+is built from the program's own functions F64.mant, F64.shift and F64.bias;
+that these read a number as the floating-point standard prescribes has to be
+checked by reading them. -/
 def accepted_time_limit_is_used_as_given : Prop :=
   (∀ (b n : Nat) (h : timeoutNs b = some n),
     (n : ℝ) ≤ val64 b * 1000000000 * (1 + (2 : ℝ)⁻¹ ^ 53) ∧
