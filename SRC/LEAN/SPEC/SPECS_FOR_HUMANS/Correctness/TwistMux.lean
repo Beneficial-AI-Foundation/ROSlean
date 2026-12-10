@@ -183,11 +183,11 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: The sources and locks that the running program decides by
-are exactly the ones the set-up calls added. running_program_follows_the_rule
-proves that the program decides by `configOf (sourcesOf s) (locksOf s)`, where
-`s` is the list of set-up calls, made in any order (definitions in
-SPEC/DEFS/Mux/FFI.lean). This spec proves four things about that
+/-- PRIMARY SPEC: Describes what the configuration
+`configOf (sourcesOf s) (locksOf s)` is, where `s` is the list of set-up
+calls, made in any order (definitions in SPEC/DEFS/Mux/FFI.lean). By
+`running_program_follows_the_rule` we know this is the configuration the
+running program decides by. This spec proves four things about that
 configuration. (1) With no set-up call it has no source and no lock. (2) Each
 call that adds a source puts exactly one source at the end of the list of
 sources and changes no other source and no lock; each call that adds a lock
