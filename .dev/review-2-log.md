@@ -1220,3 +1220,98 @@ is the same open point as in the monotonicity specs and is taken up in group
   `F32.neg`; like `sval64` it is disclosed, not proved against the
   standard.
 
+## Group 8: stop-repeat, switching on, and what a command leaves in memory
+
+**Status:** implemented on 10 December 2026 in the cloud session.
+Independent review: see the end of this entry.
+
+**Gaps (from the review), and whether I agree.**
+
+1. `zero_speed_is_repeated_for_the_stop_repeat_time` reads "first" from the
+   field `prevZero`, and no primary spec said what a command writes there. A
+   command that leaves the record set after movement kept every spec true and
+   withholds the next stop. The first zero's own answer was not stated in
+   this spec. Agree.
+2. `answer_for_one_command`: "the status differs from the one it reported
+   last" is `prevReport`, equally unpinned: a monitor that never updates it
+   kept the spec true. The English was also wrong after switching off (the
+   memory is reset to 'normal'). Agree.
+3. `first_command_after_switching_on_is_answered` covered only a command
+   immediately after the switch-on request; in the node, scans arrive in
+   between. Agree.
+4. `with_the_check_off_scan_data_never_causes_a_stop`: the second part
+   assumed a stored scan and stopped at "no points" without the decision; the
+   clockless stop with the scanner off was not mentioned. Agree.
+5. `faulty_readings_are_ignored` compared only the immediate output. Agree.
+6. What the five stage requests do was stated in secondary specs only.
+   (Found while fixing 1 and 2: the reset on switching off is one of them.)
+
+**Recommendation taken.** State the state after a handled command as one
+equation, and the five stage requests as one conjunct; generalise the
+first-command spec; restate the check-off spec without the stored-scan
+assumption and with the decision; add the state half to the faulty-readings
+spec. No bridge conjuncts to the exported calls (group 2 decision: the specs
+point to `running_program_answers_as_described`).
+
+**What changed.**
+
+- `SPEC/DEFS/CollisionMonitor/Basic.lean`: `ScanOrShape`.
+- New library file `PROOF/ROSlean/CollisionMonitor/StopRepeat.lean`:
+  `handled_command_state`, `moved_shapes`, `lifecycle_steps`,
+  `first_zero_is_sent`, `run_first_command` (with
+  `step_scan_or_shape_keeps`, `run_scans_shapes_keep`),
+  `no_points_when_limit_zero`, `state_filter_validBeam`.
+- `answer_for_one_command`: 3 → 7 parts. (4) the whole state after a handled
+  command; (5) the refreshed shapes entry by entry, written with the zone's
+  own fields instead of `Config.refreshes`; (6) when zero speed is called
+  for (`Action.yieldsZero`, written without `Action.isStop`); (7) the status
+  of a decision (`Action.report`). Docstring numbered; the report
+  sentence corrected.
+- `zero_speed_is_repeated_for_the_stop_repeat_time`: 2 → 3 parts (with no
+  zero on record the answer is sent). Docstring says what each part is, what
+  "no zero on record" means and where that is proved, and the clockless case.
+- `silent_unless_switched_on`: 5 → 6 parts (the five stage requests).
+- `first_command_after_switching_on_is_answered`: restated with any number
+  of scans and shape messages between the switch-on request and the command;
+  the decision is the one for the state at that moment.
+- `with_the_check_off_scan_data_never_causes_a_stop`: part (2) no longer
+  assumes a stored scan and gives the decision (`zonesAction` of the live
+  zones on no points).
+- `faulty_readings_are_ignored`: 5 → 6 parts (the state after the command,
+  apart from the stored scan).
+
+**Conjuncts replaced, and what they were for.** `run_after_activation` (the
+command immediately after the switch-on request, decision taken on the state
+before it): the special case without messages in between; implied by the new
+statement together with (6) of `silent_unless_switched_on`.
+`sourcePoints_of_no_transform_timeout_zero` (no points, given a stored
+scan): implied by the new part. Both stay in the library.
+
+**Secondary specs removed.** `after_activation` and
+`after_activation_of_inv`: only the old first-command proof used them, so
+the spec graph flagged them as unused. The theorems stay in the library.
+
+**Counts.** 58 primary specs (9 promoted), 179 parts, 182 secondary specs.
+
+**Program functions left in the changed statements, and where each is
+stated.** `step` on a command: `answer_for_one_command` (1) to (4), and the
+two "dropped" specs for a command that is not handled. `step` on the stage
+requests: `silent_unless_switched_on` (6); on a scan:
+`scan_changes_only_the_stored_scan`; on a shape message:
+`shape_message_changes_only_its_own_zone` (group 9). `refreshShapes`:
+`answer_for_one_command` (5). `TopicShape.refresh`:
+`refreshed_shape_has_the_positions_handed_over`. `sourcePoints`:
+`points_tested_are_the_scans_valid_readings`. `evaluate`: `answer_rule`.
+`Action.yieldsZero`, `Action.report`: `answer_for_one_command` (6), (7);
+`Twist.planarZero`, `F64.isZero`: `zero_means_plus_or_minus_zero`. `phaseAfter` (SPEC/DEFS): a fold of the stage rule, named in the
+docstring. `zonesAction`: see the note in group 7; group 10.
+
+**For the user to confirm.**
+
+- `silent_unless_switched_on` now also carries "what the five stage requests
+  do". It fits the file (switching on and off) but stretches the spec's
+  name; a separate primary spec would be the alternative.
+- `first_command_after_switching_on_is_answered` allows scans and shape
+  messages before the command, not other commands or stage requests (after
+  another command it is no longer the first).
+

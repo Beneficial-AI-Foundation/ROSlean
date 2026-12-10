@@ -372,49 +372,4 @@ def inv_step : Prop :=
   ∀ (cfg : Config) (st : State) (e : Event) (h : Inv cfg st),
     Inv cfg (step cfg st e).1
 
-/-- SECONDARY SPEC. **After activation.** If the node is inactive, with no
-zero on record and the previous report `normal` (as in every reachable
-inactive state: `Inv.quiet`), then after `activate` it is active, and a finite
-command that comes next is answered with a velocity, also when that velocity
-is zero: a stop is never withheld right after an activation. Its report is
-published unless it is `normal`. -/
-def after_activation : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hp : st.phase = .inactive)
-      (hq : st.prevZero = false)
-      (hr : st.prevReport = .normal)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
-
-/-- SECONDARY SPEC. The same for a reachable state: the invariant supplies the
-two hypotheses on the record. -/
-def after_activation_of_inv : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hinv : Inv cfg st)
-      (hp : st.phase = .inactive)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
-
 end ROSlean.CollisionMonitor.Spec

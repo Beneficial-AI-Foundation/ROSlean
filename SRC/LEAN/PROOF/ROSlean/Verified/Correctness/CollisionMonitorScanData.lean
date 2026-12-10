@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorScanData
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Properties
 
@@ -24,4 +25,4 @@ theorem ROSlean.CollisionMonitor.Proved.scan_changes_only_the_stored_scan :
 theorem ROSlean.CollisionMonitor.Proved.with_the_check_off_scan_data_never_causes_a_stop :
     ROSlean.CollisionMonitor.Spec.with_the_check_off_scan_data_never_causes_a_stop :=
   ⟨@ROSlean.CollisionMonitor.evaluate_ne_stopSource_of_off,
-   @ROSlean.CollisionMonitor.sourcePoints_of_no_transform_timeout_zero⟩
+   @ROSlean.CollisionMonitor.no_points_when_limit_zero⟩

@@ -199,7 +199,8 @@ readings become obstacle points, each at the position handed over for it, so
 there are never more points than valid readings, and a scan with no valid
 reading has no points at all. Deleting the faulty readings from a scan,
 together with their positions, leaves the monitor's answer to a command
-exactly the same. -/
+exactly the same, and also everything it remembers afterwards apart from the
+stored scan itself, so no later answer changes either. -/
 def faulty_readings_are_ignored : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -217,6 +218,22 @@ def faulty_readings_are_ignored : Prop :=
           (some (((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map Prod.snd))
           zoneVerts claims)).2 =
       (step cfg { st with scan := some s } (.cmd now v (some c) zoneVerts claims)).2) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (s : Scan)
+      (c : List Coords)
+      (h : s.fits c = true),
+    { (step cfg
+        { st with scan := some { s with
+            beams := ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map Prod.fst } }
+        (.cmd now v
+          (some (((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map Prod.snd))
+          zoneVerts claims)).1 with scan := some s } =
+      (step cfg { st with scan := some s } (.cmd now v (some c) zoneVerts claims)).1) ∧
   (∀ (stamp rangeMin rangeMax : Nat)
       (bs₁ bs₂ : List Beam)
       (b : Beam)

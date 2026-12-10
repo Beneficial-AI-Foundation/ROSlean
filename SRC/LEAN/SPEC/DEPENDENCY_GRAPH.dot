@@ -88,6 +88,7 @@ digraph specs {
   "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refresh_unusable";
   "answer_for_one_command" [style=filled, fillcolor=lightblue];
   "answer_for_one_command" -> "CollisionMonitor.report_cmd";
+  "answer_for_one_command" -> "CollisionMonitor.step_cmd";
   "answer_for_one_command" -> "CollisionMonitor.velocity_cmd";
   "answer_for_one_command" -> "command_while_switched_off_is_dropped";
   "answer_for_one_command" -> "non_numeric_command_is_dropped";
@@ -126,7 +127,6 @@ digraph specs {
   "scan_changes_only_the_stored_scan" [style=filled, fillcolor=lightblue];
   "with_the_check_off_scan_data_never_causes_a_stop" [style=filled, fillcolor=lightyellow];
   "with_the_check_off_scan_data_never_causes_a_stop" -> "CollisionMonitor.evaluate_eq_stopSource_iff";
-  "with_the_check_off_scan_data_never_causes_a_stop" -> "CollisionMonitor.sourcePoints_eq_some_iff";
   "obstacle_inside_approach_zone_means_stop" [style=filled, fillcolor=lightyellow];
   "obstacle_inside_approach_zone_means_stop" -> "CollisionMonitor.triggered_iff";
   "obstacle_inside_approach_zone_means_stop" -> "slowdown_is_strong_enough_for_one_command";
@@ -156,10 +156,13 @@ digraph specs {
   "silent_unless_switched_on" -> "CollisionMonitor.run_processed";
   "silent_unless_switched_on" -> "command_while_switched_off_is_dropped";
   "first_command_after_switching_on_is_answered" [style=filled, fillcolor=lightyellow];
-  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.after_activation_of_inv";
   "first_command_after_switching_on_is_answered" -> "CollisionMonitor.reachable_inv";
-  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.run_concat";
+  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.report_cmd";
+  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.run_append";
   "first_command_after_switching_on_is_answered" -> "CollisionMonitor.run_phase";
+  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.step_activate";
+  "first_command_after_switching_on_is_answered" -> "CollisionMonitor.velocity_of_not_prevZero";
+  "first_command_after_switching_on_is_answered" -> "scan_changes_only_the_stored_scan";
   "command_while_switched_off_is_dropped" [style=filled, fillcolor=lightblue];
   "shape_message_changes_only_its_own_zone" [style=filled, fillcolor=lightyellow];
   "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.step_shape_of_accepted";
@@ -192,6 +195,7 @@ digraph specs {
   "zero_speed_is_repeated_for_the_stop_repeat_time" -> "CollisionMonitor.run_zero_streak";
   "zero_speed_is_repeated_for_the_stop_repeat_time" -> "CollisionMonitor.step_zero_start";
   "zero_speed_is_repeated_for_the_stop_repeat_time" -> "CollisionMonitor.velocity_cmd";
+  "zero_speed_is_repeated_for_the_stop_repeat_time" -> "CollisionMonitor.velocity_of_not_prevZero";
   "zero_speed_is_repeated_for_the_stop_repeat_time" -> "answer_for_one_command";
   "movement_is_never_held_back" [style=filled, fillcolor=lightyellow];
   "movement_is_never_held_back" -> "CollisionMonitor.run_withheld_last_published_zero";
@@ -315,11 +319,6 @@ digraph specs {
   "CollisionMonitor.Margin.vertexCoordMm_sub_le" -> "CollisionMonitor.Margin.vertexMagMm_eq";
   "CollisionMonitor.Margin.vertexPointMm_sub_le" -> "CollisionMonitor.Margin.vertexCoordMm_sub_le";
   "CollisionMonitor.acceptShape_eq_some_iff" -> "CollisionMonitor.placeVerts_eq_some_iff";
-  "CollisionMonitor.after_activation" -> "CollisionMonitor.evaluate_congr";
-  "CollisionMonitor.after_activation" -> "CollisionMonitor.report_cmd";
-  "CollisionMonitor.after_activation" -> "CollisionMonitor.step_activate";
-  "CollisionMonitor.after_activation" -> "CollisionMonitor.velocity_of_not_prevZero";
-  "CollisionMonitor.after_activation_of_inv" -> "CollisionMonitor.after_activation";
   "CollisionMonitor.agreesUpToReport_mixed" -> "CollisionMonitor.agreesUpToReport_step";
   "CollisionMonitor.agreesUpToReport_mixed" -> "CollisionMonitor.noClock_of_not_active";
   "CollisionMonitor.agreesUpToReport_mixed" -> "CollisionMonitor.noClock_of_not_finite";

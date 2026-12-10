@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorDecision
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Basic
@@ -39,7 +40,11 @@ theorem ROSlean.CollisionMonitor.Proved.answer_for_one_command :
     ROSlean.CollisionMonitor.Spec.answer_for_one_command :=
   ⟨@ROSlean.CollisionMonitor.velocity_eq_some_iff,
    @ROSlean.CollisionMonitor.velocity_eq_none_iff,
-   @ROSlean.CollisionMonitor.report_eq_some_iff⟩
+   @ROSlean.CollisionMonitor.report_eq_some_iff,
+   @ROSlean.CollisionMonitor.handled_command_state,
+   @ROSlean.CollisionMonitor.moved_shapes,
+   @ROSlean.CollisionMonitor.zero_speed_called_for,
+   @ROSlean.CollisionMonitor.status_of_decision⟩
 
 theorem ROSlean.CollisionMonitor.Proved.stop_for_one_command :
     ROSlean.CollisionMonitor.Spec.stop_for_one_command :=

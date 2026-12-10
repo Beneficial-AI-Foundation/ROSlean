@@ -48,7 +48,22 @@ zero is sent for every command up to and including the stop-repeat time later,
 whatever the cause (a stop zone, unusable scan data, a command that is itself
 zero, a slowdown factor of zero). After that, further zeros are held back, as
 long as zero speed keeps being called for without the monitor being switched
-off. -/
+off. Proved: (1) take a handled command for which zero speed is called for
+while no zero is on record, then any events that do not switch the monitor
+off and among which every speed decision sent is a zero-speed one; the next
+handled command gets its answer sent, except when zero speed is called for
+and its time is more than the stop-repeat time after the first command's:
+then nothing is sent; (2) for one command in any situation: up to and
+including the stop-repeat time after the recorded start of the zeros, the
+answer is sent; (3) with no zero on record, the answer is sent, so the first
+zero always is. 'No zero on record' is what the monitor remembers: zero speed
+was not called for by the command handled last, or no command was handled
+since the monitor was switched on (answer_for_one_command (4),
+silent_unless_switched_on (6)). 'Handled' means the monitor is switched on
+and the command consists of ordinary numbers. All of this is for commands
+that arrive with a clock reading. One without is always answered with a stop,
+and the record starts anew after it: no_clock_means_stop,
+after_the_clock_returns. -/
 def zero_speed_is_repeated_for_the_stop_repeat_time : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -92,6 +107,18 @@ def zero_speed_is_repeated_for_the_stop_repeat_time : Prop :=
       (hp : st.phase = .active)
       (hf : v.finite = true)
       (ht : now ≤ st.stopStamp + cfg.stopPubTimeout),
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
+      some (evaluate cfg st now scanPts zoneVerts claims)) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (hp : st.phase = .active)
+      (hf : v.finite = true)
+      (hz : st.prevZero = false),
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
       some (evaluate cfg st now scanPts zoneVerts claims))
 

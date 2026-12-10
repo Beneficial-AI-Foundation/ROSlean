@@ -42,10 +42,19 @@ The monitor only ever speaks while it is switched on.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: The monitor sends nothing at all unless it is switched on:
-nothing before it is first switched on, nothing between being switched off and
-being switched on again, and nothing ever again after it has been shut down,
-when no event changes anything any more. -/
+/-- PRIMARY SPEC: The monitor sends nothing at all unless it is switched on.
+Proved: (1) nothing is sent before it is first switched on, (2) nothing
+between being switched off and being switched on again, and (3) nothing ever
+again after it has been shut down; (4) from any situation in which it is not
+switched on, it stays so and sends nothing until a switch-on request comes;
+(5) after shut-down no event changes anything any more; (6) what the five
+stage requests do, in any situation: 'set up' takes the monitor from not set
+up to set up, 'switch on' from set up to switched on, 'switch off' from
+switched on back to set up, forgetting that zeros were being repeated and
+setting the remembered status back to 'normal'; 'clean up' from set up back
+to not set up, discarding the stored scan and every received shape; 'shut
+down' ends it from any stage; a request that does not fit the current stage
+changes nothing, and nothing is sent for any of them. -/
 def silent_unless_switched_on : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -80,7 +89,22 @@ def silent_unless_switched_on : Prop :=
       (h : ∀ e ∈ es, e ≠ .activate),
     (run cfg st es).1.phase ≠ .active ∧ ∀ o ∈ (run cfg st es).2, o = .silent) ∧
   (∀ (cfg : Config) (st : State) (e : Event) (h : st.phase = .finalized),
-    step cfg st e = (st, .silent))
+    step cfg st e = (st, .silent)) ∧
+  (∀ (cfg : Config) (st : State),
+    step cfg st .configure =
+        (if st.phase = .unconfigured then { st with phase := .inactive } else st, .silent) ∧
+      step cfg st .activate =
+        (if st.phase = .inactive then { st with phase := .active } else st, .silent) ∧
+      step cfg st .deactivate =
+        (if st.phase = .active then
+            { st with phase := .inactive, prevZero := false, prevReport := .normal }
+          else st, .silent) ∧
+      step cfg st .cleanup =
+        (if st.phase = .inactive then
+            { st with phase := .unconfigured, scan := none,
+                      shapes := st.shapes.map (fun _ => none) }
+          else st, .silent) ∧
+      step cfg st .shutdown = ({ st with phase := .finalized }, .silent))
 
 end ROSlean.CollisionMonitor.Spec
 
@@ -88,28 +112,42 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: Right after the monitor is switched on, the next command
-made of ordinary numbers always gets an answer, including a stop: a stop is
-never held back just because stops had been repeated for a long time before
-the monitor was switched off. Its status report is sent too, unless the status
-is 'normal'. -/
+made of ordinary numbers always gets an answer, including a stop, however many
+scans and shape messages arrive before it: a stop is never held back just
+because stops had been repeated for a long time before the monitor was
+switched off. Its status report is sent too, unless the status is 'normal'.
+Proved: from start-up, take any events after which the monitor is set up but
+not switched on, then a switch-on request, then any number of scans and shape
+messages. Then (1) the monitor is switched on; (2) a command of ordinary
+numbers that comes next gets the speed decision that the zones and the scan
+call for at that moment, sent; (3) its status is sent unless it is 'normal'.
+'Set up but not switched on' is worked out from the stage requests among the
+events (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean, which follows
+silent_unless_switched_on (6)). This is for a command that arrives with a
+clock reading; one without is always answered with a stop
+(no_clock_means_stop). -/
 def first_command_after_switching_on_is_answered : Prop :=
   ∀ (cfg : Config)
-      (es : List Event)
+      (es mid : List Event)
       (now : Nat)
       (v : Twist)
       (scanPts : Option (List Coords))
       (zoneVerts : List (Option (List Coords)))
       (claims : List Nat)
       (hin : phaseAfter .unconfigured es = .inactive)
+      (hmid : ∀ e ∈ mid, ScanOrShape e)
       (hf : v.finite = true),
-    let st := (run cfg (State.init cfg) es).1
-    let st' := (run cfg (State.init cfg) (es ++ [.activate])).1
-    st'.phase = .active ∧
-      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg st' (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
+    (run cfg (State.init cfg) (es ++ .activate :: mid)).1.phase = .active ∧
+      (step cfg (run cfg (State.init cfg) (es ++ .activate :: mid)).1
+          (.cmd now v scanPts zoneVerts claims)).2.velocity =
+        some (evaluate cfg (run cfg (State.init cfg) (es ++ .activate :: mid)).1 now scanPts
+          zoneVerts claims) ∧
+      (step cfg (run cfg (State.init cfg) (es ++ .activate :: mid)).1
+          (.cmd now v scanPts zoneVerts claims)).2.report =
+        if (evaluate cfg (run cfg (State.init cfg) (es ++ .activate :: mid)).1 now scanPts
+            zoneVerts claims).report v = .normal then none
+        else some ((evaluate cfg (run cfg (State.init cfg) (es ++ .activate :: mid)).1 now scanPts
+          zoneVerts claims).report v)
 
 end ROSlean.CollisionMonitor.Spec
 

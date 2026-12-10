@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.NoClock
@@ -12,7 +13,8 @@ proof library; a merged spec is the conjunction of several of them.
 theorem ROSlean.CollisionMonitor.Proved.zero_speed_is_repeated_for_the_stop_repeat_time :
     ROSlean.CollisionMonitor.Spec.zero_speed_is_repeated_for_the_stop_repeat_time :=
   ⟨@ROSlean.CollisionMonitor.zero_period,
-   @ROSlean.CollisionMonitor.velocity_of_within_stopPubTimeout⟩
+   @ROSlean.CollisionMonitor.velocity_of_within_stopPubTimeout,
+   @ROSlean.CollisionMonitor.first_zero_is_sent⟩
 
 theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :
     ROSlean.CollisionMonitor.Spec.movement_is_never_held_back :=

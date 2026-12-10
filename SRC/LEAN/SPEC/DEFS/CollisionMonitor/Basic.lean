@@ -20,6 +20,11 @@ works as specified). Vacuous if no scan is stored. -/
 def NoScanPoints (st : State) (scanPts : Option (List Coords)) : Prop :=
   ∀ s c, st.scan = some s → scanPts = some c → s.fits c = false
 
+/-- The event is a laser scan or a shape message (the two kinds of data that
+arrive between driving commands). -/
+def ScanOrShape (e : Event) : Prop :=
+  (∃ now s, e = .scan now s) ∨ ∃ k verts foreign, e = .shape k verts foreign
+
 /-- **The source is invalid**: it is enabled, its timeout is not
 zero, and no scan is stored, or the stored scan's stamp is more than the
 timeout before `now`, or the command carries no usable coordinates for it. -/

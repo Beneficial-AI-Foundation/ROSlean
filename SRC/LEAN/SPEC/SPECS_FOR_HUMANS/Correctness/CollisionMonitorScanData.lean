@@ -174,11 +174,17 @@ the cautious choice, so it is stated openly.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: If the scanner is disabled or its time limit is set to 0,
-the monitor never orders a stop on the grounds of unusable scan data. With a
-time limit of 0, an enabled scanner and no usable positions, the zones are
-tested against no obstacle points at all, so an obstacle that would otherwise
-stop the robot does not. -/
+/-- PRIMARY SPEC: If the scanner is disabled or its time limit is 0, the
+monitor never orders a stop on the grounds of unusable scan data for a command
+that arrives with a clock reading. Proved: (1) this; (2) with a time limit of
+0, an enabled scanner and no usable positions (no scan stored, no positions
+handed over with the command, or positions that do not fit the stored scan),
+the zones are tested against no obstacle points at all, and the decision is
+the zones' decision for no points, so an obstacle that would otherwise stop
+the robot does not. The time limit is counted in whole nanoseconds, so a
+positive setting that converts to 0 (accepted_time_limit_is_used_as_given)
+counts as 0. A command without a clock reading is answered with the 'unusable
+scan data' stop whatever the settings: no_clock_means_stop. -/
 def with_the_check_off_scan_data_never_causes_a_stop : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -192,11 +198,13 @@ def with_the_check_off_scan_data_never_causes_a_stop : Prop :=
       (st : State)
       (now : Nat)
       (scanPts : Option (List Coords))
-      (s : Scan)
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
       (he : cfg.sourceEnabled = true)
       (h0 : cfg.sourceTimeout = 0)
-      (hs : st.scan = some s)
       (hn : NoScanPoints st scanPts),
-    sourcePoints cfg st now scanPts = some [])
+    sourcePoints cfg st now scanPts = some [] ∧
+      evaluate cfg st now scanPts zoneVerts claims =
+        zonesAction (liveConfig cfg st zoneVerts claims) [])
 
 end ROSlean.CollisionMonitor.Spec

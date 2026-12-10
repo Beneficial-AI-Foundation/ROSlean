@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Properties
@@ -14,11 +15,12 @@ theorem ROSlean.CollisionMonitor.Proved.silent_unless_switched_on :
    @ROSlean.CollisionMonitor.run_silent_after_deactivate,
    @ROSlean.CollisionMonitor.run_silent_after_shutdown,
    @ROSlean.CollisionMonitor.run_silent_of_no_activate,
-   @ROSlean.CollisionMonitor.step_of_finalized⟩
+   @ROSlean.CollisionMonitor.step_of_finalized,
+   @ROSlean.CollisionMonitor.lifecycle_steps⟩
 
 theorem ROSlean.CollisionMonitor.Proved.first_command_after_switching_on_is_answered :
     ROSlean.CollisionMonitor.Spec.first_command_after_switching_on_is_answered :=
-  @ROSlean.CollisionMonitor.run_after_activation
+  @ROSlean.CollisionMonitor.run_first_command
 
 theorem ROSlean.CollisionMonitor.Proved.command_while_switched_off_is_dropped :
     ROSlean.CollisionMonitor.Spec.command_while_switched_off_is_dropped :=

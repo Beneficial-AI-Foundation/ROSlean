@@ -126,10 +126,3 @@ theorem ROSlean.CollisionMonitor.Proved.inv_step :
     ROSlean.CollisionMonitor.Spec.inv_step :=
   @ROSlean.CollisionMonitor.inv_step
 
-theorem ROSlean.CollisionMonitor.Proved.after_activation :
-    ROSlean.CollisionMonitor.Spec.after_activation :=
-  @ROSlean.CollisionMonitor.after_activation
-
-theorem ROSlean.CollisionMonitor.Proved.after_activation_of_inv :
-    ROSlean.CollisionMonitor.Spec.after_activation_of_inv :=
-  @ROSlean.CollisionMonitor.after_activation_of_inv

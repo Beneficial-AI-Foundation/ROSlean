@@ -23,6 +23,7 @@ coordinates using TF and floating-point arithmetic.
 | [`Geometry.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Geometry.lean) | Circle and polygon tests, the margin, saturated points, `Config.ok` |
 | [`Margin.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Margin.lean) | The conversions of the base-frame coordinates a command carries; the polygon margin with room for the shim's floating-point transform |
 | [`Rounding.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Rounding.lean) | Rounding with its direction and sign: configured corners, the edge margin for a polygon built from the settings, zones bounded by the coordinate limit after any requests |
+| [`StopRepeat.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean) | The state after a command as one equation, the lifecycle transitions, the first command after an activation with scans and shapes in between |
 | [`Bits.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Bits.lean) | The IEEE-754 bit-pattern helpers |
 | [`Convert.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Convert.lean) | The conversions at the boundary: millimetres, nanoseconds, refusals |
 | [`FFI.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean) | C interface equivalence and the active-phase fallback for a refused configuration |
@@ -95,10 +96,10 @@ about the clock, and nothing is assumed about the configuration (`Config.ok`
 is needed only where stated).
 
 Two predicates name the zone that wins:
-[`IsFirstStop`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L33) `zones pts k`
+[`IsFirstStop`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L38) `zones pts k`
 (zone `k` is a triggered stop zone and no stop zone before it is triggered)
 and
-[`IsBestSlowdown`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L50) `zones pts k r`
+[`IsBestSlowdown`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L55) `zones pts k r`
 (zone `k` is a triggered slowdown zone with ratio pattern `r` below that of
 1.0, **no zone demands a smaller ratio pattern**, and none before
 `k` demands the same; "demands" is `Zone.demand`, so approach zones count).
@@ -110,7 +111,7 @@ which is the answer to "which zone is named when several trigger". The zones
 are always those in force, `(liveConfig cfg st zoneVerts claims).zones`.
 
 Two more name the source:
-[`SourceInvalid`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L26) (the source is enabled and its timeout is positive, and the scan is
+[`SourceInvalid`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L31) (the source is enabled and its timeout is positive, and the scan is
 missing, stale, or has no usable coordinates) and
 [`NoScanPoints`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Basic.lean#L20) (the command carries no coordinates for the scan, or a
 list that does not have one pair per reading of the stored scan).
@@ -345,6 +346,12 @@ reached is [`phaseAfter`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Trace.lean#L
 | [`run_no_shape`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L573), [`run_output_of_no_shape`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L605), [`no_shape_of_unconfigured`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L586), [`step_no_shape`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L533) | **No shape.** From a state without a shape for zone `k`, over events none of which is a shape message for zone `k`, the state still has none: an accepted shape message is the only way to give a zone a shape. After any history that leaves the node unconfigured (start-up, or a cleanup that took effect) and any such events, no output names the topic zone `k`. |
 | [`run_stop_after_unusable`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L641), [`run_keeps_unusable`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L623) | **After an unusable message, over a run (ND6).** Zone `k` an enabled stop zone fed by a topic; any events since start-up; a polygon message for zone `k` that installs the mark; then any events among which there is no polygon message for zone `k` and no cleanup (deactivations and activations included): whatever velocity is published for the next event is a stop. |
 | [`run_after_activation`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Trace.lean#L666) | **After activation**, for a history that leaves the node inactive. |
+| [`run_first_command`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L159) | **The first command after switching on**, with any number of scans and shape messages between the activation and the command: it is answered (a stop included), and its report is published unless it is `normal`. The state the command is evaluated in is the one after those messages. |
+| [`handled_command_state`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L26), [`moved_shapes`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L60) | **What a processed command leaves in the state**, as one equation: the shapes (refreshed iff the source is valid), `prevZero`, `stopStamp`, `prevReport`; and entry `k` of the refreshed shapes, written out without `Config.refreshes`. |
+| [`zero_speed_called_for`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L83), [`status_of_decision`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L90) | `Action.yieldsZero` and `Action.report` written out for the specs (`yieldsZero_iff` without `Action.isStop`; `report_eq`). |
+| [`lifecycle_steps`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L104), [`first_zero_is_sent`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L123) | The five lifecycle transitions in one statement; with no zero on record a processed command is answered (restates `velocity_of_not_prevZero`). |
+| [`no_points_when_limit_zero`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L194) | Source enabled, timeout 0, no usable coordinates (no stored scan included): `sourcePoints` is `some []` and the action is `zonesAction` of the live zones on no points. |
+| [`state_filter_validBeam`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L214) | Deleting the invalid readings and their coordinates gives the same state after a command, apart from the stored scan (the companion of `output_filter_validBeam`). |
 
 In the hypotheses of `run_stop` and `run_slowdown_bound` the zone has a
 fixed shape, because such a zone is in force in every state

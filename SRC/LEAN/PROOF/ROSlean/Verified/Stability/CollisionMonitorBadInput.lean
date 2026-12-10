@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.Convert
 import PROOF.ROSlean.CollisionMonitor.Properties
@@ -41,6 +42,7 @@ theorem ROSlean.CollisionMonitor.Convert.Proved.which_values_are_refused :
 theorem ROSlean.CollisionMonitor.Proved.faulty_readings_are_ignored :
     ROSlean.CollisionMonitor.Spec.faulty_readings_are_ignored :=
   ⟨@ROSlean.CollisionMonitor.output_filter_validBeam,
+   @ROSlean.CollisionMonitor.state_filter_validBeam,
    @ROSlean.CollisionMonitor.points_of_not_validBeam,
    @ROSlean.CollisionMonitor.mem_points_iff,
    @ROSlean.CollisionMonitor.points_length_le,

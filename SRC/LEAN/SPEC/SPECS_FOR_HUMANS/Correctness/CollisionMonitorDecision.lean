@@ -236,15 +236,40 @@ run from start-up could produce.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: For one command in any situation: the monitor sends a speed
-decision exactly when it is switched on, the command consists of ordinary
-numbers, the decision is the one the zones and the scan call for, and it is
-not a zero-speed decision that has already been repeated for longer than the
-stop-repeat time. It sends no speed decision exactly when it is switched off,
-or the command is not made of ordinary numbers, or that zero-speed exception
-applies. It sends a status report exactly when it is switched on, the command
-consists of ordinary numbers, and the status differs from the one it reported
-last. -/
+/-- PRIMARY SPEC: What one command that arrives with a clock reading gets
+sent, and what it leaves in the monitor's memory, in any situation. Proved:
+(1) the monitor sends a speed decision exactly when it is switched on, the
+command consists of ordinary numbers, the decision is the one the zones and
+the scan call for, and it is not a zero-speed decision that has already been
+repeated for longer than the stop-repeat time; (2) it sends no speed decision
+exactly when it is switched off, or the command is not made of ordinary
+numbers, or that zero-speed exception applies; (3) it sends a status report
+exactly when it is switched on, the command consists of ordinary numbers, and
+the status differs from the last status it remembers; (4) a command that is
+handled (monitor switched on, ordinary numbers) leaves in memory: its own
+status, sent or not; whether zero speed was called for, sent or not; the time
+the current run of zeros began, which becomes this command's time if zero
+speed is called for and was not on record, and stays otherwise; and the zone
+shapes, moved if the scan data is usable and left alone otherwise; the stage
+and the stored scan stay; (5) the moved shapes are one per zone as before:
+the shape of a zone that is switched on and takes its shape from messages is
+refreshed with the positions this command hands over for that zone, and every
+other entry stays; (6) zero speed is called for exactly when the decision is a
+stop, or the command's own three planar speeds are zero, or the decision is a
+slowdown or an approach limit whose factor is zero; (7) the status of a
+decision: 'unusable scan data' for that stop, 'stop' with the zone for a zone
+stop, 'slowdown' or 'approach' with the zone for those, and 'normal' for
+letting the command through, and also for a slowdown or an approach limit of
+a command whose three planar speeds are already zero. What 'zero' means for a
+speed or a factor: zero_means_plus_or_minus_zero. The remembered status starts as 'normal'
+(settings_are_recorded_as_given (11)) and is set back to 'normal' when the
+monitor is switched off (silent_unless_switched_on (6)), so right after
+switching on any status other than 'normal' is reported, even one reported
+before. A command that is not handled changes nothing:
+command_while_switched_off_is_dropped, non_numeric_command_is_dropped. What
+the refresh of one shape gives: refreshed_shape_has_the_positions_handed_over.
+A command without a clock reading: no_clock_means_stop,
+after_the_clock_returns. -/
 def answer_for_one_command : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -279,7 +304,52 @@ def answer_for_one_command : Prop :=
       (r : Report),
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.report = some r ↔
       st.phase = .active ∧ v.finite = true ∧
-        (evaluate cfg st now scanPts zoneVerts claims).report v = r ∧ r ≠ st.prevReport)
+        (evaluate cfg st now scanPts zoneVerts claims).report v = r ∧ r ≠ st.prevReport) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (hp : st.phase = .active)
+      (hf : v.finite = true),
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).1 =
+      { st with
+        shapes :=
+          if (sourcePoints cfg st now scanPts).isSome = true then
+            refreshShapes cfg st.shapes zoneVerts
+          else st.shapes
+        prevZero := (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v
+        stopStamp :=
+          if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true ∧
+              st.prevZero = false then now
+          else st.stopStamp
+        prevReport := (evaluate cfg st now scanPts zoneVerts claims).report v }) ∧
+  (∀ (cfg : Config)
+      (shapes : List (Option TopicShape))
+      (zoneVerts : List (Option (List Coords))),
+    (refreshShapes cfg shapes zoneVerts).length = shapes.length ∧
+      (∀ (k : Nat) (z : Zone), cfg.zones[k]? = some z →
+        (refreshShapes cfg shapes zoneVerts)[k]? =
+          shapes[k]?.map (fun o =>
+            match z.shape with
+            | .topic => if z.enabled = true then o.map (·.refresh (zoneVerts.getD k none)) else o
+            | .fixed _ => o)) ∧
+      ∀ (k : Nat), cfg.zones[k]? = none →
+        (refreshShapes cfg shapes zoneVerts)[k]? = shapes[k]?) ∧
+  (∀ (a : Action) (v : Twist),
+    a.yieldsZero v = true ↔
+      (a = .stopSource ∨ ∃ k, a = .stopZone k) ∨ v.planarZero = true ∨
+        ∃ k r, (a = .slowdown k r ∨ a = .approach k r) ∧ F64.isZero r = true) ∧
+  (∀ (a : Action) (v : Twist),
+    a.report v =
+      match a with
+      | .stopSource => .source
+      | .stopZone k => .stop k
+      | .slowdown k _ => if v.planarZero = true then .normal else .slowdown k
+      | .approach k _ => if v.planarZero = true then .normal else .approach k
+      | .pass => .normal)
 
 end ROSlean.CollisionMonitor.Spec
 
