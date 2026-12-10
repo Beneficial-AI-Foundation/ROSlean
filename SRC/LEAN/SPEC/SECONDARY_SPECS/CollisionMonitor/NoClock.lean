@@ -49,12 +49,6 @@ def noClock_output : Prop :=
     (stepNoClock st v).2 =
       .answer (some .stopSource) (if Report.source = st.prevReport then none else some .source)
 
-/-- SECONDARY SPEC. **Stop without a clock.** The velocity is published and it
-is a stop: it is never withheld (there is no time to measure). -/
-def noClock_velocity : Prop :=
-  ∀ (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true),
-    (stepNoClock st v).2.velocity = some .stopSource
-
 /-- SECONDARY SPEC. **What changes.** The state after a processed command
 without a clock reading: the record of published zeros is reset and the report
 is `source`. The phase, the stored scan, the shapes and the stop stamp are as

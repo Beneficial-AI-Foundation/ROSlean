@@ -26,8 +26,9 @@ def Call.execFast (m : Monitor) : Call → Monitor
 
 /-- One request the node makes of a running monitor: one of the four calls
 of `Call`, or a driving command that arrives while the clock cannot be read
-(`roslean_cm_on_cmd_no_clock`). These are all the exported calls that change
-a monitor. -/
+(`roslean_cm_on_cmd_no_clock`). These are all the exported calls the node makes
+that change a monitor (the plain command call, `roslean_cm_on_cmd_reference`,
+is made by tests only). -/
 inductive Request where
   | call (c : Call)
   | cmdNoClock (linX linY linZ angX angY angZ : UInt64)

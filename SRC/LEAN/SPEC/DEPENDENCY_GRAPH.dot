@@ -198,7 +198,6 @@ digraph specs {
   "no_clock_means_stop" -> "CollisionMonitor.noClock_of_not_active";
   "no_clock_means_stop" -> "CollisionMonitor.noClock_of_not_finite";
   "no_clock_means_stop" -> "CollisionMonitor.noClock_output";
-  "no_clock_means_stop" -> "CollisionMonitor.noClock_velocity";
   "no_clock_means_stop" -> "after_the_clock_returns";
   "after_the_clock_returns" [style=filled, fillcolor=lightblue];
   "after_the_clock_returns" -> "CollisionMonitor.evaluate_after_noClock";
@@ -384,7 +383,6 @@ digraph specs {
   "CollisionMonitor.nearBoundary_near" -> "CollisionMonitor.mem_of_mem_edges";
   "CollisionMonitor.nearBoundary_near" -> "CollisionMonitor.nearSegment_box";
   "CollisionMonitor.nearSegment_of_close" -> "CollisionMonitor.nearSegment_iff";
-  "CollisionMonitor.noClock_velocity" -> "CollisionMonitor.noClock_output";
   "CollisionMonitor.not_triggered_of_no_shape" -> "CollisionMonitor.not_triggered_of_topic";
   "CollisionMonitor.not_triggered_of_no_shape" -> "CollisionMonitor.withShape_none";
   "CollisionMonitor.output_eq_silent_iff" -> "CollisionMonitor.step_cmd";

@@ -219,30 +219,33 @@ theorem cm_not_ok_after_requests (b : Builder) (rs : List Request)
     (hok : cmOk (cmNew b) = false) :
     cmOutKind (cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints
         points zoneVerts claims) =
-      if (describedState b.cfg rs).phase = .active then 4 else 0 := by
+      (if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+    cmOutReport (cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints
+        points zoneVerts claims) = 0 := by
   have hok' : (rs.foldl Request.exec (cmNew b)).ok = false := by
     rw [(foldl_request_cfg (cmNew b) rs).2]; exact hok
   have hp : (rs.foldl Request.exec (cmNew b)).st.phase = (describedState b.cfg rs).phase :=
     foldl_request_phase (cmNew b) rs b.cfg (State.init b.cfg) rfl
   rw [cmOnCmdFast_eq, ← hp]
-  unfold cmOutKind cmOnCmd cmdEvent Monitor.apply
+  unfold cmOutKind cmOutReport cmOnCmd cmdEvent Monitor.apply
   simp only [hok', Bool.false_eq_true, ite_false]
-  split <;> rfl
+  constructor <;> split <;> rfl
 
 /-- **Refused settings, the command without a clock reading.** The same
 answer. -/
 theorem cm_not_ok_noClock_after_requests (b : Builder) (rs : List Request)
     (lx ly lz ax ay az : UInt64) (hok : cmOk (cmNew b) = false) :
     cmOutKind (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) =
-      if (describedState b.cfg rs).phase = .active then 4 else 0 := by
+      (if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+    cmOutReport (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) = 0 := by
   have hok' : (rs.foldl Request.exec (cmNew b)).ok = false := by
     rw [(foldl_request_cfg (cmNew b) rs).2]; exact hok
   have hp : (rs.foldl Request.exec (cmNew b)).st.phase = (describedState b.cfg rs).phase :=
     foldl_request_phase (cmNew b) rs b.cfg (State.init b.cfg) rfl
   rw [cmOnCmdNoClock_eq, ← hp]
-  unfold cmOutKind Monitor.applyNoClock
+  unfold cmOutKind cmOutReport Monitor.applyNoClock
   simp only [hok', Bool.false_eq_true, ite_false]
-  split <;> rfl
+  constructor <;> split <;> rfl
 
 /-! ## The command without a clock reading, with accepted settings -/
 
@@ -423,5 +426,73 @@ theorem events_cmd_encoded (now lx ly lz ax ay az : UInt64) (hasPoints : UInt8)
   simp only [Call.events, cmdEvent, pointsOfRaw, twistOfRaw, decodePairs_encodePairs pts hp,
     decodeZoneVerts_encodeZoneVerts zs hz, decodeClaims_encodeClaims cl hc]
   by_cases hv : hasPoints = 0 <;> simp [hv]
+
+/-! ## Additions after the independent review of group 4 -/
+
+/-- **The whole answer to a handled command without a clock reading**: the
+stop for unusable scan data, with the status 'source' unless that was the
+status reported last. -/
+theorem noClock_answer (st : State) (v : Twist) (hp : st.phase = .active)
+    (hf : v.finite = true) :
+    (stepNoClock st v).2 =
+      .answer (some .stopSource) (if st.prevReport = .source then none else some .source) := by
+  rw [ROSlean.CollisionMonitor.noClock_output st v hp hf]
+  by_cases h : st.prevReport = .source
+  · simp [h]
+  · have h' : ¬ Report.source = st.prevReport := fun e => h e.symm
+    simp [h, h']
+
+/-- **The codes of an answer are from the table**: the kind is at most 6, the
+status code at most 5, and an answer of kind 0 (nothing) carries status code
+0. So `outputOfCodes` loses nothing that the node reads. -/
+theorem cm_out_codes (m : Monitor) :
+    cmOutKind m ≤ 6 ∧ cmOutReport m ≤ 5 ∧ (cmOutKind m = 0 → cmOutReport m = 0) := by
+  unfold cmOutKind cmOutReport
+  rcases m.out with _ | ⟨_ | a, _ | r⟩ <;> try cases a
+  all_goals (try cases r)
+  all_goals simp [kindOf, reportOf, Output.report]
+  all_goals decide
+
+/-- **The stage codes, spelled out**: after any requests the stage query
+returns 0, 1, 2 or 3 exactly when the description is unconfigured, inactive,
+active or finalized. -/
+theorem cm_phase_cases_after_requests (b : Builder) (rs : List Request)
+    (hok : cmOk (cmNew b) = true) :
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 0 ↔
+      (describedState b.cfg rs).phase = .unconfigured) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 1 ↔
+      (describedState b.cfg rs).phase = .inactive) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 2 ↔
+      (describedState b.cfg rs).phase = .active) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 3 ↔
+      (describedState b.cfg rs).phase = .finalized) := by
+  rw [cm_phase_after_requests b rs hok]
+  cases (describedState b.cfg rs).phase <;> simp [phaseCode]
+
+/-- With the source enabled and a time limit that is not 0, a command without
+coordinates has no points to judge by. -/
+theorem sourcePoints_none_of_timeout (cfg : Config) (st : State) (now : Nat)
+    (he : cfg.sourceEnabled = true) (ht : cfg.sourceTimeout ≠ 0) :
+    sourcePoints cfg st now none = none := by
+  unfold sourcePoints
+  simp only [he, Bool.not_true, Bool.false_eq_true, if_false, ht]
+  cases st.scan with
+  | none => rfl
+  | some s => simp
+
+/-- **The node's third skip.** With the source enabled and a time limit that
+is not 0, a command handed over without scan coordinates gets the same result
+whatever zone vertices and claims come with it. -/
+theorem cmOnCmdFast_without_points (m : Monitor) (now lx ly lz ax ay az : UInt64)
+    (points points' zoneVerts zoneVerts' claims claims' : ByteArray)
+    (he : m.cfg.sourceEnabled = true) (ht : m.cfg.sourceTimeout ≠ 0) :
+    cmOnCmdFast m now lx ly lz ax ay az 0 points zoneVerts claims =
+      cmOnCmdFast m now lx ly lz ax ay az 0 points' zoneVerts' claims' := by
+  rw [cmOnCmdFast_eq, cmOnCmdFast_eq]
+  unfold cmOnCmd cmdEvent Monitor.apply pointsOfRaw
+  have hs := sourcePoints_none_of_timeout m.cfg m.st now.toNat he ht
+  cases hok : m.ok
+  · simp
+  · simp [step, evaluate, shapesAfter, hs]
 
 end ROSlean.CollisionMonitor.FFI

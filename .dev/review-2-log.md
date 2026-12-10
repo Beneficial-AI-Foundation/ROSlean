@@ -913,6 +913,49 @@ missing "→" line).
   `cm_not_ok_after`) are kept in the proof library because
   `docs/collision_monitor/THEOREMS.md` and the site cite them.
 
+### Independent review of the group 4 fix
+
+**Status:** done on 10 December 2026. Reviewer: a fresh agent on a frozen
+snapshot of commit `015994d`, given the nine changed specs and
+`lean4-spec-review-prompt.md`, not this log. Its scratch files (mutants that
+survive, mutants that are killed, proved fixes) were checked here before use.
+
+**Verdict of the reviewer.** No critical or high finding; nothing found that
+changes a velocity. The nine specs reach the calls the node makes
+(`roslean_cm_on_cmd` with a valid clock, `roslean_cm_on_cmd_no_clock`
+without, `roslean_cm_cmd_plan` only with a valid clock). 22 mutants killed,
+among them the review's MB, M2, M3, MA, M47c and MG1a′. Axioms: the standard
+three.
+
+**Findings and judgement.**
+
+| ID | Finding | Judgement | What changed |
+| --- | --- | --- | --- |
+| G4-1 (medium) | The status message of a handled clockless command is in no primary spec: a `stepNoClock` that never reports a status keeps every conjunct. | Valid. | `no_clock_means_stop` (1) is now the whole answer (`noClock_answer`): the stop, and the status 'source' unless it was the status reported last. |
+| G4-2 (medium) | `outputOfCodes` is lossy: kind 0 with any status code reads as "nothing", kinds 5 and 7–255 as "withheld". A status-4 on a dropped command, or kind 7 for a withheld answer (the node then publishes zero), survive the bridge. | Valid, and the most useful finding. | New conjunct (5) of the bridge (`cm_out_codes`): kind ≤ 6, status ≤ 5, kind 0 has status 0. |
+| G4-3 (low) | (a) The plan is characterised only for "everything"; saying "zone shapes" for "none" survives. (b) The node makes a third skip (no zone corners or estimates when the scan's transform is missing and the time limit is not 0) that no conjunct covers. | (b) valid: a skip the node makes must be shown harmless. (a) declined: it costs a needless wait, never an answer, and conjuncts (4), (5) make any plan value safe. | New conjunct (6) of `skipping_unneeded_work_changes_nothing` (`cmOnCmdFast_without_points`). |
+| G4-4 (low) | The stage is compared through the program's own `phaseCode`; a constant `phaseCode` makes conjunct (3) true by `rfl`. | Valid. | Conjunct (3) is now four iffs (`cm_phase_cases_after_requests`), no `phaseCode`. |
+| G4-5 (low) | The docstring of `request_data_is_read_as_written` cites `test_cm_ffi.cpp`, which builds its own arrays and does not test the node's writers. | Valid (checked: the writers are tested in `smoke_conversions.cpp` and `smoke_transforms.cpp`; `zone_vertices` and `approach_claims` have no test of their own). | Docstring corrected. |
+| G4-6 (low) | `Request`'s docstring says "all the exported calls that change a monitor", which omits the test-only call. | Valid. | Docstring corrected. |
+| G4-7 (low, latent) | For a refused monitor only the kind code is stated; the status code is free. | Valid and cheap. | Both conjuncts of `refused_settings_mean_stop` now also give status code 0. |
+
+**Conjunct replaced, and what it was for.** `no_clock_means_stop` (1) was
+`noClock_velocity_isStop` (whatever speed is sent is the stop for unusable
+scan data). It follows from the new (1) and from (2). The secondary spec
+`noClock_velocity` had no other user and was removed; the library theorems
+stay.
+
+**Counts.** 58 primary specs (9 promoted), 165 parts, 184 secondary specs.
+
+**For the user to confirm.**
+
+- G4-3 (a) was declined (when exactly the plan says "zone shapes only").
+  The reviewer has a proved statement for it; it can be added if exactness of
+  the plan is wanted for its own sake.
+- The node's two writers `zone_vertices` and `approach_claims` have no C++
+  test of their own (found while checking G4-5). Not a spec matter; a test
+  could be added on the ROS side.
+
 ## Standing instruction for the rest of the walkthrough (user, 10 December 2026)
 
 The user closed their machine and asked for the work to continue in the

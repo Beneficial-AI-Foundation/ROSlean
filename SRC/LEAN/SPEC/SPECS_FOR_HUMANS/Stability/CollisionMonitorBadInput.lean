@@ -105,8 +105,9 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.Collis
 through and never merely slows one. Proved, for the two command calls the
 robot uses, after any sequence of requests and whatever the command, the scan
 or the other data contain: (1) a driving command is answered with 'send zero'
-if the monitor is switched on and with 'send nothing' otherwise; (2) the same
-for a driving command that arrives while the clock cannot be read. 'Switched
+if the monitor is switched on and with 'send nothing' otherwise, in both
+cases without a status message; (2) the same for a driving command that
+arrives while the clock cannot be read. 'Switched
 on' is the stage the description is in for the same requests (describedState
 in SPEC/DEFS/CollisionMonitor/Fast.lean): a refused monitor follows the
 switch requests like an accepted one. Not proved, done by the C++ node: the
@@ -121,13 +122,16 @@ def refused_settings_mean_stop : Prop :=
       (hok : cmOk (cmNew b) = false),
     cmOutKind (cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints
         points zoneVerts claims) =
-      if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+      (if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+    cmOutReport (cmOnCmdFast (rs.foldl Request.exec (cmNew b)) now lx ly lz ax ay az hasPoints
+        points zoneVerts claims) = 0) ∧
   (∀ (b : Builder)
       (rs : List Request)
       (lx ly lz ax ay az : UInt64)
       (hok : cmOk (cmNew b) = false),
     cmOutKind (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) =
-      if (describedState b.cfg rs).phase = .active then 4 else 0)
+      (if (describedState b.cfg rs).phase = .active then 4 else 0) ∧
+    cmOutReport (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) = 0)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 

@@ -50,9 +50,15 @@ monitor. Proved: (1) the answer the running program reports for the next
 driving command is exactly the answer of the mathematical description for the
 same sequence (for up to about four billion zones); (2) the same for the
 next driving command that arrives while the clock cannot be read; (3) the
-stage the program reports being in is the stage of the description; (4) the
-fast command call that the robot uses returns exactly what the plain one
-returns, which only tests call. 'The description for the same sequence' is
+stage the program reports is 0, 1, 2 or 3 exactly when the description is not
+set up, set up but switched off, switched on, or shut down; (4) the fast
+command call that the robot uses returns exactly what the plain one returns,
+which only tests call; (5) the numbers an answer is reported with are always
+from the agreed table: the kind is at most 6, the status code at most 5, and
+an answer of kind 0 (send nothing) has status code 0 (no status message), so
+the comparison in (1) and (2), which reads the numbers through outputOfCodes
+(SPEC/DEFS/CollisionMonitor/FFI.lean), loses nothing the surrounding program
+acts on. 'The description for the same sequence' is
 describedState in SPEC/DEFS/CollisionMonitor/Fast.lean: from start-up, one
 step of the description (step) for each thing a call hands over, and its
 clockless step (stepNoClock) for each command without a clock reading. What
@@ -84,13 +90,22 @@ def running_program_answers_as_described : Prop :=
       (stepNoClock (describedState b.cfg rs)
         ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩).2) ∧
   (∀ (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true),
-    cmPhase (rs.foldl Request.exec (cmNew b)) = phaseCode (describedState b.cfg rs).phase) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 0 ↔
+      (describedState b.cfg rs).phase = .unconfigured) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 1 ↔
+      (describedState b.cfg rs).phase = .inactive) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 2 ↔
+      (describedState b.cfg rs).phase = .active) ∧
+    (cmPhase (rs.foldl Request.exec (cmNew b)) = 3 ↔
+      (describedState b.cfg rs).phase = .finalized)) ∧
   (∀ (m : Monitor)
       (now lx ly lz ax ay az : UInt64)
       (hasPoints : UInt8)
       (points zoneVerts claims : ByteArray),
     cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
-      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims)
+      cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims) ∧
+  (∀ (m : Monitor),
+    cmOutKind m ≤ 6 ∧ cmOutReport m ≤ 5 ∧ (cmOutKind m = 0 → cmOutReport m = 0))
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -116,9 +131,11 @@ least significant byte first, 4 bytes per reading, 8 + 8 bytes per position
 or corner, per zone a 4-byte count followed by its corners with the count
 0xFFFFFFFF for 'none', 8 bytes per estimate. Each number must fit its field
 and a zone must have fewer than 0xFFFFFFFF corners. Not proved: that the
-surrounding C++ program writes the bytes this way (ros/roslean_core tests it
-in test_cm_ffi.cpp), and nothing is said here about bytes laid out any other
-way. A command without a clock reading has no bytes: its six numbers are
+surrounding C++ program writes the bytes this way. Its writers for readings,
+positions and corners are tested in ros/roslean_collision_monitor/test
+(smoke_conversions.cpp, smoke_transforms.cpp); its writers for the per-zone
+corner lists and for the estimates have no test of their own. Nothing is said
+here about bytes laid out any other way. A command without a clock reading has no bytes: its six numbers are
 handed over directly. -/
 def request_data_is_read_as_written : Prop :=
   (Call.events (.lifecycle 0) = [.configure] ∧ Call.events (.lifecycle 1) = [.activate] ∧
@@ -325,7 +342,11 @@ limit is not before now, or the time limit is 0); (3) a monitor whose
 settings were refused always says 'none'; (4) when it says 'none', the
 command call returns the same whatever data is handed over; (5) when it says
 'zone shapes only', the command call returns the same whatever scan positions
-are handed over. 'Switched on' and 'a scan is stored' are read off the
+are handed over; (6) with the scanner enabled and a time limit that is not 0,
+a command handed over without scan positions gets the same result whatever
+zone corners and estimates come with it (the surrounding program leaves these
+out when it asked for everything but could not work out the positions).
+'Switched on' and 'a scan is stored' are read off the
 description for the same requests (describedState,
 running_program_answers_as_described). Read from the code, not proved:
 'ordinary numbers' is the program's Twist.finite
@@ -360,6 +381,13 @@ def skipping_unneeded_work_changes_nothing : Prop :=
       (points points' zoneVerts claims : ByteArray)
       (h : cmCmdPlan m now lx ly lz ax ay az = 1),
     cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
-      cmOnCmdFast m now lx ly lz ax ay az hasPoints' points' zoneVerts claims)
+      cmOnCmdFast m now lx ly lz ax ay az hasPoints' points' zoneVerts claims) ∧
+  (∀ (m : Monitor)
+      (now lx ly lz ax ay az : UInt64)
+      (points points' zoneVerts zoneVerts' claims claims' : ByteArray)
+      (he : m.cfg.sourceEnabled = true)
+      (ht : m.cfg.sourceTimeout ≠ 0),
+    cmOnCmdFast m now lx ly lz ax ay az 0 points zoneVerts claims =
+      cmOnCmdFast m now lx ly lz ax ay az 0 points' zoneVerts' claims')
 
 end ROSlean.CollisionMonitor.FFI.Spec

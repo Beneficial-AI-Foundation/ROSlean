@@ -21,7 +21,7 @@ theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop :
     ROSlean.CollisionMonitor.FFI.Spec.no_clock_means_stop :=
-  ⟨@ROSlean.CollisionMonitor.noClock_velocity_isStop,
+  ⟨@ROSlean.CollisionMonitor.FFI.noClock_answer,
    @ROSlean.CollisionMonitor.noClock_processed_iff,
    @ROSlean.CollisionMonitor.FFI.cm_noClock_kind_after_requests⟩
 

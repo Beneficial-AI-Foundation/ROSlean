@@ -138,9 +138,11 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 
 /-- PRIMARY SPEC: A command that arrives when the clock cannot be read is
 handled under the same two conditions as any other (monitor switched on,
-command made of ordinary numbers), and the only thing ever sent for it is a
-stop. Proved: (1) in the description, whatever is sent for such a command is
-the stop for unusable scan data; (2) in the description, something is
+command made of ordinary numbers), and the only speed ever sent for it is
+zero. Proved: (1) in the description, the answer to such a command that is
+handled is exactly: send the stop for unusable scan data, and send the status
+'unusable scan data' unless that was the status reported last; (2) in the
+description, something is
 reported for it exactly when the monitor is switched on and the command
 consists of ordinary numbers; (3) with accepted settings, after any sequence
 of requests, the running program reports 'send zero' exactly when those two
@@ -153,8 +155,9 @@ not proved: 'ordinary numbers' is the program's Twist.finite
 (ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
 about it). -/
 def no_clock_means_stop : Prop :=
-  (∀ (st : State) (v : Twist) (a : Action) (h : (stepNoClock st v).2.velocity = some a),
- a = .stopSource) ∧
+  (∀ (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true),
+    (stepNoClock st v).2 =
+      .answer (some .stopSource) (if st.prevReport = .source then none else some .source)) ∧
   (∀ (st : State) (v : Twist),
     (stepNoClock st v).2 ≠ .silent ↔ st.phase = .active ∧ v.finite = true) ∧
   (∀ (b : Builder)

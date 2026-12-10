@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 58 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 163 in all). 49 of them
+  merge closely related statements (their *parts*, 165 in all). 49 of them
   are used by no other spec.
 * 9 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Seven are single-step
@@ -14,7 +14,7 @@ by hand.
   its link to the running program, which the proofs of
   `out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.
 * A **secondary spec** is used in the proof of at least one other spec and was
-  not promoted. These are the 185 specs in `SECONDARY_SPECS`.
+  not promoted. These are the 184 specs in `SECONDARY_SPECS`.
 
 A name printed in **bold** on the right of an arrow is a promoted primary spec.
 
@@ -129,8 +129,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`answer_for_one_command`**, `CollisionMonitor.run_zero_streak`, `CollisionMonitor.step_zero_start`, `CollisionMonitor.velocity_cmd`
 * **`movement_is_never_held_back`** (parts: `CollisionMonitor.velocity_of_not_yieldsZero`, `CollisionMonitor.run_withheld_after_published`)
   → **`answer_for_one_command`**, `CollisionMonitor.run_withheld_last_published_zero`
-* **`no_clock_means_stop`** (parts: `CollisionMonitor.noClock_velocity_isStop`, `CollisionMonitor.noClock_processed_iff`, `CollisionMonitor.FFI.cm_noClock_kind_after_requests`)
-  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_output`, `CollisionMonitor.noClock_velocity`
+* **`no_clock_means_stop`** (parts: `CollisionMonitor.FFI.noClock_answer`, `CollisionMonitor.noClock_processed_iff`, `CollisionMonitor.FFI.cm_noClock_kind_after_requests`)
+  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_output`
 * **`after_the_clock_returns`** ⬆ (parts: `CollisionMonitor.FFI.noClock_handled`, `CollisionMonitor.FFI.noClock_not_handled`, `CollisionMonitor.velocity_after_noClock`, `CollisionMonitor.FFI.cmOnCmdNoClock_keeps`)
   → `CollisionMonitor.evaluate_after_noClock`, `CollisionMonitor.noClock_keeps`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`, `CollisionMonitor.velocity_cmd`
 * **`clockless_commands_do_not_escape_the_other_guarantees`** (parts: `CollisionMonitor.mixed_next_velocity`, `CollisionMonitor.noClock_unreachable`)
@@ -158,7 +158,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Correctness / CollisionMonitorRunningProgram
 
-* **`running_program_answers_as_described`** (parts: `CollisionMonitor.FFI.cm_readBack_after_requests`, `CollisionMonitor.FFI.cm_readBack_noClock_after_requests`, `CollisionMonitor.FFI.cm_phase_after_requests`, `CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd`)
+* **`running_program_answers_as_described`** (parts: `CollisionMonitor.FFI.cm_readBack_after_requests`, `CollisionMonitor.FFI.cm_readBack_noClock_after_requests`, `CollisionMonitor.FFI.cm_phase_cases_after_requests`, `CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd`, `CollisionMonitor.FFI.cm_out_codes`)
   → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.outputOfCodes_codes`, `CollisionMonitor.FFI.readBack_eq`
 * **`request_data_is_read_as_written`** (parts: `CollisionMonitor.FFI.events_lifecycle`, `CollisionMonitor.FFI.events_scan_encoded`, `CollisionMonitor.FFI.events_shape_encoded`, `CollisionMonitor.FFI.events_cmd_encoded`)
   → *(no other spec)*
@@ -168,7 +168,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.FFI.builderAddPolygon_zones`, `CollisionMonitor.FFI.cmOk_iff`
 * **`accepted_time_limit_is_used_as_given`** (parts: `CollisionMonitor.Convert.timeoutNs_value`, `CollisionMonitor.Convert.sourceTimeoutNs_own`, `CollisionMonitor.Convert.sourceTimeoutNs_default`, `CollisionMonitor.Convert.nsViaSeconds_bounds`)
   → *(no other spec)*
-* **`skipping_unneeded_work_changes_nothing`** (parts: `CollisionMonitor.FFI.cmCmdPlan_cases`, `CollisionMonitor.FFI.cmCmdPlan_three_after_requests`, `CollisionMonitor.FFI.cmCmdPlan_of_refused`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_zero`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_one`)
+* **`skipping_unneeded_work_changes_nothing`** (parts: `CollisionMonitor.FFI.cmCmdPlan_cases`, `CollisionMonitor.FFI.cmCmdPlan_three_after_requests`, `CollisionMonitor.FFI.cmCmdPlan_of_refused`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_zero`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_one`, `CollisionMonitor.FFI.cmOnCmdFast_without_points`)
   → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmCmdPlan_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.step_cmd_of_plan_one`, `CollisionMonitor.FFI.step_cmd_of_plan_zero`
 
 ## Secondary specs and what they rest on
@@ -275,7 +275,6 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * `CollisionMonitor.noClock_of_not_finite` → *(no other spec)*
 * `CollisionMonitor.noClock_output` → *(no other spec)*
 * `CollisionMonitor.noClock_state` → *(no other spec)*
-* `CollisionMonitor.noClock_velocity` → `CollisionMonitor.noClock_output`
 * `CollisionMonitor.no_shape_of_unconfigured` → *(no other spec)*
 * `CollisionMonitor.not_triggered_of_no_shape` → `CollisionMonitor.not_triggered_of_topic`, `CollisionMonitor.withShape_none`
 * `CollisionMonitor.not_triggered_of_topic` → *(no other spec)*

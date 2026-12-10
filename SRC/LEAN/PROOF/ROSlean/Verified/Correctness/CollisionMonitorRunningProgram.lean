@@ -13,8 +13,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.running_program_answers_as_described
     ROSlean.CollisionMonitor.FFI.Spec.running_program_answers_as_described :=
   ⟨@ROSlean.CollisionMonitor.FFI.cm_readBack_after_requests,
    @ROSlean.CollisionMonitor.FFI.cm_readBack_noClock_after_requests,
-   @ROSlean.CollisionMonitor.FFI.cm_phase_after_requests,
-   @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd⟩
+   @ROSlean.CollisionMonitor.FFI.cm_phase_cases_after_requests,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd,
+   @ROSlean.CollisionMonitor.FFI.cm_out_codes⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.request_data_is_read_as_written :
     ROSlean.CollisionMonitor.FFI.Spec.request_data_is_read_as_written :=
@@ -55,4 +56,5 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.skipping_unneeded_work_changes_nothi
    @ROSlean.CollisionMonitor.FFI.cmCmdPlan_three_after_requests,
    @ROSlean.CollisionMonitor.FFI.cmCmdPlan_of_refused,
    @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_of_plan_zero,
-   @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_of_plan_one⟩
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_of_plan_one,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdFast_without_points⟩
