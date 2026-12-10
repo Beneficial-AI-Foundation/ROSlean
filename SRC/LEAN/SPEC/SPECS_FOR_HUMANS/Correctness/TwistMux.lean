@@ -156,9 +156,11 @@ open ROSleanCore.Mux ROSleanCore.FFI
 
 /-- PRIMARY SPEC: The decision the running program reports for a command is
 exactly the decision of the rule, for the sources and locks it was set up with
-and the messages it has received so far. The messages are those delivered by
-the two functions the robot's software actually calls, one for a command and
-one for a lock message, each call working on what the call before it left
+and the messages it has received so far. Each priority and time limit is taken
+as entered, except that a negative value counts as 0 and a priority above 255
+as 255 (settings_keep_their_order). The messages are those delivered by the
+two functions the robot's software actually calls, one for a command and one
+for a lock message, each call working on what the call before it left
 behind. -/
 def running_program_follows_the_rule : Prop :=
   ∀ (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64),
@@ -173,11 +175,23 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: Sources and locks are kept in exactly the order in which
-they were set up; none is dropped or reordered, and the only change is the cap
-on priorities. The order matters because it decides ties between sources of
-equal priority. -/
+/-- PRIMARY SPEC: The sources and locks the twist mux runs with are exactly
+the configured ones, each once, in the order in which they were set up. None
+is dropped, added or reordered. Each keeps its time limit to the nanosecond
+(zero or less means 'no time limit') and its priority, except that a negative
+priority counts as 0 and a priority above 255 as 255. The order matters
+because it decides ties between sources of equal priority. The set-up order is
+the order in which the node reads the sources and locks from its parameters,
+as the original does: the alphabetical (ASCII) order of their names, not the
+order in the parameter file. Reading the parameters and handing them over in
+that order is done by the C++ node and is not proved. -/
 def settings_keep_their_order : Prop :=
+  (∀ (ins locks : List (Int64 × Int64)),
+    (muxNew (builderOf ins locks)).cfg =
+      { inputs := ins.map (fun pt =>
+          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)),
+        locks := locks.map (fun pt =>
+          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)) }) ∧
   (∀ (ins locks : List Handle),
     (Config.ofRaw ins locks).inputs = ins.map Handle.clamp ∧
     (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧

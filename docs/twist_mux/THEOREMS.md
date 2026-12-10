@@ -29,7 +29,7 @@ which [PROVED.md](../../PROVED.md) walks through, are these:
 | `emergency_lock_blocks_everything` | `not_forward_of_top_lock` |
 | `stronger_fresh_source_wins` | `run_not_forward_of_higher_live`, `run_not_forward_of_earlier_equal_live` |
 | `running_program_follows_the_rule` | `muxForward_after` |
-| `settings_keep_their_order` | `ofRaw_inputs`, `builderAddInput_inputs`, `builderAddLock_locks` |
+| `settings_keep_their_order` | `muxNew_builderOf_cfg`, `ofRaw_inputs`, `builderAddInput_inputs`, `builderAddLock_locks` |
 
 The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
 theorems behind every other spec, and [`specs.csv`](../../specs.csv) has all

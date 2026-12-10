@@ -32,6 +32,7 @@ theorem ROSlean.Mux.Proved.running_program_follows_the_rule :
 
 theorem ROSlean.Mux.Proved.settings_keep_their_order :
     ROSlean.Mux.Spec.settings_keep_their_order :=
-  ⟨@ROSlean.Mux.ofRaw_inputs,
+  ⟨@ROSlean.Mux.muxNew_builderOf_cfg,
+   @ROSlean.Mux.ofRaw_inputs,
    @ROSlean.Mux.builderAddInput_inputs,
    @ROSlean.Mux.builderAddLock_locks⟩

@@ -1,6 +1,9 @@
 digraph specs {
   rankdir=LR; node [shape=box, fontsize=10];
   "unreasonable_settings_made_harmless" [style=filled, fillcolor=lightyellow];
+  "unreasonable_settings_made_harmless" -> "forwarding_rule";
+  "unreasonable_settings_made_harmless" -> "running_program_follows_the_rule";
+  "unreasonable_settings_made_harmless" -> "settings_keep_their_order";
   "bad_settings_are_never_accepted" [style=filled, fillcolor=lightyellow];
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.cmOk_iff";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.exec_marked_mono";

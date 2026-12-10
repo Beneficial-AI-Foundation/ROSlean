@@ -52,12 +52,16 @@ round.
 
 A primary spec often merges several closely related theorems into one
 statement (a conjunction), so that the list stays readable: 50 primary specs
-cover 135 theorems.
+cover 139 theorems.
 
-Five of the primary specs are *promoted*: they speak of a single message
-in an arbitrary situation, and the proofs of other specs use them. By the
-dependency graph alone they would be secondary; they are kept with the primary
+Eight of the primary specs are *promoted*: the proofs of other specs use
+them, so by the dependency graph alone they would be secondary. Five speak of
+a single message in an arbitrary situation; they are kept with the primary
 specs because they are the simplest statements of what happens to one message.
+The other three are the twist mux's rule, its link to the running program and
+its settings (`forwarding_rule`, `running_program_follows_the_rule`,
+`settings_keep_their_order`), which the proof of
+`unreasonable_settings_made_harmless` uses.
 `DEPENDENCY_GRAPH.md` marks them.
 
 ## PROOF

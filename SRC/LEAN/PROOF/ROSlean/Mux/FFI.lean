@@ -126,4 +126,119 @@ theorem muxForward_after (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64
         (.input i.toNat t.toNat)).2 := by
   rw [foldl_exec, muxForward_onInput, (foldl_apply ..).1, (foldl_apply ..).2, muxNew_eq]
 
+/-! ## Settings, end to end -/
+
+private theorem foldl_addInput (ins : List (Int64 × Int64)) (b : Builder) :
+    (ins.foldl (fun b pt => builderAddInput b pt.1 pt.2) b) =
+      { inputs := b.inputs ++ ins.map (fun pt => handleOfRaw pt.1 pt.2), locks := b.locks } := by
+  induction ins generalizing b with
+  | nil => simp
+  | cons x xs ih => rw [List.foldl_cons, ih]; simp [builderAddInput]
+
+private theorem foldl_addLock (locks : List (Int64 × Int64)) (b : Builder) :
+    (locks.foldl (fun b pt => builderAddLock b pt.1 pt.2) b) =
+      { inputs := b.inputs, locks := b.locks ++ locks.map (fun pt => handleOfRaw pt.1 pt.2) } := by
+  induction locks generalizing b with
+  | nil => simp
+  | cons x xs ih => rw [List.foldl_cons, ih]; simp [builderAddLock]
+
+/-- **The settings, end to end.** The mux built from the node's set-up calls
+runs with exactly the given sources and locks, in order: each priority cut to
+0–255 and each time limit cut at 0, nothing else changed. -/
+theorem muxNew_builderOf_cfg (ins locks : List (Int64 × Int64)) :
+    (muxNew (builderOf ins locks)).cfg =
+      { inputs := ins.map (fun pt =>
+          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)),
+        locks := locks.map (fun pt =>
+          ({ priority := min pt.1.toInt.toNat 255, timeout := pt.2.toInt.toNat } : Handle)) } := by
+  simp [builderOf, foldl_addLock, foldl_addInput, builderNew, muxNew, Config.ofRaw, Handle.clamp,
+    handleOfRaw, maxPriority, Function.comp_def]
+
+/-- The decision of the program set up with `ins` and `locks`, as the rule on
+the configuration `muxNew_builderOf_cfg` gives. -/
+private theorem forward_builderOf (ins locks : List (Int64 × Int64)) (cs : List Call)
+    (i : UInt32) (t : UInt64) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i t) =
+      (step (muxNew (builderOf ins locks)).cfg
+        (run (muxNew (builderOf ins locks)).cfg (State.init (muxNew (builderOf ins locks)).cfg)
+          (cs.map Call.event)).1
+        (.input i.toNat t.toNat)).2 := muxForward_after ..
+
+/-- A source set up with a priority of zero or less is never passed on. -/
+theorem not_forward_of_priority_nonpos (ins locks : List (Int64 × Int64)) (cs : List Call)
+    (i : UInt32) (now : UInt64) (p t : Int64) (hi : ins[i.toNat]? = some (p, t))
+    (hp : p.toInt ≤ 0) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false := by
+  rw [forward_builderOf, Bool.eq_false_iff, Ne, run_forward_iff_history, muxNew_builderOf_cfg]
+  rintro ⟨h, hg, hpos, -⟩
+  simp only [List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
+  subst hg
+  simp only at hpos
+  omega
+
+/-- A source set up with a time limit of zero or less never goes stale: it
+blocks a source of lower priority at any time. -/
+theorem not_forward_of_stronger_unlimited (ins locks : List (Int64 × Int64)) (cs : List Call)
+    (i : UInt32) (now : UInt64) (p t : Int64) (k : Nat) (pk tk : Int64)
+    (hi : ins[i.toNat]? = some (p, t)) (hk : ins[k]? = some (pk, tk)) (htk : tk.toInt ≤ 0)
+    (hlow : p.toInt < pk.toInt) (hcap : p.toInt < 255) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf ins locks))) i now) = false := by
+  rw [forward_builderOf, Bool.eq_false_iff, Ne, run_forward_iff_history, muxNew_builderOf_cfg]
+  rintro ⟨h, hg, hpos, -, hothers⟩
+  simp only [List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
+  subst hg
+  have hne : k ≠ i.toNat := by
+    rintro rfl
+    rw [hi] at hk
+    simp only [Option.some.injEq, Prod.mk.injEq] at hk
+    obtain ⟨rfl, rfl⟩ := hk
+    omega
+  have := hothers k ⟨min pk.toInt.toNat 255, tk.toInt.toNat⟩
+    (by simp [List.getElem?_map, hk]) hne (Or.inl (Int.toNat_of_nonpos htk))
+  simp only at this hpos
+  omega
+
+private theorem lastLockValue_false (j : Nat) (cs : List Call)
+    (hoff : ∀ (j : UInt32) (tl : UInt64), Call.lock j true tl ∉ cs) :
+    lastLockValue j (cs.map Call.event) false = false := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    have ih := ih fun j tl h => hoff j tl (List.mem_cons_of_mem _ h)
+    cases c with
+    | input i t => simpa [Call.event, lastLockValue] using ih
+    | lock j' v t =>
+      cases v with
+      | true => exact absurd List.mem_cons_self (hoff j' t)
+      | false => simpa [Call.event, lastLockValue] using ih
+
+/-- Locks set up with a time limit of zero or less never block by silence: a
+lone source with a priority above zero is passed on at any time, as long as no
+lock message said 'on'. -/
+theorem forward_of_unlimited_locks (locks : List (Int64 × Int64)) (cs : List Call)
+    (now : UInt64) (p t : Int64) (hp : 0 < p.toInt) (hlocks : ∀ pt ∈ locks, pt.2.toInt ≤ 0)
+    (hoff : ∀ (j : UInt32) (tl : UInt64), Call.lock j true tl ∉ cs) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderOf [(p, t)] locks))) 0 now) =
+      true := by
+  rw [forward_builderOf, run_forward_iff_history, muxNew_builderOf_cfg]
+  refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, by simp, by simp only; omega, ?_, ?_⟩
+  · intro j hj hg hact
+    rw [lastLockValue_false j cs hoff] at hact
+    simp only [List.getElem?_map, Option.map_eq_some_iff] at hg
+    obtain ⟨pt, hpt, rfl⟩ := hg
+    have := hlocks pt (List.mem_of_getElem? hpt)
+    have h0 : pt.2.toInt.toNat = 0 := Int.toNat_of_nonpos this
+    rcases hact with ⟨hact, -⟩ | hact
+    · exact absurd hact (by simp [h0])
+    · exact absurd hact (by simp)
+  · intro k hk hg hne
+    have : k = 0 := by
+      by_contra h
+      have : (0 : UInt32).toNat = 0 := rfl
+      simp only [List.map_cons, List.map_nil] at hg
+      have hlt := (List.getElem?_eq_some_iff.mp hg).1
+      simp at hlt
+      omega
+    exact absurd this (by simpa using hne)
+
 end ROSlean.Mux

@@ -11,6 +11,14 @@ namespace ROSlean.Mux
 
 open ROSleanCore.Mux ROSleanCore.FFI
 
+/-- The settings as the node hands them over: starting from an empty set
+(`builderNew`), one `builderAddInput` call per source and then one
+`builderAddLock` call per lock, each with the raw priority and the raw time
+limit in nanoseconds, in the order of the two lists. -/
+def builderOf (ins locks : List (Int64 × Int64)) : Builder :=
+  locks.foldl (fun b pt => builderAddLock b pt.1 pt.2)
+    (ins.foldl (fun b pt => builderAddInput b pt.1 pt.2) (builderNew ()))
+
 /-- One call of the C interface that changes a running mux, with its
 arguments: the two exported functions the node calls after it has built the
 mux. -/

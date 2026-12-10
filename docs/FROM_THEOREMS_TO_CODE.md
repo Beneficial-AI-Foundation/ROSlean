@@ -88,11 +88,16 @@ next, not only the last command.
 ### Link 3: the settings
 
 The configuration in link 2 is `Config.ofRaw b.inputs b.locks`: whatever the
-builder holds. `settings_keep_their_order` says the builder calls
-(`roslean_mux_builder_add_input`, `…_add_lock`) append the sources and locks
-in the order given, and `unreasonable_settings_made_harmless` says what
-`Config.ofRaw` does with out-of-range values. So the `cfg` of the main theorem
-is the list of sources and locks the node was launched with.
+builder holds. `settings_keep_their_order` says what that is for the node's
+set-up calls (`roslean_mux_builder_new`, then `roslean_mux_builder_add_input`
+per source and `…_add_lock` per lock): exactly the given sources and locks, in
+the order given, each with its time limit cut at 0 and its priority cut to
+0–255. The statement names no helper of the code, so a conversion that
+changed a priority or dropped a time limit would make it false.
+`unreasonable_settings_made_harmless` says what the running program does with
+values of zero or less. So the `cfg` of the main theorem is the list of
+sources and locks the node was launched with. The order in which the node
+hands them over (that of `list_parameters`) is fixed in C++ and is not proved.
 
 ## Collision monitor
 
