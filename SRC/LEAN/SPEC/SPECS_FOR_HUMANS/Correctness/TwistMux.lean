@@ -68,7 +68,11 @@ open ROSleanCore.Mux
 /-- PRIMARY SPEC: A lock blocks every source whose priority is below the
 lock's, in two cases: when the lock's latest message said 'on', however long
 ago that was; and when the lock has a time limit and has been silent for
-longer than that (so a lock whose sender has died blocks too). -/
+longer than that (so a lock whose sender has died blocks too). Priorities
+are those in use: a priority set above 255 counts as 255
+(settings_are_kept_as_given_within_limits). A lock set above 255 is a lock at
+255 and does not block a source set to 255 or more
+(out_of_range_settings_behavior (4)). -/
 def lock_blocks_weaker_sources : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -120,7 +124,10 @@ open ROSleanCore.Mux
 /-- PRIMARY SPEC: A command is not passed on while another source with a
 higher priority is still fresh, or while a source with the same priority that
 comes earlier in the list of sources (the set-up order, see
-settings_are_kept_as_given_within_limits) is still fresh. -/
+settings_are_kept_as_given_within_limits) is still fresh. Priorities are
+those in use: a priority set above 255 counts as 255 (the same spec). Two
+sources set to 255 or more count as having the same priority, and the later
+one in the list is not passed on while the earlier one is fresh. -/
 def stronger_fresh_source_wins : Prop :=
   (∀ (cfg : Config)
       (es : List Event)

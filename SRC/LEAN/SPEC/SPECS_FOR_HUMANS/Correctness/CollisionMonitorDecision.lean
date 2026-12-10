@@ -40,21 +40,38 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: The monitor's answer to a driving command follows one exact
-rule. It lets the command through unchanged exactly when the monitor is
-switched on, the command consists of ordinary numbers, the scan data is
-usable, and no zone demands a stop or a slowdown. It slows the command by a
-zone's factor exactly when, in the same situation, no stop zone is triggered
-and that zone is the triggered slowdown zone with the strongest slowdown (the
-earliest in the list if several tie). It limits the command by an approach
-zone's factor exactly when, in the same situation, no stop zone is triggered
-and that approach zone demands the smallest factor of all zones (the earliest
-in the list if several tie). It orders a stop on behalf of a zone
-exactly when that zone is the first triggered stop zone in the list. It orders
-a stop for unusable scan data exactly when the scanner check is on and there
-is no scan, the scan is too old, or the positions of its readings are missing.
-The one exception: an answer that amounts to zero speed is held back (nothing
-is sent) once zero speed has been called for continuously for longer than the
-configured stop-repeat time. -/
+rule. 'The situation' below is: the monitor is switched on, the command
+consists of ordinary numbers, and the scan data gives a list of obstacle
+points (also an empty one). (1) It lets the command through unchanged exactly
+when, in that situation, no stop zone is triggered and no zone demands a
+factor below 1. (2) It slows the command by a zone's factor exactly when, in
+that situation, no stop zone is triggered, that zone is a triggered slowdown
+zone whose factor is below 1, no zone of either kind (slowdown or approach)
+demands a smaller factor, and no earlier zone demands the same. (3) It limits
+the command by an approach zone's factor exactly when, in that situation, no
+stop zone is triggered, that approach zone demands that factor, the factor is
+below 1, no zone of either kind demands a smaller one, and no earlier zone
+demands the same. (4) It orders a stop on behalf of a zone exactly when, in
+that situation, that zone is the first triggered stop zone in the list. (5) It
+orders a stop for unusable scan data exactly when the monitor is switched on,
+the command consists of ordinary numbers, the scanner is enabled with a time
+limit above 0, and there is no scan, the scan is too old, or the command
+hands over no positions, or not exactly one for each reading of the stored
+scan. The one exception to all five: an answer that amounts to zero speed is
+held back (no speed decision is sent; a status message may still be:
+answer_for_one_command (3)) once zero speed has been called for continuously
+for longer than the configured stop-repeat time. Factors are compared as
+stored bit patterns, so 'smaller' and 'below 1' are about patterns: a
+negative factor, minus zero, infinity and 'not a number' count as above 1
+(what_the_zones_decide, below_one_means_from_zero_up_to_one). The zones are
+the zones as they are for this command: zones_tested_are_the_configured_zones.
+When the scan data gives a list of points:
+points_tested_are_the_scans_valid_readings. When a zone is triggered:
+zone_is_triggered_exactly_when. What a zone demands: what_a_zone_demands.
+'Ordinary numbers': ordinary_number_means_neither_infinite_nor_not_a_number.
+'Zero speed': zero_means_plus_or_minus_zero, and when it is called for:
+answer_for_one_command (6). The record of how long zero speed has been called
+for: answer_for_one_command (4). -/
 def answer_rule : Prop :=
   (∀ (cfg : Config)
       (st : State)

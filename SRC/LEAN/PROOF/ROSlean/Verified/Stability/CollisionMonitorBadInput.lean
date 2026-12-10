@@ -26,6 +26,11 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.bad_settings_are_never_accepted :
    @ROSlean.CollisionMonitor.zone_ok_iff,
    @ROSlean.CollisionMonitor.FFI.cmOk_of_source_only⟩
 
+theorem ROSlean.CollisionMonitor.FFI.Proved.settings_are_accepted_exactly_when :
+    ROSlean.CollisionMonitor.FFI.Spec.settings_are_accepted_exactly_when :=
+  ⟨@ROSlean.CollisionMonitor.FFI.fresh_settings_records,
+   @ROSlean.CollisionMonitor.FFI.accepted_exactly_when⟩
+
 theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
     ROSlean.CollisionMonitor.FFI.Spec.refused_settings_mean_stop :=
   ⟨@ROSlean.CollisionMonitor.FFI.cm_not_ok_after_requests,

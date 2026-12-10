@@ -28,8 +28,10 @@ then demands a stop, a *slowdown zone* a slowdown by its factor (a number from
 to how soon a collision is expected. This file is about input that is broken:
 laser readings that are not numbers, commands that are not numbers, settings
 that make no sense, and raw data of the wrong size. In each case the monitor
-ignores the broken part or falls back to stopping the robot; it never lets
-broken input loosen its decision.
+ignores the broken part or falls back to stopping the robot. One caveat, kept
+from the original: a laser reading that is not valid counts as free space, so
+a scan whose stated shortest or longest range is 'not a number' shows no
+obstacles at all (`what_a_valid_reading_is`).
 
 Link to the running program: `running_program_answers_as_described`.
 -/
@@ -107,6 +109,41 @@ def bad_settings_are_never_accepted : Prop :=
       (t : Nat)
       (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t),
     cmOk (cmNew (builderSetSource (builderNew u) enabled node hasOwn own)) = true)
+
+end ROSlean.CollisionMonitor.FFI.Spec
+
+namespace ROSlean.CollisionMonitor.FFI.Spec
+open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
+
+/-- PRIMARY SPEC: Settings are accepted exactly when nothing on record speaks
+against them and every zone passes the zone checks. The settings under
+construction keep four records and a mark per zone (the fields sourceErr,
+stopPubBad, sourceSet and stray of Builder, and the number stored with each
+zone, in CODE/ROSleanCore/CollisionMonitorFFI.lean). Proved: (1) fresh
+settings have no zones, no refused scanner time limit on record, no refused
+stop-repeat time limit on record, no corner given to no polygon on record,
+and the record that the scanner has not been set; (2) a monitor created from
+any settings counts as acceptable exactly when no scanner time limit is on
+record as refused, no stop-repeat time limit is on record as refused, the
+scanner is on record as set, no corner is on record as given to no polygon,
+and every zone is unmarked and passes the zone checks. What the zone checks
+are: bad_settings_are_never_accepted (6). That a request with accepted values
+leaves the four records as they are, except that a scanner request records
+that the scanner was set, and that it adds its zone unmarked:
+settings_are_recorded_as_given (2), (3), (4), (6), (7), (8). That every
+request with a refused value, and a corner given to no polygon, ends in
+refusal: bad_settings_are_never_accepted (1), (2). That a polygon with a
+refused corner is marked: the same spec (5). Otherwise read from the code,
+not proved: which record or mark such a request sets. -/
+def settings_are_accepted_exactly_when : Prop :=
+  (∀ (u : Unit),
+    (builderNew u).zones = [] ∧ (builderNew u).sourceErr = 0 ∧
+      (builderNew u).stopPubBad = false ∧ (builderNew u).sourceSet = false ∧
+      (builderNew u).stray = false) ∧
+  (∀ (b : Builder),
+    cmOk (cmNew b) = true ↔
+      b.sourceErr = 0 ∧ b.stopPubBad = false ∧ b.sourceSet = true ∧ b.stray = false ∧
+        ∀ ze ∈ b.zones, ze.2 = 0 ∧ ze.1.ok = true)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 

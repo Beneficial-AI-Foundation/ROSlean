@@ -4,8 +4,8 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 60 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 201 in all). 51 of them
+* A **primary spec** is one of the 62 specs in `SPECS_FOR_HUMANS`; several of them
+  merge closely related statements (their *parts*, 204 in all). 53 of them
   are used by no other spec.
 * 9 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Seven are single-step
@@ -31,6 +31,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 * **`bad_settings_are_never_accepted`** (parts: `CollisionMonitor.FFI.not_ok_of_refused_call`, `CollisionMonitor.FFI.not_ok_of_stray_vertex`, `CollisionMonitor.FFI.not_ok_without_set_source`, `CollisionMonitor.FFI.not_ok_of_entry`, `CollisionMonitor.FFI.foldl_addVertex_refused`, `CollisionMonitor.zone_ok_iff`, `CollisionMonitor.FFI.cmOk_of_source_only`)
   → `CollisionMonitor.FFI.cmOk_iff`, `CollisionMonitor.FFI.exec_marked_mono`, `CollisionMonitor.FFI.exec_marked_of_refused`, `CollisionMonitor.FFI.not_ok_of_marked`, `CollisionMonitor.shape_ok_iff`
+* **`settings_are_accepted_exactly_when`** (parts: `CollisionMonitor.FFI.fresh_settings_records`, `CollisionMonitor.FFI.accepted_exactly_when`)
+  → `CollisionMonitor.FFI.cmOk_iff`
 * **`refused_settings_mean_stop`** (parts: `CollisionMonitor.FFI.cm_not_ok_after_requests`, `CollisionMonitor.FFI.cm_not_ok_noClock_after_requests`)
   → **`after_the_clock_returns`**, `CollisionMonitor.FFI.apply_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.noClock_keeps`, `CollisionMonitor.step_phase`
 * **`which_values_are_refused`** (parts: `CollisionMonitor.FFI.vertexOfRaw_eq_none_iff`, `CollisionMonitor.Convert.radiusMm_eq_none_iff`, `CollisionMonitor.Convert.timeoutNs_isSome_iff`, `CollisionMonitor.Convert.sourceTimeoutNs_eq_none_iff`, `CollisionMonitor.Convert.minPointsOfRaw_eq_some_iff`)
@@ -159,6 +161,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.magVal_one`, `CollisionMonitor.magVal_strictMono`
 * **`ordinary_number_means_neither_infinite_nor_not_a_number`** (parts: `CollisionMonitor.finite_iff`, `CollisionMonitor.Convert.mant_shift_eq_magVal`)
   → `CollisionMonitor.isFinite_iff`
+* **`one_is_read_as_1000_mm_and_1000000000_ns`** (`CollisionMonitor.FFI.one_is_read_at_scale`)
+  → *(no other spec)*
 
 ### Correctness / CollisionMonitorRunningProgram
 

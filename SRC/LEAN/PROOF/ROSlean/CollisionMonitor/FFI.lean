@@ -350,6 +350,35 @@ theorem cmOk_iff (b : Builder) :
         ∀ ze ∈ b.zones, ze.2 = 0 ∧ ze.1.ok = true := by
   rw [← error_eq_zero_iff]; simp [cmOk, cmNew]
 
+/-- **Accepted exactly when.** `cmOk_iff` under a name of its own, for the
+primary spec `settings_are_accepted_exactly_when` (one wrapper per library
+theorem: `cmOk_iff` is a secondary spec and is used by other proofs). -/
+theorem accepted_exactly_when (b : Builder) :
+    cmOk (cmNew b) = true ↔
+      b.sourceErr = 0 ∧ b.stopPubBad = false ∧ b.sourceSet = true ∧ b.stray = false ∧
+        ∀ ze ∈ b.zones, ze.2 = 0 ∧ ze.1.ok = true :=
+  cmOk_iff b
+
+/-- **Fresh settings** have no zones and nothing on record: no refused
+time limit, no vertex given to no polygon, and the source not set. -/
+theorem fresh_settings_records (u : Unit) :
+    (builderNew u).zones = [] ∧ (builderNew u).sourceErr = 0 ∧
+      (builderNew u).stopPubBad = false ∧ (builderNew u).sourceSet = false ∧
+      (builderNew u).stray = false :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- **The scale of stored numbers, at one value.** The patterns of 1 and -1
+are read as 1000 mm and -1000 mm by the three conversions of positions, the
+pattern of 1 as a radius of 1001 mm and as a time limit of 1000000000 ns.
+By evaluation in the kernel. -/
+theorem one_is_read_at_scale :
+    vertexOfRaw 0x3F800000 0xBF800000 = some ⟨1000, -1000⟩ ∧
+      scanPointMm (0x3FF0000000000000, 0xBFF0000000000000) = ⟨1000, -1000⟩ ∧
+      vertexPointMm (0x3FF0000000000000, 0xBFF0000000000000) = ⟨1000, -1000⟩ ∧
+      radiusMm 0x3FF0000000000000 = some 1001 ∧
+      timeoutNs 0x3FF0000000000000 = some 1000000000 := by
+  decide +kernel
+
 /-- A monitor that is ok has a configuration that satisfies `Config.ok`: the
 hypothesis of the geometric facts of `Geometry.lean` (a saturated point is in
 no zone). -/

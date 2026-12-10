@@ -9,6 +9,8 @@ digraph specs {
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.exec_marked_of_refused";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.FFI.not_ok_of_marked";
   "bad_settings_are_never_accepted" -> "CollisionMonitor.shape_ok_iff";
+  "settings_are_accepted_exactly_when" [style=filled, fillcolor=lightyellow];
+  "settings_are_accepted_exactly_when" -> "CollisionMonitor.FFI.cmOk_iff";
   "refused_settings_mean_stop" [style=filled, fillcolor=lightyellow];
   "refused_settings_mean_stop" -> "CollisionMonitor.FFI.apply_of_ok";
   "refused_settings_mean_stop" -> "CollisionMonitor.FFI.cmOnCmdFast_eq";
@@ -267,6 +269,7 @@ digraph specs {
   "below_one_means_from_zero_up_to_one" -> "CollisionMonitor.magVal_strictMono";
   "ordinary_number_means_neither_infinite_nor_not_a_number" [style=filled, fillcolor=lightyellow];
   "ordinary_number_means_neither_infinite_nor_not_a_number" -> "CollisionMonitor.isFinite_iff";
+  "one_is_read_as_1000_mm_and_1000000000_ns" [style=filled, fillcolor=lightyellow];
   "running_program_answers_as_described" [style=filled, fillcolor=lightyellow];
   "running_program_answers_as_described" -> "CollisionMonitor.FFI.applyNoClock_of_ok";
   "running_program_answers_as_described" -> "CollisionMonitor.FFI.cmOnCmdFast_eq";
