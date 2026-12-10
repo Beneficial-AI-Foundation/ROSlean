@@ -163,9 +163,14 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: An approach zone whose shape is supplied while running (for
 example the robot's outline) and has not been supplied yet is never named as
-the zone behind an approach slowdown, whatever its estimate. -/
+the zone behind an approach limit, whatever its estimate. Proved, in any
+situation in which no shape is stored for the zone: (1) the decision the
+zones and the scan call for is not an approach limit naming it; (2) for any
+event, no speed decision that is sent and no status report names it as an
+approach zone. That it is named in no stop and no slowdown either, and for
+how long no shape is stored: zone_without_shape_never_acts. -/
 def approach_zone_without_shape_never_acts : Prop :=
-  ∀ (cfg : Config)
+  (∀ (cfg : Config)
       (st : State)
       (now : Nat)
       (scanPts : Option (List Coords))
@@ -177,6 +182,16 @@ def approach_zone_without_shape_never_acts : Prop :=
       (ht : z0.shape = .topic)
       (hn : st.shapes.getD k none = none)
       (r : Nat),
-    evaluate cfg st now scanPts zoneVerts claims ≠ .approach k r
+    evaluate cfg st now scanPts zoneVerts claims ≠ .approach k r) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (e : Event)
+      (k : Nat)
+      (z0 : Zone)
+      (h0 : cfg.zones[k]? = some z0)
+      (ht : z0.shape = .topic)
+      (hn : st.shapes.getD k none = none),
+    (∀ r, (step cfg st e).2.velocity ≠ some (.approach k r)) ∧
+      (step cfg st e).2.report ≠ some (.approach k))
 
 end ROSlean.CollisionMonitor.Spec

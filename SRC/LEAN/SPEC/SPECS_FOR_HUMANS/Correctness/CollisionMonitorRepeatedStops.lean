@@ -56,14 +56,19 @@ and its time is more than the stop-repeat time after the first command's:
 then nothing is sent; (2) for one command in any situation: up to and
 including the stop-repeat time after the recorded start of the zeros, the
 answer is sent; (3) with no zero on record, the answer is sent, so the first
-zero always is. 'No zero on record' is what the monitor remembers: zero speed
-was not called for by the command handled last, or no command was handled
-since the monitor was switched on (answer_for_one_command (4),
-silent_unless_switched_on (6)). 'Handled' means the monitor is switched on
-and the command consists of ordinary numbers. All of this is for commands
-that arrive with a clock reading. One without is always answered with a stop,
-and the record starts anew after it: no_clock_means_stop,
-after_the_clock_returns. -/
+zero always is. 'No zero on record' is a note in the monitor's memory. It is
+not proved here as one statement, but follows from three: the note is absent
+at start-up (settings_are_recorded_as_given (11)), every handled command sets
+it to whether zero speed was called for (answer_for_one_command (4)), and
+switching off removes it (silent_unless_switched_on (6)). When zero speed is
+called for: answer_for_one_command (6). 'Handled' means the monitor is
+switched on and the command consists of ordinary numbers
+(ordinary_number_means_neither_infinite_nor_not_a_number). All of this is
+for commands that arrive with a clock reading. One without is answered with a
+stop if it is handled, and the record starts anew after it:
+no_clock_means_stop, after_the_clock_returns. Read from the code, not
+proved: a run of events is the program's run, which handles the events one
+after the other. -/
 def zero_speed_is_repeated_for_the_stop_repeat_time : Prop :=
   (∀ (cfg : Config)
       (st : State)

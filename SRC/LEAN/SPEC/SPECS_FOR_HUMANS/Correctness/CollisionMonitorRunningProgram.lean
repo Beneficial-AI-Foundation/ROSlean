@@ -168,24 +168,41 @@ namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
 /-- PRIMARY SPEC: After a zone-shape request, the program reports truthfully
-whether it was accepted. If it was, exactly that zone's shape was replaced and
-nothing else changed, and the 'unusable shape' flag is raised exactly when the
-zone was marked unusable. If it was not, nothing changed. -/
+whether it was accepted. Proved: (1) 'accepted' is reported exactly when the
+settings were accepted and the message is one the description accepts
+(shape_message_changes_only_its_own_zone (2) says which those are); (2) if
+it is reported, exactly that zone's stored shape was replaced, nothing is
+sent, and nothing else of the monitor changed: not the settings, not whether
+they were accepted, not the error codes, not any other part of what it
+remembers; (3) if it is not reported, nothing changed except that nothing is
+pending to be sent and 'not accepted' is recorded; (4) after an accepted
+request for an existing zone, the 'unusable shape' flag is raised exactly
+when the zone was marked unusable. Read from the code, not proved: the data
+of the request is read as request_data_is_read_as_written says (vertsOfRaw);
+a zone number is used as it is (zone.toNat). -/
 def shape_request_reports_what_happened : Prop :=
+  (∀ (m : Monitor)
+      (zone : UInt32)
+      (foreign hasVerts : UInt8)
+      (verts : ByteArray),
+    cmShapeAccepted (cmOnShape m zone foreign hasVerts verts) = true ↔
+      m.ok = true ∧ ∃ sh, acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts)
+        (foreign != 0) = some sh) ∧
   (∀ (m : Monitor)
       (zone : UInt32)
       (foreign hasVerts : UInt8)
       (verts : ByteArray)
       (h : cmShapeAccepted (cmOnShape m zone foreign hasVerts verts) = true),
     ∃ sh, acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) = some sh ∧
-      (cmOnShape m zone foreign hasVerts verts).st =
-        { m.st with shapes := m.st.shapes.set zone.toNat (some sh) }) ∧
+      cmOnShape m zone foreign hasVerts verts =
+        { m with st := { m.st with shapes := m.st.shapes.set zone.toNat (some sh) },
+                 out := .silent, accepted := true }) ∧
   (∀ (m : Monitor)
       (zone : UInt32)
       (foreign hasVerts : UInt8)
       (verts : ByteArray)
       (h : cmShapeAccepted (cmOnShape m zone foreign hasVerts verts) = false),
-    (cmOnShape m zone foreign hasVerts verts).st = m.st) ∧
+    cmOnShape m zone foreign hasVerts verts = { m with out := .silent, accepted := false }) ∧
   (∀ (m : Monitor)
       (zone : UInt32)
       (foreign hasVerts : UInt8)

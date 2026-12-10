@@ -71,7 +71,7 @@ zone is triggered when enough of the scan's obstacle points lie inside it.
 | `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
 | `what_a_zone_demands` | A stop zone demands no factor. A slowdown zone demands its configured factor if it is triggered, nothing if not. An approach zone that is switched on and has a shape demands 0 if it is triggered, otherwise its estimate if that is at most 1, and 0 if not; switched off or without a shape it demands nothing. |
 | `zones_tested_are_the_configured_zones` | The zones a command is tested against are the configured ones, in order, each with its configured switch. An approach zone carries the estimate handed over with the command (0 if none). A zone with a configured shape keeps it; a zone fed by a topic has its stored polygon (refreshed for this command if the zone is switched on) or no shape if none is stored, and its set number counts as 0 if the stored shape is marked unusable. |
-| `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, and when a status report is sent. |
+| `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, when a status report is sent, when a command is acknowledged, what the decision is, and what the command leaves in memory. |
 | `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. Any stop that is called for is sent, except under the stop-repeat exception. |
 | `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
 | `slowdown_is_strong_enough_for_one_command` | If a zone demands a factor below 1, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
@@ -190,7 +190,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 58 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 58 specs cover
-  182 theorems.
+  188 theorems.
 
 ## How the theorems reach the code
 

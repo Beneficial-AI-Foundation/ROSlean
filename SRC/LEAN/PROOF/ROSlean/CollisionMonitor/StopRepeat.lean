@@ -250,4 +250,41 @@ theorem state_filter_validBeam (cfg : Config) (st : State) (now : Nat) (v : Twis
   · rw [step_cmd_of_not_active _ _ _ _ _ _ _ (by exact hp),
       step_cmd_of_not_active _ _ _ _ _ _ _ (by exact hp)]
 
+/-- **The decision the zones and the scan call for**: the stop for unusable
+scan data if the scan gives no list of points, and otherwise the zones'
+decision for those points. -/
+theorem decision_called_for (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) :
+    evaluate cfg st now scanPts zoneVerts claims =
+      match sourcePoints cfg st now scanPts with
+      | none => .stopSource
+      | some pts => zonesAction (liveConfig cfg st zoneVerts claims) pts := rfl
+
+/-- **A command is acknowledged exactly when it is handled**: the output is
+other than `silent` iff the monitor is active and the command is finite. -/
+theorem command_acknowledged (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
+    (claims : List Nat) :
+    (step cfg st (.cmd now v scanPts zoneVerts claims)).2 ≠ .silent ↔
+      st.phase = .active ∧ v.finite = true := by
+  constructor
+  · intro h
+    obtain ⟨_, _, _, _, _, he, hp, hf⟩ := (processed_iff cfg st _).mp h
+    cases he
+    exact ⟨hp, hf⟩
+  · rintro ⟨hp, hf⟩
+    rw [step_cmd _ _ _ _ _ _ _ hp hf]
+    intro h
+    cases h
+
+/-- **Whatever is sent is for a handled command**: an output other than
+`silent` in a run belongs to a finite command that arrived while the monitor
+was active (`run_processed`, restated). -/
+theorem sent_only_when_switched_on (cfg : Config) (st : State) (es : List Event) (n : Nat)
+    (o : Output) (h : (run cfg st es).2[n]? = some o) (ho : o ≠ .silent) :
+    ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
+      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true :=
+  run_processed cfg st es n o h ho
+
 end ROSlean.CollisionMonitor

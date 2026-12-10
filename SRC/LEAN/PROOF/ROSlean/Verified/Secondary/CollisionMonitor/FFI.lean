@@ -46,10 +46,6 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.apply_of_ok :
     ROSlean.CollisionMonitor.FFI.Spec.apply_of_ok :=
   @ROSlean.CollisionMonitor.FFI.apply_of_ok
 
-theorem ROSlean.CollisionMonitor.FFI.Proved.apply_st_of_not_ok :
-    ROSlean.CollisionMonitor.FFI.Spec.apply_st_of_not_ok :=
-  @ROSlean.CollisionMonitor.FFI.apply_st_of_not_ok
-
 theorem ROSlean.CollisionMonitor.FFI.Proved.cmShapeAccepted_iff :
     ROSlean.CollisionMonitor.FFI.Spec.cmShapeAccepted_iff :=
   @ROSlean.CollisionMonitor.FFI.cmShapeAccepted_iff

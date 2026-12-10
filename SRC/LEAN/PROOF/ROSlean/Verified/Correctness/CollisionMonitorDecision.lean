@@ -44,7 +44,9 @@ theorem ROSlean.CollisionMonitor.Proved.answer_for_one_command :
    @ROSlean.CollisionMonitor.handled_command_state,
    @ROSlean.CollisionMonitor.moved_shapes,
    @ROSlean.CollisionMonitor.zero_speed_called_for,
-   @ROSlean.CollisionMonitor.status_of_decision⟩
+   @ROSlean.CollisionMonitor.status_of_decision,
+   @ROSlean.CollisionMonitor.decision_called_for,
+   @ROSlean.CollisionMonitor.command_acknowledged⟩
 
 theorem ROSlean.CollisionMonitor.Proved.stop_for_one_command :
     ROSlean.CollisionMonitor.Spec.stop_for_one_command :=

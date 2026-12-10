@@ -91,35 +91,11 @@ def step_no_shape : Prop :=
       (he : ∀ verts foreign, e ≠ .shape k verts foreign),
     (step cfg st e).1.shapes.getD k none = none
 
-/-- SECONDARY SPEC. **No shape, over a run.** From a state that holds no shape
-for zone `k`, over events none of which is a shape message for zone `k`, the
-state still holds none. (An accepted shape message for zone `k` is the only
-way to give it one; a cleanup is the only way to take it away.) -/
-def run_no_shape : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (es : List Event)
-      (k : Nat)
-      (hn : st.shapes.getD k none = none)
-      (he : ∀ e ∈ es, ∀ verts foreign, e ≠ .shape k verts foreign),
-    (run cfg st es).1.shapes.getD k none = none
-
 /-- SECONDARY SPEC. A reachable unconfigured state holds no shape: at start-
 up, and after every cleanup that took effect. -/
 def no_shape_of_unconfigured : Prop :=
   ∀ (cfg : Config) (st : State) (k : Nat) (hinv : Inv cfg st) (hp : st.phase = .unconfigured),
  st.shapes.getD k none = none
-
-/-- SECONDARY SPEC. The mark of an unusable message for zone `k` is neither
-set nor removed by events among which there is no polygon message for zone `k`
-and no cleanup. -/
-def run_keeps_unusable : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (es : List Event)
-      (k : Nat)
-      (he : ∀ e ∈ es, (∀ verts foreign, e ≠ .shape k verts foreign) ∧ e ≠ .cleanup),
-    shapeUnusable (run cfg st es).1.shapes k = shapeUnusable st.shapes k
 
 /-- SECONDARY SPEC. A processed command for which zero is demanded, after
 a command for which it was not, starts a period of zero: it is published, and

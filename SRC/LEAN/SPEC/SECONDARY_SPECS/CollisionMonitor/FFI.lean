@@ -106,16 +106,6 @@ def apply_of_ok : Prop :=
   ∀ (m : Monitor) (e : Event) (h : m.ok = true),
     (m.apply e).st = (step m.cfg m.st e).1 ∧ (m.apply e).out = (step m.cfg m.st e).2
 
-/-- SECONDARY SPEC. A monitor that is not ok keeps its state under scans,
-shape messages and commands. -/
-def apply_st_of_not_ok : Prop :=
-  ∀ (m : Monitor)
-      (e : Event)
-      (h : m.ok = false)
-      (he : (∃ now s, e = .scan now s) ∨ (∃ k verts foreign, e = .shape k verts foreign) ∨
-      ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims),
-    (m.apply e).st = m.st
-
 /-- SECONDARY SPEC. **What "accepted" means.** The query after a shape call
 returns true iff the monitor is ok and the model accepts the message
 (`acceptShape`; characterised by `acceptShape_eq_some_iff`). -/

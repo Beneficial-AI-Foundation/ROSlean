@@ -22,7 +22,7 @@ theorem ROSlean.CollisionMonitor.Proved.scan_changes_only_the_stored_scan :
     ROSlean.CollisionMonitor.Spec.scan_changes_only_the_stored_scan :=
   @ROSlean.CollisionMonitor.step_scan
 
-theorem ROSlean.CollisionMonitor.Proved.with_the_check_off_scan_data_never_causes_a_stop :
-    ROSlean.CollisionMonitor.Spec.with_the_check_off_scan_data_never_causes_a_stop :=
+theorem ROSlean.CollisionMonitor.Proved.with_the_check_off_unusable_scan_data_never_causes_a_stop :
+    ROSlean.CollisionMonitor.Spec.with_the_check_off_unusable_scan_data_never_causes_a_stop :=
   ⟨@ROSlean.CollisionMonitor.evaluate_ne_stopSource_of_off,
    @ROSlean.CollisionMonitor.no_points_when_limit_zero⟩

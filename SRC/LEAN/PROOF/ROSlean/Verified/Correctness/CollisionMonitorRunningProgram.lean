@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram
+import PROOF.ROSlean.CollisionMonitor.Shapes
 import PROOF.ROSlean.CollisionMonitor.Fast
 import PROOF.ROSlean.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.Requests
@@ -26,8 +27,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.request_data_is_read_as_written :
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.shape_request_reports_what_happened :
     ROSlean.CollisionMonitor.FFI.Spec.shape_request_reports_what_happened :=
-  ⟨@ROSlean.CollisionMonitor.FFI.cmOnShape_st_of_accepted,
-   @ROSlean.CollisionMonitor.FFI.cmOnShape_st_of_refused,
+  ⟨@ROSlean.CollisionMonitor.FFI.shape_request_accepted_iff,
+   @ROSlean.CollisionMonitor.FFI.cmOnShape_of_accepted,
+   @ROSlean.CollisionMonitor.FFI.cmOnShape_of_refused,
    @ROSlean.CollisionMonitor.FFI.cmShapeUnusable_after⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.settings_are_recorded_as_given :

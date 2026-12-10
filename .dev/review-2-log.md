@@ -1351,3 +1351,102 @@ to `evaluate` yet (group 10).
   messages before the command, not other commands or stage requests (after
   another command it is no longer the first).
 
+
+### Independent review of the group 8 fix
+
+A fresh agent reviewed the six specs of group 8 from a snapshot without
+`.dev/` and without the review. No false or empty conjunct; 16 mutants, 14
+killed, 2 survived. Nine findings, all judged valid.
+
+| # | Finding | Judgement | What was done |
+|---|---|---|---|
+| G8-1 | No primary spec says what `evaluate` is; a mutant that changes the decision only when the velocity is withheld keeps every spec but reports a different status | valid | `answer_for_one_command` (8): `evaluate` written out (`sourcePoints`, then `zonesAction` of the live zones). New library theorem `decision_called_for` (holds by definition). |
+| G8-2 | Nothing says a handled command is acknowledged (`answer none none` against `silent`); the node publishes zone outlines on that difference | valid | `answer_for_one_command` (9): the output is other than `silent` exactly when the command is handled (`command_acknowledged`). |
+| G8-3 | `faulty_readings_are_ignored`: "so no later answer changes either" has no conjunct and is false as read | valid | Sentence removed; the docstring says a later command is covered by (1) again, with its positions thinned out the same way. |
+| G8-4 | The name `with_the_check_off_scan_data_never_causes_a_stop` says more than the Lean (zones still stop on scan data) | valid | Renamed to `with_the_check_off_unusable_scan_data_never_causes_a_stop`; docstring says a zone can still order a stop, that the zones' decision for no points can be a stop, and points to the spec for the disabled scanner. |
+| G8-5 | Program functions without a spec, pointer or disclosure (`evaluate`, `zonesAction`, `liveConfig`, `run`, `Output.velocity`/`report`, `sourcePoints`, `Twist.finite`, `State.init`, `ScanOrShape`, `NoScanPoints`, `Scan.fits`, `Scan.validBeam`, `Scan.points`, `scanPointMm`, `nextPhase`) | valid | Pointers added in all six docstrings; `run`, `zonesAction`, `Output.velocity`/`report`, `Scan.fits`, `Scan.points` disclosed as read from the code. Open: no primary spec states that the stage after a run is `phaseAfter` of its events (see below). |
+| G8-6 | `faulty_readings_are_ignored` omits two hypotheses in English (one position per reading; same estimates) | valid | Docstring rewritten with numbered parts and both conditions; says the estimates come from the surrounding program and are not covered. |
+| G8-7 | `silent_unless_switched_on` (1), (2) speak of requests, the English of successful switches; the headline is not a conjunct | valid | English says "request"; new part (7): anything sent or acknowledged in a run is for a command of ordinary numbers that arrived while switched on (`sent_only_when_switched_on`, restating `run_processed`). |
+| G8-8 | `answer_for_one_command` (4)/(5) wording ("moved", "usable", "one per zone") | valid | Reworded: refreshed if the scan gives a list of points (also an empty one); the refreshed list has as many entries as before. |
+| G8-9 | Glosses without a conjunct ("right after switching on any status…", "no zero on record", "always answered with a stop") | valid | First one replaced by a pointer to `first_command_after_switching_on_is_answered` (3); the second is now said to follow from three named statements and not to be proved as one; "if it is handled" added. |
+
+**Counts after these fixes** are given with group 9 below (same commit).
+
+**For the user to confirm.**
+
+- The rename in G8-4. The old name appears in `review-2-ROSlean.md` and in
+  `.dev/issues/primary-specs-pruning.md`, which were left as they are.
+- Open from G8-5: `phaseAfter` (SPEC/DEFS) is used in hypotheses of three
+  specs and named with its file, but no primary spec states
+  `(run cfg (State.init cfg) es).1.phase = phaseAfter .unconfigured es`.
+  Recommended: add it as a part of `silent_unless_switched_on` if the
+  library has it (not done yet).
+
+## Group 9: shapes that arrive as messages
+
+**Gaps (from the review).** `shape_message_changes_only_its_own_zone` did not
+say when a message is accepted or what is stored. `unusable_shape_means_stop`
+and `zone_without_shape_never_acts` excluded every shape message for the
+zone in the events that follow, although an ignored message changes nothing.
+`zone_without_shape_never_acts` did not cover the approach limit or the
+reports. `shape_request_reports_what_happened` spoke only of the remembered
+state, not of the rest of the monitor.
+
+**What changed.**
+
+- New library file `PROOF/ROSlean/CollisionMonitor/Shapes.lean`:
+  `shape_message_step`, `shape_message_accepted_iff`, `shapeless_zone_output`,
+  `run_shapeless_zone`, `run_stop_after_unusable'` (with their step and run
+  lemmas), `approach_decision_without_shape`,
+  `approach_never_named_without_shape`, `shape_request_accepted_iff`,
+  `cmOnShape_of_accepted`, `cmOnShape_of_refused`.
+- `shape_message_changes_only_its_own_zone`: 4 → 5 parts. (1) the step for a
+  shape message, accepted or not; (2) exactly when a message is accepted and
+  what is stored (rounded corners with the frame note, or the mark
+  'unusable' past 999997 mm).
+- `unusable_shape_means_stop`: part (1) now allows, after the marking
+  message, messages for the zone that are not accepted and clean-up requests
+  that do not take effect.
+- `zone_without_shape_never_acts`: messages that are not accepted are
+  allowed; the conclusion also covers the approach limit and the three
+  reports.
+- `approach_zone_without_shape_never_acts`: 1 → 2 parts (no velocity sent
+  and no report names the zone as an approach zone, for any event).
+- `shape_request_reports_what_happened`: 3 → 4 parts. (1) when 'accepted' is
+  reported; (2), (3) the whole monitor after the request as one equation.
+
+**Conjuncts replaced, and what they were for.** `step_shape_changes` (a
+message that changes anything is accepted and changes only the shapes):
+implied by the new (1). `run_stop_after_unusable` and
+`run_output_of_no_shape`: the special cases with no message for the zone at
+all. `cmOnShape_st_of_accepted`, `cmOnShape_st_of_refused` (the state after
+the request): implied by the equations on the whole monitor. All stay in the
+library.
+
+**Secondary specs removed** (flagged as unused by the spec graph; the
+theorems stay in the library): `apply_st_of_not_ok`, `run_keeps_unusable`,
+`run_no_shape`.
+
+**Counts.** 58 primary specs (9 promoted), 188 parts, 177 secondary specs
+(with the group 8 review fixes: `answer_for_one_command` 7 → 9,
+`silent_unless_switched_on` 6 → 7).
+
+**Program functions left in the changed statements, and where each is
+stated.** `step` on a shape message: (1) of
+`shape_message_changes_only_its_own_zone`. `acceptShape`: (2) there.
+`vertexPointMm`: `rounding_errors_are_small_and_cautious` (5) to (7).
+`zonesAction`, `triggered`, `demand` in (5): `zonesAction` disclosed (group
+10); the other two in `zone_is_triggered_exactly_when`, `what_a_zone_demands`.
+`cmOnShape`, `cmShapeAccepted`: `shape_request_reports_what_happened` (1) to
+(3). `vertsOfRaw`: `request_data_is_read_as_written`. `run`, `phaseAfter`:
+disclosed.
+
+**For the user to confirm.**
+
+- "Positions handed over" is `verts = some vs`; that the node hands over
+  none when the message cannot be placed in the robot's frame is the C++
+  shim's doing and is only disclosed (group 12).
+- In `unusable_shape_means_stop` the condition on later events is stated per
+  position in the run ("no message for the zone is accepted there"), which
+  is exact but refers to the situation at that position; the simpler old
+  wording ("no message for that zone at all") was stronger than needed.

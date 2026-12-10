@@ -194,13 +194,30 @@ A laser scan is a list of distance readings. Some may be faulty.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A faulty laser reading never changes a decision. Only valid
-readings become obstacle points, each at the position handed over for it, so
-there are never more points than valid readings, and a scan with no valid
-reading has no points at all. Deleting the faulty readings from a scan,
-together with their positions, leaves the monitor's answer to a command
-exactly the same, and also everything it remembers afterwards apart from the
-stored scan itself, so no later answer changes either. -/
+/-- PRIMARY SPEC: A laser reading that is not valid never changes the answer
+to a command. 'Not valid' covers a faulty reading and one outside the
+scanner's stated range: what_a_valid_reading_is. Proved: (1) for a command
+that hands over one position per reading of the stored scan, deleting the
+readings that are not valid from the scan, together with their positions,
+leaves the monitor's answer exactly the same, the zone shapes handed over and
+the approach estimates being the same; (2) under the same conditions it also
+leaves everything the monitor remembers afterwards the same, apart from the
+stored scan itself; (3) deleting one reading that is not valid, with its
+position, leaves the obstacle points the same; (4) the obstacle points of a
+scan are exactly the positions handed over for its valid readings, each
+rounded to whole millimetres; (5) so there are never more points than valid
+readings; (6) with one position per reading, a scan has no points exactly
+when it has no valid reading. A later command sees the stored scan, so after
+(2) its answer is the same only if its positions are thinned out in the same
+way; that is (1) again, not a separate statement. How far rounding moves a
+point: rounding_errors_are_small_and_cautious. When the obstacle points of
+the stored scan are the ones tested: points_tested_are_the_scans_valid_readings.
+The approach estimates are worked out from the scan by the surrounding
+program; that they do not depend on readings that are not valid is not
+covered here. Read from the code, not proved: 'one position per reading' is
+the program's Scan.fits; 'the obstacle points of a scan' is its Scan.points,
+of which (4) says what is in it and (3) and (5) what order and number allow;
+rounding is scanPointMm. -/
 def faulty_readings_are_ignored : Prop :=
   (∀ (cfg : Config)
       (st : State)

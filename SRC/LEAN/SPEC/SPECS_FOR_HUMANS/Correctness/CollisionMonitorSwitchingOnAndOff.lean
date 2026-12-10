@@ -43,18 +43,25 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: The monitor sends nothing at all unless it is switched on.
-Proved: (1) nothing is sent before it is first switched on, (2) nothing
-between being switched off and being switched on again, and (3) nothing ever
-again after it has been shut down; (4) from any situation in which it is not
-switched on, it stays so and sends nothing until a switch-on request comes;
-(5) after shut-down no event changes anything any more; (6) what the five
-stage requests do, in any situation: 'set up' takes the monitor from not set
-up to set up, 'switch on' from set up to switched on, 'switch off' from
-switched on back to set up, forgetting that zeros were being repeated and
-setting the remembered status back to 'normal'; 'clean up' from set up back
-to not set up, discarding the stored scan and every received shape; 'shut
-down' ends it from any stage; a request that does not fit the current stage
-changes nothing, and nothing is sent for any of them. -/
+Proved, for any run of events: (1) from start-up, nothing is sent before the
+first switch-on request, (2) nothing between a switch-off request and the
+next switch-on request, and (3) nothing ever again after a shut-down request;
+(4) from any situation in which it is not switched on, it stays so and sends
+nothing until a switch-on request comes; (5) after shut-down no event changes
+anything any more; (6) what the five stage requests do, in any situation:
+'set up' takes the monitor from not set up to set up, 'switch on' from set up
+to switched on, 'switch off' from switched on back to set up, forgetting that
+zeros were being repeated and setting the remembered status back to 'normal';
+'clean up' from set up back to not set up, discarding the stored scan and
+every received shape; 'shut down' ends it from any stage; a request that does
+not fit the current stage changes nothing, and nothing is sent for any of
+them; (7) the headline itself: whenever anything is sent or acknowledged in a
+run, it is for a driving command of ordinary numbers that arrived while the
+monitor was switched on. The start-up situation in (1):
+settings_are_recorded_as_given (11). What such a command gets:
+answer_for_one_command. Read from the code, not proved: a run of events is
+the program's run, which handles the events one after the other, each from
+the situation the one before left. -/
 def silent_unless_switched_on : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -104,7 +111,16 @@ def silent_unless_switched_on : Prop :=
             { st with phase := .unconfigured, scan := none,
                       shapes := st.shapes.map (fun _ => none) }
           else st, .silent) ∧
-      step cfg st .shutdown = ({ st with phase := .finalized }, .silent))
+      step cfg st .shutdown = ({ st with phase := .finalized }, .silent)) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (es : List Event)
+      (n : Nat)
+      (o : Output)
+      (h : (run cfg st es).2[n]? = some o)
+      (ho : o ≠ .silent),
+    ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
+      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true)
 
 end ROSlean.CollisionMonitor.Spec
 
@@ -123,9 +139,14 @@ numbers that comes next gets the speed decision that the zones and the scan
 call for at that moment, sent; (3) its status is sent unless it is 'normal'.
 'Set up but not switched on' is worked out from the stage requests among the
 events (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean, which follows
-silent_unless_switched_on (6)). This is for a command that arrives with a
-clock reading; one without is always answered with a stop
-(no_clock_means_stop). -/
+silent_unless_switched_on (6)); the start-up situation is the one in
+settings_are_recorded_as_given (11). The scans and shape messages are the
+events ScanOrShape allows (SPEC/DEFS/CollisionMonitor/Basic.lean). 'Ordinary
+numbers': ordinary_number_means_neither_infinite_nor_not_a_number. The
+decision the zones and the scan call for: answer_for_one_command (8); the
+status of a decision: answer_for_one_command (7). This is for a command that
+arrives with a clock reading; one without is answered with a stop if it is
+handled (no_clock_means_stop). -/
 def first_command_after_switching_on_is_answered : Prop :=
   ∀ (cfg : Config)
       (es mid : List Event)
@@ -190,20 +211,53 @@ changing outline.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A shape message changes something only if it is accepted. An
-accepted one replaces the shape of its own zone and leaves every other zone
-exactly as it was (and changes nothing if it carries the shape the zone
-already has). If the shapes of all zones but one are the same, the decision
-can differ only because that one zone is triggered differently or demands a
-different factor. -/
+/-- PRIMARY SPEC: A shape message changes something only if it is accepted,
+and then only the stored shape of its own zone. Proved: (1) an accepted
+message replaces the stored shape of its zone, any other message changes
+nothing, and nothing is sent for either; (2) a message is accepted exactly
+when the monitor is set up or switched on, the zone takes its shape from
+messages, corner positions in the robot's frame were handed over with it, and
+it has at least three corners; what is stored is then the corners rounded to
+whole millimetres, with the note whether the message came in a frame other
+than the robot's, or, if a rounded corner is more than 999997 mm from the
+robot along an axis, the mark 'unusable' with no corners; (3) an accepted
+message that carries the shape the zone already has changes nothing; (4)
+replacing the shape of one zone leaves every other zone's stored shape as it
+was; (5) if the shapes of all zones but one are the same, the zones' decision
+can differ only if that one zone is triggered differently or demands a
+different factor. A driving command changes stored shapes only by refreshing
+them: answer_for_one_command (4) and (5),
+refreshed_shape_has_the_positions_handed_over. How far rounding moves a
+corner, and which corners end up within the limit:
+rounding_errors_are_small_and_cautious (5) to (7). What the mark 'unusable'
+does: unusable_shape_means_stop. Read from the code, not proved: 'the zones'
+decision' in (5) is the program's zonesAction. That no corner positions are
+handed over when the message cannot be placed in the robot's frame is a
+decision of the surrounding program, not covered here. -/
 def shape_message_changes_only_its_own_zone : Prop :=
   (∀ (cfg : Config)
       (st : State)
       (k : Nat)
       (verts : Option (List Coords))
+      (foreign : Bool),
+    step cfg st (.shape k verts foreign) =
+      match acceptShape cfg st k verts foreign with
+      | some sh => ({ st with shapes := st.shapes.set k (some sh) }, .silent)
+      | none => (st, .silent)) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (k : Nat)
+      (verts : Option (List Coords))
       (foreign : Bool)
-      (h : (step cfg st (.shape k verts foreign)).1 ≠ st),
-    ∃ sh, acceptShape cfg st k verts foreign = some sh) ∧
+      (sh : TopicShape),
+    acceptShape cfg st k verts foreign = some sh ↔
+      (st.phase = .inactive ∨ st.phase = .active) ∧
+      (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
+      ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
+        (((∀ v ∈ vs, (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) ∧
+            sh = ⟨foreign, vs.map vertexPointMm, false⟩) ∨
+          ((∃ v ∈ vs, 999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs) ∧
+            sh = ⟨false, [], true⟩))) ∧
   (∀ (cfg : Config)
       (st : State)
       (k : Nat)
@@ -259,12 +313,24 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: If a shape message for a switched-on stop zone has at least
 three corners but one of them is unusable (after rounding to whole
-millimetres it is more than 999,997 mm from the robot's origin along an axis,
-which is also what a corner that is not an ordinary number gives), the zone is marked unusable, and from then
-on every answer the monitor sends is a stop, until a later shape message for
-that zone is taken or the monitor is reset. Marking a zone unusable never
-makes it less cautious than any shape it could have had: whatever would have
-triggered it still does. -/
+millimetres it is more than 999997 mm from the robot along an axis, which is
+also what a corner that is not an ordinary number gives), the zone is marked
+unusable, and from then on every speed decision the monitor sends is a stop,
+until a later shape message for that zone is accepted or the monitor is
+cleaned up. Proved: (1) this, over a run from start-up: after any events, a
+message for the zone installs the mark; then follow any events among which
+no message for that zone is accepted and no clean-up request takes effect
+(one takes effect only while the monitor is set up but not switched on);
+whatever speed decision is sent for the next event is a stop. So a message
+that is ignored (fewer than three corners, or no positions handed over) does
+not lift the mark, and neither does switching the monitor off and on; (2) a
+message installs the mark exactly when the monitor is set up or switched on,
+the zone takes its shape from messages, positions were handed over, there
+are at least three corners and one of them is beyond the limit; (3) marking
+a zone unusable never makes it less cautious than any shape it could have
+had: whatever would have triggered it still does. When a message is accepted
+at all: shape_message_changes_only_its_own_zone (2). What a clean-up request
+does: silent_unless_switched_on (6). -/
 def unusable_shape_means_stop : Prop :=
   (∀ (cfg : Config)
       (pre mid : List Event)
@@ -280,7 +346,13 @@ def unusable_shape_means_stop : Prop :=
       (sh : TopicShape)
       (hacc : acceptShape cfg (run cfg (State.init cfg) pre).1 k verts foreign = some sh)
       (hu : sh.unusable = true)
-      (hmid : ∀ e' ∈ mid, (∀ verts foreign, e' ≠ .shape k verts foreign) ∧ e' ≠ .cleanup)
+      (hmid : ∀ (j : Nat) (e' : Event), mid[j]? = some e' →
+        (∀ verts' foreign', e' = .shape k verts' foreign' →
+          acceptShape cfg (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid.take j)).1
+            k verts' foreign' = none) ∧
+        (e' = .cleanup →
+          (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid.take j)).1.phase ≠
+            .inactive))
       (a : Action)
       (h : (step cfg (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid)).1 e).2.velocity
       = some a),
@@ -308,9 +380,16 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: A caveat, kept from the original software: a zone that takes
 its shape from messages does nothing until the first such message is accepted
-(after start-up or a reset). It is named in no stop, no slowdown and no status
-report. So a stop zone that has not yet received a shape does not stop the
-robot. -/
+(after start-up or a reset); messages that are not accepted do not count. So
+a stop zone that has not yet received a shape does not stop the robot.
+Proved: from start-up, take any events after which the monitor is not set up
+(none at all, or a run that ends with a clean-up), then any events among
+which no shape message for the zone is accepted. For the next event the zone
+is named in no stop, no slowdown, no approach limit and no status report.
+When a message is accepted: shape_message_changes_only_its_own_zone (2).
+'Not set up' is worked out from the stage requests among the events
+(phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean, which follows
+silent_unless_switched_on (6)). -/
 def zone_without_shape_never_acts : Prop :=
   ∀ (cfg : Config)
       (pre mid : List Event)
@@ -320,9 +399,12 @@ def zone_without_shape_never_acts : Prop :=
       (h0 : cfg.zones[k]? = some z0)
       (ht : z0.shape = .topic)
       (hpre : phaseAfter .unconfigured pre = .unconfigured)
-      (hmid : ∀ e' ∈ mid, ∀ verts foreign, e' ≠ .shape k verts foreign),
+      (hmid : ∀ (j : Nat) verts foreign, mid[j]? = some (.shape k verts foreign) →
+        acceptShape cfg (run cfg (State.init cfg) (pre ++ mid.take j)).1 k verts foreign = none),
     let o := (step cfg (run cfg (State.init cfg) (pre ++ mid)).1 e).2
     o.velocity ≠ some (.stopZone k) ∧ (∀ r, o.velocity ≠ some (.slowdown k r)) ∧
-      o.report ≠ some (.stop k) ∧ o.report ≠ some (.slowdown k)
+      (∀ r, o.velocity ≠ some (.approach k r)) ∧
+      o.report ≠ some (.stop k) ∧ o.report ≠ some (.slowdown k) ∧
+      o.report ≠ some (.approach k)
 
 end ROSlean.CollisionMonitor.Spec

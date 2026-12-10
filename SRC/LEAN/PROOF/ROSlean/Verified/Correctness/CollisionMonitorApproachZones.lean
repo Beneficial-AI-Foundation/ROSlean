@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones
+import PROOF.ROSlean.CollisionMonitor.Shapes
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.Approach
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
@@ -27,4 +28,5 @@ theorem ROSlean.CollisionMonitor.Proved.without_approach_zones_estimates_are_irr
 
 theorem ROSlean.CollisionMonitor.Proved.approach_zone_without_shape_never_acts :
     ROSlean.CollisionMonitor.Spec.approach_zone_without_shape_never_acts :=
-  @ROSlean.CollisionMonitor.evaluate_approach_of_no_shape
+  ⟨@ROSlean.CollisionMonitor.approach_decision_without_shape,
+   @ROSlean.CollisionMonitor.approach_never_named_without_shape⟩
