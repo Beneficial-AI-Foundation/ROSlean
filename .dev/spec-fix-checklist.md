@@ -1,0 +1,58 @@
+# Checklist for changing a spec
+
+Written after the review of the group 1 fix (review 2, `review-2-log.md`).
+Go through it before committing any change to a primary spec.
+
+## 1. Chain the statements on the same term
+
+When two specs are meant to compose (settings → link to the program → rule),
+the term one ends on must be literally the term the next starts from.
+
+- Mistake made: `settings_keep_their_order` pinned `(muxNew b).cfg`, while
+  `running_program_follows_the_rule` speaks of `Config.ofRaw b.inputs b.locks`.
+  Nothing said the two are equal, so a program that shows one configuration
+  and runs with another satisfied every spec.
+- Check: write the chain down as `A = B`, `B = C` and look for a step where
+  the middle terms differ. A struct field (`.cfg`, `.st`, `.out`) is not "what
+  the program runs with" unless a spec says the calls use it.
+- Prefer one closed statement over a chain: state the link spec directly on
+  the raw inputs with the explicit value as the rule's argument.
+
+## 2. When dropping part of a proposed replacement, say what it was for
+
+If a review proposes conjuncts and the fix takes only some, find the mutant
+each dropped conjunct kills before dropping it, and record the reason in the
+log.
+
+## 3. A docstring may not promise more than its Lean
+
+- Never change only the English of a spec to add a promise. If the sentence
+  is new, a conjunct must carry it. A cross-reference in brackets conjoins
+  nothing.
+- Read each docstring sentence and point to the conjunct that states it, at
+  the same generality: same quantifiers, same number of sources, locks or
+  zones, same history ("latest message" is not "no message ever").
+- If the Lean covers a special case, the English names the special case.
+
+## 4. State hypotheses the way the Lean has them
+
+If the Lean needs a side condition (for example "below 255", because of the
+cap), the English says it ("after the cap").
+
+## 5. Name every unproved step on the path
+
+A caveat such as "done by the C++ node and not proved" lists all such steps
+on the path the sentence describes, not only the one that prompted it. For
+settings: reading, ordering and unit conversion (seconds to nanoseconds).
+"To the nanosecond" is about the integer handed over, not the user's value.
+
+## 6. Do not keep conjuncts that only restate the code's helpers
+
+Once a closed statement exists, conjuncts phrased with the code's own helpers
+(`handleOfRaw`, `Handle.clamp`) are redundant. Remove them or say why they
+stay.
+
+## 7. Test the fix with a coordinated mutant, not only one-line ones
+
+Ask: could the code keep two copies of something (a shown value and a used
+value) and satisfy every statement? If yes, the chain has a gap (point 1).

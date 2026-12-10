@@ -97,6 +97,147 @@ line, and the proof is unfolding plus a fold over `++`.
 `specs.csv`, spec graph, axioms of all 50 specs. ROS and playground steps were
 skipped because no executable code changed.
 
+### Review of the group 1 fix (received after group 2)
+
+**Status:** done, commit `5e5dad5`.
+
+**Findings, and whether I agree.**
+
+1. *The `.cfg` field is pinned, not the configuration the program runs with.*
+   `settings_keep_their_order` speaks of `(muxNew b).cfg`,
+   `running_program_follows_the_rule` of `Config.ofRaw b.inputs b.locks`; no
+   spec equates them for `b = builderOf …`. A coordinated mutant (time limits
+   ×1000 in `handleOfRaw`, a second config that `step` uses, `.cfg` showing the
+   right values) satisfies everything. **Agree.** I dropped the review's second
+   `S14R` conjunct without asking what it was for.
+2. *`running_program_follows_the_rule`: docstring changed, Lean did not.*
+   **Agree.** The new sentence promises something the statement, which is for
+   an arbitrary builder, does not say.
+3. *The lock sentence of `unreasonable_settings_made_harmless` is wider than
+   its conjunct* (one source only, every lock unlimited, no lock ever 'on').
+   **Agree.**
+4. *Wording:* "after the cap" is missing; "to the nanosecond" hides the C++
+   seconds-to-nanoseconds conversion (`timeout_to_ns`); conjuncts 2–4 of
+   `settings_keep_their_order` are redundant. **Agree with all three.**
+
+**Proposed follow-up.**
+
+- New spec-side definition `configOf ins locks : Config`: the explicit
+  configuration (priority `min p.toNat 255`, time limit `t.toNat`, in order).
+- `running_program_follows_the_rule`: restate on the raw settings. For any
+  `ins locks cs i t`, the decision of the program built by `builderOf ins
+  locks` equals `step` after `run` on `configOf ins locks`. This closes
+  finding 1 in one statement and makes the docstring sentence of finding 2
+  true.
+- `settings_keep_their_order`: keep only `(muxNew (builderOf ins locks)).cfg =
+  configOf ins locks`; drop the three helper conjuncts. Docstring: the time
+  limit is the whole number of nanoseconds the node hands over; reading,
+  ordering and the conversion from seconds are C++ and not proved.
+- `unreasonable_settings_made_harmless`: replace the lone-source lock conjunct
+  by a general one: for any sources, locks and history, a lock with a time
+  limit ≤ 0 whose latest message did not say 'on' (or that never spoke) has no
+  effect on any decision, stated as "the decision is the same as with that
+  lock's priority set to 0". Docstring: "of lower priority after the cap".
+- Lessons recorded in `.dev/spec-fix-checklist.md`.
+
+**Open question: the three conjuncts to drop, and interleaving.**
+
+`settings_keep_their_order` has four conjuncts. The first was added in group
+1; the other three are the original spec:
+
+```lean
+-- 1. the closed form (added in group 1)
+(∀ ins locks, (muxNew (builderOf ins locks)).cfg = { inputs := …, locks := … }) ∧
+-- 2. Config.ofRaw caps each priority and changes nothing else
+(∀ (ins locks : List Handle),
+  (Config.ofRaw ins locks).inputs = ins.map Handle.clamp ∧
+  (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧
+-- 3. one add-input call appends one source and leaves the locks alone
+(∀ (b : Builder) (p t : Int64),
+  (builderAddInput b p t).inputs = b.inputs ++ [handleOfRaw p t] ∧
+  (builderAddInput b p t).locks = b.locks) ∧
+-- 4. one add-lock call appends one lock and leaves the sources alone
+(∀ (b : Builder) (p t : Int64),
+  (builderAddLock b p t).locks = b.locks ++ [handleOfRaw p t] ∧
+  (builderAddLock b p t).inputs = b.inputs)
+```
+
+The proposal drops 2, 3 and 4.
+
+What they say that the closed form does not: conjunct 1 is about one sequence
+of calls (`builderNew`, every `builderAddInput`, then every `builderAddLock`),
+which is what the node does (`twist_mux_node.cpp:58-66`). Conjuncts 3 and 4
+are about a single call on any builder, so they also cover interleaved calls
+(input, lock, input, lock) and builders that did not start from `builderNew`.
+With conjunct 1 alone, a `builderAddInput` that clears the locks would satisfy
+the spec, because in `builderOf` no lock exists yet when sources are added.
+
+Why drop them anyway:
+
+- The node never interleaves; its only call order is the one in `builderOf`.
+- They are phrased with the code's own helpers ("appends `handleOfRaw p t`",
+  "maps `Handle.clamp`"), which is the weakness the review found: they pin
+  order but not values.
+- Conjunct 2 becomes unreachable once the link spec is stated on `configOf`.
+
+Alternative that keeps interleaving covered without helpers: define a
+spec-side list of set-up calls (`addInput p t` or `addLock p t`, in any
+order) and state that after `builderNew` and any such list the configuration
+is `configOf` of the sources in the list and the locks in the list, each in
+order of appearance. Strictly stronger than conjuncts 1, 3 and 4 together;
+costs one small inductive type and a longer proof. The link spec would be
+stated over the same call lists.
+
+Recommendation: the simpler version (drop 2–4, keep `builderOf`). Parts count
+goes 139 → 136.
+
+**Decision (user).** (b): generalise to any sequence of set-up calls.
+
+**What changed in the follow-up (commit `5e5dad5`).**
+
+- Spec-side definitions (`SPEC/DEFS/Mux/FFI.lean`), replacing `builderOf`:
+  - `SetupCall` (`addInput p t` or `addLock p t`) and `builderAfter s`: the
+    settings after the set-up calls `s`, in any order, starting from
+    `builderNew`.
+  - `sourcesOf s`, `locksOf s`: the raw (priority, time limit) pairs the calls
+    carried, in order.
+  - `configOf sources locks`: the configuration raw settings stand for
+    (priority `min p.toNat 255`, time limit `t.toNat`). Not code of the program.
+- `running_program_follows_the_rule` (finding 1 and 2): now for any set-up
+  calls `s` and message calls `cs`: the decision of the program built by
+  `builderAfter s` equals `step` after `run` on
+  `configOf (sourcesOf s) (locksOf s)`. The link itself says which
+  configuration the program decides by, so a program that shows one
+  configuration and uses another makes it false. Proved by
+  `muxForward_after_setup`.
+- `settings_keep_their_order` (finding 4c, option b): one statement,
+  `(muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s)` for any
+  `s`. The three helper conjuncts are gone; interleaved calls are covered.
+  Docstring: names reading, the seconds-to-nanoseconds conversion and the call
+  order as C++ and not proved (finding 4b).
+- `unreasonable_settings_made_harmless` (finding 3 and 4a), all over any
+  set-up calls `s`:
+  - no priority of `configOf …` is above 255 (replaces the three helper
+    conjuncts on `handleOfRaw` and `Config.ofRaw`);
+  - a source with priority ≤ 0 is never forwarded;
+  - a source with time limit ≤ 0 blocks, at any time, a source whose raw
+    priority is lower and below 255 (docstring now says so);
+  - general lock statement: for any sources, locks and history, if lock `j`
+    has time limit ≤ 0 and its latest message did not say 'on'
+    (`lastLockValue j … false = false`), the decision equals that of the
+    set-up `s'` with the same sources and the same locks except that lock
+    `j` has priority 0. Proved by `forward_eq_of_unlimited_lock_off`.
+- Counts: 134 parts (was 139); 7 promoted primaries (was 8:
+  `settings_keep_their_order` is no longer used by another spec's proof).
+- Docs: `PROVED.md`, `docs/FROM_THEOREMS_TO_CODE.md` (links 2 and 3),
+  `docs/twist_mux/THEOREMS.md`, READMEs, dependency graph files, `specs.csv`.
+
+**Checked against `.dev/spec-fix-checklist.md`.** The link, the settings spec
+and the ≤ 0 statements all meet on `configOf (sourcesOf s) (locksOf s)` or
+speak of the program's calls directly; each docstring sentence has a conjunct
+of the same generality. `scripts/build_all.sh --skip-ros --skip-playground`
+passes (axioms ok for 50 specs).
+
 ---
 
 ## Group 2: the reading rule
