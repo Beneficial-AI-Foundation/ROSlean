@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 50 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 134 in all). 43 of them
+  merge closely related statements (their *parts*, 137 in all). 43 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -56,7 +56,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
 * **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after_setup`)
   → *(no other spec)*
-* **`settings_keep_their_order`** (`Mux.muxNew_builderAfter_cfg`)
+* **`settings_keep_their_order`** (parts: `Mux.muxNew_builderAfter_nil`, `Mux.muxNew_builderAfter_addInput`, `Mux.muxNew_builderAfter_addLock`, `Mux.muxNew_builderAfter_cfg`)
   → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision

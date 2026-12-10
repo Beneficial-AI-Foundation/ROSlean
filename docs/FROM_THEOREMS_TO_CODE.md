@@ -100,8 +100,14 @@ that converted a priority or a time limit differently, dropped or reordered a
 source, or decided by another configuration than the one it holds, would make
 link 2 false.
 
-`settings_keep_their_order` adds that the configuration the mux holds is that
-same one, and `unreasonable_settings_made_harmless` says what the running
+`configOf` is a definition, and a definition is read, not proved.
+`settings_keep_their_order` therefore proves its content piece by piece on the
+mux itself, without naming it: before any set-up call the mux holds nothing;
+each call appends exactly one source or lock and changes nothing else; the
+priority is the number handed over, with a negative one as 0 and one above 255
+as 255; the time limit is the number handed over, with a negative one as 0.
+Its last part says that what the mux holds is `configOf (sourcesOf s)
+(locksOf s)`, so a wrong `configOf` would contradict the other parts. And `unreasonable_settings_made_harmless` says what the running
 program does with values of zero or less.
 
 Not proved, because it happens in C++: reading the sources and locks from the

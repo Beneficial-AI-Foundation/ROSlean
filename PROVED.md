@@ -49,7 +49,7 @@ on/off signal with a priority of its own.
 | `emergency_lock_blocks_everything` | While a lock whose priority is strictly above every source's is on, nothing is passed on. |
 | `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. |
 | `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
-| `settings_keep_their_order` | After any set-up calls, in any order, the configuration the mux holds is exactly the one they stand for: the sources and locks added, each once, in order. The order matters because it decides ties. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
+| `settings_keep_their_order` | Before any set-up call the mux holds no source and no lock. Each set-up call adds exactly one source or lock at the end and changes nothing else, so each is there once, in the order of the calls; the order decides ties. Its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
 
 Worth knowing before you configure one: a lock blocks only sources of
 *strictly* lower priority, and priorities are capped at 255. An emergency
@@ -183,7 +183,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 50 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  134 theorems.
+  137 theorems.
 
 ## How the theorems reach the code
 

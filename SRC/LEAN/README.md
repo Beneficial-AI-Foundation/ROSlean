@@ -52,7 +52,7 @@ round.
 
 A primary spec often merges several closely related theorems into one
 statement (a conjunction), so that the list stays readable: 50 primary specs
-cover 134 theorems.
+cover 137 theorems.
 
 Seven of the primary specs are *promoted*: the proofs of other specs use
 them, so by the dependency graph alone they would be secondary. Five speak of

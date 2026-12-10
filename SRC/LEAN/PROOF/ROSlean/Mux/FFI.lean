@@ -154,6 +154,60 @@ theorem muxNew_builderAfter_cfg (s : List SetupCall) :
     (muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s) :=
   ofRaw_builderAfter s
 
+private theorem sourcesOf_append (s₁ s₂ : List SetupCall) :
+    sourcesOf (s₁ ++ s₂) = sourcesOf s₁ ++ sourcesOf s₂ := by
+  induction s₁ with
+  | nil => rfl
+  | cons c s ih => cases c <;> simp [sourcesOf, ih]
+
+private theorem locksOf_append (s₁ s₂ : List SetupCall) :
+    locksOf (s₁ ++ s₂) = locksOf s₁ ++ locksOf s₂ := by
+  induction s₁ with
+  | nil => rfl
+  | cons c s ih => cases c <;> simp [locksOf, ih]
+
+/-- Before any set-up call the mux holds no source and no lock. -/
+theorem muxNew_builderAfter_nil :
+    (muxNew (builderAfter [])).cfg = { inputs := [], locks := [] } := rfl
+
+/-- A call that adds a source appends exactly one source and changes nothing
+else; its priority is the raw one cut to 0–255 and its time limit the raw one
+cut at 0. -/
+theorem muxNew_builderAfter_addInput (s : List SetupCall) (p t : Int64) :
+    ∃ h : Handle,
+      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.inputs =
+        (muxNew (builderAfter s)).cfg.inputs ++ [h] ∧
+      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.locks =
+        (muxNew (builderAfter s)).cfg.locks ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt) := by
+  refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [muxNew_builderAfter_cfg, sourcesOf_append, sourcesOf, configOf]
+  · simp [muxNew_builderAfter_cfg, locksOf_append, locksOf, configOf]
+  all_goals (intros; dsimp only; omega)
+
+/-- A call that adds a lock appends exactly one lock and changes nothing else;
+its priority is the raw one cut to 0–255 and its time limit the raw one cut at
+0. -/
+theorem muxNew_builderAfter_addLock (s : List SetupCall) (p t : Int64) :
+    ∃ h : Handle,
+      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.locks =
+        (muxNew (builderAfter s)).cfg.locks ++ [h] ∧
+      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.inputs =
+        (muxNew (builderAfter s)).cfg.inputs ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt) := by
+  refine ⟨⟨min p.toInt.toNat 255, t.toInt.toNat⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [muxNew_builderAfter_cfg, locksOf_append, locksOf, configOf]
+  · simp [muxNew_builderAfter_cfg, sourcesOf_append, sourcesOf, configOf]
+  all_goals (intros; dsimp only; omega)
+
 /-- **End to end, from the raw settings.** The decision the node reads after
 any set-up calls and any message calls is the model's, for the configuration
 the set-up calls stand for. -/

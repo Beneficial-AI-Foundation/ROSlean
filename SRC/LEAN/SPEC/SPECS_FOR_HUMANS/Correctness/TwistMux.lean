@@ -160,17 +160,18 @@ tie that description to the compiled program the robot runs.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: Set the twist mux up with any sources and locks, then let
-it receive any messages. The decision the running program reports for a
-command is exactly the decision of the rule (forwarding_rule), applied to
-those sources and locks and to the messages received so far. The sources and
-locks are the ones added by the set-up calls, each once, in the order of the
-calls. Each priority is taken as handed over, except that a negative one
-counts as 0 and one above 255 as 255. Each time limit is the whole number of
-nanoseconds handed over, where zero or less means 'no time limit'. The
-messages are those delivered by the two functions the robot's software
-actually calls, one for a command and one for a lock message, each call
-working on what the call before it left behind. -/
+/-- PRIMARY SPEC: Set the twist mux up with any set-up calls, then let it
+receive any messages. The decision the running program reports for a command
+is exactly the decision of the rule (forwarding_rule). The rule is applied to
+the messages received so far and to the sources and locks that the set-up
+calls added, written `configOf (sourcesOf s) (locksOf s)` (definitions in
+SPEC/DEFS/Mux/FFI.lean). settings_keep_their_order proves what that is, piece
+by piece: each added source and lock once, in the order of the calls, with its
+priority cut to 0–255 and its time limit cut at 0. The messages are those
+delivered by the two functions the robot's software actually calls, one for a
+command and one for a lock message, each call working on what the call before
+it left behind. What the C++ node does before the set-up calls is not proved
+(settings_keep_their_order lists it). -/
 def running_program_follows_the_rule : Prop :=
   ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (t : UInt64),
     muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
@@ -184,19 +185,54 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: After any set-up calls, in any order, the configuration the
-twist mux holds is exactly the one those calls stand for: the sources and
-locks that were added, each once, in the order in which they were added, none
-dropped, added or reordered, with priorities cut to 0–255 and time limits cut
-at 0 and nothing else changed. It is the configuration the running program
-decides by (running_program_follows_the_rule). The order matters because it
-decides ties between sources of equal priority. Not proved, because it is done
-by the C++ node: reading the sources and locks from the parameters, converting
-each time limit from seconds to whole nanoseconds, and making the set-up calls
-in the order of the original, which is the alphabetical (ASCII) order of the
-names, not the order in the parameter file. -/
+/-- PRIMARY SPEC: After the set-up calls, made in any order, the twist mux
+holds exactly the sources and locks that those calls added. Five things are
+proved. (1) Before any set-up call it holds no source and no lock. (2) Each
+call that adds a source puts exactly one source at the end of the list of
+sources and changes no other source and no lock; each call that adds a lock
+does the same for the list of locks. So every added source and lock is there
+once, in the order of the calls, and nothing else is; the order decides ties
+between sources of equal priority. (3) The priority of the added source or
+lock is the number handed over in the call, except that a negative one becomes
+0 and one above 255 becomes 255. (4) Its time limit is the whole number of
+nanoseconds handed over in the call, except that a negative one becomes 0,
+which means 'no time limit'. (5) Put in one formula, what it holds is
+`configOf (sourcesOf s) (locksOf s)`, which is how the other specs refer to it
+(definitions in SPEC/DEFS/Mux/FFI.lean). Three things are not proved, because
+the C++ node does them before it makes the set-up calls: it reads the sources
+and locks from the parameters; it converts each time limit from seconds to
+nanoseconds; and it chooses the order of the calls, which is the alphabetical
+(ASCII) order of the names, as in the original, not the order in the parameter
+file. -/
 def settings_keep_their_order : Prop :=
-  ∀ (s : List SetupCall),
-    (muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s)
+  -- (1) nothing before the first set-up call
+  ((muxNew (builderAfter [])).cfg = { inputs := [], locks := [] }) ∧
+  -- (2)–(4) one more source
+  (∀ (s : List SetupCall) (p t : Int64),
+    ∃ h : Handle,
+      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.inputs =
+        (muxNew (builderAfter s)).cfg.inputs ++ [h] ∧
+      (muxNew (builderAfter (s ++ [.addInput p t]))).cfg.locks =
+        (muxNew (builderAfter s)).cfg.locks ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt)) ∧
+  -- (2)–(4) one more lock
+  (∀ (s : List SetupCall) (p t : Int64),
+    ∃ h : Handle,
+      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.locks =
+        (muxNew (builderAfter s)).cfg.locks ++ [h] ∧
+      (muxNew (builderAfter (s ++ [.addLock p t]))).cfg.inputs =
+        (muxNew (builderAfter s)).cfg.inputs ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt)) ∧
+  -- (5) the same in one formula
+  (∀ (s : List SetupCall),
+    (muxNew (builderAfter s)).cfg = configOf (sourcesOf s) (locksOf s))
 
 end ROSlean.Mux.Spec
