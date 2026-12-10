@@ -54,10 +54,6 @@ theorem ROSlean.CollisionMonitor.Proved.zonesAction_eq_of_map :
     ROSlean.CollisionMonitor.Spec.zonesAction_eq_of_map :=
   @ROSlean.CollisionMonitor.zonesAction_eq_of_map
 
-theorem ROSlean.CollisionMonitor.Proved.zonesAction_congr :
-    ROSlean.CollisionMonitor.Spec.zonesAction_congr :=
-  @ROSlean.CollisionMonitor.zonesAction_congr
-
 theorem ROSlean.CollisionMonitor.Proved.withShape_fields :
     ROSlean.CollisionMonitor.Spec.withShape_fields :=
   @ROSlean.CollisionMonitor.withShape_fields

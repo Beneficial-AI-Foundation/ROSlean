@@ -190,7 +190,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 58 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 58 specs cover
-  179 theorems.
+  182 theorems.
 
 ## How the theorems reach the code
 

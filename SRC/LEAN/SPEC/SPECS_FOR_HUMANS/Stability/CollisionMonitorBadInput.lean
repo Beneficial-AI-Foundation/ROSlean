@@ -327,16 +327,21 @@ lies within that distance, so a point at or beyond the cap changes no
 decision. Proved: (1) a point at 1000000 mm or more from the robot along
 either axis is inside no shape that lies within the limit, that is, no circle
 of radius at most 1000000 mm and no polygon whose corners are all at most
-999997 mm from the robot along both axes; (2) zones whose shapes all lie
-within the limit give the same decision when the points more than 999999 mm
-from the robot along either axis are removed; (3) with accepted settings,
-after any sequence of requests (commands without a clock reading included),
-the zones a command is tested against all lie within the limit, whatever
-corners and estimates the command hands over; this includes a shape received
-while running, which may be a triangle; (4) every obstacle position is at most
-1000000 mm from the robot along each axis. 'The zones a command is tested
-against' is liveConfig (zones_tested_are_the_configured_zones says what they
-are), on the description for the same requests (describedState,
+999997 mm from the robot along both axes; (2) every zone among zones whose
+shapes all lie within the limit is triggered exactly as before, and demands
+the same, when the points more than 999999 mm from the robot along either
+axis are removed (zone_is_triggered_exactly_when and what_a_zone_demands say
+what these are; answer_rule builds the answer from them); (3) with accepted
+settings, after any sequence of requests (commands without a clock reading
+included), the zones a command is tested against all lie within the limit,
+whatever corners and estimates the command hands over; this includes a shape
+received while running, which may be a triangle; (4) every obstacle position
+is at most 1000000 mm from the robot along each axis; (5) 'at most n from the
+robot along each axis', as used in (2) and (4), is the program's
+Point.inRange, and means exactly that; (6) the cap, coordLimit, is 1000000.
+'The zones a command is tested against' is liveConfig
+(zones_tested_are_the_configured_zones says what they are), on the
+description for the same requests (describedState,
 running_program_answers_as_described). Not covered: the estimates for
 approach zones, which the surrounding program works out from the positions
 before they are rounded. -/
@@ -346,8 +351,9 @@ def far_away_points_change_nothing : Prop :=
       (hb : ShapeBounded s)
       (hfar : coordLimit ≤ p.x.natAbs ∨ coordLimit ≤ p.y.natAbs),
     s.contains p = false) ∧
-  (∀ (cfg : Config) (hb : ZonesBounded cfg) (pts : List Point),
-    zonesAction cfg (pts.filter (·.inRange (coordLimit - 1))) = zonesAction cfg pts) ∧
+  (∀ (cfg : Config) (hb : ZonesBounded cfg) (pts : List Point) (z : Zone) (hz : z ∈ cfg.zones),
+    z.triggered (pts.filter (·.inRange (coordLimit - 1))) = z.triggered pts ∧
+      z.demand (pts.filter (·.inRange (coordLimit - 1))) = z.demand pts) ∧
   (∀ (b : Builder)
       (rs : List Request)
       (zoneVerts : List (Option (List Coords)))
@@ -355,7 +361,10 @@ def far_away_points_change_nothing : Prop :=
       (hok : cmOk (cmNew b) = true),
     ZonesBounded (liveConfig b.cfg (describedState b.cfg rs) zoneVerts claims)) ∧
   (∀ (c : Coords),
-    (scanPointMm c).inRange coordLimit = true)
+    (scanPointMm c).inRange coordLimit = true) ∧
+  (∀ (p : Point) (n : Nat),
+    p.inRange n = true ↔ p.x.natAbs ≤ n ∧ p.y.natAbs ≤ n) ∧
+  coordLimit = 1000000
 
 end ROSlean.CollisionMonitor.Margin.Spec
 

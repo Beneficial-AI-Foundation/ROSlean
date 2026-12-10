@@ -1220,6 +1220,41 @@ is the same open point as in the monotonicity specs and is taken up in group
   `F32.neg`; like `sval64` it is disclosed, not proved against the
   standard.
 
+### Independent review of the group 7 fix
+
+A fresh agent got the five changed specs and `lean4-spec-review-prompt.md`,
+and neither `.dev/` nor `review-2-ROSlean.md`. It found nothing that lets an
+obstacle be missed, one English claim that was false as written, and
+thirteen smaller points; 23 mutants tried, 15 killed by the five specs, 1 by
+another spec, 7 survived.
+
+| # | Finding | Ruling and fix |
+| --- | --- | --- |
+| G7-1 | `polygon_edge…` (2): the Lean assumes the handed-over position is below the cap, the English did not say so; counterexample with corners at 2000 m. | Valid, blocking. "(and is below the cap of 1000000 mm)" added to (2). |
+| G7-2 | `Point.inRange` in `far_away…` (2), (4) was neither stated nor disclosed; `inRange ≡ true` survived. | Valid. New part (5): `p.inRange n = true ↔ p.x.natAbs ≤ n ∧ p.y.natAbs ≤ n`. |
+| G7-3 | "1000000 mm" in English is `coordLimit` in Lean; a cap of 2000000 survived. | Valid. New part (6): `coordLimit = 1000000`. |
+| G7-4 | `far_away…` (2) was on `zonesAction`, which no primary spec ties to the answer. | Valid (the point I had deferred to group 10). (2) is restated per zone on `Zone.triggered` and `Zone.demand`, which `answer_rule` uses and two primary specs state. `zonesAction` no longer appears in this spec. |
+| G7-5 | Nothing says a run-time corner is ever within the 999997 bound; a conversion that refuses everything survived. | Valid. New part (7) of `rounding_errors…`: numbers of at most 999997 mm in size give a rounded corner within the bound (`vertexPointMm_small`, new proof). |
+| G7-6 | `inside_test…` (4): `cyclicPairs` is a copy of `edges`, so "proved" restated the code. | Valid. (4) now says only that the edges are `cyclicPairs`; what `cyclicPairs` is, is marked "read from the definition, not proved". Same note in the polygon spec. |
+| G7-7 | `rounding_errors…` (4) was on `vertexMm`, which no spec links to the settings. | Valid. (4) is now `vertexOfRaw_sub_le`, on the function the settings specs use. |
+| G7-8 | Circle spec: "accepted radius" and "ordinary numbers" were hypotheses not in the English; `F64.finite` undisclosed. | Valid. Both said, with the pointer to `which_values_are_refused`; `F64.finite` added to the read-from-code note of all four geometry specs. |
+| G7-9 | `polygon_edge…` (1) had no pointer for "the polygon the monitor makes". | Valid. Pointer to `refreshed_shape_has_the_positions_handed_over`. |
+| G7-10 | "within the rounding error of it" was vague; "between two of them" should be consecutive corners. | Valid. Title and header give 1/25 mm and 2/25 mm; edges are described once. |
+| G7-11 | `inside_test…` (5) was on `insidePolygon`, used nowhere else; `insidePolygon ≡ true` survived. | Valid. (5) is restated on the crossing count that (1) uses (`box_crossings_odd`); it is called a check on an example, with "sides along the axes". |
+| G7-12 | "the usual formula" cannot be checked by a reader. | Valid. Spelled out. |
+| G7-13 | The pointer to `ordinary_number…` left out the factor 2 and `magVal`; header omitted `sval32`. | Valid. Reworded; header fixed. |
+| G7-14 | The sign of a sign-set NaN and the tie direction at .5 are left free. | No action: neither is claimed in the English. |
+
+Dropped from the specs by these fixes: `vertexMm_sub_le` (replaced by the
+`vertexOfRaw` form), `insidePolygon_box` (replaced by the crossing-count
+form). Secondary specs removed because nothing uses them any more:
+`zonesAction_filter_inRange'`, `zonesAction_congr`. All four theorems stay in
+the library. New helper `.dev/remove_secondary.py` does the removal.
+
+`rounding_errors_are_small_and_cautious` has 12 parts,
+`far_away_points_change_nothing` 6. Counts after these fixes and group 8: 58
+primary specs (9 promoted), 182 parts, 180 secondary specs.
+
 ## Group 8: stop-repeat, switching on, and what a command leaves in memory
 
 **Status:** implemented on 10 December 2026 in the cloud session.
@@ -1304,7 +1339,8 @@ requests: `silent_unless_switched_on` (6); on a scan:
 `points_tested_are_the_scans_valid_readings`. `evaluate`: `answer_rule`.
 `Action.yieldsZero`, `Action.report`: `answer_for_one_command` (6), (7);
 `Twist.planarZero`, `F64.isZero`: `zero_means_plus_or_minus_zero`. `phaseAfter` (SPEC/DEFS): a fold of the stage rule, named in the
-docstring. `zonesAction`: see the note in group 7; group 10.
+docstring. `zonesAction`: in part (2) of the check-off spec; no primary spec ties it
+to `evaluate` yet (group 10).
 
 **For the user to confirm.**
 

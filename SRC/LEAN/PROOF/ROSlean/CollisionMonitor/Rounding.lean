@@ -41,12 +41,12 @@ theorem vertexMm_sub_le_aux (b : Nat) (v : Int) (h : vertexMm b = some v) :
     unfold sval32
     cases hn : ROSleanCore.CollisionMonitorFFI.F32.neg b
     · rw [hn] at hv
-      simp only [Bool.false_eq_true, if_false] at hv ⊢
+      simp only [Bool.false_eq_true, ite_false] at hv ⊢
       have hv0 : (0 : ℝ) ≤ (v : ℝ) := by rw [← hv]; positivity
       rw [abs_of_nonneg hv0] at habs
       rw [abs_sub_comm]; exact habs
     · rw [hn] at hv
-      simp only [if_true] at hv ⊢
+      simp only [ite_true] at hv ⊢
       have hvz : v ≤ 0 := by
         rw [← hv]; exact neg_nonpos.mpr (Int.natCast_nonneg _)
       have hv0 : (v : ℝ) ≤ 0 := by exact_mod_cast hvz
@@ -164,12 +164,85 @@ theorem far_point_in_no_bounded_shape (s : Shape) (p : Point) (hb : ShapeBounded
     (hfar : coordLimit ≤ p.x.natAbs ∨ coordLimit ≤ p.y.natAbs) : s.contains p = false :=
   contains_eq_false_of_far' s p hb hfar
 
-/-- Zones that lie within the coordinate limit answer as if the points at or
-beyond it were not there. -/
+/-- **Zones within the coordinate limit ignore the points at or beyond it.**
+Each zone is triggered, and demands, the same with those points left out. -/
 theorem bounded_zones_ignore_far_points (cfg : Config) (hb : ZonesBounded cfg)
-    (pts : List Point) :
-    zonesAction cfg (pts.filter (·.inRange (coordLimit - 1))) = zonesAction cfg pts :=
-  zonesAction_filter_inRange' cfg hb pts
+    (pts : List Point) (z : Zone) (hz : z ∈ cfg.zones) :
+    z.triggered (pts.filter (·.inRange (coordLimit - 1))) = z.triggered pts ∧
+      z.demand (pts.filter (·.inRange (coordLimit - 1))) = z.demand pts := by
+  have hc : (pts.filter (·.inRange (coordLimit - 1))).countP z.shape.contains =
+      pts.countP z.shape.contains := by
+    rw [List.countP_filter]
+    apply List.countP_congr
+    intro p _
+    simp only [Bool.and_eq_true, and_iff_left_iff_imp]
+    cases hs : z.shape with
+    | topic => simp [ZoneShape.contains]
+    | fixed s => exact inRange_of_contains' s p (hb z hz s hs)
+  have ht : z.triggered (pts.filter (·.inRange (coordLimit - 1))) = z.triggered pts := by
+    unfold Zone.triggered Zone.count
+    rw [hc]
+  exact ⟨ht, by simp only [Zone.demand, ht]⟩
+
+/-- What `Point.inRange` is: both coordinates are within the limit. -/
+theorem inRange_iff (p : Point) (n : Nat) :
+    p.inRange n = true ↔ p.x.natAbs ≤ n ∧ p.y.natAbs ≤ n := by
+  simp [Point.inRange]
+
+/-- The coordinate limit is one million millimetres. -/
+theorem coordLimit_value : coordLimit = 1000000 := rfl
+
+/-- **A corner handed over while running that is small enough is accepted**:
+if the number is at most 999997 mm in size, so is its rounded value. -/
+theorem vertexCoordMm_small (b : Nat) (h : val64 b * 1000 ≤ 999997) :
+    (vertexCoordMm b).natAbs ≤ 999997 := by
+  have he : F64.expField b < 1033 := by
+    by_contra hc
+    have hm : 2 ^ 52 ≤ F64.mant b := by
+      unfold F64.mant
+      simp only [show ¬ F64.expField b = 0 by omega, ↓reduceIte]
+      omega
+    have hs : 2 ^ 1033 ≤ 2 ^ F64.shift b := by
+      apply Nat.pow_le_pow_right (by norm_num)
+      unfold F64.shift
+      simp only [show ¬ F64.expField b = 0 by omega, ↓reduceIte]
+      omega
+    have hprod : 2 ^ 52 * 2 ^ 1033 ≤ F64.mant b * 2 ^ F64.shift b := Nat.mul_le_mul hm hs
+    have hv : (1024 : ℝ) ≤ val64 b := by
+      unfold val64
+      rw [le_div_iff₀ (by positivity)]
+      have : (1024 : ℕ) * 2 ^ F64.bias ≤ F64.mant b * 2 ^ F64.shift b := by
+        have hb : F64.bias = 1075 := rfl
+        rw [hb]
+        calc 1024 * 2 ^ 1075 = 2 ^ 52 * 2 ^ 1033 := by
+              rw [show (1024 : ℕ) = 2 ^ 10 from rfl, ← pow_add, ← pow_add]
+          _ ≤ _ := hprod
+      exact_mod_cast this
+    linarith
+  have hr := round_bounds (F64.mant b * 2 ^ F64.shift b * 1000) (2 ^ F64.bias) (by positivity)
+  rw [← vertexMagMm_eq b he, ← val64_mul_1000] at hr
+  rw [vertexCoordMm_natAbs]
+  by_contra hc
+  have hge : (999998 : ℝ) ≤ (vertexMagMm b : ℝ) := by
+    have : 999998 ≤ vertexMagMm b := by omega
+    exact_mod_cast this
+  rw [abs_le] at hr
+  linarith [hr.2]
+
+/-- The same for the two coordinates of a corner. -/
+theorem vertexPointMm_small (v : Coords) (hx : val64 v.1 * 1000 ≤ 999997)
+    (hy : val64 v.2 * 1000 ≤ 999997) :
+    (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997 :=
+  ⟨vertexCoordMm_small v.1 hx, vertexCoordMm_small v.2 hy⟩
+
+/-- For a rectangle with sides along the axes, a ray from a point strictly
+inside crosses an odd number of edges (`insidePolygon_box`, written out). -/
+theorem box_crossings_odd (x0 x1 y0 y1 : ℤ) (p : Point) (hx0 : x0 < p.x) (hx1 : p.x < x1)
+    (hy0 : y0 < p.y) (hy1 : p.y < y1) :
+    (edges [⟨x1, y1⟩, ⟨x1, y0⟩, ⟨x0, y0⟩, ⟨x0, y1⟩]).countP
+      (fun e => crosses p e.1 e.2) % 2 = 1 := by
+  have h := insidePolygon_box x0 x1 y0 y1 p hx0 hx1 hy0 hy1
+  simpa [insidePolygon] using h
 
 /-- The invariants hold in every state the description reaches, clockless
 commands included. -/

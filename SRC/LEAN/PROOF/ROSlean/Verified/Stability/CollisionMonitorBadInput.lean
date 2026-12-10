@@ -62,4 +62,6 @@ theorem ROSlean.CollisionMonitor.Margin.Proved.far_away_points_change_nothing :
   ⟨@ROSlean.CollisionMonitor.Margin.far_point_in_no_bounded_shape,
    @ROSlean.CollisionMonitor.Margin.bounded_zones_ignore_far_points,
    @ROSlean.CollisionMonitor.Margin.described_live_zones_bounded,
-   @ROSlean.CollisionMonitor.Margin.scanPointMm_inRange⟩
+   @ROSlean.CollisionMonitor.Margin.scanPointMm_inRange,
+   @ROSlean.CollisionMonitor.Margin.inRange_iff,
+   @ROSlean.CollisionMonitor.Margin.coordLimit_value⟩

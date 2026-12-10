@@ -53,7 +53,6 @@ digraph specs {
   "far_away_points_change_nothing" -> "CollisionMonitor.withShape_none";
   "far_away_points_change_nothing" -> "CollisionMonitor.withShape_of_fixed";
   "far_away_points_change_nothing" -> "CollisionMonitor.withShape_of_topic";
-  "far_away_points_change_nothing" -> "CollisionMonitor.zonesAction_filter_inRange'";
   "forwarding_rule" [style=filled, fillcolor=lightblue];
   "forwarding_rule" -> "Mux.forwarding_rule_for_one_command";
   "forwarding_rule" -> "Mux.getD_setPad";
@@ -236,6 +235,7 @@ digraph specs {
   "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Convert.coordMm_abs_le";
   "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Convert.radiusMm_ge";
   "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Margin.vertexCoordMm_finite_of_lt";
+  "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Margin.vertexMagMm_eq";
   "rounding_errors_are_small_and_cautious" -> "CollisionMonitor.Margin.vertexPointMm_sub_le";
   "zero_means_plus_or_minus_zero" [style=filled, fillcolor=lightyellow];
   "zero_means_plus_or_minus_zero" -> "CollisionMonitor.magVal_strictMono";
@@ -485,14 +485,11 @@ digraph specs {
   "CollisionMonitor.velocity_of_not_prevZero" -> "answer_for_one_command";
   "CollisionMonitor.zonesActionFast_eq" -> "CollisionMonitor.bestSlowdownFast_eq";
   "CollisionMonitor.zonesActionFast_eq" -> "CollisionMonitor.firstStopFast_eq";
-  "CollisionMonitor.zonesAction_congr" -> "CollisionMonitor.zonesAction_eq_of_map";
   "CollisionMonitor.zonesAction_eq_pass_iff" -> "CollisionMonitor.bestSlowdown_snd_eq_none_iff";
   "CollisionMonitor.zonesAction_eq_pass_iff" -> "CollisionMonitor.firstStop_eq_none_iff";
   "CollisionMonitor.zonesAction_eq_slowdown_iff" -> "CollisionMonitor.bestSlowdown_eq_some_iff";
   "CollisionMonitor.zonesAction_eq_slowdown_iff" -> "CollisionMonitor.firstStop_eq_none_iff";
   "CollisionMonitor.zonesAction_eq_stopZone_iff" -> "CollisionMonitor.firstStop_eq_some_iff";
-  "CollisionMonitor.zonesAction_filter_inRange'" -> "CollisionMonitor.contains_eq_false_of_far'";
-  "CollisionMonitor.zonesAction_filter_inRange'" -> "CollisionMonitor.zonesAction_congr";
   "Mux.forwarding_rule_for_one_command" -> "Mux.getD_setPad";
   "Mux.forwarding_rule_for_one_command" -> "Mux.lockPriority_le_iff";
   "Mux.forwarding_rule_for_one_command" -> "Mux.select_eq_some_iff";

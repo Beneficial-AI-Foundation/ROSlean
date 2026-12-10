@@ -27,16 +27,17 @@ theorem ROSlean.CollisionMonitor.Proved.inside_test_is_the_usual_one_plus_the_ma
    @ROSlean.CollisionMonitor.crosses_iff_upstream,
    @ROSlean.CollisionMonitor.Margin.margin_is_sqrt5,
    @ROSlean.CollisionMonitor.Margin.edges_are_cyclic_pairs,
-   @ROSlean.CollisionMonitor.insidePolygon_box⟩
+   @ROSlean.CollisionMonitor.Margin.box_crossings_odd⟩
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.rounding_errors_are_small_and_cautious :
     ROSlean.CollisionMonitor.Margin.Spec.rounding_errors_are_small_and_cautious :=
   ⟨@ROSlean.CollisionMonitor.Convert.coordMm_abs_gt,
    @ROSlean.CollisionMonitor.Margin.coordMm_toward_zero,
    @ROSlean.CollisionMonitor.Convert.coordMm_sign,
-   @ROSlean.CollisionMonitor.Margin.vertexMm_sub_le,
+   @ROSlean.CollisionMonitor.Margin.vertexOfRaw_sub_le,
    @ROSlean.CollisionMonitor.Margin.vertexPointMm_finite_mm,
    @ROSlean.CollisionMonitor.Margin.vertexPointMm_sub_le_mm,
+   @ROSlean.CollisionMonitor.Margin.vertexPointMm_small,
    @ROSlean.CollisionMonitor.Margin.scanPointMm_coords,
    @ROSlean.CollisionMonitor.Convert.radiusMm_abs,
    @ROSlean.CollisionMonitor.Convert.radiusMm_le_limit,

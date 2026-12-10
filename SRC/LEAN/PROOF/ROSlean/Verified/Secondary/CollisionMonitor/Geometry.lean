@@ -37,7 +37,3 @@ theorem ROSlean.CollisionMonitor.Proved.config_ok_iff :
 theorem ROSlean.CollisionMonitor.Proved.contains_eq_false_of_far' :
     ROSlean.CollisionMonitor.Spec.contains_eq_false_of_far' :=
   @ROSlean.CollisionMonitor.contains_eq_false_of_far'
-
-theorem ROSlean.CollisionMonitor.Proved.zonesAction_filter_inRange' :
-    ROSlean.CollisionMonitor.Spec.zonesAction_filter_inRange' :=
-  @ROSlean.CollisionMonitor.zonesAction_filter_inRange'
