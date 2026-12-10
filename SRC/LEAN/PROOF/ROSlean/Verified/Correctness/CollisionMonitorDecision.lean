@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorDecision
+import PROOF.ROSlean.CollisionMonitor.Monotone
 import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.Trace
@@ -69,5 +70,13 @@ theorem ROSlean.CollisionMonitor.Proved.clear_surroundings_for_one_command :
 
 theorem ROSlean.CollisionMonitor.Proved.more_obstacle_points_never_lift_a_stop :
     ROSlean.CollisionMonitor.Spec.more_obstacle_points_never_lift_a_stop :=
-  ⟨@ROSlean.CollisionMonitor.zonesAction_stop_mono,
-   @ROSlean.CollisionMonitor.zonesAction_ratio_mono⟩
+  ⟨@ROSlean.CollisionMonitor.more_points_keep_a_stop,
+   @ROSlean.CollisionMonitor.more_points_keep_a_factor⟩
+
+theorem ROSlean.CollisionMonitor.Proved.what_the_zones_decide :
+    ROSlean.CollisionMonitor.Spec.what_the_zones_decide :=
+  ⟨@ROSlean.CollisionMonitor.zones_decide_stop_iff,
+   @ROSlean.CollisionMonitor.zones_decide_slowdown_iff,
+   @ROSlean.CollisionMonitor.zones_decide_approach_iff,
+   @ROSlean.CollisionMonitor.zones_decide_pass_iff,
+   @ROSlean.CollisionMonitor.zones_never_decide_stopSource⟩

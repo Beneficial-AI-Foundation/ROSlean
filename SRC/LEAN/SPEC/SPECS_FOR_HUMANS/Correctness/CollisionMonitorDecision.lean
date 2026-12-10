@@ -174,6 +174,40 @@ def what_a_zone_demands : Prop :=
       (hoff : z.enabled = false ∨ z.shape = .topic),
     z.demand pts = none)
 
+/-- PRIMARY SPEC: What the zones decide for a list of obstacle points, case
+by case. (1) A stop naming a zone, exactly when that zone is the first
+triggered stop zone in the list. (2) A slowdown naming a zone and a factor,
+exactly when no stop zone is triggered, the zone is a triggered slowdown zone
+with that factor, the factor is below 1, no zone demands a smaller factor, and
+no earlier zone demands the same. (3) An approach limit naming a zone and a
+factor, exactly when no stop zone is triggered, the zone is an approach zone
+that demands that factor, the factor is below 1, no zone demands a smaller
+one, and no earlier zone demands the same. (4) Letting the command through,
+exactly when no stop zone is triggered and no zone demands a factor below 1.
+(5) Never the stop for unusable scan data. When a zone is triggered:
+zone_is_triggered_exactly_when. What a zone demands: what_a_zone_demands.
+That this decision, for the zones and points of a command, is what the
+command is answered with: answer_for_one_command (1) and (8). The conditions
+are written with the same definitions as answer_rule (IsFirstStop, NoStop,
+IsBestSlowdown, IsBestApproach, NoSlowdown, in
+SPEC/DEFS/CollisionMonitor/Basic.lean). Factors are compared as stored
+numbers, by their bit patterns; what 'below 1' then means:
+below_one_means_from_zero_up_to_one. That the order of patterns is the order
+of the numbers for numbers from 0 up to 1 is a property of the number format
+and is not proved here. -/
+def what_the_zones_decide : Prop :=
+  (∀ (cfg : Config) (pts : List Point) (k : Nat),
+    zonesAction cfg pts = .stopZone k ↔ IsFirstStop cfg.zones pts k) ∧
+  (∀ (cfg : Config) (pts : List Point) (k r : Nat),
+    zonesAction cfg pts = .slowdown k r ↔
+      NoStop cfg.zones pts ∧ IsBestSlowdown cfg.zones pts k r) ∧
+  (∀ (cfg : Config) (pts : List Point) (k r : Nat),
+    zonesAction cfg pts = .approach k r ↔
+      NoStop cfg.zones pts ∧ IsBestApproach cfg.zones pts k r) ∧
+  (∀ (cfg : Config) (pts : List Point),
+    zonesAction cfg pts = .pass ↔ NoStop cfg.zones pts ∧ NoSlowdown cfg.zones pts) ∧
+  (∀ (cfg : Config) (pts : List Point), zonesAction cfg pts ≠ .stopSource)
+
 /-- PRIMARY SPEC: The zones a command is tested against are the configured
 zones: there are as many, in the same order, and each has its configured
 switch. Its action is the configured one, except that an approach zone
@@ -280,9 +314,9 @@ first_command_after_switching_on_is_answered (3). A command that is not
 handled changes nothing: command_while_switched_off_is_dropped,
 non_numeric_command_is_dropped. What the refresh of one shape gives:
 refreshed_shape_has_the_positions_handed_over. A command without a clock
-reading: no_clock_means_stop, after_the_clock_returns. Read from the code,
-not proved: 'the zones' decision for a list of points' in (8) is the
-program's zonesAction; 'sends a speed decision' and 'sends a status report'
+reading: no_clock_means_stop, after_the_clock_returns. The zones' decision
+for a list of points in (8): what_the_zones_decide. Read from the code,
+not proved: 'sends a speed decision' and 'sends a status report'
 are the two parts of an acknowledgement (Output.velocity, Output.report), and
 'not acknowledged' is the output 'silent'. -/
 def answer_for_one_command : Prop :=
@@ -556,23 +590,31 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: Adding obstacle points never makes the zones more
-permissive. If a set of points leads to a stop naming some zone, every larger
-set leads to a stop naming that zone or an earlier one. If a set of points
-leads to a limiting factor, every larger set leads to a stop or to a factor no
-larger. -/
+/-- PRIMARY SPEC: For the same zones (the same shapes and the same estimates
+for the approach zones), adding obstacle points never makes the zones'
+decision more permissive. Proved: (1) if a collection of points leads to a
+stop naming some zone, every collection that contains those points (each at
+least as often, in any order) leads to a stop naming that zone or an earlier
+one; (2) if a collection leads to a slowdown or an approach limit by some
+factor, every such larger collection leads to a stop, or to a slowdown or an
+approach limit by a factor no larger. So the order of the points does not
+matter either. The zones' decision: what_the_zones_decide; it is the decision
+for a command by answer_for_one_command (8). 'Contains, each at least as
+often, in any order' is Mathlib's List.Subperm. Not covered here: that a scan
+with more valid readings gives a larger collection of points; for that see
+faulty_readings_are_ignored (4). -/
 def more_obstacle_points_never_lift_a_stop : Prop :=
   (∀ (cfg : Config)
       {pts pts' : List Point}
-      (h : pts.Sublist pts')
+      (h : pts.Subperm pts')
       (k : Nat)
       (hk : zonesAction cfg pts = .stopZone k),
     ∃ k', k' ≤ k ∧ zonesAction cfg pts' = .stopZone k') ∧
   (∀ (cfg : Config)
       {pts pts' : List Point}
-      (h : pts.Sublist pts')
+      (h : pts.Subperm pts')
       (k r : Nat)
-      (hb : IsBest cfg.zones pts k r),
+      (hk : zonesAction cfg pts = .slowdown k r ∨ zonesAction cfg pts = .approach k r),
     (∃ k', zonesAction cfg pts' = .stopZone k') ∨
       (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
       ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r)

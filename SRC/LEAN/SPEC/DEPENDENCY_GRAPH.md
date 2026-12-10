@@ -4,8 +4,8 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 58 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 188 in all). 49 of them
+* A **primary spec** is one of the 59 specs in `SPECS_FOR_HUMANS`; several of them
+  merge closely related statements (their *parts*, 193 in all). 50 of them
   are used by no other spec.
 * 9 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Seven are single-step
@@ -67,6 +67,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.triggered_iff`
 * **`what_a_zone_demands`** (parts: `CollisionMonitor.demand_eq_none_of_stop`, `CollisionMonitor.demand_eq_of_slowdown`, `CollisionMonitor.demand_eq_of_approach_set`, `CollisionMonitor.demand_eq_none_of_approach_off`)
   → *(no other spec)*
+* **`what_the_zones_decide`** (parts: `CollisionMonitor.zones_decide_stop_iff`, `CollisionMonitor.zones_decide_slowdown_iff`, `CollisionMonitor.zones_decide_approach_iff`, `CollisionMonitor.zones_decide_pass_iff`, `CollisionMonitor.zones_never_decide_stopSource`)
+  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
 * **`zones_tested_are_the_configured_zones`** (parts: `CollisionMonitor.liveConfig_zones_length`, `CollisionMonitor.liveConfig_zone_of_fixed`, `CollisionMonitor.liveConfig_zone_of_topic_none`, `CollisionMonitor.liveConfig_zone_of_topic_some`)
   → `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.refresh_unusable`
 * **`answer_for_one_command`** ⬆ (parts: `CollisionMonitor.velocity_eq_some_iff`, `CollisionMonitor.velocity_eq_none_iff`, `CollisionMonitor.report_eq_some_iff`, `CollisionMonitor.handled_command_state`, `CollisionMonitor.moved_shapes`, `CollisionMonitor.zero_speed_called_for`, `CollisionMonitor.status_of_decision`, `CollisionMonitor.decision_called_for`, `CollisionMonitor.command_acknowledged`)
@@ -79,8 +81,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`
 * **`clear_surroundings_for_one_command`** (parts: `CollisionMonitor.pass_through`, `CollisionMonitor.pass_through_of_nonzero`)
   → `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.velocity_cmd`
-* **`more_obstacle_points_never_lift_a_stop`** (parts: `CollisionMonitor.zonesAction_stop_mono`, `CollisionMonitor.zonesAction_ratio_mono`)
-  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
+* **`more_obstacle_points_never_lift_a_stop`** (parts: `CollisionMonitor.more_points_keep_a_stop`, `CollisionMonitor.more_points_keep_a_factor`)
+  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.zonesAction_eq_of_map`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
 
 ### Correctness / CollisionMonitorScanData
 
@@ -99,7 +101,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`slowdown_is_strong_enough_for_one_command`**, `CollisionMonitor.triggered_iff`
 * **`nonsense_estimate_means_stop`** (`CollisionMonitor.approach_bad_claim_stop`)
   → **`slowdown_is_strong_enough_for_one_command`**
-* **`estimate_caps_the_speed`** (parts: `CollisionMonitor.approach_claim_bound`, `CollisionMonitor.zonesAction_ratio_claims_mono`)
+* **`estimate_caps_the_speed`** (parts: `CollisionMonitor.approach_claim_bound`, `CollisionMonitor.lower_estimates_lower_factor`)
   → **`slowdown_is_strong_enough_for_one_command`**, `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
 * **`without_approach_zones_estimates_are_irrelevant`** (`CollisionMonitor.step_claims_irrelevant`)
   → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.evaluate_of_no_approach`, `CollisionMonitor.step_cmd`

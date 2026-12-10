@@ -1450,3 +1450,71 @@ disclosed.
   position in the run ("no message for the zone is accepted there"), which
   is exact but refers to the situation at that position; the simpler old
   wording ("no message for that zone at all") was stronger than needed.
+
+## Group 10: approach estimates and "more never lifts"
+
+**Gaps (from the review).** `estimate_caps_the_speed` compared estimates
+through the program's `claimRatio`, so a wrong `claimRatio` kept it true; an
+approach zone that ignores its estimate and demands 0 survived the approach
+specs. `more_obstacle_points_never_lift_a_stop` covered only lists in the
+same order, said "set", and did not say the estimates are held fixed. And
+(open since group 3) no primary spec said what `zonesAction` is, although
+five specs use it.
+
+**What changed.**
+
+- New primary spec `what_the_zones_decide` (Decision file), 5 parts:
+  `zonesAction` case by case, with the same conditions as `answer_rule`
+  (`IsFirstStop`, `NoStop`, `IsBestSlowdown`, `IsBestApproach`,
+  `NoSlowdown`), and never the stop for unusable scan data. With
+  `answer_for_one_command` (8) this ties the decision for a command to
+  `Zone.triggered` and `Zone.demand`, which have their own specs; with
+  `what_a_zone_demands` (3) it closes "an approach zone may ignore its
+  estimate". Wraps restating aliases (`zones_decide_*`) so that no spec is
+  newly promoted.
+- `estimate_caps_the_speed` (2): now on `evaluate` for two commands that
+  differ only in their estimates, with the comparison written out
+  (`(c' ≤ c ∧ c ≤ 1) ∨ 1 < c' ∨ c' = 0`); no `claimRatio`, `withClaims` or
+  `zonesAction` in the statement. Proof `lower_estimates_lower_factor`.
+- `more_obstacle_points_never_lift_a_stop`: `List.Subperm` instead of
+  `List.Sublist` (any order, each point at least as often); (2) is stated on
+  the decision itself (a slowdown or approach limit) instead of `IsBest`.
+  Proofs `more_points_keep_a_stop`, `more_points_keep_a_factor`, with
+  `zonesAction_perm`.
+- Docstrings of `obstacle_inside_approach_zone_means_stop` and
+  `nonsense_estimate_means_stop`: "the scan gives a list of points" instead
+  of "usable", pointers for the live zones, "triggered", the points and
+  "zero speed is called for"; the missing estimate counts as zero.
+- The three docstrings that disclosed `zonesAction` as read from the code
+  now point to `what_the_zones_decide`.
+- New library file `PROOF/ROSlean/CollisionMonitor/Monotone.lean`.
+
+**Conjuncts replaced, and what they were for.** `zonesAction_ratio_claims_mono`
+(monotone in the estimates, through `claimRatio`, on `zonesAction` of
+`withClaims`): implied by the new part for the zones of a command.
+`zonesAction_stop_mono`, `zonesAction_ratio_mono` (order-preserving
+sublists; the second from `IsBest`): special cases of the new parts. All
+stay in the library.
+
+**Counts.** 59 primary specs (9 promoted), 193 parts, 177 secondary specs.
+
+**Program functions left in the changed statements, and where each is
+stated.** `zonesAction`: `what_the_zones_decide`. `evaluate`:
+`answer_for_one_command` (8). `liveConfig`:
+`zones_tested_are_the_configured_zones`. `sourcePoints`:
+`points_tested_are_the_scans_valid_readings`. `Zone.triggered`,
+`Zone.demand`: their two specs. `Action.yieldsZero`:
+`answer_for_one_command` (6). `actionRatio` (SPEC/DEFS): described in the
+docstring. `F64.one`: `below_one_means_from_zero_up_to_one`.
+
+**For the user to confirm.**
+
+- A new primary spec (59 now) rather than five more parts of `answer_rule`.
+  Recommended because five other specs point to it by name.
+- `more_obstacle_points_never_lift_a_stop` stays on the zones' decision for
+  two lists of points; it does not say that a scan with more valid readings
+  gives a larger list (that is `faulty_readings_are_ignored` (4), by hand).
+- The docstrings say that the order of bit patterns is the order of the
+  numbers on 0 to 1 "is a property of the number format and is not proved
+  here". Only the threshold at 1 is proved
+  (`below_one_means_from_zero_up_to_one`).

@@ -25,6 +25,7 @@ coordinates using TF and floating-point arithmetic.
 | [`Rounding.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Rounding.lean) | Rounding with its direction and sign: configured corners, the edge margin for a polygon built from the settings, zones bounded by the coordinate limit after any requests |
 | [`StopRepeat.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean) | The state after a command as one equation, the lifecycle transitions, the first command after an activation with scans and shapes in between |
 | [`Shapes.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Shapes.lean) | Shape messages: when one is accepted and what it stores; a zone without a shape and a zone marked unusable over runs in which ignored messages are allowed; the shape request of the running program as one equation |
+| [`Monotone.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean) | `zonesAction` case by case, restated for the primary spec; more points in any order and lower estimates never make the decision more permissive |
 | [`Bits.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Bits.lean) | The IEEE-754 bit-pattern helpers |
 | [`Convert.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Convert.lean) | The conversions at the boundary: millimetres, nanoseconds, refusals |
 | [`FFI.lean`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/FFI.lean) | C interface equivalence and the active-phase fallback for a refused configuration |
@@ -51,13 +52,14 @@ which [PROVED.md](../../PROVED.md) walks through, are these:
 | `answer_rule` | `velocity_eq_pass_iff`, `velocity_eq_slowdown_iff`, `velocity_eq_approach_iff`, `velocity_eq_stopZone_iff`, `velocity_eq_stopSource_iff` |
 | `zone_is_triggered_exactly_when` | `triggered_iff_shape` |
 | `what_a_zone_demands` | `demand_eq_none_of_stop`, `demand_eq_of_slowdown`, `demand_eq_of_approach_set`, `demand_eq_none_of_approach_off` |
+| `what_the_zones_decide` | `zones_decide_stop_iff`, `zones_decide_slowdown_iff`, `zones_decide_approach_iff`, `zones_decide_pass_iff`, `zones_never_decide_stopSource` |
 | `zones_tested_are_the_configured_zones` | `liveConfig_zones_length`, `liveConfig_zone_of_fixed`, `liveConfig_zone_of_topic_none`, `liveConfig_zone_of_topic_some` |
 | `answer_for_one_command` | `velocity_eq_some_iff`, `velocity_eq_none_iff`, `report_eq_some_iff`, `handled_command_state`, `moved_shapes`, `zero_speed_called_for`, `status_of_decision`, `decision_called_for`, `command_acknowledged` |
 | `stop_for_one_command` | `stop`, `velocity_of_isStop` |
 | `never_speeds_up_for_one_event` | `no_amplification` |
 | `slowdown_is_strong_enough_for_one_command` | `slowdown_bound`, `demand_bound` |
 | `clear_surroundings_for_one_command` | `pass_through`, `pass_through_of_nonzero` |
-| `more_obstacle_points_never_lift_a_stop` | `zonesAction_stop_mono`, `zonesAction_ratio_mono` |
+| `more_obstacle_points_never_lift_a_stop` | `more_points_keep_a_stop`, `more_points_keep_a_factor` |
 
 The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
 theorems behind every other spec, and [`specs.csv`](../../specs.csv) has all
@@ -359,6 +361,9 @@ reached is [`phaseAfter`](../../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Trace.lean#L
 | [`no_points_when_limit_zero`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L194) | Source enabled, timeout 0, no usable coordinates (no stored scan included): `sourcePoints` is `some []` and the action is `zonesAction` of the live zones on no points. |
 | [`state_filter_validBeam`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L214) | Deleting the invalid readings and their coordinates gives the same state after a command, apart from the stored scan (the companion of `output_filter_validBeam`). |
 | [`decision_called_for`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L256), [`command_acknowledged`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L266), [`sent_only_when_switched_on`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/StopRepeat.lean#L284) | `evaluate` written out (`sourcePoints`, then `zonesAction` of the live zones); the output of a command is other than `silent` iff the node is active and the command finite; an output other than `silent` in a run belongs to such a command (restates `run_processed`). |
+| [`zones_decide_stop_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L23), [`zones_decide_slowdown_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L29), [`zones_decide_approach_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L36), [`zones_decide_pass_iff`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L43), [`zones_never_decide_stopSource`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L48) | `zonesAction` case by case (restating `zonesAction_eq_stopZone_iff`, `zonesAction_eq_slowdown_iff`, `zonesAction_eq_approach_iff`, `zonesAction_eq_pass_iff`, `zonesAction_ne_stopSource`). |
+| [`zonesAction_perm`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L53), [`more_points_keep_a_stop`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L63), [`more_points_keep_a_factor`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L71) | **More points, in any order.** `zonesAction` does not depend on the order of the points; `zonesAction_stop_mono`, `zonesAction_slowdown_mono` and `zonesAction_approach_mono` for `List.Subperm` instead of `List.Sublist`. |
+| [`lower_estimates_lower_factor`](../../SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Monotone.lean#L85) | **Lower estimates never raise the factor**, on `evaluate` for two commands that differ only in their claims, with the comparison of claims written out (no `claimRatio` in the statement). |
 
 In the hypotheses of `run_stop` and `run_slowdown_bound` the zone has a
 fixed shape, because such a zone is in force in every state

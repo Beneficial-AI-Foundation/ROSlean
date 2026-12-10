@@ -28,4 +28,5 @@ import PROOF.ROSlean.CollisionMonitor.Timeout
 import PROOF.ROSlean.CollisionMonitor.Rounding
 import PROOF.ROSlean.CollisionMonitor.StopRepeat
 import PROOF.ROSlean.CollisionMonitor.Shapes
+import PROOF.ROSlean.CollisionMonitor.Monotone
 import PROOF.ROSlean.Verified

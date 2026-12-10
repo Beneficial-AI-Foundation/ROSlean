@@ -63,20 +63,21 @@ The monitor sits between the planner and the base. For each velocity command
 it looks at the latest laser scan and lets the command through, slows it, or
 answers with a stop. What it does depends on zones drawn around the robot: a
 zone is triggered when enough of the scan's obstacle points lie inside it.
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has ten specs.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has eleven specs.
 
 | Spec | What it says |
 | --- | --- |
 | `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
 | `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
 | `what_a_zone_demands` | A stop zone demands no factor. A slowdown zone demands its configured factor if it is triggered, nothing if not. An approach zone that is switched on and has a shape demands 0 if it is triggered, otherwise its estimate if that is at most 1, and 0 if not; switched off or without a shape it demands nothing. |
+| `what_the_zones_decide` | What the zones decide for a list of points, case by case: a stop for the first triggered stop zone; otherwise the slowdown or approach limit with the smallest factor below 1 (the earliest zone if several tie); otherwise the command is let through. Never the stop for unusable scan data. |
 | `zones_tested_are_the_configured_zones` | The zones a command is tested against are the configured ones, in order, each with its configured switch. An approach zone carries the estimate handed over with the command (0 if none). A zone with a configured shape keeps it; a zone fed by a topic has its stored polygon (refreshed for this command if the zone is switched on) or no shape if none is stored, and its set number counts as 0 if the stored shape is marked unusable. |
 | `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, when a status report is sent, when a command is acknowledged, what the decision is, and what the command leaves in memory. |
 | `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. Any stop that is called for is sent, except under the stop-repeat exception. |
 | `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
 | `slowdown_is_strong_enough_for_one_command` | If a zone demands a factor below 1, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
 | `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged. |
-| `more_obstacle_points_never_lift_a_stop` | Adding obstacle points never makes the zones more permissive: a stop stays a stop, and a limiting factor never grows. |
+| `more_obstacle_points_never_lift_a_stop` | For the same zones and estimates, adding obstacle points, in any order, never makes the zones more permissive: a stop stays a stop by that zone or an earlier one, and a limiting factor never grows. |
 
 The three after the rule say what the rule speaks of: when a zone is
 triggered, what a zone demands, and which zones a command is tested against. (Which points it is tested
@@ -160,8 +161,8 @@ checks on every push.
 
 ## The other specs
 
-The two files above are 16 of the 58 specs meant to be read by people. The
-other 42 are in nine more files under
+The two files above are 16 of the 59 specs meant to be read by people. The
+other 43 are in nine more files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
 that the two rules survive bad input and the trip through the compiled
 program, or cover one topic of the collision monitor in detail.
@@ -178,7 +179,7 @@ program, or cover one topic of the collision monitor in detail.
 | [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 6 | The compiled program, fed raw bytes through its C interface, answers as the description says after any sequence of requests, commands without a clock reading included; bytes laid out the agreed way are read as written; settings arrive intact, each request changing only what it names; and an accepted time limit becomes the number of nanoseconds it stands for, up to rounding. This ties the other specs to the code that runs. |
 | [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, with exactly which values are refused and what the zone checks are, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
-- [`specs.csv`](specs.csv) has all 58 descriptions as one table, without the
+- [`specs.csv`](specs.csv) has all 59 descriptions as one table, without the
   Lean.
 - The folders `Security` and `Privacy` hold no specs, and a README that says
   why:
@@ -187,10 +188,10 @@ program, or cover one topic of the collision monitor in detail.
   code is a pure function that opens no connection and writes no file. All
   communication is done by the C++ node and by ROS, which are outside the
   proofs.
-- The stepping stones behind the 58 specs are in
+- The stepping stones behind the 59 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 58 specs cover
-  188 theorems.
+  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 59 specs cover
+  193 theorems.
 
 ## How the theorems reach the code
 

@@ -1,4 +1,5 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones
+import PROOF.ROSlean.CollisionMonitor.Monotone
 import PROOF.ROSlean.CollisionMonitor.Shapes
 import PROOF.ROSlean.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.Approach
@@ -20,7 +21,7 @@ theorem ROSlean.CollisionMonitor.Proved.nonsense_estimate_means_stop :
 theorem ROSlean.CollisionMonitor.Proved.estimate_caps_the_speed :
     ROSlean.CollisionMonitor.Spec.estimate_caps_the_speed :=
   ⟨@ROSlean.CollisionMonitor.approach_claim_bound,
-   @ROSlean.CollisionMonitor.zonesAction_ratio_claims_mono⟩
+   @ROSlean.CollisionMonitor.lower_estimates_lower_factor⟩
 
 theorem ROSlean.CollisionMonitor.Proved.without_approach_zones_estimates_are_irrelevant :
     ROSlean.CollisionMonitor.Spec.without_approach_zones_estimates_are_irrelevant :=

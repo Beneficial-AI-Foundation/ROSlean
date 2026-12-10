@@ -44,10 +44,17 @@ stop zone of the same shape.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: Provided the scan data is usable: if an approach zone is
-triggered (enough obstacle points lie inside it), zero speed is demanded,
-whatever estimate was handed over. The inside test is the monitor's own and
-does not rely on the estimate. -/
+/-- PRIMARY SPEC: Provided the scan gives a list of obstacle points to test:
+if an approach zone is triggered by them (it is switched on, has a shape, and
+at least its set number of the points lie inside it), zero speed is called
+for, whatever estimate was handed over, and whatever the command's own
+speeds. The inside test is the monitor's own and does not rely on the
+estimate. The zone is one of the zones as they are for this command:
+zones_tested_are_the_configured_zones. Triggered:
+zone_is_triggered_exactly_when. When the scan gives a list of points and
+which: points_tested_are_the_scans_valid_readings. When zero speed is called
+for, in terms of the decision: answer_for_one_command (6); the decision here
+is in fact a stop, or a slowdown or approach limit by a factor of zero. -/
 def obstacle_inside_approach_zone_means_stop : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -69,10 +76,19 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: Provided the scan data is usable: if the estimate for a
-switched-on approach zone that has a shape is not a factor between 0 and 1 (it
-is above 1, negative, infinite or 'not a number'), or is zero, zero speed is
-demanded. -/
+/-- PRIMARY SPEC: Provided the scan gives a list of obstacle points to test:
+if the estimate for a switched-on approach zone that has a shape is not a
+factor between 0 and 1 (it is above 1, negative, infinite or 'not a number'),
+or is zero, zero speed is called for. In the Lean the condition is on the
+stored number: its bit pattern is above that of 1, that is, the number is
+neither 1 nor at least 0 and below 1 (below_one_means_from_zero_up_to_one
+says this of 'below'), which leaves the numbers above 1, the negative ones
+including minus zero, the infinities and 'not a number'; or it is the pattern
+of zero. An estimate that the command does not hand over for the zone
+counts as zero: zones_tested_are_the_configured_zones, which also says that
+the zone here is one of the zones as they are for this command. When the scan
+gives a list of points: points_tested_are_the_scans_valid_readings. When zero
+speed is called for: answer_for_one_command (6). -/
 def nonsense_estimate_means_stop : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -97,12 +113,28 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: Provided the scan data is usable, an estimate below 1 for a
-switched-on approach zone that has a shape is always honoured: the decision is
-a stop, or a slowdown by a factor no larger than the estimate. And a lower
-estimate never leads to a higher speed: if every estimate in one list is at
-most the corresponding one in another, the resulting factor is at most the
-other's. -/
+/-- PRIMARY SPEC: An estimate below 1 for a switched-on approach zone that
+has a shape is always honoured, and a lower estimate never leads to a higher
+speed. Proved: (1) provided the scan gives a list of obstacle points to test,
+if such a zone's estimate is below 1, the decision for the command is a stop
+by a zone, or a slowdown or an approach limit by a factor no larger than the
+estimate; (2) take two commands that differ only in their estimates, such
+that, zone by zone, each estimate of the first is at most the corresponding
+estimate of the second and that one is at most 1, or the estimate of the
+first is above 1 or zero (and so counts as zero); then the factor of the
+decision for the first is at most the factor of the decision for the second.
+An estimate that is not handed over counts as zero. That an approach zone
+which is not triggered demands exactly its estimate, and not less:
+what_a_zone_demands (3) with what_the_zones_decide (3). The zone in (1) is
+one of the zones as they are for this command:
+zones_tested_are_the_configured_zones. 'Below', 'at most' and 'above' compare
+stored numbers by their bit patterns; what 'below 1' then means:
+below_one_means_from_zero_up_to_one. That the order of patterns is the order
+of the numbers for numbers from 0 up to 1 is a property of the number format
+and is not proved here. 'The factor of a decision'
+(actionRatio in SPEC/DEFS/CollisionMonitor/Approach.lean) is 1 for letting
+the command through, the factor of a slowdown or an approach limit, and 0 for
+a stop of either kind. -/
 def estimate_caps_the_speed : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -123,11 +155,15 @@ def estimate_caps_the_speed : Prop :=
       (∃ k r, evaluate cfg st now scanPts zoneVerts claims = .slowdown k r ∧ r ≤ c) ∨
       ∃ k r, evaluate cfg st now scanPts zoneVerts claims = .approach k r ∧ r ≤ c) ∧
   (∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
       (cs cs' : List Nat)
-      (pts : List Point)
-      (h : ∀ k, claimRatio (cs'.getD k 0) ≤ claimRatio (cs.getD k 0)),
-    actionRatio (zonesAction (cfg.withClaims cs') pts) ≤
-      actionRatio (zonesAction (cfg.withClaims cs) pts))
+      (h : ∀ k, (cs'.getD k 0 ≤ cs.getD k 0 ∧ cs.getD k 0 ≤ F64.one) ∨
+        F64.one < cs'.getD k 0 ∨ cs'.getD k 0 = 0),
+    actionRatio (evaluate cfg st now scanPts zoneVerts cs') ≤
+      actionRatio (evaluate cfg st now scanPts zoneVerts cs))
 
 end ROSlean.CollisionMonitor.Spec
 

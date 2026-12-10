@@ -82,6 +82,12 @@ digraph specs {
   "zone_is_triggered_exactly_when" [style=filled, fillcolor=lightyellow];
   "zone_is_triggered_exactly_when" -> "CollisionMonitor.triggered_iff";
   "what_a_zone_demands" [style=filled, fillcolor=lightyellow];
+  "what_the_zones_decide" [style=filled, fillcolor=lightyellow];
+  "what_the_zones_decide" -> "CollisionMonitor.bestSlowdown_eq_some_iff";
+  "what_the_zones_decide" -> "CollisionMonitor.firstStop_eq_none_iff";
+  "what_the_zones_decide" -> "CollisionMonitor.zonesAction_eq_pass_iff";
+  "what_the_zones_decide" -> "CollisionMonitor.zonesAction_eq_slowdown_iff";
+  "what_the_zones_decide" -> "CollisionMonitor.zonesAction_eq_stopZone_iff";
   "zones_tested_are_the_configured_zones" [style=filled, fillcolor=lightyellow];
   "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refreshShapes_getD_eq_none_iff";
   "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refresh_unusable";
@@ -116,6 +122,7 @@ digraph specs {
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.firstStop_eq_none_iff";
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.firstStop_eq_some_iff";
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.triggered_iff";
+  "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.zonesAction_eq_of_map";
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.zonesAction_eq_pass_iff";
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.zonesAction_eq_slowdown_iff";
   "more_obstacle_points_never_lift_a_stop" -> "CollisionMonitor.zonesAction_eq_stopZone_iff";

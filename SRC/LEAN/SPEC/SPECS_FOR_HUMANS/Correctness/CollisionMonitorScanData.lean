@@ -194,8 +194,9 @@ zones_tested_are_the_configured_zones. The time limit is counted in whole
 nanoseconds, so a positive setting that converts to 0
 (accepted_time_limit_is_used_as_given) counts as 0. A command without a clock
 reading is answered with the 'unusable scan data' stop whatever the settings,
-if it is handled: no_clock_means_stop. Read from the code, not proved: 'the
-zones' decision' is the program's zonesAction; 'no usable positions' is
+if it is handled: no_clock_means_stop. The zones' decision for a list of
+points: what_the_zones_decide. Read from the code, not proved: 'no usable
+positions' is
 NoScanPoints in SPEC/DEFS/CollisionMonitor/Basic.lean, whose 'fit' is the
 program's Scan.fits (one position per reading). -/
 def with_the_check_off_unusable_scan_data_never_causes_a_stop : Prop :=

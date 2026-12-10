@@ -230,8 +230,8 @@ them: answer_for_one_command (4) and (5),
 refreshed_shape_has_the_positions_handed_over. How far rounding moves a
 corner, and which corners end up within the limit:
 rounding_errors_are_small_and_cautious (5) to (7). What the mark 'unusable'
-does: unusable_shape_means_stop. Read from the code, not proved: 'the zones'
-decision' in (5) is the program's zonesAction. That no corner positions are
+does: unusable_shape_means_stop. The zones' decision in (5):
+what_the_zones_decide. That no corner positions are
 handed over when the message cannot be placed in the robot's frame is a
 decision of the surrounding program, not covered here. -/
 def shape_message_changes_only_its_own_zone : Prop :=
