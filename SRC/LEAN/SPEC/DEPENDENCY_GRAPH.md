@@ -5,7 +5,7 @@ lemmas that are not specs). It was computed from the compiled proofs, not writte
 by hand.
 
 * A **primary spec** is one of the 50 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 137 in all). 43 of them
+  merge closely related statements (their *parts*, 138 in all). 43 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -24,7 +24,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Stability / TwistMuxSettings
 
-* **`unreasonable_settings_made_harmless`** (parts: `Mux.configOf_priority_le`, `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`)
+* **`unreasonable_settings_made_harmless`** (parts: `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`, `Mux.forward_eq_without_locks_of_top_priority`, `Mux.not_forward_of_earlier_top_unlimited`)
   → **`forwarding_rule`**, **`running_program_follows_the_rule`**
 
 ### Stability / CollisionMonitorBadInput

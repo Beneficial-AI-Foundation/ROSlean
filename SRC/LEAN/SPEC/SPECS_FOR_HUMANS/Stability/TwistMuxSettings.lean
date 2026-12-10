@@ -26,20 +26,22 @@ huge.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: Whatever is entered, no priority in use is ever above 255.
-The running program never passes on a command from a source whose priority was
-set to zero or less. A time limit set to zero or less switches the time limit
-off. Such a source stays fresh however long it is silent: it blocks, at any
-time, every source whose priority is lower and below 255 (above the cap of 255
-all priorities count the same). Such a lock never blocks by being silent:
+/-- PRIMARY SPEC: What the running program does with a priority or a time
+limit that is out of range. (1) It never passes on a command from a source
+whose priority was set to zero or less. (2) A source whose time limit was set
+to zero or less never goes stale: at any time, however long it has been
+silent, it blocks every source whose priority is lower and below 255. (3) A
+lock whose time limit was set to zero or less never blocks by being silent:
 while its latest message did not say 'on', or it has never spoken, every
-decision is the same as if its priority were 0, and by forwarding_rule a lock
-of priority 0 blocks no source. -/
+decision is the same as if its priority had been set to 0, the lowest there is
+(by forwarding_rule a lock blocks only sources of lower priority). (4) No lock
+blocks a source whose priority was set to 255 or more: every decision about
+such a source is the same as if no lock had been set up. (5) A source is never
+passed on if a source set to 255 or more, with a time limit of zero or less,
+was added before it, however high its own priority was set. Points (4) and (5)
+are what the cap at 255 means in practice (settings_keep_their_order proves
+the cap itself). -/
 def unreasonable_settings_made_harmless : Prop :=
-  -- no priority in use is above 255
-  (∀ (s : List SetupCall),
-    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).inputs, h.priority ≤ 255) ∧
-    (∀ h ∈ (configOf (sourcesOf s) (locksOf s)).locks, h.priority ≤ 255)) ∧
   -- a source with priority zero or less is never passed on
   (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64) (p t : Int64)
       (hi : (sourcesOf s)[i.toNat]? = some (p, t))
@@ -64,6 +66,25 @@ def unreasonable_settings_made_harmless : Prop :=
       (ht : t.toInt ≤ 0)
       (hoff : lastLockValue j (cs.map Call.event) false = false),
     muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
-      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now))
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now)) ∧
+  -- no lock blocks a source set to 255 or more: the same set-up without locks decides
+  -- its commands the same way
+  (∀ (s s' : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64) (p t : Int64)
+      (hsrc : sourcesOf s' = sourcesOf s)
+      (hnolocks : locksOf s' = [])
+      (hi : (sourcesOf s)[i.toNat]? = some (p, t))
+      (hp : 255 ≤ p.toInt),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now)) ∧
+  -- a source added after one set to 255 or more that has no time limit is never passed
+  -- on, however high its own priority was set
+  (∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+      (p t : Int64) (k : Nat) (pk tk : Int64)
+      (hi : (sourcesOf s)[i.toNat]? = some (p, t))
+      (hk : (sourcesOf s)[k]? = some (pk, tk))
+      (hearlier : k < i.toNat)
+      (htk : tk.toInt ≤ 0)
+      (hpk : 255 ≤ pk.toInt),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false)
 
 end ROSlean.Mux.Spec

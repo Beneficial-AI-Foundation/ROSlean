@@ -161,7 +161,7 @@ program, or cover one topic of the collision monitor in detail.
 
 | File | Specs | What it tells you |
 | --- | ---: | --- |
-| [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | Priorities and time limits of zero or less are made harmless: the running program never passes on a source with priority 0; a source with a time limit of 0 never goes stale; a lock with a time limit of 0 never blocks by being silent. No priority in use is above 255. |
+| [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | What the running program does with out-of-range settings: it never passes on a source whose priority was set to zero or less; a source with a time limit of zero or less never goes stale; a lock with such a time limit never blocks by being silent; no lock blocks a source set to 255 or more; and a source set above 255 does not outrank an earlier source set to 255. |
 | [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 2 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
 | [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 6 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop. One caveat: such a zone does nothing before its first shape arrives. |
@@ -183,7 +183,7 @@ program, or cover one topic of the collision monitor in detail.
 - The stepping stones behind the 50 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
   [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  137 theorems.
+  138 theorems.
 
 ## How the theorems reach the code
 

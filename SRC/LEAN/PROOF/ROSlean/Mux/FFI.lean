@@ -287,4 +287,41 @@ theorem forward_eq_of_unlimited_lock_off (s s' : List SetupCall) (cs : List Call
     simp [configOf, hlt, he, h0', hoff]
   · simp [configOf, Ne.symm hjj]
 
+/-- No lock blocks a source set up with a priority of 255 or more: the set-up
+with the same sources and no locks decides its commands the same way. -/
+theorem forward_eq_without_locks_of_top_priority (s s' : List SetupCall) (cs : List Call)
+    (i : UInt32) (now : UInt64) (p t : Int64) (hsrc : sourcesOf s' = sourcesOf s)
+    (hnolocks : locksOf s' = []) (hi : (sourcesOf s)[i.toNat]? = some (p, t))
+    (hp : 255 ≤ p.toInt) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) =
+      muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s'))) i now) := by
+  rw [Bool.eq_iff_iff, muxForward_after_setup, muxForward_after_setup, run_forward_iff_history,
+    run_forward_iff_history, hsrc, hnolocks]
+  refine exists_congr fun h => and_congr_right fun hg => and_congr_right fun _ => and_congr ?_
+    Iff.rfl
+  simp only [configOf, List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
+  subst hg
+  refine iff_of_true ?_ (by simp [configOf])
+  intro j hj hgj _
+  simp only [configOf, List.getElem?_map, Option.map_eq_some_iff] at hgj
+  obtain ⟨pt, -, rfl⟩ := hgj
+  dsimp only
+  omega
+
+/-- A source added after one that was set to 255 or more and has no time limit
+is never passed on, however high its own priority was set. -/
+theorem not_forward_of_earlier_top_unlimited (s : List SetupCall) (cs : List Call)
+    (i : UInt32) (now : UInt64) (p t : Int64) (k : Nat) (pk tk : Int64)
+    (hi : (sourcesOf s)[i.toNat]? = some (p, t)) (hk : (sourcesOf s)[k]? = some (pk, tk))
+    (hearlier : k < i.toNat) (htk : tk.toInt ≤ 0) (hpk : 255 ≤ pk.toInt) :
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false := by
+  rw [muxForward_after_setup, Bool.eq_false_iff, Ne, run_forward_iff_history, configOf]
+  rintro ⟨h, hg, hpos, -, hothers⟩
+  simp only [List.getElem?_map, hi, Option.map_some, Option.some.injEq] at hg
+  subst hg
+  have := hothers k ⟨min pk.toInt.toNat 255, tk.toInt.toNat⟩
+    (by simp [List.getElem?_map, hk]) (by omega) (Or.inl (Int.toNat_of_nonpos htk))
+  simp only at this
+  omega
+
 end ROSlean.Mux
