@@ -60,6 +60,11 @@ digraph specs {
   "running_program_follows_the_rule" [style=filled, fillcolor=lightyellow];
   "settings_are_kept_as_given_within_limits" [style=filled, fillcolor=lightyellow];
   "answer_rule" [style=filled, fillcolor=lightyellow];
+  "zone_is_triggered_exactly_when" [style=filled, fillcolor=lightyellow];
+  "zone_is_triggered_exactly_when" -> "CollisionMonitor.triggered_iff";
+  "zones_tested_are_the_configured_zones" [style=filled, fillcolor=lightyellow];
+  "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refreshShapes_getD_eq_none_iff";
+  "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refresh_unusable";
   "answer_rule" -> "CollisionMonitor.evaluate_eq_approach_iff";
   "answer_rule" -> "CollisionMonitor.evaluate_eq_pass_iff";
   "answer_rule" -> "CollisionMonitor.evaluate_eq_slowdown_iff";
@@ -101,6 +106,8 @@ digraph specs {
   "unusable_scan_data_for_one_command" [style=filled, fillcolor=lightyellow];
   "unusable_scan_data_for_one_command" -> "CollisionMonitor.evaluate_eq_stopSource_iff";
   "unusable_scan_data_for_one_command" -> "stop_for_one_command";
+  "points_tested_are_the_scans_valid_readings" [style=filled, fillcolor=lightyellow];
+  "points_tested_are_the_scans_valid_readings" -> "CollisionMonitor.sourcePoints_eq_some_iff";
   "with_the_check_off_scan_data_never_causes_a_stop" [style=filled, fillcolor=lightyellow];
   "with_the_check_off_scan_data_never_causes_a_stop" -> "CollisionMonitor.evaluate_eq_stopSource_iff";
   "with_the_check_off_scan_data_never_causes_a_stop" -> "CollisionMonitor.sourcePoints_eq_some_iff";

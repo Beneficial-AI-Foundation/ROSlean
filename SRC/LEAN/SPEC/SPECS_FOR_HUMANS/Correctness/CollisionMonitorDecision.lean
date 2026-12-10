@@ -126,6 +126,77 @@ def answer_rule : Prop :=
 end ROSlean.CollisionMonitor.Spec
 
 /-!
+## What the rule speaks of
+
+The rule speaks of zones that are triggered by obstacle points. These two
+specs say when a zone is triggered and which zones a command is tested
+against. Which points it is tested against is
+`points_tested_are_the_scans_valid_readings`.
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: A zone is triggered by a list of points exactly when it is
+switched on, has a shape, and at least its set number of the points lie inside
+that shape. (So a zone without a shape is never triggered, and a zone whose
+set number is 0 is triggered by any points, also by none.) -/
+def zone_is_triggered_exactly_when : Prop :=
+  ∀ (z : Zone) (pts : List Point),
+    z.triggered pts = true ↔
+      z.enabled = true ∧ ∃ s, z.shape = .fixed s ∧ z.minPoints ≤ pts.countP s.contains
+
+/-- PRIMARY SPEC: The zones a command is tested against are the configured
+zones: there are as many, in the same order, and each has its configured
+switch. Its action is the configured one, except that an approach zone
+carries the estimate handed over for it with this command, or 0 if none was
+handed over. Its shape and set number of points depend on where the shape
+comes from. (1) A zone with a configured shape has that shape and its
+configured number. (2) A zone that gets its shape from a topic and has none
+stored has no shape. (3) A zone that gets its shape from a topic and has one
+stored has the stored polygon: as stored if the zone is switched off, and
+after the refresh with the positions handed over with this command if it is
+switched on. Its number is the configured one, or 0 if the stored shape is
+marked unusable. -/
+def zones_tested_are_the_configured_zones : Prop :=
+  (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat),
+    (liveConfig cfg st zoneVerts claims).zones.length = cfg.zones.length) ∧
+  (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+      (k : Nat) (z0 : Zone) (s : Shape)
+      (hk : cfg.zones[k]? = some z0)
+      (hs : z0.shape = .fixed s),
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a }) ∧
+  (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+      (k : Nat) (z0 : Zone)
+      (hk : cfg.zones[k]? = some z0)
+      (hs : z0.shape = .topic)
+      (hnone : st.shapes.getD k none = none),
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a }) ∧
+  (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+      (k : Nat) (z0 : Zone) (t0 : TopicShape)
+      (hk : cfg.zones[k]? = some z0)
+      (hs : z0.shape = .topic)
+      (hsome : st.shapes.getD k none = some t0),
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        shape := .fixed (.polygon
+          (if z0.enabled then (t0.refresh (zoneVerts.getD k none)).current else t0.current)),
+        minPoints := if t0.unusable then 0 else z0.minPoints,
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a })
+
+end ROSlean.CollisionMonitor.Spec
+
+/-!
 ## One command at a time, in any situation
 
 The specs in this section speak of a single command or event and hold in *any*

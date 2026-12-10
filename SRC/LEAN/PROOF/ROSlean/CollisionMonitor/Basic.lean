@@ -702,6 +702,41 @@ theorem withShapes_length (cfg : Config) (shapes : List (Option TopicShape)) :
     (cfg.withShapes shapes).zones.length = cfg.zones.length := by
   simp [Config.withShapes]
 
+/-- `sourcePoints_eq_some_iff` with nothing left to look up: the points are
+the stored scan's valid readings, in order, at the positions handed over. -/
+theorem sourcePoints_eq_some_iff_readings (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords)) (pts : List Point) :
+    sourcePoints cfg st now scanPts = some pts ↔
+      (cfg.sourceEnabled = false ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ st.scan = none ∧ cfg.sourceTimeout = 0 ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ ∃ s, st.scan = some s ∧
+        ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now) ∧
+        ((∃ c, scanPts = some c ∧ c.length = s.beams.length ∧
+            pts = ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map
+              (fun bc => scanPointMm bc.2)) ∨
+          ((∀ c, scanPts = some c → c.length ≠ s.beams.length) ∧
+            cfg.sourceTimeout = 0 ∧ pts = []))) := by
+  rw [sourcePoints_eq_some_iff]
+  refine or_congr Iff.rfl (or_congr Iff.rfl (and_congr_right fun _ => exists_congr fun s =>
+    and_congr_right fun hs => and_congr_right fun _ => ?_))
+  have key : NoScanPoints st scanPts ↔ ∀ c, scanPts = some c → c.length ≠ s.beams.length := by
+    simp only [NoScanPoints, hs, Option.some.injEq, Scan.fits, beq_eq_false_iff_ne]
+    exact ⟨fun h c hc => h s c rfl hc, fun h s1 c e hc => e ▸ h c hc⟩
+  rw [key]
+  simp [Scan.fits, Scan.points]
+
+/-- A zone is triggered exactly when it is enabled, has a shape, and at least
+`minPoints` of the points are inside that shape. -/
+theorem triggered_iff_shape (z : Zone) (pts : List Point) :
+    z.triggered pts = true ↔
+      z.enabled = true ∧ ∃ s, z.shape = .fixed s ∧ z.minPoints ≤ pts.countP s.contains := by
+  rw [triggered_iff]
+  cases hs : z.shape with
+  | topic => simp [ZoneShape.isSet]
+  | fixed s =>
+    have : (ZoneShape.fixed s).contains = s.contains := by funext p; rfl
+    simp [ZoneShape.isSet, this]
+
 /-- Zone `k` of the configuration with shapes is zone `k` with entry `k` of
 the shapes. -/
 theorem withShapes_getElem? (cfg : Config) (shapes : List (Option TopicShape)) (k : Nat) :

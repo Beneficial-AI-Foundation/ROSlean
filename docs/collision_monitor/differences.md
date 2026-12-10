@@ -77,8 +77,10 @@ Apart from the entries above the node does what upstream does. That includes
 behaviour a reader might take for a mistake here:
 
 - Without velocity commands the node publishes nothing.
-- A scan reading that is not valid (NaN, infinite, or outside the scan's
-  range limits) counts as free space, not as an obstacle.
+- A scan reading that is not valid (NaN, or outside the scan's range
+  limits) counts as free space, not as an obstacle. An infinite reading is
+  outside every finite range limit, so it is valid only if the limit on its
+  side is infinite too.
 - The age of a scan is judged by its header stamp, not by its arrival time.
 - A scan stamped in the future is never too old: it is used until
   `source_timeout` after its stamp, however long ago it arrived.

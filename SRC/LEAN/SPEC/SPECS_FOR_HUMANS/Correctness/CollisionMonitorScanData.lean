@@ -104,6 +104,42 @@ def unusable_scan_data_for_one_command : Prop :=
 end ROSlean.CollisionMonitor.Spec
 
 /-!
+## Which points the zones are tested against
+
+`answer_rule` says what the monitor answers given the obstacle points. This
+says which points those are.
+-/
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- PRIMARY SPEC: The obstacle points that the zones are tested against for a
+command are exactly these. If a scan is stored, it is not too old, and the
+command carries one position for each of its readings, the points are the
+scan's valid readings, in scan order, each at the position handed over for it
+(converted to millimetres). There are no points at all in three cases: the
+scanner is disabled; the time limit is 0 and no scan is stored; or the time
+limit is 0 and the command does not carry one position for each reading. In
+every other case there is no list of points (unusable_scan_data_for_one_command
+says the answer is then a stop). A scan is too old when the time limit is
+above 0 and the scan's stamp plus the time limit is before now.
+what_a_valid_reading_is says which readings are valid. -/
+def points_tested_are_the_scans_valid_readings : Prop :=
+  ∀ (cfg : Config) (st : State) (now : Nat) (scanPts : Option (List Coords)) (pts : List Point),
+    sourcePoints cfg st now scanPts = some pts ↔
+      (cfg.sourceEnabled = false ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ st.scan = none ∧ cfg.sourceTimeout = 0 ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ ∃ s, st.scan = some s ∧
+        ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now) ∧
+        ((∃ c, scanPts = some c ∧ c.length = s.beams.length ∧
+            pts = ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map
+              (fun bc => scanPointMm bc.2)) ∨
+          ((∀ c, scanPts = some c → c.length ≠ s.beams.length) ∧
+            cfg.sourceTimeout = 0 ∧ pts = [])))
+
+end ROSlean.CollisionMonitor.Spec
+
+/-!
 ## A caveat: the check can be switched off
 
 This is the behaviour of the original software, kept deliberately. It is not

@@ -191,14 +191,18 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A laser reading is valid exactly when the reading and the
-scanner's stated shortest and longest range are all real numbers (none is the
-special value 'not a number') and the reading lies between those two ranges,
-ends included. -/
+/-- PRIMARY SPEC: A laser reading is valid exactly when none of the reading
+and the scanner's stated shortest and longest range is the special value 'not
+a number', and the reading lies between those two ranges, ends included. The
+three numbers are stored as bit patterns: a pattern is 'not a number' exactly
+when, with its sign bit dropped, it is above the pattern of infinity. Infinity
+itself is not excluded: a reading of plus infinity is valid if the stated
+longest range is plus infinity and the shortest is a number. -/
 def what_a_valid_reading_is : Prop :=
   ∀ (s : Scan) (b : Beam),
     s.validBeam b = true ↔
-      F32.isNaN s.rangeMin = false ∧ F32.isNaN b.range = false ∧ F32.isNaN s.rangeMax = false ∧
+      s.rangeMin % 0x80000000 ≤ 0x7F800000 ∧ b.range % 0x80000000 ≤ 0x7F800000 ∧
+        s.rangeMax % 0x80000000 ≤ 0x7F800000 ∧
         f32Value s.rangeMin ≤ f32Value b.range ∧ f32Value b.range ≤ f32Value s.rangeMax
 
 end ROSlean.CollisionMonitor.Spec

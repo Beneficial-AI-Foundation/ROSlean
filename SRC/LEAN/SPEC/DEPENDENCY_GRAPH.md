@@ -4,8 +4,8 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 50 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 137 in all). 43 of them
+* A **primary spec** is one of the 53 specs in `SPECS_FOR_HUMANS`; several of them
+  merge closely related statements (their *parts*, 143 in all). 46 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -37,7 +37,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.Convert.timeoutNs_of_huge`, `CollisionMonitor.Convert.timeoutNs_of_neg`, `CollisionMonitor.Convert.timeoutNs_of_not_finite`, `CollisionMonitor.Convert.vertexMm_isSome_iff`
 * **`faulty_readings_are_ignored`** (parts: `CollisionMonitor.output_filter_validBeam`, `CollisionMonitor.points_of_not_validBeam`, `CollisionMonitor.mem_points_iff`, `CollisionMonitor.points_length_le`, `CollisionMonitor.points_eq_nil_iff`)
   → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.points_eq`, `CollisionMonitor.points_length`, `CollisionMonitor.step_cmd`
-* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_value`)
+* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_pattern`)
   → `CollisionMonitor.le_iff_value`
 * **`non_numeric_command_is_dropped`** ⬆ (`CollisionMonitor.step_cmd_of_not_finite`)
   → *(no other spec)*
@@ -63,6 +63,10 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 * **`answer_rule`** (parts: `CollisionMonitor.velocity_eq_pass_iff`, `CollisionMonitor.velocity_eq_slowdown_iff`, `CollisionMonitor.velocity_eq_approach_iff`, `CollisionMonitor.velocity_eq_stopZone_iff`, `CollisionMonitor.velocity_eq_stopSource_iff`)
   → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.evaluate_eq_slowdown_iff`, `CollisionMonitor.evaluate_eq_stopSource_iff`, `CollisionMonitor.evaluate_eq_stopZone_iff`
+* **`zone_is_triggered_exactly_when`** (`CollisionMonitor.triggered_iff_shape`)
+  → `CollisionMonitor.triggered_iff`
+* **`zones_tested_are_the_configured_zones`** (parts: `CollisionMonitor.liveConfig_zones_length`, `CollisionMonitor.liveConfig_zone_of_fixed`, `CollisionMonitor.liveConfig_zone_of_topic_none`, `CollisionMonitor.liveConfig_zone_of_topic_some`)
+  → `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.refresh_unusable`
 * **`answer_for_one_command`** ⬆ (parts: `CollisionMonitor.velocity_eq_some_iff`, `CollisionMonitor.velocity_eq_none_iff`, `CollisionMonitor.report_eq_some_iff`)
   → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.report_cmd`, `CollisionMonitor.velocity_cmd`
 * **`stop_for_one_command`** ⬆ (parts: `CollisionMonitor.stop`, `CollisionMonitor.velocity_of_isStop`)
@@ -80,6 +84,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 * **`unusable_scan_data_for_one_command`** (parts: `CollisionMonitor.source_invalid`, `CollisionMonitor.stale`, `CollisionMonitor.no_transform`)
   → **`stop_for_one_command`**, `CollisionMonitor.evaluate_eq_stopSource_iff`
+* **`points_tested_are_the_scans_valid_readings`** (`CollisionMonitor.sourcePoints_eq_some_iff_readings`)
+  → `CollisionMonitor.sourcePoints_eq_some_iff`
 * **`with_the_check_off_scan_data_never_causes_a_stop`** (parts: `CollisionMonitor.evaluate_ne_stopSource_of_off`, `CollisionMonitor.sourcePoints_of_no_transform_timeout_zero`)
   → `CollisionMonitor.evaluate_eq_stopSource_iff`, `CollisionMonitor.sourcePoints_eq_some_iff`
 

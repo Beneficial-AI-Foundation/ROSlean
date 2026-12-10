@@ -5,7 +5,7 @@ This is a guided tour of the main specifications of the project, contained in tw
 and
 [`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean).
 Each opens with one rule that says exactly what its node decides, and goes on
-to the consequences of that rule that people rely on. Together they hold 13
+to the consequences of that rule that people rely on. Together they hold 15
 specifications. Each is a Lean statement with a description in plain English
 above it, and each has a proof that Lean checks on every build.
 
@@ -63,11 +63,13 @@ The monitor sits between the planner and the base. For each velocity command
 it looks at the latest laser scan and lets the command through, slows it, or
 answers with a stop. What it does depends on zones drawn around the robot: a
 zone is triggered when enough of the scan's obstacle points lie inside it.
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has seven specs.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has nine specs.
 
 | Spec | What it says |
 | --- | --- |
 | `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
+| `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
+| `zones_tested_are_the_configured_zones` | The zones a command is tested against are the configured ones, in order, each with its configured switch. An approach zone carries the estimate handed over with the command (0 if none). A zone with a configured shape keeps it; a zone fed by a topic has its stored polygon (refreshed for this command if the zone is switched on) or no shape if none is stored, and its set number counts as 0 if the stored shape is marked unusable. |
 | `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, and when a status report is sent. |
 | `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. Any stop that is called for is sent, except under the stop-repeat exception. |
 | `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
@@ -75,9 +77,12 @@ zone is triggered when enough of the scan's obstacle points lie inside it.
 | `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged. |
 | `more_obstacle_points_never_lift_a_stop` | Adding obstacle points never makes the zones more permissive: a stop stays a stop, and a limiting factor never grows. |
 
-All but the rule are in the section "One command at a time, in any
-situation": they speak of a single command and hold whatever the monitor
-remembers at that moment.
+The two after the rule say what the rule speaks of: when a zone is triggered,
+and which zones a command is tested against. (Which points it is tested
+against is `points_tested_are_the_scans_valid_readings`, in the scan data
+file.) The rest are in the section "One command at a time, in any situation":
+they speak of a single command and hold whatever the monitor remembers at that
+moment.
 
 ## What is not proved
 
@@ -154,8 +159,8 @@ checks on every push.
 
 ## The other specs
 
-The two files above are 13 of the 50 specs meant to be read by people. The
-other 37 are in nine more files under
+The two files above are 15 of the 53 specs meant to be read by people. The
+other 38 are in nine more files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
 that the two rules survive bad input and the trip through the compiled
 program, or cover one topic of the collision monitor in detail.
@@ -163,7 +168,7 @@ program, or cover one topic of the collision monitor in detail.
 | File | Specs | What it tells you |
 | --- | ---: | --- |
 | [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | What the running program does with out-of-range settings: it never passes on a source whose priority was set to zero or less; a source with a time limit of zero or less never goes stale; a lock with such a time limit never blocks by being silent; no lock blocks a source set to 255 or more; and a source set above 255 does not outrank an earlier source set to 255. |
-| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 2 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
+| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 3 | No scan, an old scan, or no position for the scanner means stop. Which obstacle points the zones are tested against: the stored scan's valid readings, each at the position handed over for it. One caveat: with the time limit set to 0 the check is off. |
 | [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
 | [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 6 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop. One caveat: such a zone does nothing before its first shape arrives. |
 | [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop. |
@@ -172,7 +177,7 @@ program, or cover one topic of the collision monitor in detail.
 | [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 4 | The compiled program, fed raw bytes through its C interface, answers as the rule says, and settings arrive intact. This ties the other specs to the code that runs. |
 | [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
 
-- [`specs.csv`](specs.csv) has all 50 descriptions as one table, without the
+- [`specs.csv`](specs.csv) has all 53 descriptions as one table, without the
   Lean.
 - The folders `Security` and `Privacy` hold no specs, and a README that says
   why:
@@ -181,10 +186,10 @@ program, or cover one topic of the collision monitor in detail.
   code is a pure function that opens no connection and writes no file. All
   communication is done by the C++ node and by ROS, which are outside the
   proofs.
-- The stepping stones behind the 50 specs are in
+- The stepping stones behind the 53 specs are in
   [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  137 theorems.
+  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 53 specs cover
+  143 theorems.
 
 ## How the theorems reach the code
 
