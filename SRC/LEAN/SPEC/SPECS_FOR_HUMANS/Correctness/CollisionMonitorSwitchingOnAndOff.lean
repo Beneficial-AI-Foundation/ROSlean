@@ -150,8 +150,9 @@ messages. Then (1) the monitor is switched on; (2) a command of ordinary
 numbers that comes next gets the speed decision that the zones and the scan
 call for at that moment, sent; (3) its status is sent unless it is 'normal'.
 'Set up but not switched on' is worked out from the stage requests among the
-events (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean, which follows
-silent_unless_switched_on (6)); the start-up situation is the one in
+events (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean; that it is the
+monitor's stage after those events: silent_unless_switched_on (8)); the
+start-up situation is the one in
 settings_are_recorded_as_given (11). The scans and shape messages are the
 events ScanOrShape allows (SPEC/DEFS/CollisionMonitor/Basic.lean). 'Ordinary
 numbers': ordinary_number_means_neither_infinite_nor_not_a_number. The

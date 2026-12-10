@@ -1585,3 +1585,55 @@ the program's disclosed behaviour. Six findings, all judged valid.
 `shape_request_reports_what_happened`; (6) is a general fact about the
 monitor after requests and could instead be a part of
 `running_program_answers_as_described`.
+
+### Independent review of the group 10 fix
+
+A fresh agent reviewed the five specs of group 10. No false or empty
+conjunct; 22 mutants: every behaviour-changing one is killed by some primary
+spec (two unobservable ones survive). It also proved that
+`what_the_zones_decide`, `what_a_zone_demands`, `answer_for_one_command` (8),
+`zones_tested_are_the_configured_zones` and `zone_is_triggered_exactly_when`
+each determine their program function uniquely. Seven findings, all valid.
+
+| # | Finding | What was done |
+|---|---|---|
+| G10-1 | "So the order of the points does not matter either" is not a conjunct and does not follow (a mutant that renames the slowdown zone by point order satisfies both parts) | `more_obstacle_points_never_lift_a_stop` (3): `pts.Perm pts' → zonesAction cfg pts = zonesAction cfg pts'` (`zonesAction_perm`). |
+| G10-2 | `estimate_caps_the_speed` (2) asks the comparison of every list position, the English only "zone by zone" | (2) now asks it only of approach zones (`cfg.zones[k]? = some z → z.action = .approach c → …`); proof `lower_estimates_lower_factor`, from the reviewer's proof. |
+| G10-3 | "that one is at most 1" ambiguous, wrong reading false | "the second command's is itself at most 1". |
+| G10-4 | "above 1" covers negatives, minus zero, infinities, NaN without saying so | Spelled out, with pointer to `nonsense_estimate_means_stop`. |
+| G10-5 | `Zone.isApproach`, `ZoneShape.isSet` not stated or disclosed | `what_the_zones_decide` (6) writes both out (`has_shape_and_is_approach`); the three approach docstrings point to it. |
+| G10-6 | Pointer to `faulty_readings_are_ignored` (4) gives membership only | Points to `points_tested_are_the_scans_valid_readings`. |
+| G10-7 | "No zone demands a smaller factor" is about patterns | One sentence added to `what_the_zones_decide`. |
+
+### Independent review of groups 11 and 12
+
+A fresh agent checked the `below_one` wording on 21 bit patterns (agrees),
+part (8) of `silent_unless_switched_on` (determines `phaseAfter` uniquely;
+four mutants of `nextPhase` killed), and the disclosure of C++ decisions
+against the two node sources. Nine findings; all valid; I checked each
+quoted C++ line before writing it into the docs.
+
+| # | Finding | What was done |
+|---|---|---|
+| G12-1 | The plan call and what the C++ withholds because of it are in none of the documents; "with each command, one coordinate pair per reading" is inaccurate | Described in `differences.md` ("The scan's points") and in the new bullet of `FROM_THEOREMS_TO_CODE.md`, with the covering spec and what stays trusted. |
+| G12-2 | Clock validity before the first `configure`: a negative `/clock` message then does not clear the flag | Disclosed in `differences.md` as read from the code, not tested. **Not fixed in C++; see below.** |
+| G12-3 | Mux "What is trusted" lacked the conversion and refusal of time limits in C++ and the clamp of a negative clock | Both added. "The full lists" → "More is listed". |
+| G12-4 | "every refusal of a value are in Lean" is false | Reworded; the C++ refusals listed. |
+| G12-5 | The published velocity has only three of six components; state topic optional | Added under "The shim as a messenger". |
+| G12-6 | A shape message with fewer than three corners is handed over without lookup; the `foreign` flag is a C++ decision | Both stated. |
+| G12-7 | Two specs pointed to (6) for `phaseAfter` instead of (8) | Both point to (8). |
+| G12-8 | Other shim decisions: monitor rebuilt at configure; outlines at activation; exceptions swallowed between answer and publication; `vertices_placeable` differs from the core within 0.5 mm | Listed under "The shim as a messenger". |
+| G12-9 | Two code comments are imprecise (`node.cpp` "values are 0 to 5", "for messages only"; `mux.hpp` "raw parameter values") | Not changed (C++ sources left alone); listed here. |
+
+**Counts.** 59 primary specs (9 promoted), 200 parts, 177 secondary specs.
+
+**For the user to confirm.**
+
+- G12-2 may be a real defect of the node, not of the specs: under simulated
+  time, a negative `/clock` message before the first `configure` leaves the
+  clock flag at "valid". It is read from the code and not reproduced.
+  Recommended: read `use_sim_time` and subscribe to `/clock` in the
+  constructor. I did not change the C++.
+- G12-8: an exception between the core's answer and the publication leaves
+  the core remembering something as sent that was not. Disclosed only.
+- G12-9: the three code comments.

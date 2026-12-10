@@ -51,8 +51,9 @@ for, whatever estimate was handed over, and whatever the command's own
 speeds. The inside test is the monitor's own and does not rely on the
 estimate. The zone is one of the zones as they are for this command:
 zones_tested_are_the_configured_zones. Triggered:
-zone_is_triggered_exactly_when. When the scan gives a list of points and
-which: points_tested_are_the_scans_valid_readings. When zero speed is called
+zone_is_triggered_exactly_when. 'Approach zone' as the Lean writes it
+(Zone.isApproach): what_the_zones_decide (6). When the scan gives a list of
+points and which: points_tested_are_the_scans_valid_readings. When zero speed is called
 for, in terms of the decision: answer_for_one_command (6); the decision here
 is in fact a stop, or a slowdown or approach limit by a factor of zero. -/
 def obstacle_inside_approach_zone_means_stop : Prop :=
@@ -88,7 +89,8 @@ of zero. An estimate that the command does not hand over for the zone
 counts as zero: zones_tested_are_the_configured_zones, which also says that
 the zone here is one of the zones as they are for this command. When the scan
 gives a list of points: points_tested_are_the_scans_valid_readings. When zero
-speed is called for: answer_for_one_command (6). -/
+speed is called for: answer_for_one_command (6). 'Has a shape' as the Lean
+writes it (ZoneShape.isSet): what_the_zones_decide (6). -/
 def nonsense_estimate_means_stop : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -119,11 +121,15 @@ speed. Proved: (1) provided the scan gives a list of obstacle points to test,
 if such a zone's estimate is below 1, the decision for the command is a stop
 by a zone, or a slowdown or an approach limit by a factor no larger than the
 estimate; (2) take two commands that differ only in their estimates, such
-that, zone by zone, each estimate of the first is at most the corresponding
-estimate of the second and that one is at most 1, or the estimate of the
-first is above 1 or zero (and so counts as zero); then the factor of the
+that, for every approach zone, the first command's estimate is at most the
+second command's and the second command's is itself at most 1, or the first
+command's estimate is zero or compares above 1 (that is, it is above 1,
+negative including minus zero, infinite or 'not a number', as in
+nonsense_estimate_means_stop, and so counts as zero); then the factor of the
 decision for the first is at most the factor of the decision for the second.
-An estimate that is not handed over counts as zero. That an approach zone
+The estimates of zones that are not approach zones do not matter. An estimate
+that is not handed over counts as zero. 'Has a shape' and 'approach zone' as
+the Lean writes them: what_the_zones_decide (6). That an approach zone
 which is not triggered demands exactly its estimate, and not less:
 what_a_zone_demands (3) with what_the_zones_decide (3). The zone in (1) is
 one of the zones as they are for this command:
@@ -160,8 +166,9 @@ def estimate_caps_the_speed : Prop :=
       (scanPts : Option (List Coords))
       (zoneVerts : List (Option (List Coords)))
       (cs cs' : List Nat)
-      (h : ∀ k, (cs'.getD k 0 ≤ cs.getD k 0 ∧ cs.getD k 0 ≤ F64.one) ∨
-        F64.one < cs'.getD k 0 ∨ cs'.getD k 0 = 0),
+      (h : ∀ k z c, cfg.zones[k]? = some z → z.action = .approach c →
+        (cs'.getD k 0 ≤ cs.getD k 0 ∧ cs.getD k 0 ≤ F64.one) ∨
+          F64.one < cs'.getD k 0 ∨ cs'.getD k 0 = 0),
     actionRatio (evaluate cfg st now scanPts zoneVerts cs') ≤
       actionRatio (evaluate cfg st now scanPts zoneVerts cs))
 

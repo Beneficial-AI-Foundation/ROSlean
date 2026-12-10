@@ -184,7 +184,11 @@ factor, exactly when no stop zone is triggered, the zone is an approach zone
 that demands that factor, the factor is below 1, no zone demands a smaller
 one, and no earlier zone demands the same. (4) Letting the command through,
 exactly when no stop zone is triggered and no zone demands a factor below 1.
-(5) Never the stop for unusable scan data. When a zone is triggered:
+(5) Never the stop for unusable scan data. (6) Two words used in the specs:
+a zone 'has a shape' (ZoneShape.isSet) exactly when its shape is a fixed
+one, configured or filled in from a message, and 'is an approach zone'
+(Zone.isApproach) exactly when its action is an approach limit. When a zone
+is triggered:
 zone_is_triggered_exactly_when. What a zone demands: what_a_zone_demands.
 That this decision, for the zones and points of a command, is what the
 command is answered with: answer_for_one_command (1) and (8). The conditions
@@ -192,7 +196,9 @@ are written with the same definitions as answer_rule (IsFirstStop, NoStop,
 IsBestSlowdown, IsBestApproach, NoSlowdown, in
 SPEC/DEFS/CollisionMonitor/Basic.lean). Factors are compared as stored
 numbers, by their bit patterns; what 'below 1' then means:
-below_one_means_from_zero_up_to_one. That the order of patterns is the order
+below_one_means_from_zero_up_to_one. A stored factor that is negative, minus
+zero, infinite or 'not a number' compares as above 1, so 'no zone demands a
+smaller factor' is about patterns. That the order of patterns is the order
 of the numbers for numbers from 0 up to 1 is a property of the number format
 and is not proved here. -/
 def what_the_zones_decide : Prop :=
@@ -206,7 +212,10 @@ def what_the_zones_decide : Prop :=
       NoStop cfg.zones pts ∧ IsBestApproach cfg.zones pts k r) ∧
   (∀ (cfg : Config) (pts : List Point),
     zonesAction cfg pts = .pass ↔ NoStop cfg.zones pts ∧ NoSlowdown cfg.zones pts) ∧
-  (∀ (cfg : Config) (pts : List Point), zonesAction cfg pts ≠ .stopSource)
+  (∀ (cfg : Config) (pts : List Point), zonesAction cfg pts ≠ .stopSource) ∧
+  (∀ (z : Zone),
+    (z.shape.isSet = true ↔ ∃ s, z.shape = .fixed s) ∧
+      (z.isApproach = true ↔ ∃ c, z.action = .approach c))
 
 /-- PRIMARY SPEC: The zones a command is tested against are the configured
 zones: there are as many, in the same order, and each has its configured
@@ -597,12 +606,13 @@ stop naming some zone, every collection that contains those points (each at
 least as often, in any order) leads to a stop naming that zone or an earlier
 one; (2) if a collection leads to a slowdown or an approach limit by some
 factor, every such larger collection leads to a stop, or to a slowdown or an
-approach limit by a factor no larger. So the order of the points does not
-matter either. The zones' decision: what_the_zones_decide; it is the decision
+approach limit by a factor no larger; (3) the order of the points does not
+matter: two collections with the same points, each as often, lead to the
+same decision. The zones' decision: what_the_zones_decide; it is the decision
 for a command by answer_for_one_command (8). 'Contains, each at least as
 often, in any order' is Mathlib's List.Subperm. Not covered here: that a scan
-with more valid readings gives a larger collection of points; for that see
-faulty_readings_are_ignored (4). -/
+with more valid readings gives a larger collection of points; which points a
+scan gives: points_tested_are_the_scans_valid_readings. -/
 def more_obstacle_points_never_lift_a_stop : Prop :=
   (∀ (cfg : Config)
       {pts pts' : List Point}
@@ -617,6 +627,8 @@ def more_obstacle_points_never_lift_a_stop : Prop :=
       (hk : zonesAction cfg pts = .slowdown k r ∨ zonesAction cfg pts = .approach k r),
     (∃ k', zonesAction cfg pts' = .stopZone k') ∨
       (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
-      ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r)
+      ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r) ∧
+  (∀ (cfg : Config) {pts pts' : List Point} (h : pts.Perm pts'),
+    zonesAction cfg pts = zonesAction cfg pts')
 
 end ROSlean.CollisionMonitor.Spec
