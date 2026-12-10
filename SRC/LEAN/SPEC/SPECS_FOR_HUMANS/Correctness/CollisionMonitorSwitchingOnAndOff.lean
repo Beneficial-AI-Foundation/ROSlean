@@ -52,8 +52,9 @@ anything any more; (6) the headline itself: whenever anything is sent or
 acknowledged in a run, it is for a driving command of ordinary numbers that
 arrived while the monitor was switched on. What the stage requests do:
 what_the_stage_requests_do. The start-up situation in (1):
-settings_are_recorded_as_given (11). What such a command gets:
-answer_for_one_command. Read from the code, not proved: a run of events is
+settings_are_recorded_as_given (11). 'Ordinary numbers':
+ordinary_number_means_neither_infinite_nor_not_a_number. What such a command
+gets: answer_for_one_command. Read from the code, not proved: a run of events is
 the program's run, which handles the events one after the other, each from
 the situation the one before left. -/
 def silent_unless_switched_on : Prop :=

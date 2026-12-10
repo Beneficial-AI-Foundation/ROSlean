@@ -471,6 +471,15 @@ def run_case(name, steps, exes, opts):
                 d.spin_for(max(opts.settle, 1.0))
             lines.append((sides[0].proc.poll() is None,
                           'the node is alive after the /clock message sent before configure'))
+            # Has the message arrived and been acted on? Without this check a
+            # lost /clock message would show as a failed command on a node
+            # that is right, and a lost scan (no scan: zero) as a passed one
+            # on a node that is wrong.
+            def said():
+                with open(os.path.join(opts.logs, f'{name}_0.log'), errors='replace') as f:
+                    return 'no valid clock reading' in f.read()
+            lines.append((d.spin_until(said, 5.0),
+                          'the node has logged that it has no valid clock reading'))
         for side in sides:
             if d.bring_up(side) != 'active':
                 raise RuntimeError(f'{side.exe} refused the configuration')

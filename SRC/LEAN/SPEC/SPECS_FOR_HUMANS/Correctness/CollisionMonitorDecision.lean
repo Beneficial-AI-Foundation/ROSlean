@@ -617,12 +617,15 @@ readings to a scan never makes the zones' decision more permissive. The
 zones' decision: what_the_zones_decide; it is the decision
 for a command by answer_for_one_command (8). 'Contains, each at least as
 often, in any order' is Mathlib's List.Subperm, and 'appear in the same
-order among' its List.Sublist. Read from the code, not proved: the obstacle
-points of a scan are the program's Scan.points (what is in it:
-faulty_readings_are_ignored (4)). When these are the points a command is
-tested against, and when the scan is too old to be used at all:
-points_tested_are_the_scans_valid_readings. (4) does not compare two scans
-of different age or different stated ranges. -/
+order among' its List.Sublist. The obstacle points of a scan are written in
+(4) as points_tested_are_the_scans_valid_readings writes them: the valid
+readings (what_a_valid_reading_is), in scan order, each at the position
+handed over for it in whole millimetres
+(rounding_errors_are_small_and_cautious). That spec says when this list is
+the points a command is tested against, and when a scan is too old to be
+used at all; neither is in (4). The time stamps of the two scans play no
+part in (4): they may differ. (4) does not compare scans with different
+stated ranges. -/
 def more_obstacle_points_never_lift_a_stop : Prop :=
   (∀ (cfg : Config)
       {pts pts' : List Point}
@@ -642,7 +645,9 @@ def more_obstacle_points_never_lift_a_stop : Prop :=
     zonesAction cfg pts = zonesAction cfg pts') ∧
   (∀ (stamp stamp' rangeMin rangeMax : Nat) {bs bs' : List Beam} {c c' : List Coords}
       (h : (bs.zip c).Sublist (bs'.zip c')),
-    ((Scan.mk stamp rangeMin rangeMax bs).points c).Subperm
-      ((Scan.mk stamp' rangeMin rangeMax bs').points c'))
+    (((bs.zip c).filter (fun bc => (Scan.mk stamp rangeMin rangeMax bs).validBeam bc.1)).map
+        (fun bc => scanPointMm bc.2)).Subperm
+      (((bs'.zip c').filter (fun bc => (Scan.mk stamp' rangeMin rangeMax bs').validBeam bc.1)).map
+        (fun bc => scanPointMm bc.2)))
 
 end ROSlean.CollisionMonitor.Spec

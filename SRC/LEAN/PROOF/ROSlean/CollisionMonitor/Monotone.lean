@@ -82,11 +82,16 @@ theorem more_points_keep_a_factor (cfg : Config) {pts pts' : List Point} (h : pt
 
 /-- **More readings, more points.** Adding readings to a scan, each with its
 position and with the same range limits, gives a list of points that contains
-the old ones, each at least as often (`points_sublist`, as `List.Subperm`). -/
+the old ones, each at least as often (`points_sublist`, as `List.Subperm`).
+The two lists are written out as `points_tested_are_the_scans_valid_readings`
+writes the points a command is tested against (they are `Scan.points`, by
+definition), so that the two specs meet on the same term. -/
 theorem more_readings_more_points (stamp stamp' rangeMin rangeMax : Nat) {bs bs' : List Beam}
     {c c' : List Coords} (h : (bs.zip c).Sublist (bs'.zip c')) :
-    ((Scan.mk stamp rangeMin rangeMax bs).points c).Subperm
-      ((Scan.mk stamp' rangeMin rangeMax bs').points c') :=
+    (((bs.zip c).filter (fun bc => (Scan.mk stamp rangeMin rangeMax bs).validBeam bc.1)).map
+        (fun bc => scanPointMm bc.2)).Subperm
+      (((bs'.zip c').filter (fun bc => (Scan.mk stamp' rangeMin rangeMax bs').validBeam bc.1)).map
+        (fun bc => scanPointMm bc.2)) :=
   (points_sublist stamp stamp' rangeMin rangeMax h).subperm
 
 /-- **Lower estimates never raise the factor** of the decision for a command.

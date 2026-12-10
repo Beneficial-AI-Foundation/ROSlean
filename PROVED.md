@@ -161,8 +161,8 @@ checks on every push.
 
 ## The other specs
 
-The two files above are 16 of the 60 specs meant to be read by people. The
-other 44 are in nine more files under
+The two files above are 17 of the 60 specs meant to be read by people. The
+other 43 are in nine more files under
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
 that the two rules survive bad input and the trip through the compiled
 program, or cover one topic of the collision monitor in detail.

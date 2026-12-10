@@ -14,13 +14,16 @@ this repository, so every accepted replacement is proved again here.
 3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, closed by the user on 10 December 2026**
 4. Clockless command and scan effects on state; the collision monitor bridge: **done (implemented in the cloud session; independent review recorded below)**
 5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
-6. Settings acceptance (refused values, time-limit scale, "recorded as given")
-7. Geometry (polygon sign, interior, zones bounded from above, rounding direction)
-8. Stop-repeat and lifecycle (first zero, first command after switching on, report memory)
-9. Topic shapes (unusable, shapeless, own-zone-only, shape request report)
-10. Approach estimates and monotonicity
-11. Wording-only fixes (`below_one…`, `differences.md`, `PROVED.md:169`)
-12. C++ shim decisions: disclose only
+6. Settings acceptance (refused values, time-limit scale, "recorded as given"): **done, commit `a597650`; review fixes in `8455012`**
+7. Geometry (polygon sign, interior, zones bounded from above, rounding direction): **done, commit `8455012`; review fixes in `fb960f4`**
+8. Stop-repeat and lifecycle (first zero, first command after switching on, report memory): **done, commit `3f649f5`; review fixes in `6ffb690`**
+9. Topic shapes (unusable, shapeless, own-zone-only, shape request report): **done, commit `6ffb690`; review fixes in `166ef56`**
+10. Approach estimates and monotonicity: **done, commit `a28fc4b`; review fixes in `8857496`**
+11. Wording-only fixes (`below_one…`, `differences.md`, `PROVED.md:169`): **done, commit `2a2ccbf`; review fixes in `8857496`**
+12. C++ shim decisions: disclose only: **done, commit `2a2ccbf`; review fixes in `8857496`**
+
+After the groups: four changes the user asked for, commit `05cf6d4`; run and
+reviewed on the user's machine afterwards (last two entries of this log).
 
 ---
 
@@ -1671,3 +1674,106 @@ toolchain (`build_all.sh` is run with `--skip-ros`). They must be built and
 run (`ctest -R roslean_fault_clock_negative`) before the case counts in
 COMPARISON.md (23 cases, 129 checks) are changed; those numbers are
 measured results and were left as they are.
+
+### The node change and the new fault case, run on the user's machine
+
+**Status:** done on 10 December 2026 (macOS, pixi environment), on commit
+`05cf6d4`.
+
+- `scripts/build_all.sh --skip-ros --skip-playground` passes here too: build,
+  `specs.csv`, spec graph, axioms ok for 60 specs.
+- `pixi run build` passes. `ctest -R roslean_fault_clock_negative`: 0
+  failures in 13 checks, 2 cases (`clock-negative` 8, beside upstream;
+  `clock-negative-before-configure` 5, the node alone). (14 and 6 after the
+  review fix C3 below; the numbers in this entry are those of the first
+  run.)
+- Does the new case test the fix? Yes. With the line
+  `get_parameter_or("use_sim_time", sim_time_, false);` taken out of the
+  constructor and the node rebuilt, the case fails 2 of 5 checks: both
+  commands after the early negative `/clock` message pass at full speed
+  (0.5, 0.25, 1.0) where zero is expected. So G12-2 was a real defect of the
+  node, now reproduced, not only read from the code.
+- `pixi run test-quick`: 20 tests, 0 errors, 0 failures.
+- All fault cases beside upstream (`fault_injection.py NODE UPSTREAM --big`):
+  0 failures in 134 checks, 24 cases (was 129 checks, 23 cases).
+- Logs kept: `bench/results/cm_comparison/review2/fault_injection.log` and
+  `…/fault_injection_without_fix.log`.
+- `docs/collision_monitor/COMPARISON.md`: the fault-injection section and
+  the test note of D15 give the new case and the new numbers. The table row
+  and the sentence that describe the runs made when the document was written
+  (23 cases, 124 checks) are history and were left.
+
+**Not run.** The Linux container (`bench/cm_linux/run.sh OUT faults`): the
+image `roslean-cm-linux` is not built on this machine. `pixi run test` (the
+tests labelled `long`, about forty minutes).
+
+### Independent review of the four changes (commit `05cf6d4`)
+
+**Status:** done on 10 December 2026, on the user's machine. Reviewer: a
+fresh agent on a frozen copy of the commit, given the diff, the changed
+specs and `lean4-spec-review-prompt.md`; neither this log nor
+`review-2-ROSlean.md`. I checked each finding against the files before
+acting on it.
+
+**Verdict of the reviewer.** No way found to prove the changed specs while
+the program is wrong in a way the robot could show. Build, axioms (the
+standard three), `specs.csv` and the spec graph reproduce. Nothing was lost
+in the move: it proved old `silent_unless_switched_on` ↔ new
+`silent_unless_switched_on` ∧ `what_the_stage_requests_do`; old bridge ∧ old
+shape spec ↔ new bridge ∧ new shape spec; new decision spec → old. No stale
+pointer to the old part numbers or the old name. 33 mutants (15 on the stage
+rule, 10 on the scan's points, 8 on the monitor after requests): every one
+that changes behaviour is killed by some primary spec, except E2 (see F4).
+The C++ was judged by reading only; it was built and run here (previous
+entry and C3 below).
+
+| # | Finding | Ruling | What was done |
+|---|---|---|---|
+| F1 | `more_obstacle_points_never_lift_a_stop` (4) is on `Scan.points`; the spec it points to for "the points a command is tested against" writes the list out and never names `Scan.points`, so the two meet only by unfolding | Valid (checklist 1: chain on the same term) | (4) is restated on the list as `points_tested_are_the_scans_valid_readings` writes it (filter by `validBeam`, map `scanPointMm`). `Scan.points` is no longer in the spec and the "read from the code" sentence is gone. `more_readings_more_points` restated the same way; same proof term. |
+| F2 | "(4) does not compare two scans of different age" is wrong: (4) holds for two different stamps | Valid | Now: "The time stamps of the two scans play no part in (4): they may differ"; whether a scan is too old is said to be in the other spec. |
+| F3 | Headline of `shape_request_stores_and_reports_the_shape` omits "with accepted settings" (counterexample: refused settings, the description accepts, nothing is stored) | Valid | Headline: with accepted settings … exactly when; with refused settings it stores nothing. Covered by (1) to (3). |
+| F4 | Bridge (6) pins the settings and what is remembered; `ok`, `err`, `zoneErrs` after scan, stage and command requests are stated by no primary spec (mutant E2 survives) | Declined ("only if needed"): the node reads `ok()` and the error codes only right after creating the monitor (`collision_monitor_node.cpp:244`, `:1372`, `:1403`), and the specs for refused settings take `cmOk (cmNew b)` as their condition, not the flag after requests. The English of (6) lists exactly what the Lean says. | Nothing. See "For the user to confirm". |
+| F5 | No pointer for "ordinary numbers" in `silent_unless_switched_on`, nor for "accepted settings" and "the recorded ones" in the bridge | Valid | Pointers to `ordinary_number_means_neither_infinite_nor_not_a_number` and `settings_are_recorded_as_given` added. |
+| F6 | `PROVED.md`: "16 of the 60 … the other 44" contradicts the same file (6 + 11 = 17; the table sums to 43) | Valid; older than this commit | "17 of the 60 … the other 43". |
+| F7 | `COMPARISON.md` not updated for the new case | Valid | Done with the run (previous entry); the ctest table row now names the second case. |
+| C1 | "Until the next usable `/clock` message" is inexact: a usable message that arrives while the node is not configured does not set the flag again (the node's own subscription exists only while it is configured) | Valid; errs on the cautious side | `differences.md` and the comment on `clock_valid_` say so (comment only). |
+| C2 | Under simulated time any exception that leaves a callback before the first configure now marks the clock as not valid | Valid as a note; it is what already held after configure | One sentence in `differences.md`. |
+| C3 | The new case can fail on a correct node if the early message is lost, and pass on a wrong one if the first scan is lost (no scan gives zero too) | Valid | New check in the case: the node's log has "no valid clock reading" after the early message. Rerun: 6 checks in the case, `roslean_fault_clock_negative` 14 checks, all cases 135 checks, 0 failures. Without the constructor line: 3 of 6 fail (nothing logged, both commands pass). Logs replaced in `bench/results/cm_comparison/review2/`. |
+
+**Reviewer's notes that needed no change.** `run` is stated by no primary
+spec (mutant M14: `run` zeroes `stopStamp` after every event); both specs
+disclose `run` as read from the code. The test is not in CI
+(`.github/workflows/ci.yml` runs the Lean checks only).
+
+**Counts.** Unchanged: 60 primary specs (9 promoted), 201 parts, 177
+secondary specs; `dependencies.json` is byte-identical.
+
+**Checked.** `scripts/build_all.sh --skip-ros --skip-playground` passes
+(axioms ok: 60 specs). `pixi run build`; `ctest -R
+roslean_fault_clock_negative` passes. `pixi run test-quick` was run before
+these fixes (20 tests, 0 failures) and not again after them; since then only
+a comment in the node, the fault script and documents changed.
+
+**For the user to confirm.**
+
+- F4 declined. **Decision (user, 10 December 2026): leave it out.** The
+  statement the reviewer proved, for the record:
+  `(rs.foldl Request.exec (cmNew b)).ok = (cmNew b).ok`, and the same for
+  `.err` and `.zoneErrs`, for any builder and any requests. The decline
+  rests on the node reading `ok()` and the error codes only right after
+  `builder.build()` (`collision_monitor_node.cpp:244`, and
+  `explain_refusal`, after which a refused monitor is discarded); if the
+  node ever reads them later, take this up again. Not tested: a request
+  that flips `ok` itself (the reviewer's mutant E2 changed `accepted`,
+  `err` and `zoneErrs` only); the core's calls branch on `ok`, so the
+  bridge (1), (2) and `refused_settings_mean_stop` should catch it.
+- On offer from the reviewer, not taken: a statement for the answer to a
+  command, not only the zones' decision (same stamp, both position lists
+  fit, more readings: a stop stays a stop by that zone or an earlier one, a
+  factor never grows, unusable scan data stays unusable). The spec's English
+  claims only the zones' decision. The library has the stop half
+  (`evaluate_isStop_mono`), used by no spec.
+- On offer, not taken: a primary statement of what `run` is (events handled
+  one after the other); it is disclosed as read from the code.
+- Still open from the earlier entries: `site/details.html` (to update when
+  this branch is merged), and the Linux container run of the fault cases.

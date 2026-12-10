@@ -61,6 +61,8 @@ the comparison in (1) and (2), which reads the numbers through outputOfCodes
 acts on; (6) what the monitor holds after the requests: its settings are the
 recorded ones, what it remembers is exactly what the description remembers
 after the same sequence, and there is one slot for a stored shape per zone.
+Which settings are accepted and what 'the recorded ones' are:
+settings_are_recorded_as_given.
 'The description for the same sequence' is
 describedState in SPEC/DEFS/CollisionMonitor/Fast.lean: from start-up, one
 step of the description (step) for each thing a call hands over, and its
@@ -174,9 +176,10 @@ end ROSlean.CollisionMonitor.FFI.Spec
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: A zone-shape request stores the shape exactly when the
-description accepts the message, and the program reports truthfully whether
-it did. Proved: (1) 'accepted' is reported exactly when the
+/-- PRIMARY SPEC: With accepted settings, a zone-shape request stores the
+shape exactly when the description accepts the message; with refused
+settings it stores nothing; and the program reports truthfully whether it
+stored the shape. Proved: (1) 'accepted' is reported exactly when the
 settings were accepted and the message is one the description accepts
 (shape_message_changes_only_its_own_zone (2) says which those are); (2) if
 it is reported, exactly that zone's stored shape was replaced, nothing is

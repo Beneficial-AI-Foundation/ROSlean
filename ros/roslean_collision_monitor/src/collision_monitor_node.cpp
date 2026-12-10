@@ -1497,7 +1497,10 @@ private:
   // D15. `clock_valid_` selects which of the core's two command calls is
   // made; it is false only while the /clock message received last carried a
   // negative time, or after an exception was caught in main() and until the
-  // next usable /clock message. Always true without simulated time.
+  // next usable /clock message that the node's own subscription takes in
+  // (it exists only while the node is configured, so a usable message that
+  // arrives before configure or after clean-up does not make the clock valid
+  // again). Always true without simulated time.
   bool configuring_{false};  // on_configure is running (see the parameter callback)
   bool sim_time_{false};
   bool clock_valid_{true};
