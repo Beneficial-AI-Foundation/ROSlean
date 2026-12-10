@@ -60,7 +60,7 @@ zero always is. 'No zero on record' is a note in the monitor's memory. It is
 not proved here as one statement, but follows from three: the note is absent
 at start-up (settings_are_recorded_as_given (11)), every handled command sets
 it to whether zero speed was called for (answer_for_one_command (4)), and
-switching off removes it (silent_unless_switched_on (6)). When zero speed is
+switching off removes it (what_the_stage_requests_do (1)). When zero speed is
 called for: answer_for_one_command (6). 'Handled' means the monitor is
 switched on and the command consists of ordinary numbers
 (ordinary_number_means_neither_infinite_nor_not_a_number). All of this is

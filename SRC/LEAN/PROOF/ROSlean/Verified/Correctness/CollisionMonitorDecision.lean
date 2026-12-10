@@ -72,7 +72,8 @@ theorem ROSlean.CollisionMonitor.Proved.more_obstacle_points_never_lift_a_stop :
     ROSlean.CollisionMonitor.Spec.more_obstacle_points_never_lift_a_stop :=
   ⟨@ROSlean.CollisionMonitor.more_points_keep_a_stop,
    @ROSlean.CollisionMonitor.more_points_keep_a_factor,
-   @ROSlean.CollisionMonitor.zonesAction_perm⟩
+   @ROSlean.CollisionMonitor.zonesAction_perm,
+   @ROSlean.CollisionMonitor.more_readings_more_points⟩
 
 theorem ROSlean.CollisionMonitor.Proved.what_the_zones_decide :
     ROSlean.CollisionMonitor.Spec.what_the_zones_decide :=

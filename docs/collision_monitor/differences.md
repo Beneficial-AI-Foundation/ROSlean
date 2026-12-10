@@ -237,12 +237,13 @@ covers.
 - **Whether the clock is valid** (D15). Under simulated time the shim decides
   whether it has a valid clock reading: it has none while the `/clock`
   message received last has a negative time, or after an exception has left
-  a callback and until the next usable `/clock` message. The node reads
-  `use_sim_time` and subscribes to `/clock` only at `configure`; read from
-  the code and not tested: a negative `/clock` message that arrives before
-  the first `configure` does not clear the flag, so if no further `/clock`
-  message arrives, commands after activation are evaluated with the time
-  the client library kept. What the node
+  a callback and until the next usable `/clock` message. The node's own
+  `/clock` subscription exists only from `configure` on, but the client
+  library's exists from start-up, so a negative `/clock` message can arrive
+  before the first `configure`: the exception it causes clears the flag
+  then too (`use_sim_time` is read when the node is created; fault case
+  `clock-negative-before-configure`), and commands after activation are
+  answered with zero until a usable `/clock` message arrives. What the node
   answers without a clock reading is the model's (`stepNoClock`); when it
   has none is the shim's. The handling is in the stand-alone executable's
   `main`, so **D15 is promised for the executable only** (ND10).

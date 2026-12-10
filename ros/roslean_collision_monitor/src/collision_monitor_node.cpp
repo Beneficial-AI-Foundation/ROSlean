@@ -151,6 +151,12 @@ public:
   : nav2_util::LifecycleNode("collision_monitor", "", node_options(options))
   {
     roslean::initialize();
+    // D15: whether the node runs under simulated time is known from here on,
+    // not only from on_configure: rclcpp subscribes to /clock when the node
+    // is created, so a /clock message with a negative time can make a
+    // callback throw before the first configure, and on_callback_exception
+    // must mark the clock as not valid then too.
+    get_parameter_or("use_sim_time", sim_time_, false);
     // ND8: parameters are read in on_configure. A change through the
     // parameter service is rejected, with the reason, instead of being
     // accepted and ignored.
@@ -179,7 +185,8 @@ public:
   /// time the one known cause is a /clock message that rclcpp refuses (D15),
   /// so the clock counts as not valid until a usable message arrives; the
   /// node's own look at the message says the same, and whichever of the two
-  /// comes first counts.
+  /// comes first counts. Before the first configure the node has no /clock
+  /// subscription of its own, and this is the only one of the two.
   void on_callback_exception(const char * what)
   {
     RCLCPP_ERROR(

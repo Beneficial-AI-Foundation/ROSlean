@@ -1637,3 +1637,37 @@ quoted C++ line before writing it into the docs.
 - G12-8: an exception between the core's answer and the publication leaves
   the core remembering something as sent that was not. Disclosed only.
 - G12-9: the three code comments.
+
+## After the groups: four changes the user asked for (10 Dec 2026)
+
+The user, on the "For you to confirm" list: "I want all of them, as
+recommended".
+
+1. `silent_unless_switched_on` split. It keeps the silence parts (1) to (5)
+   and the old (7), now (6). New primary spec `what_the_stage_requests_do`
+   in the same file: (1) the five stage requests (`lifecycle_steps`, old
+   (6)), (2) the stage after a run (`stage_after_run`, old (8)). Every
+   pointer "silent_unless_switched_on (6)/(8)" in the specs now points to
+   `what_the_stage_requests_do (1)/(2)`.
+2. `monitor_after_requests` moved from the shape-request spec to
+   `running_program_answers_as_described` as part (6); the shape-request
+   spec points to it and is renamed
+   `shape_request_stores_and_reports_the_shape` (5 parts).
+3. `more_obstacle_points_never_lift_a_stop` (4): readings added to a scan,
+   same stated ranges, only add points. New library theorem
+   `more_readings_more_points` (`points_sublist` with `Subperm` as
+   conclusion, so that it chains with (1) and (2)).
+4. C++ (`collision_monitor_node.cpp`): `sim_time_` is read in the
+   constructor, so an exception caught before the first `configure` clears
+   the clock flag under simulated time. New fault case
+   `clock-negative-before-configure` (node alone; added to ctest
+   `roslean_fault_clock_negative`, skipped in `roslean_fault_injection`).
+   `differences.md` updated.
+
+Counts: 60 primary (9 promoted), 201 parts, 177 secondary.
+
+Not run: the C++ change and the new fault case. This container has no ROS
+toolchain (`build_all.sh` is run with `--skip-ros`). They must be built and
+run (`ctest -R roslean_fault_clock_negative`) before the case counts in
+COMPARISON.md (23 cases, 129 checks) are changed; those numbers are
+measured results and were left as they are.

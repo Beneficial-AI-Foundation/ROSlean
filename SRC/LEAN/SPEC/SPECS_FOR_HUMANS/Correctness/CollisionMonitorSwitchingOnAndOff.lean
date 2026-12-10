@@ -48,24 +48,10 @@ first switch-on request, (2) nothing between a switch-off request and the
 next switch-on request, and (3) nothing ever again after a shut-down request;
 (4) from any situation in which it is not switched on, it stays so and sends
 nothing until a switch-on request comes; (5) after shut-down no event changes
-anything any more; (6) what the five stage requests do, in any situation:
-'set up' takes the monitor from not set up to set up, 'switch on' from set up
-to switched on, 'switch off' from switched on back to set up, forgetting that
-zeros were being repeated and setting the remembered status back to 'normal';
-'clean up' from set up back to not set up, discarding the stored scan and
-every received shape; 'shut down' ends it from any stage; a request that does
-not fit the current stage changes nothing, and nothing is sent for any of
-them; (7) the headline itself: whenever anything is sent or acknowledged in a
-run, it is for a driving command of ordinary numbers that arrived while the
-monitor was switched on; (8) the stage after a run of events is the one
-worked out from the stage before it and the events alone (phaseAfter in
-SPEC/DEFS/CollisionMonitor/Trace.lean, which other specs use to say 'after
-these events the monitor is set up'): with no events it is the stage before,
-and otherwise it is worked out from the stage the first event leaves and the
-remaining events. Which stage an event leaves: (6) for the stage requests;
-scan_changes_only_the_stored_scan, shape_message_changes_only_its_own_zone
-(1), answer_for_one_command (4) and the two specs for a command that is not
-handled say that no other event changes it. The start-up situation in (1):
+anything any more; (6) the headline itself: whenever anything is sent or
+acknowledged in a run, it is for a driving command of ordinary numbers that
+arrived while the monitor was switched on. What the stage requests do:
+what_the_stage_requests_do. The start-up situation in (1):
 settings_are_recorded_as_given (11). What such a command gets:
 answer_for_one_command. Read from the code, not proved: a run of events is
 the program's run, which handles the events one after the other, each from
@@ -105,6 +91,36 @@ def silent_unless_switched_on : Prop :=
     (run cfg st es).1.phase ≠ .active ∧ ∀ o ∈ (run cfg st es).2, o = .silent) ∧
   (∀ (cfg : Config) (st : State) (e : Event) (h : st.phase = .finalized),
     step cfg st e = (st, .silent)) ∧
+  (∀ (cfg : Config)
+      (st : State)
+      (es : List Event)
+      (n : Nat)
+      (o : Output)
+      (h : (run cfg st es).2[n]? = some o)
+      (ho : o ≠ .silent),
+    ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
+      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true)
+
+/-- PRIMARY SPEC: What the five stage requests do, and which stage the
+monitor is in after any events. Proved: (1) in any situation, 'set up' takes
+the monitor from not set up to set up, 'switch on' from set up to switched
+on, 'switch off' from switched on back to set up, forgetting that zeros were
+being repeated and setting the remembered status back to 'normal'; 'clean up'
+from set up back to not set up, discarding the stored scan and every received
+shape; 'shut down' ends it from any stage; a request that does not fit the
+current stage changes nothing, and nothing is sent for any of them; (2) the
+stage after a run of events is the one worked out from the stage before it
+and the events alone (phaseAfter in SPEC/DEFS/CollisionMonitor/Trace.lean,
+which other specs use to say 'after these events the monitor is set up'):
+with no events it is the stage before, and otherwise it is worked out from
+the stage the first event leaves and the remaining events. Which stage an
+event leaves: (1) for the stage requests; scan_changes_only_the_stored_scan,
+shape_message_changes_only_its_own_zone (1), answer_for_one_command (4) and
+the two specs for a command that is not handled
+(command_while_switched_off_is_dropped, non_numeric_command_is_dropped) say
+that no other event changes it. Read from the code, not proved: a run of
+events is the program's run. -/
+def what_the_stage_requests_do : Prop :=
   (∀ (cfg : Config) (st : State),
     step cfg st .configure =
         (if st.phase = .unconfigured then { st with phase := .inactive } else st, .silent) ∧
@@ -120,15 +136,6 @@ def silent_unless_switched_on : Prop :=
                       shapes := st.shapes.map (fun _ => none) }
           else st, .silent) ∧
       step cfg st .shutdown = ({ st with phase := .finalized }, .silent)) ∧
-  (∀ (cfg : Config)
-      (st : State)
-      (es : List Event)
-      (n : Nat)
-      (o : Output)
-      (h : (run cfg st es).2[n]? = some o)
-      (ho : o ≠ .silent),
-    ∃ now v scanPts zoneVerts claims, es[n]? = some (.cmd now v scanPts zoneVerts claims) ∧
-      (run cfg st (es.take n)).1.phase = .active ∧ v.finite = true) ∧
   (∀ (cfg : Config) (st : State) (es : List Event),
     (run cfg st es).1.phase = phaseAfter st.phase es ∧
       phaseAfter st.phase [] = st.phase ∧
@@ -151,7 +158,7 @@ numbers that comes next gets the speed decision that the zones and the scan
 call for at that moment, sent; (3) its status is sent unless it is 'normal'.
 'Set up but not switched on' is worked out from the stage requests among the
 events (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean; that it is the
-monitor's stage after those events: silent_unless_switched_on (8)); the
+monitor's stage after those events: what_the_stage_requests_do (2)); the
 start-up situation is the one in
 settings_are_recorded_as_given (11). The scans and shape messages are the
 events ScanOrShape allows (SPEC/DEFS/CollisionMonitor/Basic.lean). 'Ordinary
@@ -355,7 +362,7 @@ are at least three corners and one of them is beyond the limit; (3) marking
 a zone unusable never makes it less cautious than any shape it could have
 had: whatever would have triggered it still does. When a message is accepted
 at all: shape_message_changes_only_its_own_zone (2). What a clean-up request
-does: silent_unless_switched_on (6). This spec is about stop zones. A
+does: what_the_stage_requests_do (1). This spec is about stop zones. A
 slowdown or approach zone that is marked unusable counts as triggered by any
 points too (zones_tested_are_the_configured_zones (3)), so it demands its
 slowdown, or zero speed, for every command; that is not restated here.
@@ -424,7 +431,7 @@ stored for the zone: approach_zone_without_shape_never_acts (2).
 When a message is accepted: shape_message_changes_only_its_own_zone (2).
 'Not set up' is worked out from the stage requests among the events
 (phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean; that it is the
-monitor's stage after those events: silent_unless_switched_on (8)).
+monitor's stage after those events: what_the_stage_requests_do (2)).
 Start-up: settings_are_recorded_as_given (11). -/
 def zone_without_shape_never_acts : Prop :=
   (∀ (cfg : Config)

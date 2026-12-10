@@ -228,17 +228,18 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME roslean_fault_injection
     COMMAND "${Python3_EXECUTABLE}" "${_test}/fault_injection.py" "${_lean}" ${_beside}
-      --skip clock-negative)
+      --skip clock-negative,clock-negative-before-configure)
   set_tests_properties(roslean_fault_injection PROPERTIES
     ENVIRONMENT "ROS_DOMAIN_ID=120" TIMEOUT 1800 LABELS long)
   # A /clock message with a negative time (COMPARISON.md, defect 1; D15): the
   # node goes on, answers every command with zero while
-  # the clock is not valid, and evaluates commands again when it is.
+  # the clock is not valid, and evaluates commands again when it is. The
+  # second case sends the message before the node is configured (node alone).
   # Upstream's process ends; when upstream is installed it is run beside the
   # node and must be gone.
   add_test(NAME roslean_fault_clock_negative
     COMMAND "${Python3_EXECUTABLE}" "${_test}/fault_injection.py" "${_lean}" ${_beside}
-      --only clock-negative)
+      --only clock-negative,clock-negative-before-configure)
   set_tests_properties(roslean_fault_clock_negative PROPERTIES
     ENVIRONMENT "ROS_DOMAIN_ID=121" TIMEOUT 600)
 

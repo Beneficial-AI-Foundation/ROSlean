@@ -317,7 +317,7 @@ command: zones_tested_are_the_configured_zones. 'Ordinary numbers':
 ordinary_number_means_neither_infinite_nor_not_a_number. What 'zero' means
 for a speed or a factor: zero_means_plus_or_minus_zero. The remembered status
 starts as 'normal' (settings_are_recorded_as_given (11)) and is set back to
-'normal' when the monitor is switched off (silent_unless_switched_on (6));
+'normal' when the monitor is switched off (what_the_stage_requests_do (1));
 what follows for the first command after switching on:
 first_command_after_switching_on_is_answered (3). A command that is not
 handled changes nothing: command_while_switched_off_is_dropped,
@@ -608,11 +608,21 @@ one; (2) if a collection leads to a slowdown or an approach limit by some
 factor, every such larger collection leads to a stop, or to a slowdown or an
 approach limit by a factor no larger; (3) the order of the points does not
 matter: two collections with the same points, each as often, lead to the
-same decision. The zones' decision: what_the_zones_decide; it is the decision
+same decision; (4) a scan with more readings gives such a larger collection:
+if the readings of one scan, each with the position handed over for it,
+appear in the same order among those of another scan with the same stated
+shortest and longest range, then the obstacle points of the second contain
+those of the first, each at least as often. So with (1) and (2), adding
+readings to a scan never makes the zones' decision more permissive. The
+zones' decision: what_the_zones_decide; it is the decision
 for a command by answer_for_one_command (8). 'Contains, each at least as
-often, in any order' is Mathlib's List.Subperm. Not covered here: that a scan
-with more valid readings gives a larger collection of points; which points a
-scan gives: points_tested_are_the_scans_valid_readings. -/
+often, in any order' is Mathlib's List.Subperm, and 'appear in the same
+order among' its List.Sublist. Read from the code, not proved: the obstacle
+points of a scan are the program's Scan.points (what is in it:
+faulty_readings_are_ignored (4)). When these are the points a command is
+tested against, and when the scan is too old to be used at all:
+points_tested_are_the_scans_valid_readings. (4) does not compare two scans
+of different age or different stated ranges. -/
 def more_obstacle_points_never_lift_a_stop : Prop :=
   (∀ (cfg : Config)
       {pts pts' : List Point}
@@ -629,6 +639,10 @@ def more_obstacle_points_never_lift_a_stop : Prop :=
       (∃ k' r', zonesAction cfg pts' = .slowdown k' r' ∧ r' ≤ r) ∨
       ∃ k' r', zonesAction cfg pts' = .approach k' r' ∧ r' ≤ r) ∧
   (∀ (cfg : Config) {pts pts' : List Point} (h : pts.Perm pts'),
-    zonesAction cfg pts = zonesAction cfg pts')
+    zonesAction cfg pts = zonesAction cfg pts') ∧
+  (∀ (stamp stamp' rangeMin rangeMax : Nat) {bs bs' : List Beam} {c c' : List Coords}
+      (h : (bs.zip c).Sublist (bs'.zip c')),
+    ((Scan.mk stamp rangeMin rangeMax bs).points c).Subperm
+      ((Scan.mk stamp' rangeMin rangeMax bs').points c'))
 
 end ROSlean.CollisionMonitor.Spec

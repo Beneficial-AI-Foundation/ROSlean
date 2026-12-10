@@ -51,8 +51,8 @@ change a description in the Lean file and run the script, not the other way
 round.
 
 A primary spec often merges several closely related theorems into one
-statement (a conjunction), so that the list stays readable: 59 primary specs
-cover 200 theorems.
+statement (a conjunction), so that the list stays readable: 60 primary specs
+cover 201 theorems.
 
 Nine of the primary specs are *promoted*: the proofs of other specs use
 them, so by the dependency graph alone they would be secondary. Seven speak of

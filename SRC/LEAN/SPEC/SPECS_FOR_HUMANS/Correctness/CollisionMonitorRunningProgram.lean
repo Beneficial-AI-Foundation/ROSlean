@@ -58,7 +58,10 @@ from the agreed table: the kind is at most 6, the status code at most 5, and
 an answer of kind 0 (send nothing) has status code 0 (no status message), so
 the comparison in (1) and (2), which reads the numbers through outputOfCodes
 (SPEC/DEFS/CollisionMonitor/FFI.lean), loses nothing the surrounding program
-acts on. 'The description for the same sequence' is
+acts on; (6) what the monitor holds after the requests: its settings are the
+recorded ones, what it remembers is exactly what the description remembers
+after the same sequence, and there is one slot for a stored shape per zone.
+'The description for the same sequence' is
 describedState in SPEC/DEFS/CollisionMonitor/Fast.lean: from start-up, one
 step of the description (step) for each thing a call hands over, and its
 clockless step (stepNoClock) for each command without a clock reading. What
@@ -105,7 +108,11 @@ def running_program_answers_as_described : Prop :=
     cmOnCmdFast m now lx ly lz ax ay az hasPoints points zoneVerts claims =
       cmOnCmd m now lx ly lz ax ay az hasPoints points zoneVerts claims) ∧
   (∀ (m : Monitor),
-    cmOutKind m ≤ 6 ∧ cmOutReport m ≤ 5 ∧ (cmOutKind m = 0 → cmOutReport m = 0))
+    cmOutKind m ≤ 6 ∧ cmOutReport m ≤ 5 ∧ (cmOutKind m = 0 → cmOutReport m = 0)) ∧
+  (∀ (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true),
+    (rs.foldl Request.exec (cmNew b)).cfg = b.cfg ∧
+      (rs.foldl Request.exec (cmNew b)).st = describedState b.cfg rs ∧
+      (describedState b.cfg rs).shapes.length = b.cfg.zones.length)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
@@ -167,8 +174,9 @@ end ROSlean.CollisionMonitor.FFI.Spec
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: After a zone-shape request, the program reports truthfully
-whether it was accepted. Proved: (1) 'accepted' is reported exactly when the
+/-- PRIMARY SPEC: A zone-shape request stores the shape exactly when the
+description accepts the message, and the program reports truthfully whether
+it did. Proved: (1) 'accepted' is reported exactly when the
 settings were accepted and the message is one the description accepts
 (shape_message_changes_only_its_own_zone (2) says which those are); (2) if
 it is reported, exactly that zone's stored shape was replaced, nothing is
@@ -180,18 +188,18 @@ request for a zone that has a slot among the stored shapes, the 'unusable
 shape' flag for that zone is raised exactly when the request marked the zone
 unusable; (5) at any time, 'accepted' reads the note the last shape request
 left, and the 'unusable shape' flag for a zone is raised exactly when the
-shape stored for it carries the mark; (6) with accepted settings, after any
+shape stored for it carries the mark. With accepted settings, after any
 requests, the monitor's settings are the recorded ones, what it remembers is
-what the description remembers after the same requests (describedState, as
-in running_program_answers_as_described), and there is one slot per zone, so
-(1) to (4) speak of the description's situation and the condition in (4)
-holds for every configured zone. The surrounding program asks both questions
+what the description remembers after the same requests, and there is one
+slot per zone (running_program_answers_as_described (6)), so (1) to (4)
+speak of the description's situation and the condition in (4) holds for
+every configured zone. The surrounding program asks both questions
 right after a shape request; that no other request changes the 'accepted'
 note is not proved (for the command without a clock reading it is:
 after_the_clock_returns (4)). Read from the code, not proved: the data
 of the request is read as request_data_is_read_as_written says (vertsOfRaw);
 a zone number is used as it is (zone.toNat). -/
-def shape_request_reports_what_happened : Prop :=
+def shape_request_stores_and_reports_the_shape : Prop :=
   (∀ (m : Monitor)
       (zone : UInt32)
       (foreign hasVerts : UInt8)
@@ -226,11 +234,7 @@ def shape_request_reports_what_happened : Prop :=
   (∀ (m : Monitor) (zone : UInt32),
     cmShapeAccepted m = m.accepted ∧
       (cmShapeUnusable m zone = true ↔
-        ∃ sh, m.st.shapes.getD zone.toNat none = some sh ∧ sh.unusable = true)) ∧
-  (∀ (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true),
-    (rs.foldl Request.exec (cmNew b)).cfg = b.cfg ∧
-      (rs.foldl Request.exec (cmNew b)).st = describedState b.cfg rs ∧
-      (describedState b.cfg rs).shapes.length = b.cfg.zones.length)
+        ∃ sh, m.st.shapes.getD zone.toNat none = some sh ∧ sh.unusable = true))
 
 end ROSlean.CollisionMonitor.FFI.Spec
 
