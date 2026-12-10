@@ -1561,3 +1561,27 @@ connection" in `docs/FROM_THEOREMS_TO_CODE.md`, with pointers to the two
 flag. The alternative would be to move the decision into Lean (hand over the
 raw clock reading and let the core decide), which changes the exported
 interface.
+
+### Independent review of the group 9 fix
+
+(Recorded after groups 10 to 12, in the order the review arrived.) A fresh
+agent reviewed the five specs of group 9 and the parts added by the group 8
+review. No false or empty conjunct; 25 mutants, 20 killed, 4 survived (all
+in the two query functions, the `accepted` note and `Action.isStop`), 1 was
+the program's disclosed behaviour. Six findings, all judged valid.
+
+| # | Finding | What was done |
+|---|---|---|
+| G9-1 | `shape_request_reports_what_happened` speaks of an arbitrary monitor; nothing ties it to "the monitor after these requests", and "an existing zone" in (4) is really "the shapes list has a slot" (shown with a monitor without slots) | New part (6): with accepted settings, after any requests, the settings are the recorded ones, the state is `describedState`, and there is one slot per zone (`monitor_after_requests`). (4) reworded to "a zone that has a slot". |
+| G9-2 | "An accepted message replaces the stored shape of its zone" is conditional on a slot | `shape_message_changes_only_its_own_zone` (6): one slot per zone in every run from start-up (`run_shapes_length`); (4) and the docstring state the condition and what happens without a slot. |
+| G9-3 | The two queries are specified only right after an accepted request; two mutants of the queries survive | New part (5): `cmShapeAccepted` reads the note; the unusable flag is raised exactly when the stored entry carries the mark (`shape_queries_read`). Disclosed as not proved: that no other request changes the note (except the clockless call, `after_the_clock_returns` (4)). |
+| G9-4 | The approach spec pointed to `zone_without_shape_never_acts` for "how long no shape is stored", which that spec did not say; its part (2) covered only the approach naming | `zone_without_shape_never_acts` (2): no shape is stored under its hypotheses (`run_shapeless_state`). `approach_zone_without_shape_never_acts` (2) now has all six "not named" statements for any situation without a stored shape (`named_nowhere_without_shape`). |
+| G9-5 | `Action.isStop`, `Config.withShapes`, `Zone.withShape`, `run`, `State.init`, `evaluate`, `phaseAfter` without spec, pointer or disclosure | Conclusion of `unusable_shape_means_stop` (1) written out (`a = .stopSource ∨ ∃ k', a = .stopZone k'`); pointers and disclosures added; `phaseAfter` now points to `silent_unless_switched_on` (8). |
+| G9-6 | Wording: the gloss of "not set up" was wrong both ways; "switched-on zone" against "switched-on monitor"; marked slowdown and approach zones; "rounded" for the cut toward zero; refused settings in the check-off spec | All reworded as suggested. |
+
+**Counts.** 59 primary specs (9 promoted), 198 parts, 177 secondary specs.
+
+**For the user to confirm.** (5) and (6) were added to
+`shape_request_reports_what_happened`; (6) is a general fact about the
+monitor after requests and could instead be a part of
+`running_program_answers_as_described`.

@@ -30,4 +30,4 @@ theorem ROSlean.CollisionMonitor.Proved.without_approach_zones_estimates_are_irr
 theorem ROSlean.CollisionMonitor.Proved.approach_zone_without_shape_never_acts :
     ROSlean.CollisionMonitor.Spec.approach_zone_without_shape_never_acts :=
   ⟨@ROSlean.CollisionMonitor.approach_decision_without_shape,
-   @ROSlean.CollisionMonitor.approach_never_named_without_shape⟩
+   @ROSlean.CollisionMonitor.named_nowhere_without_shape⟩

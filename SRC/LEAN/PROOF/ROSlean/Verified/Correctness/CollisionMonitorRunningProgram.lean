@@ -30,7 +30,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.shape_request_reports_what_happened 
   ⟨@ROSlean.CollisionMonitor.FFI.shape_request_accepted_iff,
    @ROSlean.CollisionMonitor.FFI.cmOnShape_of_accepted,
    @ROSlean.CollisionMonitor.FFI.cmOnShape_of_refused,
-   @ROSlean.CollisionMonitor.FFI.cmShapeUnusable_after⟩
+   @ROSlean.CollisionMonitor.FFI.cmShapeUnusable_after,
+   @ROSlean.CollisionMonitor.FFI.shape_queries_read,
+   @ROSlean.CollisionMonitor.FFI.monitor_after_requests⟩
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.settings_are_recorded_as_given :
     ROSlean.CollisionMonitor.FFI.Spec.settings_are_recorded_as_given :=

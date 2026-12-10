@@ -235,9 +235,18 @@ than the robot's, or, if a rounded corner is more than 999997 mm from the
 robot along an axis, the mark 'unusable' with no corners; (3) an accepted
 message that carries the shape the zone already has changes nothing; (4)
 replacing the shape of one zone leaves every other zone's stored shape as it
-was; (5) if the shapes of all zones but one are the same, the zones' decision
-can differ only if that one zone is triggered differently or demands a
-different factor. A driving command changes stored shapes only by refreshing
+was, and puts the new shape in the zone's own slot if the list of stored
+shapes has one for it; (5) if the shapes of all zones but one are the same,
+the zones' decision can differ only if that one zone is triggered differently
+or demands a different factor; (6) in every run from start-up the list of
+stored shapes has one slot per configured zone, so there (1) does replace the
+shape of the zone. In a situation that no run produces, with fewer slots than
+zones, an accepted message for a zone without a slot changes nothing. (5)
+speaks of the zones with their stored shapes filled in (Config.withShapes,
+read from the code); for a command the estimates are filled in as well
+(zones_tested_are_the_configured_zones), which (5) does not cover. Triggered
+and demands: zone_is_triggered_exactly_when, what_a_zone_demands. Start-up:
+settings_are_recorded_as_given (11). A driving command changes stored shapes only by refreshing
 them: answer_for_one_command (4) and (5),
 refreshed_shape_has_the_positions_handed_over. How far rounding moves a
 corner, and which corners end up within the limit:
@@ -290,7 +299,9 @@ def shape_message_changes_only_its_own_zone : Prop :=
       (hk : ∀ z z', (cfg.withShapes shapes).zones[k]? = some z →
       (cfg.withShapes shapes').zones[k]? = some z' →
       z.triggered pts = z'.triggered pts ∧ z.demand pts = z'.demand pts),
-    zonesAction (cfg.withShapes shapes) pts = zonesAction (cfg.withShapes shapes') pts)
+    zonesAction (cfg.withShapes shapes) pts = zonesAction (cfg.withShapes shapes') pts) ∧
+  (∀ (cfg : Config) (es : List Event),
+    (run cfg (State.init cfg) es).1.shapes.length = cfg.zones.length)
 
 /-- PRIMARY SPEC: What the refresh of a stored shape for a command gives.
 (1) If the shape was received in a frame other than the robot's, and the
@@ -323,11 +334,12 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: If a shape message for a switched-on stop zone has at least
-three corners but one of them is unusable (after rounding to whole
-millimetres it is more than 999997 mm from the robot along an axis, which is
-also what a corner that is not an ordinary number gives), the zone is marked
-unusable, and from then on every speed decision the monitor sends is a stop,
+/-- PRIMARY SPEC: If an accepted shape message for an enabled stop zone has
+a corner that is unusable (after rounding to whole millimetres it is more
+than 999997 mm from the robot along an axis, which is also what a corner that
+is not an ordinary number gives: rounding_errors_are_small_and_cautious (5)),
+the zone is marked unusable, and from then on every speed decision the
+monitor sends is a stop (for a zone or for unusable scan data),
 until a later shape message for that zone is accepted or the monitor is
 cleaned up. Proved: (1) this, over a run from start-up: after any events, a
 message for the zone installs the mark; then follow any events among which
@@ -342,7 +354,14 @@ are at least three corners and one of them is beyond the limit; (3) marking
 a zone unusable never makes it less cautious than any shape it could have
 had: whatever would have triggered it still does. When a message is accepted
 at all: shape_message_changes_only_its_own_zone (2). What a clean-up request
-does: silent_unless_switched_on (6). -/
+does: silent_unless_switched_on (6). This spec is about stop zones. A
+slowdown or approach zone that is marked unusable counts as triggered by any
+points too (zones_tested_are_the_configured_zones (3)), so it demands its
+slowdown, or zero speed, for every command; that is not restated here.
+Commands without a clock reading among the events are answered with a stop
+anyway (no_clock_means_stop). Start-up: settings_are_recorded_as_given (11).
+Read from the code, not proved: a run of events is the program's run; (3)
+speaks of a zone with a given shape filled in (Zone.withShape). -/
 def unusable_shape_means_stop : Prop :=
   (∀ (cfg : Config)
       (pre mid : List Event)
@@ -368,7 +387,7 @@ def unusable_shape_means_stop : Prop :=
       (a : Action)
       (h : (step cfg (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid)).1 e).2.velocity
       = some a),
- a.isStop = true) ∧
+ (a = .stopSource ∨ ∃ k', a = .stopZone k')) ∧
   (∀ (cfg : Config) (st : State) (k : Nat) (verts : Option (List Coords)) (foreign : Bool),
     (∃ sh, acceptShape cfg st k verts foreign = some sh ∧ sh.unusable = true) ↔
       (st.phase = .inactive ∨ st.phase = .active) ∧
@@ -395,15 +414,19 @@ its shape from messages does nothing until the first such message is accepted
 (after start-up or a reset); messages that are not accepted do not count. So
 a stop zone that has not yet received a shape does not stop the robot.
 Proved: from start-up, take any events after which the monitor is not set up
-(none at all, or a run that ends with a clean-up), then any events among
-which no shape message for the zone is accepted. For the next event the zone
-is named in no stop, no slowdown, no approach limit and no status report.
+(for example none at all, or a run whose last stage request that took effect
+is a clean-up), then any events among which no shape message for the zone is
+accepted. Then (1) for the next event the zone is named in no stop, no
+slowdown, no approach limit and no status report; (2) no shape is stored for
+the zone at that point. The same holds in any situation in which no shape is
+stored for the zone: approach_zone_without_shape_never_acts (2).
 When a message is accepted: shape_message_changes_only_its_own_zone (2).
 'Not set up' is worked out from the stage requests among the events
-(phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean, which follows
-silent_unless_switched_on (6)). -/
+(phaseAfter, in SPEC/DEFS/CollisionMonitor/Trace.lean; that it is the
+monitor's stage after those events: silent_unless_switched_on (8)).
+Start-up: settings_are_recorded_as_given (11). -/
 def zone_without_shape_never_acts : Prop :=
-  ∀ (cfg : Config)
+  (∀ (cfg : Config)
       (pre mid : List Event)
       (e : Event)
       (k : Nat)
@@ -417,6 +440,13 @@ def zone_without_shape_never_acts : Prop :=
     o.velocity ≠ some (.stopZone k) ∧ (∀ r, o.velocity ≠ some (.slowdown k r)) ∧
       (∀ r, o.velocity ≠ some (.approach k r)) ∧
       o.report ≠ some (.stop k) ∧ o.report ≠ some (.slowdown k) ∧
-      o.report ≠ some (.approach k)
+      o.report ≠ some (.approach k)) ∧
+  (∀ (cfg : Config)
+      (pre mid : List Event)
+      (k : Nat)
+      (hpre : phaseAfter .unconfigured pre = .unconfigured)
+      (hmid : ∀ (j : Nat) verts foreign, mid[j]? = some (.shape k verts foreign) →
+        acceptShape cfg (run cfg (State.init cfg) (pre ++ mid.take j)).1 k verts foreign = none),
+    (run cfg (State.init cfg) (pre ++ mid)).1.shapes.getD k none = none)
 
 end ROSlean.CollisionMonitor.Spec

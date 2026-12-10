@@ -199,12 +199,13 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: An approach zone whose shape is supplied while running (for
 example the robot's outline) and has not been supplied yet is never named as
-the zone behind an approach limit, whatever its estimate. Proved, in any
-situation in which no shape is stored for the zone: (1) the decision the
-zones and the scan call for is not an approach limit naming it; (2) for any
-event, no speed decision that is sent and no status report names it as an
-approach zone. That it is named in no stop and no slowdown either, and for
-how long no shape is stored: zone_without_shape_never_acts. -/
+the zone behind an approach limit, whatever its estimate. Proved, for a zone
+of any kind that takes its shape from messages, in any situation in which no
+shape is stored for it: (1) the decision the zones and the scan call for
+(answer_for_one_command (8)) is not an approach limit naming it; (2) for any
+event, no speed decision that is sent names it (as a stop, a slowdown or an
+approach limit) and no status report does. When no shape is stored, over a
+run from start-up: zone_without_shape_never_acts (2). -/
 def approach_zone_without_shape_never_acts : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -227,7 +228,11 @@ def approach_zone_without_shape_never_acts : Prop :=
       (h0 : cfg.zones[k]? = some z0)
       (ht : z0.shape = .topic)
       (hn : st.shapes.getD k none = none),
-    (∀ r, (step cfg st e).2.velocity ≠ some (.approach k r)) ∧
+    (step cfg st e).2.velocity ≠ some (.stopZone k) ∧
+      (∀ r, (step cfg st e).2.velocity ≠ some (.slowdown k r)) ∧
+      (∀ r, (step cfg st e).2.velocity ≠ some (.approach k r)) ∧
+      (step cfg st e).2.report ≠ some (.stop k) ∧
+      (step cfg st e).2.report ≠ some (.slowdown k) ∧
       (step cfg st e).2.report ≠ some (.approach k))
 
 end ROSlean.CollisionMonitor.Spec

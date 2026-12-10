@@ -1,3 +1,4 @@
+import PROOF.ROSlean.CollisionMonitor.Rounding
 import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.FFI
 
@@ -123,15 +124,25 @@ theorem approach_decision_without_shape (cfg : Config) (st : State) (now : Nat)
     evaluate cfg st now scanPts zoneVerts claims ≠ .approach k r :=
   evaluate_approach_of_no_shape cfg st now scanPts zoneVerts claims k z0 h0 ht hn r
 
-/-- **An approach zone without a shape is never named**: not in a speed
-decision and not in a status report, for any event in any situation. -/
-theorem approach_never_named_without_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
+/-- **A zone without a shape is named nowhere**, for any event in any
+situation (`shapeless_zone_output`, restated so that one primary spec wraps
+it). -/
+theorem named_nowhere_without_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
     (z0 : Zone) (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic)
     (hn : st.shapes.getD k none = none) :
-    (∀ r, (step cfg st e).2.velocity ≠ some (.approach k r)) ∧
+    (step cfg st e).2.velocity ≠ some (.stopZone k) ∧
+      (∀ r, (step cfg st e).2.velocity ≠ some (.slowdown k r)) ∧
+      (∀ r, (step cfg st e).2.velocity ≠ some (.approach k r)) ∧
+      (step cfg st e).2.report ≠ some (.stop k) ∧
+      (step cfg st e).2.report ≠ some (.slowdown k) ∧
       (step cfg st e).2.report ≠ some (.approach k) :=
-  ⟨(shapeless_zone_output cfg st e k z0 h0 ht hn).2.2.1,
-    (shapeless_zone_output cfg st e k z0 h0 ht hn).2.2.2.2.2⟩
+  shapeless_zone_output cfg st e k z0 h0 ht hn
+
+/-- **One slot per zone.** In every run from start-up the list of stored
+shapes has one entry per configured zone. -/
+theorem run_shapes_length (cfg : Config) (es : List Event) :
+    (run cfg (State.init cfg) es).1.shapes.length = cfg.zones.length :=
+  (reachable_inv cfg es).len
 
 /-- A message for zone `k` that is not accepted, like any event that is not a
 message for zone `k`, leaves a zone without shape without shape. -/
@@ -180,6 +191,20 @@ theorem run_shapeless_zone (cfg : Config) (pre mid : List Event) (e : Event) (k 
       o.report ≠ some (.approach k) := by
   intro o
   apply shapeless_zone_output cfg _ e k z0 h0 ht
+  rw [run_append]
+  apply run_no_shape'
+  · exact no_shape_of_unconfigured cfg _ k (reachable_inv cfg pre) (by rw [run_phase]; exact hpre)
+  · intro j verts foreign hj
+    have := hmid j verts foreign hj
+    rwa [run_append] at this
+
+/-- Under the hypotheses of `run_shapeless_zone`, no shape is stored for
+zone `k` after the run. -/
+theorem run_shapeless_state (cfg : Config) (pre mid : List Event) (k : Nat)
+    (hpre : phaseAfter .unconfigured pre = .unconfigured)
+    (hmid : ∀ (j : Nat) verts foreign, mid[j]? = some (.shape k verts foreign) →
+      acceptShape cfg (run cfg (State.init cfg) (pre ++ mid.take j)).1 k verts foreign = none) :
+    (run cfg (State.init cfg) (pre ++ mid)).1.shapes.getD k none = none := by
   rw [run_append]
   apply run_no_shape'
   · exact no_shape_of_unconfigured cfg _ k (reachable_inv cfg pre) (by rw [run_phase]; exact hpre)
@@ -240,7 +265,16 @@ theorem run_stop_after_unusable' (cfg : Config) (pre mid : List Event) (e : Even
           .inactive))
     (a : Action)
     (h : (step cfg (run cfg (State.init cfg) (pre ++ .shape k verts foreign :: mid)).1 e).2.velocity
-      = some a) : a.isStop = true := by
+      = some a) : a = .stopSource ∨ ∃ k', a = .stopZone k' := by
+  have hstop : a.isStop = true → (a = .stopSource ∨ ∃ k', a = .stopZone k') := by
+    intro hs
+    cases a with
+    | stopSource => exact Or.inl rfl
+    | stopZone k' => exact Or.inr ⟨k', rfl⟩
+    | pass => simp [Action.isStop] at hs
+    | slowdown _ _ => simp [Action.isStop] at hs
+    | approach _ _ => simp [Action.isStop] at hs
+  apply hstop
   apply output_of_unusable cfg _ e k z0 h0 ht ha hen _ a h
   rw [run_append, run_cons, run_keeps_unusable']
   · have hk : k < (run cfg (State.init cfg) pre).1.shapes.length := by
@@ -300,5 +334,28 @@ theorem cmOnShape_of_refused (m : Monitor) (zone : UInt32) (foreign hasVerts : U
     unfold cmOnShape Monitor.apply
     simp only [hok, ↓reduceIte, shapeEvent, step_shape_of_refused _ _ _ _ _ hn, hn,
       Option.isSome_none, Bool.and_false]
+
+/-- **What the two shape queries read**: the 'accepted' note of the monitor,
+and whether the stored entry of the zone carries the mark. -/
+theorem shape_queries_read (m : Monitor) (zone : UInt32) :
+    cmShapeAccepted m = m.accepted ∧
+      (cmShapeUnusable m zone = true ↔
+        ∃ sh, m.st.shapes.getD zone.toNat none = some sh ∧ sh.unusable = true) := by
+  refine ⟨rfl, ?_⟩
+  rw [cmShapeUnusable_eq]
+  unfold shapeUnusable
+  cases h : m.st.shapes.getD zone.toNat none with
+  | none => simp
+  | some t => simp
+
+/-- **The monitor after any requests**, for accepted settings: the settings
+are the recorded ones, what it remembers is the described state, and there is
+one shape slot per zone. -/
+theorem monitor_after_requests (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true) :
+    (rs.foldl Request.exec (cmNew b)).cfg = b.cfg ∧
+      (rs.foldl Request.exec (cmNew b)).st = describedState b.cfg rs ∧
+      (describedState b.cfg rs).shapes.length = b.cfg.zones.length := by
+  obtain ⟨h1, -, h3⟩ := foldl_request_run (cmNew b) rs hok
+  exact ⟨h1, h3, (Margin.inv_foldl_mixedStep b.cfg _ _ (inv_init b.cfg)).len⟩
 
 end ROSlean.CollisionMonitor.FFI

@@ -205,19 +205,19 @@ leaves everything the monitor remembers afterwards the same, apart from the
 stored scan itself; (3) deleting one reading that is not valid, with its
 position, leaves the obstacle points the same; (4) the obstacle points of a
 scan are exactly the positions handed over for its valid readings, each
-rounded to whole millimetres; (5) so there are never more points than valid
+cut to whole millimetres; (5) so there are never more points than valid
 readings; (6) with one position per reading, a scan has no points exactly
 when it has no valid reading. A later command sees the stored scan, so after
 (2) its answer is the same only if its positions are thinned out in the same
-way; that is (1) again, not a separate statement. How far rounding moves a
-point: rounding_errors_are_small_and_cautious. When the obstacle points of
+way; that is (1) again, not a separate statement. How far the cut moves a
+point: rounding_errors_are_small_and_cautious (1) to (3). When the obstacle points of
 the stored scan are the ones tested: points_tested_are_the_scans_valid_readings.
 The approach estimates are worked out from the scan by the surrounding
 program; that they do not depend on readings that are not valid is not
 covered here. Read from the code, not proved: 'one position per reading' is
 the program's Scan.fits; 'the obstacle points of a scan' is its Scan.points,
 of which (4) says what is in it and (3) and (5) what order and number allow;
-rounding is scanPointMm. -/
+the cut to whole millimetres is scanPointMm. -/
 def faulty_readings_are_ignored : Prop :=
   (∀ (cfg : Config)
       (st : State)

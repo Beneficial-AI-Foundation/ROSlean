@@ -176,8 +176,19 @@ sent, and nothing else of the monitor changed: not the settings, not whether
 they were accepted, not the error codes, not any other part of what it
 remembers; (3) if it is not reported, nothing changed except that nothing is
 pending to be sent and 'not accepted' is recorded; (4) after an accepted
-request for an existing zone, the 'unusable shape' flag is raised exactly
-when the zone was marked unusable. Read from the code, not proved: the data
+request for a zone that has a slot among the stored shapes, the 'unusable
+shape' flag for that zone is raised exactly when the request marked the zone
+unusable; (5) at any time, 'accepted' reads the note the last shape request
+left, and the 'unusable shape' flag for a zone is raised exactly when the
+shape stored for it carries the mark; (6) with accepted settings, after any
+requests, the monitor's settings are the recorded ones, what it remembers is
+what the description remembers after the same requests (describedState, as
+in running_program_answers_as_described), and there is one slot per zone, so
+(1) to (4) speak of the description's situation and the condition in (4)
+holds for every configured zone. The surrounding program asks both questions
+right after a shape request; that no other request changes the 'accepted'
+note is not proved (for the command without a clock reading it is:
+after_the_clock_returns (4)). Read from the code, not proved: the data
 of the request is read as request_data_is_read_as_written says (vertsOfRaw);
 a zone number is used as it is (zone.toNat). -/
 def shape_request_reports_what_happened : Prop :=
@@ -211,7 +222,15 @@ def shape_request_reports_what_happened : Prop :=
       (hk : zone.toNat < m.st.shapes.length),
     cmShapeUnusable (cmOnShape m zone foreign hasVerts verts) zone = true ↔
       ∃ sh, acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) = some sh ∧
-        sh.unusable = true)
+        sh.unusable = true) ∧
+  (∀ (m : Monitor) (zone : UInt32),
+    cmShapeAccepted m = m.accepted ∧
+      (cmShapeUnusable m zone = true ↔
+        ∃ sh, m.st.shapes.getD zone.toNat none = some sh ∧ sh.unusable = true)) ∧
+  (∀ (b : Builder) (rs : List Request) (hok : cmOk (cmNew b) = true),
+    (rs.foldl Request.exec (cmNew b)).cfg = b.cfg ∧
+      (rs.foldl Request.exec (cmNew b)).st = describedState b.cfg rs ∧
+      (describedState b.cfg rs).shapes.length = b.cfg.zones.length)
 
 end ROSlean.CollisionMonitor.FFI.Spec
 

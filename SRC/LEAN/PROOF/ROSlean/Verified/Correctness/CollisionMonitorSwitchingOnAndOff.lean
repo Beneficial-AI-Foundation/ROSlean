@@ -35,7 +35,8 @@ theorem ROSlean.CollisionMonitor.Proved.shape_message_changes_only_its_own_zone 
    @ROSlean.CollisionMonitor.shape_message_accepted_iff,
    @ROSlean.CollisionMonitor.step_shape_same,
    @ROSlean.CollisionMonitor.shapes_after_accepted,
-   @ROSlean.CollisionMonitor.zonesAction_withShapes_congr⟩
+   @ROSlean.CollisionMonitor.zonesAction_withShapes_congr,
+   @ROSlean.CollisionMonitor.run_shapes_length⟩
 
 theorem ROSlean.CollisionMonitor.Proved.refreshed_shape_has_the_positions_handed_over :
     ROSlean.CollisionMonitor.Spec.refreshed_shape_has_the_positions_handed_over :=
@@ -50,4 +51,5 @@ theorem ROSlean.CollisionMonitor.Proved.unusable_shape_means_stop :
 
 theorem ROSlean.CollisionMonitor.Proved.zone_without_shape_never_acts :
     ROSlean.CollisionMonitor.Spec.zone_without_shape_never_acts :=
-  @ROSlean.CollisionMonitor.run_shapeless_zone
+  ⟨@ROSlean.CollisionMonitor.run_shapeless_zone,
+   @ROSlean.CollisionMonitor.run_shapeless_state⟩
