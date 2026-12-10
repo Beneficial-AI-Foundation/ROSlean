@@ -125,11 +125,4 @@ def contains_eq_false_of_far' : Prop :=
       (hfar : coordLimit ≤ p.x.natAbs ∨ coordLimit ≤ p.y.natAbs),
  s.contains p = false
 
-/-- SECONDARY SPEC. **Saturated points do not change the action.** If every
-zone lies within the coordinate limit, the zones answer as if the points with
-a coordinate of magnitude `coordLimit` or more had been left out. -/
-def zonesAction_filter_inRange' : Prop :=
-  ∀ (cfg : Config) (hok : ZonesBounded cfg) (pts : List Point),
-    zonesAction cfg (pts.filter (·.inRange (coordLimit - 1))) = zonesAction cfg pts
-
 end ROSlean.CollisionMonitor.Spec

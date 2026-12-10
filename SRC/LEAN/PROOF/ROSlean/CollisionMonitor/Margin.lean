@@ -267,6 +267,25 @@ theorem vertexPointMm_finite (v : Coords)
   exact ⟨(vertexCoordMm_finite_of_lt v.1 (by omega)).2,
     (vertexCoordMm_finite_of_lt v.2 (by omega)).2⟩
 
+/-- `vertexPointMm_sub_le` with the coordinate limit written out. -/
+theorem vertexPointMm_sub_le_mm (v : Coords)
+    (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    |sval64 v.1 * 1000 - ((vertexPointMm v).x : ℝ)| ≤ 1 / 2 ∧
+      |sval64 v.2 * 1000 - ((vertexPointMm v).y : ℝ)| ≤ 1 / 2 :=
+  vertexPointMm_sub_le v ((inRange_vertex_limit_iff _).mpr h)
+
+/-- `vertexPointMm_finite` with the coordinate limit written out. -/
+theorem vertexPointMm_finite_mm (v : Coords)
+    (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    F64.finite v.1 = true ∧ F64.finite v.2 = true :=
+  vertexPointMm_finite v ((inRange_vertex_limit_iff _).mpr h)
+
+/-- The point of a scan reading is its two coordinates, each converted by
+`coordMm`. -/
+theorem scanPointMm_coords (c : Coords) :
+    (scanPointMm c).x = coordMm c.1 ∧ (scanPointMm c).y = coordMm c.2 :=
+  ⟨rfl, rfl⟩
+
 /-! ## The margin covers the rounding, with room to spare
 
 `nearBoundary_of_rounded` (`Geometry.lean`) for vertices that are indexed by
@@ -417,5 +436,22 @@ theorem circle_safe_shim (δ : ℝ) (hδ : δ ≤ 1 / 2) (br r : Nat) (hr : radi
   · have := coordMm_abs_le c.2 hy
     rw [abs_mul, abs_sval64, abs_of_nonneg (show (0 : ℝ) ≤ 1000 by norm_num)]
     exact this
+
+/-- `contains_of_shim` with the coordinate limit written out. -/
+theorem contains_of_shim_mm (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 25) (raw : List Coords)
+    (hraw : ∀ v ∈ raw,
+      (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997)
+    (up : Coords → ℝ × ℝ)
+    (hup : ∀ v ∈ raw, |(up v).1 - sval64 v.1 * 1000| ≤ δ ∧ |(up v).2 - sval64 v.2 * 1000| ≤ δ)
+    (c : Coords) (hx : F64.finite c.1 = true) (hy : F64.finite c.2 = true)
+    (hsx : (scanPointMm c).x.natAbs < coordLimit) (hsy : (scanPointMm c).y.natAbs < coordLimit)
+    (e : Coords × Coords) (he : e ∈ cyclicPairs raw) (q : ℝ × ℝ) (t : ℝ)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hqx : q.1 = (up e.1).1 + t * ((up e.2).1 - (up e.1).1))
+    (hqy : q.2 = (up e.1).2 + t * ((up e.2).2 - (up e.1).2))
+    (hcx : |q.1 - sval64 c.1 * 1000| ≤ δ) (hcy : |q.2 - sval64 c.2 * 1000| ≤ δ) :
+    (Shape.polygon (raw.map vertexPointMm)).contains (scanPointMm c) = true :=
+  contains_of_shim δ hδ0 hδ raw (fun v hv => (inRange_vertex_limit_iff _).mpr (hraw v hv)) up hup
+    c hx hy hsx hsy e he q t ht0 ht1 hqx hqy hcx hcy
 
 end ROSlean.CollisionMonitor.Margin

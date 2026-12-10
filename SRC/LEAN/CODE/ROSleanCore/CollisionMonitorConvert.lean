@@ -116,7 +116,9 @@ def timeoutNs (b : Nat) : Option Nat :=
 /-- What upstream makes of a timeout of `ns` nanoseconds when it uses it as
 the default of another timeout parameter: `Duration::seconds()`, which is
 `(double)ns / 1e9` with two roundings, and `from_seconds` again. The result
-is `ns` or `ns - 1` (for example 2,093,999,999 becomes 2,093,999,998). -/
+can differ from `ns` in either direction: 2,093,999,999 becomes
+2,093,999,998, and 8,585,487,919,789,576 becomes 8,585,487,919,789,577.
+`nsViaSeconds_bounds` (proof library) bounds the difference. -/
 def nsViaSeconds (ns : Nat) : Nat :=
   if ns = 0 then 0
   else

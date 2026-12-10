@@ -77,8 +77,10 @@ Apart from the entries above the node does what upstream does. That includes
 behaviour a reader might take for a mistake here:
 
 - Without velocity commands the node publishes nothing.
-- A scan reading that is not valid (NaN, infinite, or outside the scan's
-  range limits) counts as free space, not as an obstacle.
+- A scan reading that is not valid (NaN, or outside the scan's range
+  limits) counts as free space, not as an obstacle. An infinite reading is
+  outside every finite range limit, so it is valid only if the limit on its
+  side is infinite too.
 - The age of a scan is judged by its header stamp, not by its arrival time.
 - A scan stamped in the future is never too old: it is used until
   `source_timeout` after its stamp, however long ago it arrived.
@@ -154,10 +156,22 @@ covers.
   point from its range and angle in `float` (`cos`, `sin`, the angle
   accumulated over the scan) and transforms it to the base frame in
   `double`, by tf2's own arithmetic, compiled with `-ffp-contract=off` so
-  that no multiply-add is fused. It is trusted to hand over, with each
-  command, one coordinate pair per reading of the scan last handed to Lean,
-  in order, under the transform looked up for that command; and for a zone
-  the vertices of the message Lean last took as that zone's shape. Lean
+  that no multiply-add is fused. It is trusted to hand over, when it
+  hands positions over at all, one coordinate pair per reading of the scan
+  last handed to Lean, in order, under the transform looked up for that
+  command; and for a zone the vertices of the message Lean last took as that
+  zone's shape. It does not always hand them over: before each command with a
+  valid clock it asks the core which lookups the command needs (the plan
+  call, `roslean_cm_cmd_plan`), hands over scan positions only if the plan
+  asks for them and the lookup succeeds, and hands over neither zone corners
+  nor estimates if the plan asks for nothing, or if the scan lookup fails and
+  the scanner's time limit is not zero; estimates only if there is an
+  approach zone. That withholding changes no answer is proved
+  (`skipping_unneeded_work_changes_nothing`,
+  `without_approach_zones_estimates_are_irrelevant`). Trusted: that the plan
+  is asked with the same time and velocity as the command, and that the
+  shim's own test "the time limit is zero" (computed from the parameters
+  through a separate exported conversion) agrees with the monitor's. Lean
   checks the number of pairs and of vertices and nothing else about them.
   All of it is `transforms.hpp`, tested by `smoke_transforms` and
   `smoke_conversions`. The conversion of those metres to whole millimetres is
@@ -181,8 +195,12 @@ covers.
   and tells the core truthfully which zones are fed by a topic; that zone
   names are distinct, not empty and not `invalid source` (ND5); and which
   parameter a polygon's shape comes from. The conversions themselves (radius,
-  vertices, timeouts, `min_points`) and every refusal of a value are in
-  Lean. For the radius, vertices and coordinates they are proved against the
+  vertices, timeouts, `min_points`) and every refusal of a value that Lean
+  is given are in Lean. Refused in C++, before Lean is asked: a parameter of
+  the wrong type, the number and type of sources, an unknown zone type or
+  action, `max_points`, and the two approach times
+  (`time_before_collision`, `simulation_time_step`, ND15), which Lean never
+  receives. For the radius, vertices and coordinates they are proved against the
   number a bit pattern denotes. For timeouts, what is proved is which values
   are refused; that an accepted value is upstream's nanosecond count is
   tested on 230,000 values against `rclcpp::Duration` (`smoke_timeouts.cpp`)
@@ -195,14 +213,41 @@ covers.
   `double` are binary32 and binary64.
 - **The shim as a messenger.** That it delivers every message as one event
   with one clock reading and every lifecycle transition as its event, in
-  order, and no other; that it passes the fields unaltered; and that it
-  publishes what the answer says and nothing else. Carrying out an answer is
+  order, and no other; that it passes the fields unaltered (the scan's stamp
+  is combined from seconds and nanoseconds, and a negative clock reading is
+  handed over as 0); and that it publishes what the answer says and nothing
+  else. Decisions of the shim here, covered by no theorem: the velocity it
+  publishes is a new message with `linear.x`, `linear.y` and `angular.z`
+  from the answer and the other three components 0, also when the command
+  is "let through"; the state message is published only if `state_topic` is
+  set; the outlines of the zones are published for every command the core
+  acknowledges and once at activation, for zones that are enabled and marked
+  for visualisation; the monitor is built anew at every `configure` and
+  discarded at `cleanup`, so the history the theorems speak of starts again
+  there; a shape message with fewer than three corners is handed over as it
+  is, without a lookup (the core ignores it); whether a shape message is "in
+  another frame" is a comparison of frame names; an exception that leaves a
+  callback is caught and logged, so a callback can end between the core's
+  answer and the publication, and the core then remembers a zero or a status
+  as sent that was not. The simulation's own copy of a zone's shape follows
+  a test in metres (`vertices_placeable`) that can differ from the core's
+  test on whole millimetres within half a millimetre of the limit. Carrying out an answer is
   one function, `apply_answer` in `conversions.hpp`, tested on its own
   (`smoke_conversions`).
 - **Whether the clock is valid** (D15). Under simulated time the shim decides
   whether it has a valid clock reading: it has none while the `/clock`
   message received last has a negative time, or after an exception has left
-  a callback and until the next usable `/clock` message. What the node
+  a callback and until the next usable `/clock` message that the node's own
+  `/clock` subscription takes in. That subscription exists only while the
+  node is configured, but the client library's exists from start-up, so a
+  negative `/clock` message can arrive before the first `configure` (or
+  after a clean-up): the exception it causes clears the flag then too
+  (`use_sim_time` is read when the node is created; fault case
+  `clock-negative-before-configure`). A usable message that arrives while
+  the node is not configured does not set the flag again, so commands after
+  activation are answered with zero until a usable `/clock` message arrives
+  after `configure`. Under simulated time any exception that leaves a
+  callback is treated this way, whatever caused it. What the node
   answers without a clock reading is the model's (`stepNoClock`); when it
   has none is the shim's. The handling is in the stand-alone executable's
   `main`, so **D15 is promised for the executable only** (ND10).

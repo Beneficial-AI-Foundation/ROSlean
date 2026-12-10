@@ -1017,4 +1017,129 @@ theorem liveConfig_bounded (cfg : Config) (st : State) (zoneVerts : List (Option
               exact hok0
           exact shapeBounded_polygon_of_all _ hsok.2
 
+/-! ## The zones a command is tested against -/
+
+/-- There are as many zones in force as configured zones. -/
+theorem liveConfig_zones_length (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (liveConfig cfg st zoneVerts claims).zones.length = cfg.zones.length := by
+  simp [liveConfig, Config.withClaims, Config.withShapes]
+
+/-- Zone `k` in force, written out. -/
+theorem liveConfig_getElem?_of (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (hk : cfg.zones[k]? = some z0) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some ((z0.withShape ((refreshShapes cfg st.shapes zoneVerts).getD k none)).withClaim
+        (claims.getD k 0)) := by
+  rw [liveConfig_getElem?, withShapes_getElem?, hk]
+  rfl
+
+/-- A zone with a configured shape is tested as configured, an approach zone
+with the estimate of the command. -/
+theorem liveConfig_zone_of_fixed (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone) (s : Shape)
+    (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .fixed s) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases act <;> simp [Zone.withShape, Zone.withClaim]
+
+/-- A topic zone that has no stored shape is tested without a shape. -/
+theorem liveConfig_zone_of_topic_none (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .topic)
+    (hnone : st.shapes.getD k none = none) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk,
+    (refreshShapes_getD_eq_none_iff cfg st.shapes zoneVerts k).mpr hnone]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases act <;> simp [Zone.withShape, Zone.withClaim]
+
+/-- A topic zone that has a stored shape is tested with the stored polygon,
+refreshed if the zone is enabled; its threshold is 0 if the shape is marked
+unusable. -/
+theorem liveConfig_zone_of_topic_some (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (t0 : TopicShape) (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .topic)
+    (hsome : st.shapes.getD k none = some t0) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        shape := .fixed (.polygon
+          (if z0.enabled then (t0.refresh (zoneVerts.getD k none)).current else t0.current)),
+        minPoints := if t0.unusable then 0 else z0.minPoints,
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  have hget : (refreshShapes cfg st.shapes zoneVerts).getD k none =
+      some (if z0.enabled then t0.refresh (zoneVerts.getD k none) else t0) := by
+    rw [List.getD_eq_getElem?_getD] at hsome ⊢
+    rw [refreshShapes_getElem?]
+    cases h : st.shapes[k]? with
+    | none => simp [h] at hsome
+    | some o =>
+      simp only [h, Option.getD_some] at hsome
+      subst hsome
+      cases he : z0.enabled <;> simp [Config.refreshes, hk, hs, he, ZoneShape.isTopic]
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk, hget]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases en <;> cases act <;> simp [Zone.withShape, Zone.withClaim, refresh_unusable]
+
+/-! ## What the refresh gives -/
+
+/-- A shape received in another frame takes the vertices the command carries,
+when there are as many as it has and all are within the coordinate limit;
+nothing else about it changes. -/
+theorem refresh_eq_of_foreign (sh : TopicShape) (vs : List Coords) (hf : sh.foreign = true)
+    (hlen : vs.length = sh.current.length)
+    (hr : ∀ v ∈ vs, (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    sh.refresh (some vs) = { sh with current := vs.map vertexPointMm } := by
+  have hp : placeVerts vs = some (vs.map vertexPointMm) :=
+    (placeVerts_eq_some_iff _ _).mpr
+      ⟨fun v hv => (inRange_vertex_limit_iff _).mpr (hr v hv), rfl⟩
+  simp [TopicShape.refresh, hf, hp, hlen]
+
+/-- In every other case the refresh leaves the shape as it is. -/
+theorem refresh_eq_self (sh : TopicShape) (verts : Option (List Coords))
+    (h : sh.foreign = false ∨ verts = none ∨
+      ∃ vs, verts = some vs ∧
+        (vs.length ≠ sh.current.length ∨
+          ∃ v ∈ vs,
+            (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs))) :
+    sh.refresh verts = sh := by
+  rcases h with h | rfl | ⟨vs, rfl, h | ⟨v, hv, hout⟩⟩
+  · exact refresh_of_base sh verts h
+  · exact refresh_of_no_transform sh
+  · exact refresh_of_refused sh vs (Or.inr h)
+  · refine refresh_of_refused sh vs (Or.inl ?_)
+    cases hp : placeVerts vs with
+    | none => rfl
+    | some ps =>
+      have := ((placeVerts_eq_some_iff vs ps).mp hp).1 v hv
+      rw [(inRange_vertex_limit_eq_false_iff _).mpr hout] at this
+      cases this
+
+/-- `acceptShape_unusable_iff` with the coordinate limit written out. -/
+theorem acceptShape_unusable_iff_mm (cfg : Config) (st : State) (k : Nat)
+    (verts : Option (List Coords)) (foreign : Bool) :
+    (∃ sh, acceptShape cfg st k verts foreign = some sh ∧ sh.unusable = true) ↔
+      (st.phase = .inactive ∨ st.phase = .active) ∧
+      (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
+      ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
+        ∃ v ∈ vs,
+              (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs) := by
+  rw [acceptShape_unusable_iff]
+  simp only [inRange_vertex_limit_eq_false_iff]
+
 end ROSlean.CollisionMonitor

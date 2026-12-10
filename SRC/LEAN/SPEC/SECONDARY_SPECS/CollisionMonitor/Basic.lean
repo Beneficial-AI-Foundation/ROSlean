@@ -123,14 +123,6 @@ def zonesAction_eq_of_map : Prop :=
       cfg'.zones.map (fun z => (z.isStop && z.triggered pts', z.demand pts', z.isApproach))),
     zonesAction cfg pts = zonesAction cfg' pts'
 
-/-- SECONDARY SPEC. The action depends on the points only through which zones
-they trigger. -/
-def zonesAction_congr : Prop :=
-  ∀ (cfg : Config)
-      (pts pts' : List Point)
-      (h : ∀ z ∈ cfg.zones, z.triggered pts = z.triggered pts'),
-    zonesAction cfg pts = zonesAction cfg pts'
-
 /-- SECONDARY SPEC. Filling in a shape changes neither the action nor the
 flag. The threshold is the configured one, except for a topic zone whose entry
 is the mark of an unusable message (ND6), where it is 0. -/

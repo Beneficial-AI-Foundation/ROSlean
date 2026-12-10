@@ -46,10 +46,6 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.apply_of_ok :
     ROSlean.CollisionMonitor.FFI.Spec.apply_of_ok :=
   @ROSlean.CollisionMonitor.FFI.apply_of_ok
 
-theorem ROSlean.CollisionMonitor.FFI.Proved.apply_st_of_not_ok :
-    ROSlean.CollisionMonitor.FFI.Spec.apply_st_of_not_ok :=
-  @ROSlean.CollisionMonitor.FFI.apply_st_of_not_ok
-
 theorem ROSlean.CollisionMonitor.FFI.Proved.cmShapeAccepted_iff :
     ROSlean.CollisionMonitor.FFI.Spec.cmShapeAccepted_iff :=
   @ROSlean.CollisionMonitor.FFI.cmShapeAccepted_iff
@@ -86,18 +82,6 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.exec_st :
     ROSlean.CollisionMonitor.FFI.Spec.exec_st :=
   @ROSlean.CollisionMonitor.FFI.exec_st
 
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_cfg :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_cfg :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_cfg
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_run :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_run :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_run
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_not_ok :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_not_ok :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_not_ok
-
 theorem ROSlean.CollisionMonitor.FFI.Proved.outputOfCodes_codes :
     ROSlean.CollisionMonitor.FFI.Spec.outputOfCodes_codes :=
   @ROSlean.CollisionMonitor.FFI.outputOfCodes_codes
@@ -117,7 +101,3 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.step_report_zone :
 theorem ROSlean.CollisionMonitor.FFI.Proved.readBack_eq :
     ROSlean.CollisionMonitor.FFI.Spec.readBack_eq :=
   @ROSlean.CollisionMonitor.FFI.readBack_eq
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.cm_readBack_after :
-    ROSlean.CollisionMonitor.FFI.Spec.cm_readBack_after :=
-  @ROSlean.CollisionMonitor.FFI.cm_readBack_after

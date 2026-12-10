@@ -38,17 +38,9 @@ theorem ROSlean.CollisionMonitor.Proved.step_no_shape :
     ROSlean.CollisionMonitor.Spec.step_no_shape :=
   @ROSlean.CollisionMonitor.step_no_shape
 
-theorem ROSlean.CollisionMonitor.Proved.run_no_shape :
-    ROSlean.CollisionMonitor.Spec.run_no_shape :=
-  @ROSlean.CollisionMonitor.run_no_shape
-
 theorem ROSlean.CollisionMonitor.Proved.no_shape_of_unconfigured :
     ROSlean.CollisionMonitor.Spec.no_shape_of_unconfigured :=
   @ROSlean.CollisionMonitor.no_shape_of_unconfigured
-
-theorem ROSlean.CollisionMonitor.Proved.run_keeps_unusable :
-    ROSlean.CollisionMonitor.Spec.run_keeps_unusable :=
-  @ROSlean.CollisionMonitor.run_keeps_unusable
 
 theorem ROSlean.CollisionMonitor.Proved.step_zero_start :
     ROSlean.CollisionMonitor.Spec.step_zero_start :=

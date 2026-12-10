@@ -210,10 +210,4 @@ on returns (`Call.exec`), on every monitor; so does any sequence of calls. -/
 def execFast_eq_exec : Prop :=
  Call.execFast = Call.exec
 
-/-- SECONDARY SPEC. A sequence of calls has the same effect whether commands
-take the fast path or the plain one. -/
-def execFast_eq : Prop :=
-  ∀ (m : Monitor) (cs : List Call),
-    cs.foldl Call.execFast m = cs.foldl Call.exec m
-
 end ROSlean.CollisionMonitor.FFI.Spec

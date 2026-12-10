@@ -5,24 +5,26 @@ This is a guided tour of the main specifications of the project, contained in tw
 and
 [`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean).
 Each opens with one rule that says exactly what its node decides, and goes on
-to the consequences of that rule that people rely on. Together they hold 13
+to the consequences of that rule that people rely on. Together they hold 16
 specifications. Each is a Lean statement with a description in plain English
 above it, and each has a proof that Lean checks on every build.
+(The complete set of specs can be found in `SRC/LEAN/SPEC/SPECS_FOR_HUMANS`, consisting of all top-level specs. However, some of them are fairly technical and obvious from the code.)
 
 ## How to read a spec
 
 A spec looks like this (shortened, from `TwistMux.lean`):
 
 ```lean
-/-- PRIMARY SPEC: If a lock whose priority is strictly above every source's is
-'on', nothing at all is passed on to the motors. … -/
+/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+was set up with a priority below that lock's and below 255, the running
+program passes nothing at all on to the motors. … -/
 def emergency_lock_blocks_everything : Prop :=
-  ∀ (cfg : Config) (st : State) (j : Nat) (hj : Handle)
-      (hgj : cfg.locks[j]? = some hj)
-      (hval : st.lockValue j = true)
-      (htop : ∀ (k : Nat) (hk : Handle), cfg.inputs[k]? = some hk → hk.priority < hj.priority)
-      (e : Event),
-    (step cfg st e).2 = false
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+      (j : Nat) (pj tj : Int64)
+      (hj : (locksOf s)[j]? = some (pj, tj))
+      (hon : lastLockValue j (cs.map Call.event) false = true)
+      (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
 ```
 
 - The comment is the claim in English, written for someone who does not
@@ -45,11 +47,11 @@ on/off signal with a priority of its own.
 | Spec | What it says |
 | --- | --- |
 | `forwarding_rule` | **The rule.** After any history of messages, a command is passed on exactly when its source is configured with a priority above zero, no engaged lock outranks it, and every other fresh source has a lower priority or loses the tie on list position. It is an "exactly when", so it also says the mux never blocks without cause. |
-| `lock_blocks_weaker_sources` | A lock blocks every source of lower priority when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
-| `emergency_lock_blocks_everything` | While a lock whose priority is strictly above every source's is on, nothing is passed on. |
-| `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. |
-| `running_program_follows_the_rule` | The decision the compiled program reports for a command is the decision of the rule, for the sources and locks it was set up with and the messages it has received. |
-| `settings_keep_their_order` | Sources and locks are kept in the order in which they were set up. The order matters because it decides ties. |
+| `lock_blocks_weaker_sources` | A lock blocks every source of lower priority (priorities as in use, capped at 255) when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
+| `emergency_lock_blocks_everything` | If a lock's latest message said "on" and every source was set up with a priority below the lock's and below 255, the running program passes nothing on. |
+| `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. Priorities are those in use, capped at 255: two sources set to 255 or more count as equal. |
+| `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
+| `settings_are_kept_as_given_within_limits` | What the configuration is that `running_program_follows_the_rule` proves the running program decides by. With no set-up call it has no source and no lock. Each call adds exactly one source or lock at the end and changes nothing else, so each is there once, in the order of the calls; the order decides ties. Its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. Not proved, because it is C++: reading the parameters, converting time limits from seconds to nanoseconds, and making the calls in the original's order (ASCII order of the names, not file order). |
 
 Worth knowing before you configure one: a lock blocks only sources of
 *strictly* lower priority, and priorities are capped at 255. An emergency
@@ -62,21 +64,28 @@ The monitor sits between the planner and the base. For each velocity command
 it looks at the latest laser scan and lets the command through, slows it, or
 answers with a stop. What it does depends on zones drawn around the robot: a
 zone is triggered when enough of the scan's obstacle points lie inside it.
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has seven specs.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has eleven specs.
 
 | Spec | What it says |
 | --- | --- |
-| `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
-| `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, and when a status report is sent. |
-| `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. Any stop that is called for is sent, except under the stop-repeat exception. |
+| `answer_rule` | **The rule.** Exactly when a command is let through unchanged (its forward, sideways and turning speeds; read from the C++ code, not proved: the node sends the other three components as zero), slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
+| `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
+| `what_a_zone_demands` | A stop zone demands no factor. A slowdown zone demands its configured factor if it is triggered, nothing if not. An approach zone that is switched on and has a shape demands 0 if it is triggered, otherwise its estimate if that is at most 1, and 0 if not; switched off or without a shape it demands nothing. |
+| `what_the_zones_decide` | What the zones decide for a list of points, case by case: a stop for the first triggered stop zone; otherwise the slowdown or approach limit with the smallest factor below 1 (the earliest zone if several tie); otherwise the command is let through. Never the stop for unusable scan data. |
+| `zones_tested_are_the_configured_zones` | The zones a command is tested against are the configured ones, in order, each with its configured switch. An approach zone carries the estimate handed over with the command (0 if none). A zone with a configured shape keeps it; a zone fed by a topic has its stored polygon (refreshed for this command if the zone is switched on) or no shape if none is stored, and its set number counts as 0 if the stored shape is marked unusable. |
+| `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, when a status report is sent, when a command is acknowledged, what the decision is, and what the command leaves in memory. |
+| `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. With the monitor switched on and a command of ordinary numbers, any stop that is called for is sent, except under the stop-repeat exception. |
 | `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
 | `slowdown_is_strong_enough_for_one_command` | If a zone demands a factor below 1, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
-| `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged. |
-| `more_obstacle_points_never_lift_a_stop` | Adding obstacle points never makes the zones more permissive: a stop stays a stop, and a limiting factor never grows. |
+| `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged (as in `answer_rule`). |
+| `more_obstacle_points_never_lift_a_stop` | For the same zones and estimates, adding obstacle points, in any order, never makes the zones more permissive: a stop stays a stop by that zone or an earlier one, and a limiting factor never grows. A scan with more readings, with the same stated ranges, gives such a larger collection of points. |
 
-All but the rule are in the section "One command at a time, in any
-situation": they speak of a single command and hold whatever the monitor
-remembers at that moment.
+The three after the rule say what the rule speaks of: when a zone is
+triggered, what a zone demands, and which zones a command is tested against. (Which points it is tested
+against is `points_tested_are_the_scans_valid_readings`, in the scan data
+file.) The rest are in the section "One command at a time, in any situation":
+they speak of a single command and hold whatever the monitor remembers at that
+moment.
 
 ## What is not proved
 
@@ -106,12 +115,10 @@ For fully trusting the Lean node, one may want other assurances. The main ones a
 - **One event at a time.** The proofs take events in order. That no two
   callbacks are in the core at once is ensured by the node's executor or
   callback group.
-- **The clock.** No spec assumes time runs forwards. If the clock jumps back,
-  an expired source can become fresh again.
+- **The clock.** Specs take clock readings, but do not guarantee they are correct. (For instance, if the clock jumps back, an expired source in the mux counts as fresh again, and a scan that was too old in the collision monitor counts as usable again. )
 - **That the mux stops the robot when every source goes silent.** It passes
   nothing on in that case, as upstream's does. Stopping is left to the base.
-- **That an accepted configuration protects anything.** The monitor accepts
-  no zones, a disabled source, or a circle of radius 0.
+- **That an accepted configuration protects anything.** Accepting a configuration is about a configuration being well-formed, not necessarily sufficient for protection.
 - **Trusted components**: The correctness of Lean compiler and runtime, ROS, tf2 and the middleware. 
 
 **A concrete example** The base controller must stop the robot on its own
@@ -150,45 +157,3 @@ checks on every push.
   [collision monitor](docs/collision_monitor/THEOREMS.md).
 - How the Lean sources are laid out, and how to add a spec:
   [SRC/LEAN/README.md](SRC/LEAN/README.md).
-
-## The other specs
-
-The two files above are 13 of the 50 specs meant to be read by people. The
-other 37 are in nine more files under
-[`SRC/LEAN/SPEC/SPECS_FOR_HUMANS/`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/). They say
-that the two rules survive bad input and the trip through the compiled
-program, or cover one topic of the collision monitor in detail.
-
-| File | Specs | What it tells you |
-| --- | ---: | --- |
-| [`Stability/TwistMuxSettings.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/TwistMuxSettings.lean) | 1 | Priorities and time limits of zero or less are made harmless, and no priority in use is above 255. |
-| [`Correctness/CollisionMonitorScanData.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorScanData.lean) | 2 | No scan, an old scan, or no position for the scanner means stop. One caveat: with the time limit set to 0 this check is off. |
-| [`Correctness/CollisionMonitorApproachZones.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorApproachZones.lean) | 5 | An approach zone slows the robot by a time-to-collision estimate that is computed in C++ and **not proved**. These specs bound the damage a wrong estimate can do: points inside the zone mean zero speed whatever the estimate says, a nonsense estimate means zero, and no estimate can raise the speed. |
-| [`Correctness/CollisionMonitorSwitchingOnAndOff.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorSwitchingOnAndOff.lean) | 6 | The monitor sends nothing unless it is switched on (it is a lifecycle node). Zones whose shape arrives on a topic: an unusable shape for a stop zone means stop. One caveat: such a zone does nothing before its first shape arrives. |
-| [`Correctness/CollisionMonitorRepeatedStops.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRepeatedStops.lean) | 5 | How long zero speed is repeated before the monitor goes quiet, and that movement is never held back. A command that arrives while the clock cannot be read is answered with a stop. |
-| [`Correctness/CollisionMonitorGeometry.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorGeometry.lean) | 4 | The core works in whole millimetres. Rounding never loses an obstacle: a point inside a zone as configured, or on its edge, is counted as inside. |
-| [`Correctness/CollisionMonitorNumberFormats.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorNumberFormats.lean) | 3 | Infinity, "not a number" and minus zero are read as the floating-point standard prescribes, and a stored factor "below 1" is a number from 0 up to 1. |
-| [`Correctness/CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean) | 4 | The compiled program, fed raw bytes through its C interface, answers as the rule says, and settings arrive intact. This ties the other specs to the code that runs. |
-| [`Stability/CollisionMonitorBadInput.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Stability/CollisionMonitorBadInput.lean) | 7 | Unusable settings are refused as a whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser readings, commands that are not numbers and far-away points never change a decision. |
-
-- [`specs.csv`](specs.csv) has all 50 descriptions as one table, without the
-  Lean.
-- The folders `Security` and `Privacy` hold no specs, and a README that says
-  why:
-  [Security](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Security/README.md),
-  [Privacy](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Privacy/README.md). The verified
-  code is a pure function that opens no connection and writes no file. All
-  communication is done by the C++ node and by ROS, which are outside the
-  proofs.
-- The stepping stones behind the 50 specs are in
-  [`SECONDARY_SPECS/`](SRC/LEAN/SPEC/SECONDARY_SPECS/) and the
-  [dependency graph](SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md). The 50 specs cover
-  135 theorems.
-
-## How the theorems reach the code
-
-The rules above are stated on a mathematical description of each node, not on
-the compiled program. [From the main theorems to the running
-code](docs/FROM_THEOREMS_TO_CODE.md) shows, link by link, how a statement
-about that description becomes a statement about what the C++ node reads back
-from the library, which links are proved, and which are trusted.

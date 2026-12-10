@@ -528,6 +528,18 @@ in the Linux container (`bench/results/cm_comparison/t03/fault_injection.log`,
 `…/t03/linux/fault_injection.log`). Everything else
 is handled, and handled as stated.
 
+Added after those runs: the case `clock-negative-before-configure` (a
+`/clock` of −5 s sent before the node is configured; the node alone, since
+upstream's process ends on the message and cannot be brought up). The node
+logs that it has no valid clock reading, answers zero to both commands that
+follow and passes commands again after a usable `/clock` message: 6 checks.
+With it the script has 24 cases and 135 checks, 0 failures on macOS
+(`bench/results/cm_comparison/review2/fault_injection.log`); not run again
+in the Linux container. With the line that reads `use_sim_time` in the
+node's constructor taken out, the case fails 3 of its 6 checks: nothing is
+logged and both commands pass at full speed
+(`…/review2/fault_injection_without_fix.log`).
+
 ## Defects
 
 No case was found in which upstream stops or slows and the Lean node does
@@ -576,9 +588,12 @@ test that was expected to fail; both tests are ordinary tests now.
    and goes on.
 
    *Test:* `roslean_fault_clock_negative` (`fault_injection.py NODE UPSTREAM
-   --only clock-negative`), no longer `WILL_FAIL`: 8 checks, the node
+   --only clock-negative,clock-negative-before-configure`), no longer
+   `WILL_FAIL`: 14 checks in two cases. In the first (8 checks) the node
    answers zero after each of three negative messages and passes commands
-   again after each usable one; upstream is gone after the first.
+   again after each usable one; upstream is gone after the first. In the
+   second (6 checks, the node alone) the negative message is sent before
+   the node is configured.
    `test_cm_ffi` checks the call on the core alone (also with
    `source_timeout: 0` and with the source disabled, where a missing scan
    does not stop the robot but a missing clock does).
@@ -1432,7 +1447,7 @@ container:
 | `band_bounds` | core against upstream's zone tests, 6.8 million points | 35 s | 30 s | |
 | `roslean_cmd_cost` | a command is within the budget of [Cost of a command](#cost-of-a-command) (it was expected to fail until the fix) | 6 s | not run as a test since (the program: within the budget) | |
 | `t2_point_as_upstream` | macOS only: the shim's point for one reading against upstream's bits | under 1 s | not registered | |
-| `roslean_fault_clock_negative` | a negative `/clock` message: the node answers zero and goes on, upstream is gone (D15; it was expected to fail until the fix) | 8 s | not run as a test since (the case passes in `faults`) | |
+| `roslean_fault_clock_negative` | a negative `/clock` message: the node answers zero and goes on, upstream is gone (D15; it was expected to fail until the fix); since then also the same message before the node is configured, the node alone | 8 s (11 s with the second case) | not run as a test since (the case passes in `faults`) | |
 | `upstream_probes` | the 18 probes on upstream's binary | 35 s | 33 s | |
 | `roslean_scenario` | the Lean node through all scenarios and probes, differences stated per check | 274 s | 271 s | long |
 | `roslean_fault_injection` | 19 fault cases, upstream beside the node | 93 s | 92 s | long |

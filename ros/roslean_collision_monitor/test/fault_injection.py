@@ -62,6 +62,13 @@ def raw_clock(sec, nanosec):
     return ('raw_clock', sec, nanosec)
 
 
+def early_raw_clock(sec, nanosec):
+    """A /clock message sent before the node is configured. Only as the first
+    step of a case; such a case is run on NODE alone (upstream's process ends
+    on the message, as in 'clock-negative', and cannot be brought up)."""
+    return ('early_raw_clock', sec, nanosec)
+
+
 def scan(spec, **extra):
     return ('scan', dict(spec, **extra))
 
@@ -357,6 +364,21 @@ CASES = {
         clock(T + s(0.2)),
         cmd(V, 'usable again: passes', V, DEAD),
     ],
+    # The same message before the node is configured: rclcpp subscribes to
+    # /clock when the node is created, the node's own subscription exists
+    # only from configure on. The clock must count as not valid all the same.
+    # No usable /clock message follows until after the first command, so the
+    # node clock stands at 0 and the clear scan, stamped 0, is fresh: a node
+    # that took its clock for valid would let the command pass.
+    'clock-negative-before-configure': [
+        early_raw_clock(-5, 0),
+        scan(CLEAR),
+        cmd(V, 'a /clock message of -5 s before configure, a clear scan: zero (no valid clock, '
+               'D15)', ZERO),
+        cmd(V, 'a second command: zero again', ZERO),
+        clock(T), scan(CLEAR),
+        cmd(V, 'a usable /clock message and a clear scan: passes', V),
+    ],
 }
 
 BIG_CASES = {
@@ -421,6 +443,10 @@ def show(a):
 
 
 def run_case(name, steps, exes, opts):
+    early = [st for st in steps if st[0] == 'early_raw_clock']
+    if early:
+        steps = [st for st in steps if st[0] != 'early_raw_clock']
+        exes = exes[:1]
     sides = [Side(exe, f'cm_fault_{k}', f'fault_out_{k}', None) for k, exe in enumerate(exes)]
     for k, side in enumerate(sides):
         log = os.path.join(opts.logs, f'{name}_{k}.log')
@@ -429,6 +455,31 @@ def run_case(name, steps, exes, opts):
     lines = []
     error = False
     try:
+        if early:
+            # rclcpp's own /clock subscription of the node, there before any
+            # lifecycle transition.
+            heard = d.spin_until(
+                lambda: any(i.node_name == sides[0].name
+                            for i in d.get_subscriptions_info_by_topic('/clock')), 20.0)
+            if not heard:
+                raise RuntimeError(f'{sides[0].name} has not subscribed to /clock')
+            d.spin_for(0.5)
+            for _, sec, nanosec in early:
+                m = Clock()
+                m.clock.sec, m.clock.nanosec = sec, nanosec
+                d.clock_pub.publish(m)
+                d.spin_for(max(opts.settle, 1.0))
+            lines.append((sides[0].proc.poll() is None,
+                          'the node is alive after the /clock message sent before configure'))
+            # Has the message arrived and been acted on? Without this check a
+            # lost /clock message would show as a failed command on a node
+            # that is right, and a lost scan (no scan: zero) as a passed one
+            # on a node that is wrong.
+            def said():
+                with open(os.path.join(opts.logs, f'{name}_0.log'), errors='replace') as f:
+                    return 'no valid clock reading' in f.read()
+            lines.append((d.spin_until(said, 5.0),
+                          'the node has logged that it has no valid clock reading'))
         for side in sides:
             if d.bring_up(side) != 'active':
                 raise RuntimeError(f'{side.exe} refused the configuration')

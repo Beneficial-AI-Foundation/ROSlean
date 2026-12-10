@@ -259,6 +259,50 @@ theorem demand_of_approach {z : Zone} {c : Nat} (pts : List Point) (h : z.action
       else none := by
   simp [Zone.demand, h]
 
+/-- The coordinate limit for vertices, written out: both coordinates are at
+most 999,997 mm in size. -/
+theorem inRange_vertex_limit_iff (p : Point) :
+    p.inRange (coordLimit - 3) = true ↔ p.x.natAbs ≤ 999997 ∧ p.y.natAbs ≤ 999997 := by
+  have hc : coordLimit - 3 = 999997 := rfl
+  rw [hc]
+  unfold Point.inRange
+  rw [Bool.and_eq_true]
+  exact ⟨fun h => ⟨of_decide_eq_true h.1, of_decide_eq_true h.2⟩,
+    fun h => ⟨decide_eq_true h.1, decide_eq_true h.2⟩⟩
+
+/-- Beyond the coordinate limit for vertices, written out. -/
+theorem inRange_vertex_limit_eq_false_iff (p : Point) :
+    p.inRange (coordLimit - 3) = false ↔ 999997 < p.x.natAbs ∨ 999997 < p.y.natAbs := by
+  rw [← Bool.not_eq_true, inRange_vertex_limit_iff]
+  omega
+
+/-- What a stop zone demands, in the form of the primary spec
+`what_a_zone_demands`: nothing. -/
+theorem demand_eq_none_of_stop (z : Zone) (pts : List Point) (ha : z.action = .stop) :
+    z.demand pts = none := by
+  simp [Zone.demand, ha]
+
+/-- What a slowdown zone demands, as one equation. -/
+theorem demand_eq_of_slowdown (z : Zone) (pts : List Point) (r : Nat)
+    (ha : z.action = .slowdown r) :
+    z.demand pts = if z.triggered pts = true then some r else none := by
+  simp [Zone.demand, ha]
+
+/-- An enabled approach zone that has a shape always demands a ratio: 0 if it
+is triggered, otherwise its claim if that is at most the pattern of 1.0, and 0
+if not. -/
+theorem demand_eq_of_approach_set (z : Zone) (pts : List Point) (c : Nat) (s : Shape)
+    (ha : z.action = .approach c) (he : z.enabled = true) (hs : z.shape = .fixed s) :
+    z.demand pts =
+      some (if z.triggered pts = true then 0 else if c ≤ F64.one then c else 0) := by
+  simp [Zone.demand, ha, he, hs, ZoneShape.isSet, claimRatio]
+
+/-- An approach zone that is disabled or has no shape demands nothing. -/
+theorem demand_eq_none_of_approach_off (z : Zone) (pts : List Point) (c : Nat)
+    (ha : z.action = .approach c) (hoff : z.enabled = false ∨ z.shape = .topic) :
+    z.demand pts = none := by
+  rcases hoff with h | h <;> simp [Zone.demand, ha, h, ZoneShape.isSet]
+
 /-- The ratio of a claim is a pattern of a number in `[0, 1]`. -/
 theorem claimRatio_le_one (c : Nat) : claimRatio c ≤ F64.one := by
   unfold claimRatio
@@ -701,6 +745,41 @@ theorem withShape_of_topic (z : Zone) (sh : TopicShape) (h : z.shape = .topic) :
 theorem withShapes_length (cfg : Config) (shapes : List (Option TopicShape)) :
     (cfg.withShapes shapes).zones.length = cfg.zones.length := by
   simp [Config.withShapes]
+
+/-- `sourcePoints_eq_some_iff` with nothing left to look up: the points are
+the stored scan's valid readings, in order, at the positions handed over. -/
+theorem sourcePoints_eq_some_iff_readings (cfg : Config) (st : State) (now : Nat)
+    (scanPts : Option (List Coords)) (pts : List Point) :
+    sourcePoints cfg st now scanPts = some pts ↔
+      (cfg.sourceEnabled = false ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ st.scan = none ∧ cfg.sourceTimeout = 0 ∧ pts = []) ∨
+      (cfg.sourceEnabled = true ∧ ∃ s, st.scan = some s ∧
+        ¬ (0 < cfg.sourceTimeout ∧ s.stamp + cfg.sourceTimeout < now) ∧
+        ((∃ c, scanPts = some c ∧ c.length = s.beams.length ∧
+            pts = ((s.beams.zip c).filter (fun bc => s.validBeam bc.1)).map
+              (fun bc => scanPointMm bc.2)) ∨
+          ((∀ c, scanPts = some c → c.length ≠ s.beams.length) ∧
+            cfg.sourceTimeout = 0 ∧ pts = []))) := by
+  rw [sourcePoints_eq_some_iff]
+  refine or_congr Iff.rfl (or_congr Iff.rfl (and_congr_right fun _ => exists_congr fun s =>
+    and_congr_right fun hs => and_congr_right fun _ => ?_))
+  have key : NoScanPoints st scanPts ↔ ∀ c, scanPts = some c → c.length ≠ s.beams.length := by
+    simp only [NoScanPoints, hs, Option.some.injEq, Scan.fits, beq_eq_false_iff_ne]
+    exact ⟨fun h c hc => h s c rfl hc, fun h s1 c e hc => e ▸ h c hc⟩
+  rw [key]
+  simp [Scan.fits, Scan.points]
+
+/-- A zone is triggered exactly when it is enabled, has a shape, and at least
+`minPoints` of the points are inside that shape. -/
+theorem triggered_iff_shape (z : Zone) (pts : List Point) :
+    z.triggered pts = true ↔
+      z.enabled = true ∧ ∃ s, z.shape = .fixed s ∧ z.minPoints ≤ pts.countP s.contains := by
+  rw [triggered_iff]
+  cases hs : z.shape with
+  | topic => simp [ZoneShape.isSet]
+  | fixed s =>
+    have : (ZoneShape.fixed s).contains = s.contains := by funext p; rfl
+    simp [ZoneShape.isSet, this]
 
 /-- Zone `k` of the configuration with shapes is zone `k` with entry `k` of
 the shapes. -/

@@ -1,6 +1,7 @@
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorNumberFormats
 import PROOF.ROSlean.CollisionMonitor.Bits
 import PROOF.ROSlean.CollisionMonitor.Convert
+import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
 Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorNumberFormats` holds. The proofs are the theorems of the
@@ -21,3 +22,7 @@ theorem ROSlean.CollisionMonitor.Convert.Proved.ordinary_number_means_neither_in
     ROSlean.CollisionMonitor.Convert.Spec.ordinary_number_means_neither_infinite_nor_not_a_number :=
   ⟨@ROSlean.CollisionMonitor.finite_iff,
    @ROSlean.CollisionMonitor.Convert.mant_shift_eq_magVal⟩
+
+theorem ROSlean.CollisionMonitor.FFI.Proved.one_is_read_as_1000_mm_and_1000000000_ns :
+    ROSlean.CollisionMonitor.FFI.Spec.one_is_read_as_1000_mm_and_1000000000_ns :=
+  @ROSlean.CollisionMonitor.FFI.one_is_read_at_scale

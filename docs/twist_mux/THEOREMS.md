@@ -26,10 +26,10 @@ which [PROVED.md](../../PROVED.md) walks through, are these:
 | --- | --- |
 | `forwarding_rule` | `run_forward_iff_history` |
 | `lock_blocks_weaker_sources` | `run_not_forward_of_lock_true`, `run_not_forward_of_silent_lock` |
-| `emergency_lock_blocks_everything` | `not_forward_of_top_lock` |
+| `emergency_lock_blocks_everything` | `not_forward_of_top_lock_on` |
 | `stronger_fresh_source_wins` | `run_not_forward_of_higher_live`, `run_not_forward_of_earlier_equal_live` |
-| `running_program_follows_the_rule` | `muxForward_after` |
-| `settings_keep_their_order` | `ofRaw_inputs`, `builderAddInput_inputs`, `builderAddLock_locks` |
+| `running_program_follows_the_rule` | `muxForward_after_setup` |
+| `settings_are_kept_as_given_within_limits` | `configOf_nil`, `configOf_addInput`, `configOf_addLock` |
 
 The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
 theorems behind every other spec, and [`specs.csv`](../../specs.csv) has all
@@ -80,9 +80,9 @@ One step, from an arbitrary state. Nothing is assumed about the clock.
 | Lock | [`forward_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L190) | If a message on *i* is forwarded, no active lock has higher priority than *i*. |
 | Dead lock publisher | [`lockActive_of_silent`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L208), [`not_forward_of_silent_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L216) | A lock whose publisher is silent past its timeout is active, whatever its last value; inputs below it are not forwarded. |
 | Liveness | [`forward_of_highest_live`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L230) | If *i* has positive priority, no active lock outranks it, and every other live input ranks below it, its message *is* forwarded. |
-| Expiry | [`forward_of_others_expired`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L243) | An input that has timed out never suppresses another. |
-| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L262) | An input with a timeout is live up to and including `stamp + timeout`, and not after. |
-| E-stop | [`not_forward_of_top_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L272) | If a lock with priority strictly above every input has last value `true`, nothing is forwarded. |
+| Expiry | [`forward_of_others_expired`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L242) | An input that has timed out never suppresses another. |
+| Timeout boundary | [`inputLive_iff_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L261) | An input with a timeout is live up to and including `stamp + timeout`, and not after. |
+| E-stop | [`not_forward_of_top_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L271) | If a lock with priority strictly above every input has last value `true`, nothing is forwarded. |
 | Lock messages | [`step_lock_snd`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L88) | A lock message is never forwarded. |
 
 The first six of these are the two directions of `forward_iff` read
@@ -115,10 +115,19 @@ model.
 
 | Theorem | Statement |
 | --- | --- |
-| [`muxForward_after`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L121) | **End to end.** Build a mux from the handles the node added, make any sequence of calls to the exported `muxOnInput` and `muxOnLock`, deliver a message: the decision the node reads is the model's decision for exactly those handles and the events those calls delivered. |
-| [`ofRaw_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L32), [`builderAddInput_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L64), [`builderAddLock_locks`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L69) | The configuration is the handles in the order they were added, with nothing dropped or reordered. The order decides ties. |
-| [`ofRaw_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L41) | Every priority in a built configuration is at most 255. |
-| [`handleOfRaw_priority_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L51), [`handleOfRaw_timeout_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L55) | A zero or negative priority becomes 0 (never selected); a zero or negative timeout disables expiry. |
+| [`muxForward_after`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L122) | **End to end.** Build a mux from the handles the node added, make any sequence of calls to the exported `muxOnInput` and `muxOnLock`, deliver a message: the decision the node reads is the model's decision for exactly those handles and the events those calls delivered. |
+| [`muxForward_after_setup`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L213) | **End to end, from the raw settings.** After any set-up calls and any message calls, the decision the node reads is the model's decision for the configuration the set-up calls stand for (`configOf`: the sources and locks added, in order, priority cut to 0–255, time limit cut at 0). |
+| [`configOf_nil`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L170), [`configOf_addInput`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L175), [`configOf_addLock`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L194) | About the configuration the program decides by, `configOf (sourcesOf s) (locksOf s)`: with no set-up call it has no source and no lock. Each call that adds a source (or a lock) appends exactly one and changes nothing else; its priority is the number handed over, with a negative one as 0 and one above 255 as 255; its time limit is the number of nanoseconds handed over, with a negative one as 0. |
+| [`muxNew_builderAfter_cfg`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L153) | Stepping stone: the configuration stored in the mux is that same one. |
+| [`not_forward_of_top_lock_on`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L329) | **Emergency lock, on the running program.** If the latest message of a lock said 'on' and every source was set up with a priority below the lock's and below 255, nothing is passed on. |
+| [`ofRaw_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L33), [`builderAddInput_inputs`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L65), [`builderAddLock_locks`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L70) | Stepping stones: one call appends one handle and leaves the rest alone; building the configuration only caps priorities. |
+| [`configOf_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L222), [`ofRaw_priority_le`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L42) | Stepping stones: every priority in a built configuration is at most 255. |
+| [`not_forward_of_priority_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L231) | A source set up with a priority of zero or less is never passed on by the running program. |
+| [`not_forward_of_stronger_unlimited`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L244) | A source set up with a time limit of zero or less never goes stale: it blocks, at any time, a source whose priority is lower and below 255. |
+| [`forward_eq_of_unlimited_lock_off`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L267) | A lock set up with a time limit of zero or less, whose latest message did not say 'on', changes no decision: the set-up that gives it priority 0 decides the same. |
+| [`forward_eq_without_locks_of_top_priority`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L291) | No lock blocks a source set up with a priority of 255 or more: the set-up with the same sources and no locks decides its commands the same way. |
+| [`not_forward_of_earlier_top_unlimited`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L312) | A source is never passed on if a source set to 255 or more, with a time limit of zero or less, was added before it, however high its own priority was set. |
+| [`handleOfRaw_priority_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L52), [`handleOfRaw_timeout_of_nonpos`](../../SRC/LEAN/PROOF/ROSlean/Mux/FFI.lean#L56) | Stepping stones: a zero or negative priority becomes 0; a zero or negative timeout becomes 0. |
 
 ## Supporting results
 

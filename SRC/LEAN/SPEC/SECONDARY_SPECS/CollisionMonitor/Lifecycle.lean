@@ -100,14 +100,6 @@ def step_shutdown : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .shutdown = ({ st with phase := .finalized }, .silent)
 
-/-- SECONDARY SPEC. A scan is stored while the node is inactive
-or active, and nothing else changes; nothing is published. -/
-def step_scan : Prop :=
-  ∀ (cfg : Config) (st : State) (now : Nat) (s : Scan),
-    step cfg st (.scan now s) =
-      (if st.phase = .inactive ∨ st.phase = .active then { st with scan := some s } else st,
-        .silent)
-
 /-- SECONDARY SPEC. What `placeVerts` accepts: every vertex, rounded to the
 millimetre, lies within the coordinate limit of `Shape.ok`; the result is the
 rounded vertices, in order. -/
@@ -379,50 +371,5 @@ def inv_init : Prop :=
 def inv_step : Prop :=
   ∀ (cfg : Config) (st : State) (e : Event) (h : Inv cfg st),
     Inv cfg (step cfg st e).1
-
-/-- SECONDARY SPEC. **After activation.** If the node is inactive, with no
-zero on record and the previous report `normal` (as in every reachable
-inactive state: `Inv.quiet`), then after `activate` it is active, and a finite
-command that comes next is answered with a velocity, also when that velocity
-is zero: a stop is never withheld right after an activation. Its report is
-published unless it is `normal`. -/
-def after_activation : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hp : st.phase = .inactive)
-      (hq : st.prevZero = false)
-      (hr : st.prevReport = .normal)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
-
-/-- SECONDARY SPEC. The same for a reachable state: the invariant supplies the
-two hypotheses on the record. -/
-def after_activation_of_inv : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hinv : Inv cfg st)
-      (hp : st.phase = .inactive)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
 
 end ROSlean.CollisionMonitor.Spec

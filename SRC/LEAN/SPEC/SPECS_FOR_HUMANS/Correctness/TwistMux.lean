@@ -13,6 +13,8 @@ source at a time. Every source has a *priority* (a number; higher wins) and
 may have a *time limit* after which, if it has been silent, it is considered
 stale. A *lock* is an on/off signal with a priority of its own, for example an
 emergency-stop button: while it is on, sources of lower priority are blocked.
+
+Link to the running program: `running_program_follows_the_rule`.
 -/
 
 /-!
@@ -31,11 +33,14 @@ of the configured sources and its priority is above zero. (2) No engaged lock
 has a priority above the source's. A lock is engaged if its latest message
 said 'on', or if it has a time limit and has been silent for longer than that.
 (3) Every other source that is still fresh has a lower priority, or the same
-priority and a later place in the list of sources. A source is fresh if it has
-no time limit, or its latest command is no older than its time limit. A source
-or lock that has not yet sent anything counts as having last spoken at time 0,
-the start. Only the latest message of each source and lock matters, and
-nothing is assumed about the clock running forwards. -/
+priority and a later place in the list of sources (the set-up order, see
+settings_are_kept_as_given_within_limits). A source is fresh if it has no time limit, or its
+latest command is no older than its time limit. Priorities are those in use: a
+priority above 255 counts as 255. A source or lock that has not yet sent
+anything counts as having last spoken at clock time 0, the clock's zero, which
+need not be the moment the node started. Only the latest message of each
+source and lock matters, and nothing is assumed about the clock running
+forwards. -/
 def forwarding_rule : Prop :=
   ∀ (cfg : Config) (es : List Event) (i t : Nat),
     (step cfg (run cfg (State.init cfg) es).1 (.input i t)).2 = true ↔
@@ -63,7 +68,11 @@ open ROSleanCore.Mux
 /-- PRIMARY SPEC: A lock blocks every source whose priority is below the
 lock's, in two cases: when the lock's latest message said 'on', however long
 ago that was; and when the lock has a time limit and has been silent for
-longer than that (so a lock whose sender has died blocks too). -/
+longer than that (so a lock whose sender has died blocks too). Priorities
+are those in use: a priority set above 255 counts as 255
+(settings_are_kept_as_given_within_limits). A lock set above 255 is a lock at
+255 and does not block a source set to 255 or more
+(out_of_range_settings_behavior (4)). -/
 def lock_blocks_weaker_sources : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -92,22 +101,20 @@ def lock_blocks_weaker_sources : Prop :=
 end ROSlean.Mux.Spec
 
 namespace ROSlean.Mux.Spec
-open ROSleanCore.Mux
+open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: If a lock whose priority is strictly above every source's is
-'on', nothing at all is passed on to the motors. The lock must be strictly
-above: a source with the same priority as the lock is not blocked, and since
-priorities are capped at 255 a source at 255 can never be blocked. -/
+/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+was set up with a priority below that lock's and below 255, the running
+program passes nothing at all on to the motors. This spec says nothing about a
+lock that is not above every source; forwarding_rule says exactly when a lock
+blocks a source. -/
 def emergency_lock_blocks_everything : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (j : Nat)
-      (hj : Handle)
-      (hgj : cfg.locks[j]? = some hj)
-      (hval : st.lockValue j = true)
-      (htop : ∀ (k : Nat) (hk : Handle), cfg.inputs[k]? = some hk → hk.priority < hj.priority)
-      (e : Event),
-    (step cfg st e).2 = false
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+      (j : Nat) (pj tj : Int64)
+      (hj : (locksOf s)[j]? = some (pj, tj))
+      (hon : lastLockValue j (cs.map Call.event) false = true)
+      (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
 
 end ROSlean.Mux.Spec
 
@@ -115,8 +122,12 @@ namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux
 
 /-- PRIMARY SPEC: A command is not passed on while another source with a
-higher priority is still fresh, or while an earlier-listed source with the
-same priority is still fresh. -/
+higher priority is still fresh, or while a source with the same priority that
+comes earlier in the list of sources (the set-up order, see
+settings_are_kept_as_given_within_limits) is still fresh. Priorities are
+those in use: a priority set above 255 counts as 255 (the same spec). Two
+sources set to 255 or more count as having the same priority, and the later
+one in the list is not passed on while the earlier one is fresh. -/
 def stronger_fresh_source_wins : Prop :=
   (∀ (cfg : Config)
       (es : List Event)
@@ -154,18 +165,24 @@ tie that description to the compiled program the robot runs.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: The decision the running program reports for a command is
-exactly the decision of the rule, for the sources and locks it was set up with
-and the messages it has received so far. The messages are those delivered by
-the two functions the robot's software actually calls, one for a command and
-one for a lock message, each call working on what the call before it left
-behind. -/
+/-- PRIMARY SPEC: Set the twist mux up with any set-up calls, then let it
+receive any messages. The decision the running program reports for a command
+is exactly the decision of the rule (forwarding_rule). The rule is applied to
+the messages received so far and to the sources and locks that the set-up
+calls added, written `configOf (sourcesOf s) (locksOf s)` (definitions in
+SPEC/DEFS/Mux/FFI.lean). settings_are_kept_as_given_within_limits proves what that is, piece
+by piece: each added source and lock once, in the order of the calls, with its
+priority cut to 0–255 and its time limit cut at 0. The messages are those
+delivered by the two functions the robot's software actually calls, one for a
+command and one for a lock message, each call working on what the call before
+it left behind. What the C++ node does before the set-up calls is not proved
+(settings_are_kept_as_given_within_limits lists it). -/
 def running_program_follows_the_rule : Prop :=
-  ∀ (b : Builder) (cs : List Call) (i : UInt32) (t : UInt64),
-    muxForward (muxOnInput (cs.foldl Call.exec (muxNew b)) i t) =
-      (step (Config.ofRaw b.inputs b.locks)
-        (run (Config.ofRaw b.inputs b.locks) (State.init (Config.ofRaw b.inputs b.locks))
-          (cs.map Call.event)).1
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (t : UInt64),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i t) =
+      (step (configOf (sourcesOf s) (locksOf s))
+        (run (configOf (sourcesOf s) (locksOf s))
+          (State.init (configOf (sourcesOf s) (locksOf s))) (cs.map Call.event)).1
         (.input i.toNat t.toNat)).2
 
 end ROSlean.Mux.Spec
@@ -173,19 +190,51 @@ end ROSlean.Mux.Spec
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: Sources and locks are kept in exactly the order in which
-they were set up; none is dropped or reordered, and the only change is the cap
-on priorities. The order matters because it decides ties between sources of
-equal priority. -/
-def settings_keep_their_order : Prop :=
-  (∀ (ins locks : List Handle),
-    (Config.ofRaw ins locks).inputs = ins.map Handle.clamp ∧
-    (Config.ofRaw ins locks).locks = locks.map Handle.clamp) ∧
-  (∀ (b : Builder) (p t : Int64),
-    (builderAddInput b p t).inputs = b.inputs ++ [handleOfRaw p t] ∧
-    (builderAddInput b p t).locks = b.locks) ∧
-  (∀ (b : Builder) (p t : Int64),
-    (builderAddLock b p t).locks = b.locks ++ [handleOfRaw p t] ∧
-    (builderAddLock b p t).inputs = b.inputs)
+/-- PRIMARY SPEC: Describes what the configuration
+`configOf (sourcesOf s) (locksOf s)` is, where `s` is the list of set-up
+calls, made in any order (definitions in SPEC/DEFS/Mux/FFI.lean). By
+`running_program_follows_the_rule` we know this is the configuration the
+running program decides by. This spec proves four things about that
+configuration. (1) With no set-up call it has no source and no lock. (2) Each
+call that adds a source puts exactly one source at the end of the list of
+sources and changes no other source and no lock; each call that adds a lock
+does the same for the list of locks. So every added source and lock is there
+once, in the order of the calls, and nothing else is; the order decides ties
+between sources of equal priority. (3) The priority of the added source or
+lock is the number handed over in the call, except that a negative one becomes
+0 and one above 255 becomes 255. (4) Its time limit is the whole number of
+nanoseconds handed over in the call, except that a negative one becomes 0,
+which means 'no time limit'. Three things are not proved, because the C++ node
+does them before it makes the set-up calls: it reads the sources and locks
+from the parameters; it converts each time limit from seconds to nanoseconds;
+and it chooses the order of the calls, which is the alphabetical (ASCII) order
+of the names, as in the original, not the order in the parameter file. -/
+def settings_are_kept_as_given_within_limits : Prop :=
+  -- (1) nothing without a set-up call
+  (configOf (sourcesOf []) (locksOf []) = { inputs := [], locks := [] }) ∧
+  -- (2)–(4) one more source
+  (∀ (s : List SetupCall) (p t : Int64),
+    ∃ h : Handle,
+      (configOf (sourcesOf (s ++ [.addInput p t])) (locksOf (s ++ [.addInput p t]))).inputs =
+        (configOf (sourcesOf s) (locksOf s)).inputs ++ [h] ∧
+      (configOf (sourcesOf (s ++ [.addInput p t])) (locksOf (s ++ [.addInput p t]))).locks =
+        (configOf (sourcesOf s) (locksOf s)).locks ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt)) ∧
+  -- (2)–(4) one more lock
+  (∀ (s : List SetupCall) (p t : Int64),
+    ∃ h : Handle,
+      (configOf (sourcesOf (s ++ [.addLock p t])) (locksOf (s ++ [.addLock p t]))).locks =
+        (configOf (sourcesOf s) (locksOf s)).locks ++ [h] ∧
+      (configOf (sourcesOf (s ++ [.addLock p t])) (locksOf (s ++ [.addLock p t]))).inputs =
+        (configOf (sourcesOf s) (locksOf s)).inputs ∧
+      (p.toInt < 0 → h.priority = 0) ∧
+      (0 ≤ p.toInt → p.toInt ≤ 255 → (h.priority : Int) = p.toInt) ∧
+      (255 < p.toInt → h.priority = 255) ∧
+      (t.toInt < 0 → h.timeout = 0) ∧
+      (0 ≤ t.toInt → (h.timeout : Int) = t.toInt))
 
 end ROSlean.Mux.Spec

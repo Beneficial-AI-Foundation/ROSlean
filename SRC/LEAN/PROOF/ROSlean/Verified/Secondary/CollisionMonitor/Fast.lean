@@ -97,7 +97,3 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.cmOnCmdFast_eq :
 theorem ROSlean.CollisionMonitor.FFI.Proved.execFast_eq_exec :
     ROSlean.CollisionMonitor.FFI.Spec.execFast_eq_exec :=
   @ROSlean.CollisionMonitor.FFI.execFast_eq_exec
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.execFast_eq :
-    ROSlean.CollisionMonitor.FFI.Spec.execFast_eq :=
-  @ROSlean.CollisionMonitor.FFI.execFast_eq

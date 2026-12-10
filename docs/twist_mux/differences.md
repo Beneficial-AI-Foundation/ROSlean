@@ -63,7 +63,11 @@ around it ([FROM_THEOREMS_TO_CODE.md](../FROM_THEOREMS_TO_CODE.md)). They do
 not cover the C++ node around them. The node is trusted to:
 
 - read the parameters as given and hand the sources and locks to the core in
-  the order of the parameter list;
+  the order of the parameter list (sources first, then locks);
+- convert each time limit from seconds to whole nanoseconds, and refuse one
+  that is not finite or is 9.2e9 s or more in size (D5); both happen in C++
+  (`timeout_to_ns`), before the core is asked;
+- hand over a negative clock reading as 0 (D8);
 - deliver every message as one call, in arrival order, with one reading of
   the node's clock taken at delivery;
 - forward the message unchanged when the core says "forward", and publish

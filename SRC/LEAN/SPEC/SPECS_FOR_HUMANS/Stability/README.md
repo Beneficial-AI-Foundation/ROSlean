@@ -4,10 +4,10 @@ Broken or unreasonable input never makes the software misbehave.
 
 ## What is proved here
 
-- **Twist mux settings (`TwistMuxSettings`).** Priorities and time limits that make no sense
-  (zero or negative) are made harmless, and no priority in use is ever above 255.
+- **Twist mux settings (`TwistMuxSettings`).** What the running program does with
+  priorities and time limits that are out of range: zero or negative, or a priority above 255.
 - **Collision monitor bad input (`CollisionMonitorBadInput`).** Unusable settings are refused as a
-  whole, and a monitor whose settings were refused only ever answers with a stop. Faulty laser
+  whole, with exactly which values are refused, and a monitor whose settings were refused only ever answers with a stop. Faulty laser
   readings, driving commands that are not numbers and points far away never change a decision.
 - The model's functions are total: Lean accepts them without `partial` or `unsafe`. This is a
   property of the definitions, not a named spec.

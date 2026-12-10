@@ -18,10 +18,6 @@ theorem ROSlean.CollisionMonitor.Proved.noClock_output :
     ROSlean.CollisionMonitor.Spec.noClock_output :=
   @ROSlean.CollisionMonitor.noClock_output
 
-theorem ROSlean.CollisionMonitor.Proved.noClock_velocity :
-    ROSlean.CollisionMonitor.Spec.noClock_velocity :=
-  @ROSlean.CollisionMonitor.noClock_velocity
-
 theorem ROSlean.CollisionMonitor.Proved.noClock_state :
     ROSlean.CollisionMonitor.Spec.noClock_state :=
   @ROSlean.CollisionMonitor.noClock_state

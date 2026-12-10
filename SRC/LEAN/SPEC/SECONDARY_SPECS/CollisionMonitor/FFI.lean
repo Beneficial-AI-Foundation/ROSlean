@@ -106,16 +106,6 @@ def apply_of_ok : Prop :=
   ∀ (m : Monitor) (e : Event) (h : m.ok = true),
     (m.apply e).st = (step m.cfg m.st e).1 ∧ (m.apply e).out = (step m.cfg m.st e).2
 
-/-- SECONDARY SPEC. A monitor that is not ok keeps its state under scans,
-shape messages and commands. -/
-def apply_st_of_not_ok : Prop :=
-  ∀ (m : Monitor)
-      (e : Event)
-      (h : m.ok = false)
-      (he : (∃ now s, e = .scan now s) ∨ (∃ k verts foreign, e = .shape k verts foreign) ∨
-      ∃ now v scanPts zoneVerts claims, e = .cmd now v scanPts zoneVerts claims),
-    (m.apply e).st = m.st
-
 /-- SECONDARY SPEC. **What "accepted" means.** The query after a shape call
 returns true iff the monitor is ok and the model accepts the message
 (`acceptShape`; characterised by `acceptShape_eq_some_iff`). -/
@@ -204,36 +194,6 @@ def exec_st : Prop :=
   ∀ (m : Monitor) (c : Call) (h : m.ok = true),
     (c.exec m).st = (run m.cfg m.st c.events).1
 
-/-- SECONDARY SPEC. No sequence of calls changes a monitor's configuration or
-whether that configuration was accepted. -/
-def foldl_exec_cfg : Prop :=
-  ∀ (m : Monitor) (cs : List Call),
-    (cs.foldl Call.exec m).cfg = m.cfg ∧ (cs.foldl Call.exec m).ok = m.ok
-
-/-- SECONDARY SPEC. **Any sequence of calls is the sequence of its events.**
-After any sequence of lifecycle, scan, shape and command calls, with no
-condition on them, an ok monitor has the same configuration and the state
-`run` reaches on the events the calls deliver. -/
-def foldl_exec_run : Prop :=
-  ∀ (m : Monitor) (cs : List Call) (h : m.ok = true),
-    (cs.foldl Call.exec m).cfg = m.cfg ∧ (cs.foldl Call.exec m).ok = true ∧
-    (cs.foldl Call.exec m).st = (run m.cfg m.st (events cs)).1
-
-/-- SECONDARY SPEC. **Fail closed, on sequences.** If the monitor was not ok
-when it was created, then after any calls whatever the answer to a command is
-the stop for an invalid source if the node is active, and nothing if it is
-not: never a pass and never a slowdown. -/
-def foldl_exec_not_ok : Prop :=
-  ∀ (m : Monitor)
-      (cs : List Call)
-      (now lx ly lz ax ay az : UInt64)
-      (hasPoints : UInt8)
-      (points zoneVerts claims : ByteArray)
-      (h : m.ok = false),
-    (cmOnCmd (cs.foldl Call.exec m) now lx ly lz ax ay az hasPoints points zoneVerts claims).out =
-      if (cs.foldl Call.exec m).st.phase = .active then .answer (some .stopSource) none
-      else .silent
-
 /-- SECONDARY SPEC. The codes determine the output. -/
 def outputOfCodes_codes : Prop :=
   ∀ (o : Output),
@@ -279,24 +239,5 @@ def readBack_eq : Prop :=
     outputOfCodes (cmOutKind (m.apply e)) (cmOutReport (m.apply e)) (cmOutZone (m.apply e)).toNat
       (cmOutRatio (m.apply e)).toNat (cmOutReportZone (m.apply e)).toNat =
         (step m.cfg m.st e).2
-
-/-- SECONDARY SPEC. **End to end, as the node sees it.** For at most 2³²
-zones, the five numbers the exported queries return after the command
-determine the model's output for it: the velocity action, the report, and
-whether the command was processed. -/
-def cm_readBack_after : Prop :=
-  ∀ (b : Builder)
-      (cs : List Call)
-      (now lx ly lz ax ay az : UInt64)
-      (hasPoints : UInt8)
-      (points zoneVerts claims : ByteArray)
-      (hok : cmOk (cmNew b) = true)
-      (hz : b.zones.length ≤ 2 ^ 32),
-    let m := cmOnCmd (cs.foldl Call.exec (cmNew b)) now lx ly lz ax ay az hasPoints points
-        zoneVerts claims
-    outputOfCodes (cmOutKind m) (cmOutReport m) (cmOutZone m).toNat (cmOutRatio m).toNat
-        (cmOutReportZone m).toNat =
-      (step b.cfg (run b.cfg (State.init b.cfg) (events cs)).1
-        (cmdEvent now lx ly lz ax ay az hasPoints points zoneVerts claims)).2
 
 end ROSlean.CollisionMonitor.FFI.Spec
