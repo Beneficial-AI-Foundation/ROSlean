@@ -9,9 +9,9 @@ this repository, so every accepted replacement is proved again here.
 
 ## Planned order
 
-1. Mux settings path (the "most damaging" gap): **done**
+1. Mux settings path (the "most damaging" gap): **done, closed by the user on 10 December 2026**
 2. The reading rule (must every spec itself reach the exported calls?): **done**
-3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`)
+3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, commit `2a85076`; waiting for the user to close it**
 4. Clockless command and scan effects on state; the collision monitor bridge
 5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
 6. Settings acceptance (refused values, time-limit scale, "recorded as given")
@@ -497,3 +497,60 @@ be absolutely concise; put more detail, if needed, into `PROVED.md`.
 calls; they move to `cmOnCmdFast` together with the bridge fix.
 
 **Checked.** `lake build ROSlean` passes; `specs.csv` regenerated.
+
+---
+
+## Group 3: which zones and scan points a command is judged by
+
+**Status:** done, commit `2a85076`. Stays open until the user says it is done.
+
+**Gap (review).** `answer_rule` and the specs around it speak through four
+functions of the program that no primary spec described. A changed function
+left every primary spec true:
+
+- `sourcePoints` (which points): always "no points" makes the monitor blind;
+- `liveConfig` (which zones): ignoring a received shape or the estimates;
+- `Zone.triggered`: never triggering makes "triggered means…" specs empty;
+- `F32.isNaN` inside `validBeam`: `what_a_valid_reading_is` defined "valid"
+  with the program's own `F32.isNaN`.
+
+**Comment.** Agree. Same pattern as `configOf` in group 1, but these are
+program code. Needed: the file headers define "triggered" and "obstacle
+points" in English only.
+
+**Decision (user).** Accept three new primary specs and one replacement, with
+the proposed names; do the proofs locally. Two deviations from the review
+accepted with it: include the unusable topic shape in the zones spec; do not
+claim that an infinite reading's point lies beyond every zone.
+
+**What changed.** Primary specs 50 → 53, parts 137 → 143.
+
+- `points_tested_are_the_scans_valid_readings` (new, ScanData file):
+  `sourcePoints … = some pts` exactly in the listed cases, with the scan's
+  points written out as the valid readings zipped with the positions, and
+  "one position per reading" written as a length equation (no `Scan.fits`,
+  `Scan.points` or `NoScanPoints` in the statement). Proof
+  `sourcePoints_eq_some_iff_readings`, from the secondary
+  `sourcePoints_eq_some_iff`.
+- `zone_is_triggered_exactly_when` (new, Decision file): enabled, shape is
+  `.fixed s`, and `minPoints ≤ pts.countP s.contains`. Proof
+  `triggered_iff_shape`, from the secondary `triggered_iff`.
+- `zones_tested_are_the_configured_zones` (new, Decision file), four
+  conjuncts: same number of zones; zone with a configured shape; topic zone
+  with nothing stored; topic zone with a stored shape (polygon as stored if
+  the zone is off, refreshed if on; threshold 0 if marked unusable). Each
+  gives the whole zone as a record, the action written as an inline `match`
+  (no helper definition). New proofs `liveConfig_zones_length`,
+  `liveConfig_zone_of_fixed`, `liveConfig_zone_of_topic_none`,
+  `liveConfig_zone_of_topic_some`.
+- `what_a_valid_reading_is` (replaced): "not a number" is now
+  `x % 0x80000000 ≤ 0x7F800000` on the pattern. Proof `validBeam_iff_pattern`.
+- `f32Value` (spec-side definition, not in the review): it was written with
+  the program's `F32.neg` and `F32.mag`, so a changed `F32.mag` would have
+  moved the spec with the code. Now written on the pattern
+  (`b / 2³¹`, `b % 2³¹`). Same value; one proof adapted (`le_iff_value`).
+- `differences.md`: infinite readings are not invalid as such.
+
+**Still spoken through program functions (later groups).**
+`Shape.contains` (group 7), `TopicShape.refresh` (group 9), `scanPointMm`
+(group 7, rounding).
