@@ -12,7 +12,7 @@ this repository, so every accepted replacement is proved again here.
 1. Mux settings path (the "most damaging" gap): **done, closed by the user on 10 December 2026**
 2. The reading rule (must every spec itself reach the exported calls?): **done**
 3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`): **done, closed by the user on 10 December 2026**
-4. Clockless command and scan effects on state; the collision monitor bridge: **in discussion**
+4. Clockless command and scan effects on state; the collision monitor bridge: **decided, to implement**
 5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
 6. Settings acceptance (refused values, time-limit scale, "recorded as given")
 7. Geometry (polygon sign, interior, zones bounded from above, rounding direction)
@@ -747,3 +747,81 @@ that ties each named helper to the stored bits.
 - Close but not the same: `isFinite_iff` (a secondary spec) is about
   `F64.isFinite`, a second function written like `F64.finite`; no theorem
   says the two agree, so `F64.finite` stays "read from the code".
+
+## Group 4: the clockless command, what a scan leaves alone, the bridge
+
+**Status:** decided by the user on 10 December 2026; not yet implemented.
+
+**Gaps (from the review), and whether I agree.**
+
+1. *The bridge leaves out one call.* `running_program_answers_as_described`
+   says "any sequence of requests"; its history type `Call` has no case for
+   the command without a clock reading (`roslean_cm_on_cmd_no_clock`), which
+   the node makes. No theorem in the repo covers mixed histories at the
+   exported calls. **Agree.**
+2. *Nothing says what a scan or a clockless command leaves alone.* The facts
+   are secondary specs (`step_scan`, `noClock_state`, `noClock_keeps`), so
+   the review's mutants break the build, but no primary spec states them;
+   `after_the_clock_returns` only says the records stay "consistent" (`Inv`).
+   **Agree, in the weaker form "proved, not stated by a primary spec".**
+3. *Specs stated on calls the node does not make.*
+   `skipping_unneeded_work_changes_nothing` and `refused_settings_mean_stop`
+   use `cmOnCmd` (C++ header: "Not for the node") and the helper `cmdPlan`;
+   `no_clock_means_stop` has the exact rule for the description only;
+   `non_numeric_command_is_dropped` says "in any situation" (false for a
+   refused, switched-on monitor) and omits the clockless call;
+   `clockless_commands_do_not_escape_the_other_guarantees` says "replaced by
+   an ordinary one" where the Lean uses switching off and on. **Agree.**
+4. *The bridge's events come from the program's byte decoders*
+   (`scanOfRaw`, `shapeEvent`, `cmdEvent`, `decodeBeams`, `decodePairs`,
+   `decodeZoneVerts`, `decodeClaims`, `twistOfRaw`, `lifecycleEvent`). No
+   primary spec states any. Round trips for readings, positions and zone
+   corners are library theorems; nothing is proved for `decodeClaims`.
+   **Agree.**
+
+**Decision (user): "Agree - follow your recommendations."**
+
+- For 1: a spec-side history type with two cases (one of the four calls, or a
+  clockless command); the bridge restated over it, description side on
+  `mixedStep`; the old statement replaced, not kept beside it; the separate
+  `cmOnCmd` conjunct replaced by the equation `cmOnCmdFast = cmOnCmd`. The
+  spec keeps its name.
+- For 2: new primary `scan_changes_only_the_stored_scan` (lifts `step_scan`);
+  in `after_the_clock_returns` the `Inv` conjunct is replaced by the exact
+  effect of `stepNoClock`. No extra "the running program does this"
+  conjuncts: with the wider bridge they are consequences.
+- For 3: `skipping_unneeded_work_changes_nothing` onto `cmOnCmdFast` and
+  `cmCmdPlan`, plus "a refused monitor never asks for data";
+  `refused_settings_mean_stop` onto `cmOnCmdFast` and `cmOnCmdNoClock`;
+  `no_clock_means_stop` exact at the exported call for accepted settings;
+  `non_numeric_command_is_dropped` "with accepted settings" plus a clockless
+  conjunct; `clockless_commands_…` docstring only.
+- For 4: option A, a separate small primary spec (working name
+  `request_data_is_read_as_written`) with the round trips against the
+  spec-side encoders; a new encoder and proof for `decodeClaims`. The
+  docstring says that the C++ writing the bytes this way is not proved.
+
+Expected count: 55 → 57 primary specs.
+
+**Deferred.** The clockless stop being sent with the scan check off
+(`with_the_check_off_scan_data_never_causes_a_stop`): group 8.
+
+## Standing instruction for the rest of the walkthrough (user, 10 December 2026)
+
+The user closed their machine and asked for the work to continue in the
+cloud: "continue with other groups as well, following your recommended
+paths. In that case, after each group, ask for an independent review."
+
+So, from group 4 on, and until the user says otherwise:
+
+- do not wait for the user to close a group; for each group, state the gap,
+  my comment and my recommendation in this log, then implement the
+  recommendation;
+- after each group, have an independent reviewer (a fresh agent that has not
+  seen my reasoning, given the changed specs and the review prompt) review
+  the fix; judge its findings, fix the valid ones, and record both here;
+- where a choice is the user's (widening a rule, publishing something, a
+  trade-off I would have asked about), take the recommended path and list it
+  under "For the user to confirm" in that group's entry;
+- the earlier rules still hold: proven only if proven and needed; numeric
+  helpers disclosed in the docstring; the three levels; concise bridge names.
