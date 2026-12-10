@@ -13,7 +13,7 @@ this repository, so every accepted replacement is proved again here.
 2. The reading rule (must every spec itself reach the exported calls?): **done**
 3. Which zones and scan points a command is judged by (`liveConfig`, `Zone.triggered`, `sourcePoints`, `validBeam`)
 4. Clockless command and scan effects on state; the collision monitor bridge
-5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences)
+5. Mux lock specs (`emergency_lock_blocks_everything` and the two consequences): **done within group 1**
 6. Settings acceptance (refused values, time-limit scale, "recorded as given")
 7. Geometry (polygon sign, interior, zones bounded from above, rounding direction)
 8. Stop-repeat and lifecycle (first zero, first command after switching on, report memory)
@@ -342,6 +342,59 @@ also clamped to 255, in which case the claim of harm is false?
   be ordered. The docstring does not use the word.
 - Forbidding priorities above 255 would be a new difference from the
   original (which accepts and clamps them). Not recommended; not done.
+
+### Second review of the group 1 fixes
+
+**Status:** done, commit `0fc70b3`. Group 1 stays open until the user says it
+is done.
+
+**Finding A.** `settings_are_kept_as_given_within_limits` was about the `.cfg`
+field: all conjuncts spoke of `(muxNew …).cfg`, which no spec shows the
+program reads. Not a soundness problem (the link spec pins the behaviour).
+Reviewer's fixes: state the conjuncts on `configOf (sourcesOf s) (locksOf s)`
+and keep the tie to the field, or explain "holds" in the docstring.
+
+**Agree.** Done as the first option, with one deviation: the tie to the
+`.cfg` field is dropped, not kept. By the "only if needed" rule: the node
+never reads that field, and nothing depends on it. The chain is now: the
+program decides by `configOf (sourcesOf s) (locksOf s)`
+(`running_program_follows_the_rule`), and this spec proves what that
+configuration is.
+
+- Conjuncts: (1) `configOf (sourcesOf []) (locksOf []) = {[], []}`;
+  (2) after `s ++ [addInput p t]` its sources are those for `s` plus exactly
+  one handle `h`, locks unchanged, with the priority and time-limit cases for
+  `h`; (3) the same for `addLock`.
+- A wrong `configOf` (with code changed to match) fails (2) or (3); wrong code
+  alone fails the link spec.
+- Docstring opens with "the sources and locks that the running program
+  decides by", names the link spec, then the four proved things, then the
+  three unproved C++ steps.
+
+**Finding B (listed as "still open, not part of this fix").**
+`emergency_lock_blocks_everything` made three claims in its docstring with
+one in the Lean, stated on an arbitrary `st.lockValue`. "A source with the
+same priority as the lock is not blocked" had no conjunct anywhere.
+
+**Agree.** Fixed now, since it breaks the "proven only if proven" rule. This
+was planned as group 5; with it, group 5 has nothing left (the two lock
+consequences `lock_blocks_weaker_sources` and `stronger_fresh_source_wins`
+were settled by the group 2 decision).
+
+- Conjunct 1 (replaces the old one): for any set-up calls and history, if
+  lock `j`'s latest message said 'on' (`lastLockValue j … = true`) and every
+  source's raw priority is below lock `j`'s and below 255, the running
+  program forwards nothing (`not_forward_of_top_lock_on`).
+- Conjunct 2 (new): if source `i`'s raw priority is at least lock `j`'s, or
+  is 255 or more, every decision about source `i` equals that of the set-up
+  in which lock `j` has priority 0 (`forward_eq_of_lock_not_above`). This
+  covers the lock being on and being silent past its time limit.
+- The old model-level statement on an arbitrary state is no longer part of
+  the spec; the theorem `not_forward_of_top_lock` stays in the proof library.
+- Docstring: two numbered points, one per conjunct; the 255 case is part of
+  point (2).
+- `PROVED.md` quoted the old Lean as its example of a spec; updated.
+- Parts: 138 (settings 4 → 3, emergency lock 1 → 2).
 
 ---
 
