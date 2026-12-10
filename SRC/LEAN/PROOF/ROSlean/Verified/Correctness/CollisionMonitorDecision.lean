@@ -21,6 +21,13 @@ theorem ROSlean.CollisionMonitor.Proved.zone_is_triggered_exactly_when :
     ROSlean.CollisionMonitor.Spec.zone_is_triggered_exactly_when :=
   @ROSlean.CollisionMonitor.triggered_iff_shape
 
+theorem ROSlean.CollisionMonitor.Proved.what_a_zone_demands :
+    ROSlean.CollisionMonitor.Spec.what_a_zone_demands :=
+  ⟨@ROSlean.CollisionMonitor.demand_eq_none_of_stop,
+   @ROSlean.CollisionMonitor.demand_eq_of_slowdown,
+   @ROSlean.CollisionMonitor.demand_eq_of_approach_set,
+   @ROSlean.CollisionMonitor.demand_eq_none_of_approach_off⟩
+
 theorem ROSlean.CollisionMonitor.Proved.zones_tested_are_the_configured_zones :
     ROSlean.CollisionMonitor.Spec.zones_tested_are_the_configured_zones :=
   ⟨@ROSlean.CollisionMonitor.liveConfig_zones_length,

@@ -128,10 +128,10 @@ end ROSlean.CollisionMonitor.Spec
 /-!
 ## What the rule speaks of
 
-The rule speaks of zones that are triggered by obstacle points. These two
-specs say when a zone is triggered and which zones a command is tested
-against. Which points it is tested against is
-`points_tested_are_the_scans_valid_readings`.
+The rule speaks of zones that are triggered by obstacle points and that demand
+a factor. These three specs say when a zone is triggered, what a zone demands,
+and which zones a command is tested against. Which points it is tested against
+is `points_tested_are_the_scans_valid_readings`.
 -/
 
 namespace ROSlean.CollisionMonitor.Spec
@@ -140,11 +140,39 @@ open ROSleanCore.CollisionMonitor
 /-- PRIMARY SPEC: A zone is triggered by a list of points exactly when it is
 switched on, has a shape, and at least its set number of the points lie inside
 that shape. (So a zone without a shape is never triggered, and a zone whose
-set number is 0 is triggered by any points, also by none.) -/
+set number is 0 is triggered by any points, also by none.) What is proved
+about 'inside a shape' is in inside_test_is_the_usual_one_plus_the_margin for
+polygons and circle_never_misses_an_obstacle for circles. -/
 def zone_is_triggered_exactly_when : Prop :=
   ∀ (z : Zone) (pts : List Point),
     z.triggered pts = true ↔
       z.enabled = true ∧ ∃ s, z.shape = .fixed s ∧ z.minPoints ≤ pts.countP s.contains
+
+/-- PRIMARY SPEC: What a zone demands for a list of points. (1) A stop zone
+demands no factor (the rule handles its stop separately). (2) A slowdown zone
+demands its configured factor if it is triggered, and nothing if it is not.
+(3) An approach zone that is switched on and has a shape always demands a
+factor: 0, which means zero speed, if it is triggered; otherwise its estimate,
+if the estimate's bit pattern is at most that of 1, and 0 if it is not
+(nonsense_estimate_means_stop says which numbers that covers). (4) An approach
+zone that is switched off or has no shape demands nothing. -/
+def what_a_zone_demands : Prop :=
+  (∀ (z : Zone) (pts : List Point)
+      (ha : z.action = .stop),
+    z.demand pts = none) ∧
+  (∀ (z : Zone) (pts : List Point) (r : Nat)
+      (ha : z.action = .slowdown r),
+    z.demand pts = if z.triggered pts = true then some r else none) ∧
+  (∀ (z : Zone) (pts : List Point) (c : Nat) (s : Shape)
+      (ha : z.action = .approach c)
+      (he : z.enabled = true)
+      (hs : z.shape = .fixed s),
+    z.demand pts =
+      some (if z.triggered pts = true then 0 else if c ≤ F64.one then c else 0)) ∧
+  (∀ (z : Zone) (pts : List Point) (c : Nat)
+      (ha : z.action = .approach c)
+      (hoff : z.enabled = false ∨ z.shape = .topic),
+    z.demand pts = none)
 
 /-- PRIMARY SPEC: The zones a command is tested against are the configured
 zones: there are as many, in the same order, and each has its configured
@@ -156,7 +184,8 @@ configured number. (2) A zone that gets its shape from a topic and has none
 stored has no shape. (3) A zone that gets its shape from a topic and has one
 stored has the stored polygon: as stored if the zone is switched off, and
 after the refresh with the positions handed over with this command if it is
-switched on. Its number is the configured one, or 0 if the stored shape is
+switched on (refreshed_shape_has_the_positions_handed_over says what the
+refresh gives). Its number is the configured one, or 0 if the stored shape is
 marked unusable. -/
 def zones_tested_are_the_configured_zones : Prop :=
   (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat),

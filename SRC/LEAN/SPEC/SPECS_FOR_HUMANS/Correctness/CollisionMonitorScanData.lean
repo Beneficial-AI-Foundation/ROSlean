@@ -114,12 +114,15 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: The obstacle points that the zones are tested against for a
-command are exactly these. If a scan is stored, it is not too old, and the
-command carries one position for each of its readings, the points are the
-scan's valid readings, in scan order, each at the position handed over for it
-(converted to millimetres). There are no points at all in three cases: the
-scanner is disabled; the time limit is 0 and no scan is stored; or the time
-limit is 0 and the command does not carry one position for each reading. In
+command are exactly these. If the scanner is enabled, a scan is stored, it is
+not too old, and the command carries one position for each of its readings,
+the points are the scan's valid readings, in scan order, each at the position
+handed over for it, converted to whole millimetres
+(rounding_errors_are_small_and_cautious says what is proved about that
+conversion). There are no points at all in three cases: the
+scanner is disabled; the scanner is enabled, the time limit is 0 and no scan is
+stored; or the scanner is enabled, the time limit is 0, a scan is stored, and
+the command does not carry one position for each of its readings. In
 every other case there is no list of points (unusable_scan_data_for_one_command
 says the answer is then a stop). A scan is too old when the time limit is
 above 0 and the scan's stamp plus the time limit is before now.

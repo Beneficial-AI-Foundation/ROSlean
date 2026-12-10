@@ -29,8 +29,12 @@ theorem ROSlean.CollisionMonitor.Proved.shape_message_changes_only_its_own_zone 
   ⟨@ROSlean.CollisionMonitor.step_shape_changes,
    @ROSlean.CollisionMonitor.step_shape_same,
    @ROSlean.CollisionMonitor.shapes_after_accepted,
-   @ROSlean.CollisionMonitor.refresh_foreign,
    @ROSlean.CollisionMonitor.zonesAction_withShapes_congr⟩
+
+theorem ROSlean.CollisionMonitor.Proved.refreshed_shape_has_the_positions_handed_over :
+    ROSlean.CollisionMonitor.Spec.refreshed_shape_has_the_positions_handed_over :=
+  ⟨@ROSlean.CollisionMonitor.refresh_eq_of_foreign,
+   @ROSlean.CollisionMonitor.refresh_eq_self⟩
 
 theorem ROSlean.CollisionMonitor.Proved.unusable_shape_means_stop :
     ROSlean.CollisionMonitor.Spec.unusable_shape_means_stop :=

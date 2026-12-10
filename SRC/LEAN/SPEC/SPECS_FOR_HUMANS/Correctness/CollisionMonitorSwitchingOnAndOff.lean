@@ -155,8 +155,7 @@ open ROSleanCore.CollisionMonitor
 /-- PRIMARY SPEC: A shape message changes something only if it is accepted. An
 accepted one replaces the shape of its own zone and leaves every other zone
 exactly as it was (and changes nothing if it carries the shape the zone
-already has). Updating a shape's position for a command moves its corners and
-nothing else. If the shapes of all zones but one are the same, the decision
+already has). If the shapes of all zones but one are the same, the decision
 can differ only because that one zone is triggered differently or demands a
 different factor. -/
 def shape_message_changes_only_its_own_zone : Prop :=
@@ -179,9 +178,6 @@ def shape_message_changes_only_its_own_zone : Prop :=
   (∀ (st : State) (k : Nat) (sh : TopicShape),
     (k < st.shapes.length → (st.shapes.set k (some sh))[k]? = some (some sh)) ∧
       ∀ j, j ≠ k → (st.shapes.set k (some sh))[j]? = st.shapes[j]?) ∧
-  (∀ (sh : TopicShape) (verts : Option (List Coords)),
-    (sh.refresh verts).foreign = sh.foreign ∧
-      (sh.refresh verts).current.length = sh.current.length) ∧
   (∀ (cfg : Config)
       (shapes shapes' : List (Option TopicShape))
       (k : Nat)
@@ -191,6 +187,29 @@ def shape_message_changes_only_its_own_zone : Prop :=
       (cfg.withShapes shapes').zones[k]? = some z' →
       z.triggered pts = z'.triggered pts ∧ z.demand pts = z'.demand pts),
     zonesAction (cfg.withShapes shapes) pts = zonesAction (cfg.withShapes shapes') pts)
+
+/-- PRIMARY SPEC: What the refresh of a stored shape for a command gives.
+(1) If the shape was received in a frame other than the robot's, and the
+command hands over as many positions as the shape has corners, each within
+999.997 m of the robot's origin along both axes, then the corners become
+exactly those positions, rounded to whole millimetres, and nothing else about
+the stored shape changes (rounding_errors_are_small_and_cautious says what is
+proved about that rounding). (2) In every other case the stored shape stays
+exactly as it was: the shape was received in the robot's own frame, or the
+command hands over no positions for it, or not as many as it has corners, or
+one of them is beyond that limit. -/
+def refreshed_shape_has_the_positions_handed_over : Prop :=
+  (∀ (sh : TopicShape) (vs : List Coords)
+      (hf : sh.foreign = true)
+      (hlen : vs.length = sh.current.length)
+      (hr : ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true),
+    sh.refresh (some vs) = { sh with current := vs.map vertexPointMm }) ∧
+  (∀ (sh : TopicShape) (verts : Option (List Coords))
+      (h : sh.foreign = false ∨ verts = none ∨
+        ∃ vs, verts = some vs ∧
+          (vs.length ≠ sh.current.length ∨
+            ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false)),
+    sh.refresh verts = sh)
 
 end ROSlean.CollisionMonitor.Spec
 

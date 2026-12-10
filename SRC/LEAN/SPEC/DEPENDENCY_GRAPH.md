@@ -4,8 +4,8 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 53 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 143 in all). 46 of them
+* A **primary spec** is one of the 55 specs in `SPECS_FOR_HUMANS`; several of them
+  merge closely related statements (their *parts*, 148 in all). 48 of them
   are used by no other spec.
 * 7 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
   use them. By the graph alone they would be secondary. Five are single-step
@@ -65,6 +65,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.evaluate_eq_slowdown_iff`, `CollisionMonitor.evaluate_eq_stopSource_iff`, `CollisionMonitor.evaluate_eq_stopZone_iff`
 * **`zone_is_triggered_exactly_when`** (`CollisionMonitor.triggered_iff_shape`)
   → `CollisionMonitor.triggered_iff`
+* **`what_a_zone_demands`** (parts: `CollisionMonitor.demand_eq_none_of_stop`, `CollisionMonitor.demand_eq_of_slowdown`, `CollisionMonitor.demand_eq_of_approach_set`, `CollisionMonitor.demand_eq_none_of_approach_off`)
 * **`zones_tested_are_the_configured_zones`** (parts: `CollisionMonitor.liveConfig_zones_length`, `CollisionMonitor.liveConfig_zone_of_fixed`, `CollisionMonitor.liveConfig_zone_of_topic_none`, `CollisionMonitor.liveConfig_zone_of_topic_some`)
   → `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.refresh_unusable`
 * **`answer_for_one_command`** ⬆ (parts: `CollisionMonitor.velocity_eq_some_iff`, `CollisionMonitor.velocity_eq_none_iff`, `CollisionMonitor.report_eq_some_iff`)
@@ -110,8 +111,10 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.after_activation_of_inv`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_concat`, `CollisionMonitor.run_phase`
 * **`command_while_switched_off_is_dropped`** ⬆ (`CollisionMonitor.step_cmd_of_not_active`)
   → *(no other spec)*
-* **`shape_message_changes_only_its_own_zone`** (parts: `CollisionMonitor.step_shape_changes`, `CollisionMonitor.step_shape_same`, `CollisionMonitor.shapes_after_accepted`, `CollisionMonitor.refresh_foreign`, `CollisionMonitor.zonesAction_withShapes_congr`)
-  → `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_foreign`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.zonesAction_eq_of_map`
+* **`shape_message_changes_only_its_own_zone`** (parts: `CollisionMonitor.step_shape_changes`, `CollisionMonitor.step_shape_same`, `CollisionMonitor.shapes_after_accepted`, `CollisionMonitor.zonesAction_withShapes_congr`)
+  → `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.zonesAction_eq_of_map`
+* **`refreshed_shape_has_the_positions_handed_over`** (parts: `CollisionMonitor.refresh_eq_of_foreign`, `CollisionMonitor.refresh_eq_self`)
+  → `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`
 * **`unusable_shape_means_stop`** (parts: `CollisionMonitor.run_stop_after_unusable`, `CollisionMonitor.acceptShape_unusable_iff`, `CollisionMonitor.triggered_unusable_of_triggered`)
   → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.output_of_unusable`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_append`, `CollisionMonitor.run_keeps_unusable`, `CollisionMonitor.step_shape_unusable`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.triggered_of_unusable`, `CollisionMonitor.withShape_fields`
 * **`zone_without_shape_never_acts`** (`CollisionMonitor.run_output_of_no_shape`)

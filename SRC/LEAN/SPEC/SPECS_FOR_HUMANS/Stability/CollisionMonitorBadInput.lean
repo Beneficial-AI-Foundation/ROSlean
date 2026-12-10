@@ -197,7 +197,7 @@ a number', and the reading lies between those two ranges, ends included. The
 three numbers are stored as bit patterns: a pattern is 'not a number' exactly
 when, with its sign bit dropped, it is above the pattern of infinity. Infinity
 itself is not excluded: a reading of plus infinity is valid if the stated
-longest range is plus infinity and the shortest is a number. -/
+longest range is plus infinity and the shortest is not 'not a number'. -/
 def what_a_valid_reading_is : Prop :=
   ∀ (s : Scan) (b : Beam),
     s.validBeam b = true ↔

@@ -259,6 +259,33 @@ theorem demand_of_approach {z : Zone} {c : Nat} (pts : List Point) (h : z.action
       else none := by
   simp [Zone.demand, h]
 
+/-- What a stop zone demands, in the form of the primary spec
+`what_a_zone_demands`: nothing. -/
+theorem demand_eq_none_of_stop (z : Zone) (pts : List Point) (ha : z.action = .stop) :
+    z.demand pts = none := by
+  simp [Zone.demand, ha]
+
+/-- What a slowdown zone demands, as one equation. -/
+theorem demand_eq_of_slowdown (z : Zone) (pts : List Point) (r : Nat)
+    (ha : z.action = .slowdown r) :
+    z.demand pts = if z.triggered pts = true then some r else none := by
+  simp [Zone.demand, ha]
+
+/-- An enabled approach zone that has a shape always demands a ratio: 0 if it
+is triggered, otherwise its claim if that is at most the pattern of 1.0, and 0
+if not. -/
+theorem demand_eq_of_approach_set (z : Zone) (pts : List Point) (c : Nat) (s : Shape)
+    (ha : z.action = .approach c) (he : z.enabled = true) (hs : z.shape = .fixed s) :
+    z.demand pts =
+      some (if z.triggered pts = true then 0 else if c ≤ F64.one then c else 0) := by
+  simp [Zone.demand, ha, he, hs, ZoneShape.isSet, claimRatio]
+
+/-- An approach zone that is disabled or has no shape demands nothing. -/
+theorem demand_eq_none_of_approach_off (z : Zone) (pts : List Point) (c : Nat)
+    (ha : z.action = .approach c) (hoff : z.enabled = false ∨ z.shape = .topic) :
+    z.demand pts = none := by
+  rcases hoff with h | h <;> simp [Zone.demand, ha, h, ZoneShape.isSet]
+
 /-- The ratio of a claim is a pattern of a number in `[0, 1]`. -/
 theorem claimRatio_le_one (c : Nat) : claimRatio c ≤ F64.one := by
   unfold claimRatio

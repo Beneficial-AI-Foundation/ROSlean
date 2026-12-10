@@ -9,7 +9,7 @@ The two nodes decide what their descriptions say.
   runs on the robot decides as the description does.
 - **Collision monitor.**
   - `CollisionMonitorDecision`: when a command is let through, slowed down or stopped; when a
-    zone is triggered and which zones a command is tested against; and what follows for one command in any situation: a stop, a slowdown that is strong enough,
+    zone is triggered, what a zone demands and which zones a command is tested against; and what follows for one command in any situation: a stop, a slowdown that is strong enough,
     never faster, and never more permissive with more obstacle points.
   - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data, and which
     obstacle points the zones are tested against.

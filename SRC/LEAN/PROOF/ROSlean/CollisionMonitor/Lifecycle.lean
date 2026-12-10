@@ -1096,4 +1096,36 @@ theorem liveConfig_zone_of_topic_some (cfg : Config) (st : State)
   subst hs
   cases en <;> cases act <;> simp [Zone.withShape, Zone.withClaim, refresh_unusable]
 
+/-! ## What the refresh gives -/
+
+/-- A shape received in another frame takes the vertices the command carries,
+when there are as many as it has and all are within the coordinate limit;
+nothing else about it changes. -/
+theorem refresh_eq_of_foreign (sh : TopicShape) (vs : List Coords) (hf : sh.foreign = true)
+    (hlen : vs.length = sh.current.length)
+    (hr : ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true) :
+    sh.refresh (some vs) = { sh with current := vs.map vertexPointMm } := by
+  have hp : placeVerts vs = some (vs.map vertexPointMm) :=
+    (placeVerts_eq_some_iff _ _).mpr ⟨hr, rfl⟩
+  simp [TopicShape.refresh, hf, hp, hlen]
+
+/-- In every other case the refresh leaves the shape as it is. -/
+theorem refresh_eq_self (sh : TopicShape) (verts : Option (List Coords))
+    (h : sh.foreign = false ∨ verts = none ∨
+      ∃ vs, verts = some vs ∧
+        (vs.length ≠ sh.current.length ∨
+          ∃ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = false)) :
+    sh.refresh verts = sh := by
+  rcases h with h | rfl | ⟨vs, rfl, h | ⟨v, hv, hout⟩⟩
+  · exact refresh_of_base sh verts h
+  · exact refresh_of_no_transform sh
+  · exact refresh_of_refused sh vs (Or.inr h)
+  · refine refresh_of_refused sh vs (Or.inl ?_)
+    cases hp : placeVerts vs with
+    | none => rfl
+    | some ps =>
+      have := ((placeVerts_eq_some_iff vs ps).mp hp).1 v hv
+      rw [hout] at this
+      cases this
+
 end ROSlean.CollisionMonitor

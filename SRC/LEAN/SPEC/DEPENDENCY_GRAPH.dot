@@ -62,6 +62,7 @@ digraph specs {
   "answer_rule" [style=filled, fillcolor=lightyellow];
   "zone_is_triggered_exactly_when" [style=filled, fillcolor=lightyellow];
   "zone_is_triggered_exactly_when" -> "CollisionMonitor.triggered_iff";
+  "what_a_zone_demands" [style=filled, fillcolor=lightyellow];
   "zones_tested_are_the_configured_zones" [style=filled, fillcolor=lightyellow];
   "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refreshShapes_getD_eq_none_iff";
   "zones_tested_are_the_configured_zones" -> "CollisionMonitor.refresh_unusable";
@@ -145,12 +146,12 @@ digraph specs {
   "first_command_after_switching_on_is_answered" -> "CollisionMonitor.run_concat";
   "first_command_after_switching_on_is_answered" -> "CollisionMonitor.run_phase";
   "command_while_switched_off_is_dropped" [style=filled, fillcolor=lightblue];
+  "refreshed_shape_has_the_positions_handed_over" [style=filled, fillcolor=lightyellow];
+  "refreshed_shape_has_the_positions_handed_over" -> "CollisionMonitor.placeVerts_eq_some_iff";
+  "refreshed_shape_has_the_positions_handed_over" -> "CollisionMonitor.refresh_of_base";
+  "refreshed_shape_has_the_positions_handed_over" -> "CollisionMonitor.refresh_of_no_transform";
+  "refreshed_shape_has_the_positions_handed_over" -> "CollisionMonitor.refresh_of_refused";
   "shape_message_changes_only_its_own_zone" [style=filled, fillcolor=lightyellow];
-  "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.placeVerts_eq_some_iff";
-  "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.refresh_of_base";
-  "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.refresh_of_foreign";
-  "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.refresh_of_no_transform";
-  "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.refresh_of_refused";
   "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.step_shape_of_accepted";
   "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.step_shape_of_refused";
   "shape_message_changes_only_its_own_zone" -> "CollisionMonitor.withShape_fields";
