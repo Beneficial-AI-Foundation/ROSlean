@@ -53,12 +53,9 @@ robot uses, after any sequence of requests and whatever the command, the scan
 or the other data contain: (1) a driving command is answered with 'send zero'
 if the monitor is switched on and with 'send nothing' otherwise, in both
 cases without a status message; (2) the same for a driving command that
-arrives while the clock cannot be read. 'Switched
-on' is the stage the description is in for the same requests (describedState
-in SPEC/DEFS/CollisionMonitor/Fast.lean): a refused monitor follows the
-switch requests like an accepted one. Not proved, done by the C++ node: the
+arrives while the clock cannot be read. Not proved, done by the C++ node: the
 node is written to fail its set-up step for such a monitor, so it is never
-switched on; this is the safeguard if it were. -/
+switched on. -/
 def refused_settings_mean_stop : Prop :=
   (∀ (b : Builder)
       (rs : List Request)
