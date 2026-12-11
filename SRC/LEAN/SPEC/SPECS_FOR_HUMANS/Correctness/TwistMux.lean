@@ -38,9 +38,7 @@ settings_are_kept_as_given_within_limits). A source is fresh if it has no time l
 latest command is no older than its time limit. Priorities are those in use: a
 priority above 255 counts as 255. A source or lock that has not yet sent
 anything counts as having last spoken at clock time 0, the clock's zero, which
-need not be the moment the node started. Only the latest message of each
-source and lock matters, and nothing is assumed about the clock running
-forwards. -/
+need not be the moment the node started. -/
 def forwarding_rule : Prop :=
   ∀ (cfg : Config) (es : List Event) (i t : Nat),
     (step cfg (run cfg (State.init cfg) es).1 (.input i t)).2 = true ↔
@@ -107,7 +105,11 @@ open ROSleanCore.Mux ROSleanCore.FFI
 was set up with a priority below that lock's and below 255, the running
 program passes nothing at all on to the motors. This spec says nothing about a
 lock that is not above every source; forwarding_rule says exactly when a lock
-blocks a source. -/
+blocks a source.
+NOTE: Unlike other properties, this one is not on the function `step`, but on a lower-level `muxForward`.
+While in principle every property could be stated on the level of `muxForward`, we decided against it for readability.
+The connection between `step` and `muxForward` is established in `running_program_follows_the_rule`.
+ -/
 def emergency_lock_blocks_everything : Prop :=
   ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
       (j : Nat) (pj tj : Int64)
