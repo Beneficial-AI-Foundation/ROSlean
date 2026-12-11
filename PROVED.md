@@ -68,7 +68,7 @@ zone is triggered when enough of the scan's obstacle points lie inside it.
 
 | Spec | What it says |
 | --- | --- |
-| `answer_rule` | **The rule.** Exactly when a command is let through unchanged (its forward, sideways and turning speeds; read from the C++ code, not proved: the node sends the other three components as zero), slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
+| `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
 | `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
 | `what_a_zone_demands` | A stop zone demands no factor. A slowdown zone demands its configured factor if it is triggered, nothing if not. An approach zone that is switched on and has a shape demands 0 if it is triggered, otherwise its estimate if that is at most 1, and 0 if not; switched off or without a shape it demands nothing. |
 | `what_the_zones_decide` | What the zones decide for a list of points, case by case: a stop for the first triggered stop zone; otherwise the slowdown or approach limit with the smallest factor below 1 (the earliest zone if several tie); otherwise the command is let through. Never the stop for unusable scan data. |
