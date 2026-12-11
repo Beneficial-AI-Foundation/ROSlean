@@ -4,47 +4,38 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 62 specs in `SPECS_FOR_HUMANS`; several of them
-  merge closely related statements (their *parts*, 204 in all). 53 of them
+* A **primary spec** is one of the 25 specs in `SPECS_FOR_HUMANS`; several of them
+  merge closely related statements (their *parts*, 67 in all). 19 of them
   are used by no other spec.
-* 9 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
-  use them. By the graph alone they would be secondary. Seven are single-step
-  statements, kept with the primary specs because they are the simplest
-  statements of what happens to one message. Two are the twist mux's rule and
-  its link to the running program, which the proofs of
-  `out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.
-* A **secondary spec** is used in the proof of at least one other spec and was
-  not promoted. These are the 177 specs in `SECONDARY_SPECS`.
+* 6 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
+  use them. By the graph alone they would be secondary. Four are single-step
+  statements of the collision monitor (`answer_for_one_command`,
+  `stop_for_one_command`, `slowdown_is_strong_enough_for_one_command`,
+  `non_numeric_command_is_dropped`), kept with the primary specs because they
+  are the simplest statements of what happens to one message. Two are the twist
+  mux's rule and its link to the running program, which the proofs of
+  `emergency_lock_blocks_everything` and of the further spec
+  `out_of_range_settings_behavior` use.
+* A **further spec** is one of the 37 specs in `FURTHER_SPECS` (137 parts): proved,
+  but not among the specs for humans and not in `specs.csv`. They were primary
+  specs until 2026-12-11 (`FURTHER_SPECS/README.md`). A further spec may be used
+  by other specs or by none.
+* A **secondary spec** is used in the proof of at least one other spec and is
+  neither primary nor further. These are the 177 specs in `SECONDARY_SPECS`.
 
-A name printed in **bold** on the right of an arrow is a promoted primary spec.
+A name printed in **bold** on the right of an arrow is a promoted primary spec;
+a short name that is not bold is a further spec.
 
 The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ## Primary specs and the specs they rest on
 
-### Stability / TwistMuxSettings
-
-* **`out_of_range_settings_behavior`** (parts: `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`, `Mux.forward_eq_without_locks_of_top_priority`, `Mux.not_forward_of_earlier_top_unlimited`)
-  → **`forwarding_rule`**, **`running_program_follows_the_rule`**
-
 ### Stability / CollisionMonitorBadInput
 
-* **`bad_settings_are_never_accepted`** (parts: `CollisionMonitor.FFI.not_ok_of_refused_call`, `CollisionMonitor.FFI.not_ok_of_stray_vertex`, `CollisionMonitor.FFI.not_ok_without_set_source`, `CollisionMonitor.FFI.not_ok_of_entry`, `CollisionMonitor.FFI.foldl_addVertex_refused`, `CollisionMonitor.zone_ok_iff`, `CollisionMonitor.FFI.cmOk_of_source_only`)
-  → `CollisionMonitor.FFI.cmOk_iff`, `CollisionMonitor.FFI.exec_marked_mono`, `CollisionMonitor.FFI.exec_marked_of_refused`, `CollisionMonitor.FFI.not_ok_of_marked`, `CollisionMonitor.shape_ok_iff`
-* **`settings_are_accepted_exactly_when`** (parts: `CollisionMonitor.FFI.fresh_settings_records`, `CollisionMonitor.FFI.accepted_exactly_when`)
-  → `CollisionMonitor.FFI.cmOk_iff`
 * **`refused_settings_mean_stop`** (parts: `CollisionMonitor.FFI.cm_not_ok_after_requests`, `CollisionMonitor.FFI.cm_not_ok_noClock_after_requests`)
-  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.apply_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.noClock_keeps`, `CollisionMonitor.step_phase`
-* **`which_values_are_refused`** (parts: `CollisionMonitor.FFI.vertexOfRaw_eq_none_iff`, `CollisionMonitor.Convert.radiusMm_eq_none_iff`, `CollisionMonitor.Convert.timeoutNs_isSome_iff`, `CollisionMonitor.Convert.sourceTimeoutNs_eq_none_iff`, `CollisionMonitor.Convert.minPointsOfRaw_eq_some_iff`)
-  → `CollisionMonitor.Convert.timeoutNs_of_huge`, `CollisionMonitor.Convert.timeoutNs_of_neg`, `CollisionMonitor.Convert.timeoutNs_of_not_finite`, `CollisionMonitor.Convert.vertexMm_isSome_iff`
-* **`faulty_readings_are_ignored`** (parts: `CollisionMonitor.output_filter_validBeam`, `CollisionMonitor.state_filter_validBeam`, `CollisionMonitor.points_of_not_validBeam`, `CollisionMonitor.mem_points_iff`, `CollisionMonitor.points_length_le`, `CollisionMonitor.points_eq_nil_iff`)
-  → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.points_eq`, `CollisionMonitor.points_length`, `CollisionMonitor.step_cmd`
-* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_value`)
-  → `CollisionMonitor.le_iff_value`
+  → `after_the_clock_returns`, `CollisionMonitor.FFI.apply_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.noClock_keeps`, `CollisionMonitor.step_phase`
 * **`non_numeric_command_is_dropped`** ⬆ (parts: `CollisionMonitor.step_cmd_of_not_finite`, `CollisionMonitor.FFI.noClock_drops_non_numeric`)
-  → **`after_the_clock_returns`**
-* **`far_away_points_change_nothing`** (parts: `CollisionMonitor.Margin.far_point_in_no_bounded_shape`, `CollisionMonitor.Margin.bounded_zones_ignore_far_points`, `CollisionMonitor.Margin.described_live_zones_bounded`, `CollisionMonitor.Margin.scanPointMm_inRange`, `CollisionMonitor.Margin.inRange_iff`, `CollisionMonitor.Margin.coordLimit_value`)
-  → `CollisionMonitor.Convert.coordMm_natAbs_le`, `CollisionMonitor.FFI.cmOk_iff`, `CollisionMonitor.config_ok_iff`, `CollisionMonitor.contains_eq_false_of_far'`, `CollisionMonitor.inv_init`, `CollisionMonitor.inv_step`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`, `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_foreign`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`, `CollisionMonitor.refresh_unusable`, `CollisionMonitor.shape_ok_iff`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.withShape_none`, `CollisionMonitor.withShape_of_fixed`, `CollisionMonitor.withShape_of_topic`
+  → `after_the_clock_returns`
 
 ### Correctness / TwistMux
 
@@ -58,8 +49,6 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `Mux.getD_setPad`, `Mux.inputLive_iff`, `Mux.passed_on_command_respects_priorities_and_locks`
 * **`running_program_follows_the_rule`** ⬆ (`Mux.muxForward_after_setup`)
   → *(no other spec)*
-* **`settings_are_kept_as_given_within_limits`** (parts: `Mux.configOf_nil`, `Mux.configOf_addInput`, `Mux.configOf_addLock`)
-  → *(no other spec)*
 
 ### Correctness / CollisionMonitorDecision
 
@@ -69,12 +58,10 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.triggered_iff`
 * **`what_a_zone_demands`** (parts: `CollisionMonitor.demand_eq_none_of_stop`, `CollisionMonitor.demand_eq_of_slowdown`, `CollisionMonitor.demand_eq_of_approach_set`, `CollisionMonitor.demand_eq_none_of_approach_off`)
   → *(no other spec)*
-* **`what_the_zones_decide`** (parts: `CollisionMonitor.zones_decide_stop_iff`, `CollisionMonitor.zones_decide_slowdown_iff`, `CollisionMonitor.zones_decide_approach_iff`, `CollisionMonitor.zones_decide_pass_iff`, `CollisionMonitor.zones_never_decide_stopSource`, `CollisionMonitor.has_shape_and_is_approach`)
-  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
 * **`zones_tested_are_the_configured_zones`** (parts: `CollisionMonitor.liveConfig_zones_length`, `CollisionMonitor.liveConfig_zone_of_fixed`, `CollisionMonitor.liveConfig_zone_of_topic_none`, `CollisionMonitor.liveConfig_zone_of_topic_some`)
   → `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.refresh_unusable`
 * **`answer_for_one_command`** ⬆ (parts: `CollisionMonitor.velocity_eq_some_iff`, `CollisionMonitor.velocity_eq_none_iff`, `CollisionMonitor.report_eq_some_iff`, `CollisionMonitor.handled_command_state`, `CollisionMonitor.moved_shapes`, `CollisionMonitor.zero_speed_called_for`, `CollisionMonitor.status_of_decision`, `CollisionMonitor.decision_called_for`, `CollisionMonitor.command_acknowledged`)
-  → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.processed_iff`, `CollisionMonitor.report_cmd`, `CollisionMonitor.step_cmd`, `CollisionMonitor.velocity_cmd`
+  → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.processed_iff`, `CollisionMonitor.report_cmd`, `CollisionMonitor.step_cmd`, `CollisionMonitor.velocity_cmd`
 * **`stop_for_one_command`** ⬆ (parts: `CollisionMonitor.stop`, `CollisionMonitor.velocity_of_isStop`)
   → `CollisionMonitor.evaluate_eq_stopZone_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.velocity_cmd`
 * **`never_speeds_up_for_one_event`** (`CollisionMonitor.no_amplification`)
@@ -83,8 +70,6 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`
 * **`clear_surroundings_for_one_command`** (parts: `CollisionMonitor.pass_through`, `CollisionMonitor.pass_through_of_nonzero`)
   → `CollisionMonitor.evaluate_eq_pass_iff`, `CollisionMonitor.velocity_cmd`
-* **`more_obstacle_points_never_lift_a_stop`** (parts: `CollisionMonitor.more_points_keep_a_stop`, `CollisionMonitor.more_points_keep_a_factor`, `CollisionMonitor.zonesAction_perm`, `CollisionMonitor.more_readings_more_points`)
-  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.zonesAction_eq_of_map`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
 
 ### Correctness / CollisionMonitorScanData
 
@@ -92,10 +77,6 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`stop_for_one_command`**, `CollisionMonitor.evaluate_eq_stopSource_iff`
 * **`points_tested_are_the_scans_valid_readings`** (`CollisionMonitor.sourcePoints_eq_some_iff_readings`)
   → `CollisionMonitor.sourcePoints_eq_some_iff`
-* **`scan_changes_only_the_stored_scan`** ⬆ (`CollisionMonitor.step_scan`)
-  → *(no other spec)*
-* **`with_the_check_off_unusable_scan_data_never_causes_a_stop`** (parts: `CollisionMonitor.evaluate_ne_stopSource_of_off`, `CollisionMonitor.no_points_when_limit_zero`)
-  → `CollisionMonitor.evaluate_eq_stopSource_iff`
 
 ### Correctness / CollisionMonitorApproachZones
 
@@ -103,29 +84,11 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
   → **`slowdown_is_strong_enough_for_one_command`**, `CollisionMonitor.triggered_iff`
 * **`nonsense_estimate_means_stop`** (`CollisionMonitor.approach_bad_claim_stop`)
   → **`slowdown_is_strong_enough_for_one_command`**
-* **`estimate_caps_the_speed`** (parts: `CollisionMonitor.approach_claim_bound`, `CollisionMonitor.lower_estimates_lower_factor`)
-  → **`slowdown_is_strong_enough_for_one_command`**, `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
-* **`without_approach_zones_estimates_are_irrelevant`** (`CollisionMonitor.step_claims_irrelevant`)
-  → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.evaluate_of_no_approach`, `CollisionMonitor.step_cmd`
-* **`approach_zone_without_shape_never_acts`** (parts: `CollisionMonitor.approach_decision_without_shape`, `CollisionMonitor.named_nowhere_without_shape`)
-  → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.output_of_no_shape`, `CollisionMonitor.processed_iff`, `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.withShape_none`
 
 ### Correctness / CollisionMonitorSwitchingOnAndOff
 
 * **`silent_unless_switched_on`** (parts: `CollisionMonitor.run_silent_before_activate`, `CollisionMonitor.run_silent_after_deactivate`, `CollisionMonitor.run_silent_after_shutdown`, `CollisionMonitor.run_silent_of_no_activate`, `CollisionMonitor.step_of_finalized`, `CollisionMonitor.sent_only_when_switched_on`)
-  → **`command_while_switched_off_is_dropped`**, `CollisionMonitor.output_of_not_active`, `CollisionMonitor.run_output`, `CollisionMonitor.run_phase`, `CollisionMonitor.run_processed`
-* **`what_the_stage_requests_do`** (parts: `CollisionMonitor.lifecycle_steps`, `CollisionMonitor.stage_after_run`)
-  → `CollisionMonitor.run_phase`, `CollisionMonitor.step_phase`
-* **`first_command_after_switching_on_is_answered`** (`CollisionMonitor.run_first_command`)
-  → **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.reachable_inv`, `CollisionMonitor.report_cmd`, `CollisionMonitor.run_append`, `CollisionMonitor.run_phase`, `CollisionMonitor.step_activate`, `CollisionMonitor.velocity_of_not_prevZero`
-* **`command_while_switched_off_is_dropped`** ⬆ (`CollisionMonitor.step_cmd_of_not_active`)
-  → *(no other spec)*
-* **`shape_message_changes_only_its_own_zone`** (parts: `CollisionMonitor.shape_message_step`, `CollisionMonitor.shape_message_accepted_iff`, `CollisionMonitor.step_shape_same`, `CollisionMonitor.shapes_after_accepted`, `CollisionMonitor.zonesAction_withShapes_congr`, `CollisionMonitor.run_shapes_length`)
-  → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.zonesAction_eq_of_map`
-* **`refreshed_shape_has_the_positions_handed_over`** (parts: `CollisionMonitor.refresh_eq_of_foreign`, `CollisionMonitor.refresh_eq_self`)
-  → `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`
-* **`unusable_shape_means_stop`** (parts: `CollisionMonitor.run_stop_after_unusable'`, `CollisionMonitor.acceptShape_unusable_iff_mm`, `CollisionMonitor.triggered_unusable_of_triggered`)
-  → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.output_of_unusable`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_append`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_keeps_unusable`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shape_unusable`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.triggered_of_unusable`, `CollisionMonitor.withShape_fields`
+  → `command_while_switched_off_is_dropped`, `CollisionMonitor.output_of_not_active`, `CollisionMonitor.run_output`, `CollisionMonitor.run_phase`, `CollisionMonitor.run_processed`
 * **`zone_without_shape_never_acts`** (parts: `CollisionMonitor.run_shapeless_zone`, `CollisionMonitor.run_shapeless_state`)
   → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.no_shape_of_unconfigured`, `CollisionMonitor.output_of_no_shape`, `CollisionMonitor.processed_iff`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.run_append`, `CollisionMonitor.run_phase`, `CollisionMonitor.step_no_shape`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.withShape_none`
 
@@ -133,11 +96,84 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 * **`zero_speed_is_repeated_for_the_stop_repeat_time`** (parts: `CollisionMonitor.zero_period`, `CollisionMonitor.velocity_of_within_stopPubTimeout`, `CollisionMonitor.first_zero_is_sent`)
   → **`answer_for_one_command`**, `CollisionMonitor.run_zero_streak`, `CollisionMonitor.step_zero_start`, `CollisionMonitor.velocity_cmd`, `CollisionMonitor.velocity_of_not_prevZero`
+* **`no_clock_means_stop`** (parts: `CollisionMonitor.FFI.noClock_answer`, `CollisionMonitor.noClock_processed_iff`, `CollisionMonitor.FFI.cm_noClock_kind_after_requests`)
+  → `after_the_clock_returns`, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_output`
+
+### Correctness / CollisionMonitorRunningProgram
+
+* **`running_program_answers_as_described`** (parts: `CollisionMonitor.FFI.cm_readBack_after_requests`, `CollisionMonitor.FFI.cm_readBack_noClock_after_requests`, `CollisionMonitor.FFI.cm_phase_cases_after_requests`, `CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd`, `CollisionMonitor.FFI.cm_out_codes`, `CollisionMonitor.FFI.monitor_after_requests`)
+  → `after_the_clock_returns`, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.outputOfCodes_codes`, `CollisionMonitor.FFI.readBack_eq`, `CollisionMonitor.inv_init`, `CollisionMonitor.inv_step`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`
+
+## Further specs and the specs they rest on
+
+### Stability / TwistMuxSettings
+
+* **`out_of_range_settings_behavior`** (parts: `Mux.not_forward_of_priority_nonpos`, `Mux.not_forward_of_stronger_unlimited`, `Mux.forward_eq_of_unlimited_lock_off`, `Mux.forward_eq_without_locks_of_top_priority`, `Mux.not_forward_of_earlier_top_unlimited`)
+  → **`forwarding_rule`**, **`running_program_follows_the_rule`**
+
+### Stability / CollisionMonitorBadInput
+
+* **`bad_settings_are_never_accepted`** (parts: `CollisionMonitor.FFI.not_ok_of_refused_call`, `CollisionMonitor.FFI.not_ok_of_stray_vertex`, `CollisionMonitor.FFI.not_ok_without_set_source`, `CollisionMonitor.FFI.not_ok_of_entry`, `CollisionMonitor.FFI.foldl_addVertex_refused`, `CollisionMonitor.zone_ok_iff`, `CollisionMonitor.FFI.cmOk_of_source_only`)
+  → `CollisionMonitor.FFI.cmOk_iff`, `CollisionMonitor.FFI.exec_marked_mono`, `CollisionMonitor.FFI.exec_marked_of_refused`, `CollisionMonitor.FFI.not_ok_of_marked`, `CollisionMonitor.shape_ok_iff`
+* **`settings_are_accepted_exactly_when`** (parts: `CollisionMonitor.FFI.fresh_settings_records`, `CollisionMonitor.FFI.accepted_exactly_when`)
+  → `CollisionMonitor.FFI.cmOk_iff`
+* **`which_values_are_refused`** (parts: `CollisionMonitor.FFI.vertexOfRaw_eq_none_iff`, `CollisionMonitor.Convert.radiusMm_eq_none_iff`, `CollisionMonitor.Convert.timeoutNs_isSome_iff`, `CollisionMonitor.Convert.sourceTimeoutNs_eq_none_iff`, `CollisionMonitor.Convert.minPointsOfRaw_eq_some_iff`)
+  → `CollisionMonitor.Convert.timeoutNs_of_huge`, `CollisionMonitor.Convert.timeoutNs_of_neg`, `CollisionMonitor.Convert.timeoutNs_of_not_finite`, `CollisionMonitor.Convert.vertexMm_isSome_iff`
+* **`faulty_readings_are_ignored`** (parts: `CollisionMonitor.output_filter_validBeam`, `CollisionMonitor.state_filter_validBeam`, `CollisionMonitor.points_of_not_validBeam`, `CollisionMonitor.mem_points_iff`, `CollisionMonitor.points_length_le`, `CollisionMonitor.points_eq_nil_iff`)
+  → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.points_eq`, `CollisionMonitor.points_length`, `CollisionMonitor.step_cmd`
+* **`what_a_valid_reading_is`** (`CollisionMonitor.validBeam_iff_value`)
+  → `CollisionMonitor.le_iff_value`
+* **`far_away_points_change_nothing`** (parts: `CollisionMonitor.Margin.far_point_in_no_bounded_shape`, `CollisionMonitor.Margin.bounded_zones_ignore_far_points`, `CollisionMonitor.Margin.described_live_zones_bounded`, `CollisionMonitor.Margin.scanPointMm_inRange`, `CollisionMonitor.Margin.inRange_iff`, `CollisionMonitor.Margin.coordLimit_value`)
+  → `CollisionMonitor.Convert.coordMm_natAbs_le`, `CollisionMonitor.FFI.cmOk_iff`, `CollisionMonitor.config_ok_iff`, `CollisionMonitor.contains_eq_false_of_far'`, `CollisionMonitor.inv_init`, `CollisionMonitor.inv_step`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`, `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_foreign`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`, `CollisionMonitor.refresh_unusable`, `CollisionMonitor.shape_ok_iff`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.withShape_none`, `CollisionMonitor.withShape_of_fixed`, `CollisionMonitor.withShape_of_topic`
+
+### Correctness / TwistMux
+
+* **`settings_are_kept_as_given_within_limits`** (parts: `Mux.configOf_nil`, `Mux.configOf_addInput`, `Mux.configOf_addLock`)
+  → *(no other spec)*
+
+### Correctness / CollisionMonitorDecision
+
+* **`what_the_zones_decide`** (parts: `CollisionMonitor.zones_decide_stop_iff`, `CollisionMonitor.zones_decide_slowdown_iff`, `CollisionMonitor.zones_decide_approach_iff`, `CollisionMonitor.zones_decide_pass_iff`, `CollisionMonitor.zones_never_decide_stopSource`, `CollisionMonitor.has_shape_and_is_approach`)
+  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
+* **`more_obstacle_points_never_lift_a_stop`** (parts: `CollisionMonitor.more_points_keep_a_stop`, `CollisionMonitor.more_points_keep_a_factor`, `CollisionMonitor.zonesAction_perm`, `CollisionMonitor.more_readings_more_points`)
+  → `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.zonesAction_eq_of_map`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
+
+### Correctness / CollisionMonitorScanData
+
+* **`scan_changes_only_the_stored_scan`** (`CollisionMonitor.step_scan`)
+  → *(no other spec)*
+* **`with_the_check_off_unusable_scan_data_never_causes_a_stop`** (parts: `CollisionMonitor.evaluate_ne_stopSource_of_off`, `CollisionMonitor.no_points_when_limit_zero`)
+  → `CollisionMonitor.evaluate_eq_stopSource_iff`
+
+### Correctness / CollisionMonitorApproachZones
+
+* **`estimate_caps_the_speed`** (parts: `CollisionMonitor.approach_claim_bound`, `CollisionMonitor.lower_estimates_lower_factor`)
+  → **`slowdown_is_strong_enough_for_one_command`**, `CollisionMonitor.bestSlowdown_eq_some_iff`, `CollisionMonitor.firstStop_eq_none_iff`, `CollisionMonitor.firstStop_eq_some_iff`, `CollisionMonitor.zonesAction_eq_pass_iff`, `CollisionMonitor.zonesAction_eq_slowdown_iff`, `CollisionMonitor.zonesAction_eq_stopZone_iff`
+* **`without_approach_zones_estimates_are_irrelevant`** (`CollisionMonitor.step_claims_irrelevant`)
+  → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.evaluate_of_no_approach`, `CollisionMonitor.step_cmd`
+* **`approach_zone_without_shape_never_acts`** (parts: `CollisionMonitor.approach_decision_without_shape`, `CollisionMonitor.named_nowhere_without_shape`)
+  → **`answer_for_one_command`**, `CollisionMonitor.evaluate_eq_approach_iff`, `CollisionMonitor.output_of_no_shape`, `CollisionMonitor.processed_iff`, `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.withShape_none`
+
+### Correctness / CollisionMonitorSwitchingOnAndOff
+
+* **`what_the_stage_requests_do`** (parts: `CollisionMonitor.lifecycle_steps`, `CollisionMonitor.stage_after_run`)
+  → `CollisionMonitor.run_phase`, `CollisionMonitor.step_phase`
+* **`first_command_after_switching_on_is_answered`** (`CollisionMonitor.run_first_command`)
+  → `scan_changes_only_the_stored_scan`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.report_cmd`, `CollisionMonitor.run_append`, `CollisionMonitor.run_phase`, `CollisionMonitor.step_activate`, `CollisionMonitor.velocity_of_not_prevZero`
+* **`command_while_switched_off_is_dropped`** (`CollisionMonitor.step_cmd_of_not_active`)
+  → *(no other spec)*
+* **`shape_message_changes_only_its_own_zone`** (parts: `CollisionMonitor.shape_message_step`, `CollisionMonitor.shape_message_accepted_iff`, `CollisionMonitor.step_shape_same`, `CollisionMonitor.shapes_after_accepted`, `CollisionMonitor.zonesAction_withShapes_congr`, `CollisionMonitor.run_shapes_length`)
+  → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.withShape_fields`, `CollisionMonitor.zonesAction_eq_of_map`
+* **`refreshed_shape_has_the_positions_handed_over`** (parts: `CollisionMonitor.refresh_eq_of_foreign`, `CollisionMonitor.refresh_eq_self`)
+  → `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`
+* **`unusable_shape_means_stop`** (parts: `CollisionMonitor.run_stop_after_unusable'`, `CollisionMonitor.acceptShape_unusable_iff_mm`, `CollisionMonitor.triggered_unusable_of_triggered`)
+  → `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.output_of_unusable`, `CollisionMonitor.reachable_inv`, `CollisionMonitor.run_append`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_keeps_unusable`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shape_unusable`, `CollisionMonitor.triggered_iff`, `CollisionMonitor.triggered_of_unusable`, `CollisionMonitor.withShape_fields`
+
+### Correctness / CollisionMonitorRepeatedStops
+
 * **`movement_is_never_held_back`** (parts: `CollisionMonitor.velocity_of_not_yieldsZero`, `CollisionMonitor.run_withheld_after_published`)
   → **`answer_for_one_command`**, `CollisionMonitor.run_withheld_last_published_zero`
-* **`no_clock_means_stop`** (parts: `CollisionMonitor.FFI.noClock_answer`, `CollisionMonitor.noClock_processed_iff`, `CollisionMonitor.FFI.cm_noClock_kind_after_requests`)
-  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_output`
-* **`after_the_clock_returns`** ⬆ (parts: `CollisionMonitor.FFI.noClock_handled`, `CollisionMonitor.FFI.noClock_not_handled`, `CollisionMonitor.velocity_after_noClock`, `CollisionMonitor.FFI.cmOnCmdNoClock_keeps`)
+* **`after_the_clock_returns`** (parts: `CollisionMonitor.FFI.noClock_handled`, `CollisionMonitor.FFI.noClock_not_handled`, `CollisionMonitor.velocity_after_noClock`, `CollisionMonitor.FFI.cmOnCmdNoClock_keeps`)
   → `CollisionMonitor.evaluate_after_noClock`, `CollisionMonitor.noClock_keeps`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`, `CollisionMonitor.velocity_cmd`
 * **`clockless_commands_do_not_escape_the_other_guarantees`** (parts: `CollisionMonitor.mixed_next_velocity`, `CollisionMonitor.noClock_unreachable`)
   → `CollisionMonitor.agreesUpToReport_step`, `CollisionMonitor.mixed_from_init`, `CollisionMonitor.noClock_state`, `CollisionMonitor.source_report_has_zero`
@@ -166,8 +202,6 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
 ### Correctness / CollisionMonitorRunningProgram
 
-* **`running_program_answers_as_described`** (parts: `CollisionMonitor.FFI.cm_readBack_after_requests`, `CollisionMonitor.FFI.cm_readBack_noClock_after_requests`, `CollisionMonitor.FFI.cm_phase_cases_after_requests`, `CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd`, `CollisionMonitor.FFI.cm_out_codes`, `CollisionMonitor.FFI.monitor_after_requests`)
-  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.outputOfCodes_codes`, `CollisionMonitor.FFI.readBack_eq`, `CollisionMonitor.inv_init`, `CollisionMonitor.inv_step`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`
 * **`request_data_is_read_as_written`** (parts: `CollisionMonitor.FFI.events_lifecycle`, `CollisionMonitor.FFI.events_scan_encoded`, `CollisionMonitor.FFI.events_shape_encoded`, `CollisionMonitor.FFI.events_cmd_encoded`)
   → *(no other spec)*
 * **`shape_request_stores_and_reports_the_shape`** (parts: `CollisionMonitor.FFI.shape_request_accepted_iff`, `CollisionMonitor.FFI.cmOnShape_of_accepted`, `CollisionMonitor.FFI.cmOnShape_of_refused`, `CollisionMonitor.FFI.cmShapeUnusable_after`, `CollisionMonitor.FFI.shape_queries_read`)
@@ -177,7 +211,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * **`accepted_time_limit_is_used_as_given`** (parts: `CollisionMonitor.Convert.timeoutNs_value`, `CollisionMonitor.Convert.sourceTimeoutNs_own`, `CollisionMonitor.Convert.sourceTimeoutNs_default`, `CollisionMonitor.Convert.nsViaSeconds_bounds`)
   → *(no other spec)*
 * **`skipping_unneeded_work_changes_nothing`** (parts: `CollisionMonitor.FFI.cmCmdPlan_cases`, `CollisionMonitor.FFI.cmCmdPlan_three_after_requests`, `CollisionMonitor.FFI.cmCmdPlan_of_refused`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_zero`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_one`, `CollisionMonitor.FFI.cmOnCmdFast_without_points`)
-  → **`after_the_clock_returns`**, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmCmdPlan_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.step_cmd_of_plan_one`, `CollisionMonitor.FFI.step_cmd_of_plan_zero`
+  → `after_the_clock_returns`, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmCmdPlan_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.step_cmd_of_plan_one`, `CollisionMonitor.FFI.step_cmd_of_plan_zero`
 
 ## Secondary specs and what they rest on
 
@@ -262,7 +296,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * `CollisionMonitor.firstStop_eq_none_iff` → *(no other spec)*
 * `CollisionMonitor.firstStop_eq_some_iff` → *(no other spec)*
 * `CollisionMonitor.inv_init` → *(no other spec)*
-* `CollisionMonitor.inv_step` → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_foreign`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`, `CollisionMonitor.refresh_unusable`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_cmd`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shutdown`
+* `CollisionMonitor.inv_step` → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `scan_changes_only_the_stored_scan`, `CollisionMonitor.acceptShape_eq_some_iff`, `CollisionMonitor.placeVerts_eq_some_iff`, `CollisionMonitor.refresh_of_base`, `CollisionMonitor.refresh_of_foreign`, `CollisionMonitor.refresh_of_no_transform`, `CollisionMonitor.refresh_of_refused`, `CollisionMonitor.refresh_unusable`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_cmd`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shutdown`
 * `CollisionMonitor.isFinite_iff` → *(no other spec)*
 * `CollisionMonitor.le_iff_value` → `CollisionMonitor.magVal_strictMono`
 * `CollisionMonitor.liveConfig_of_no_approach` → `CollisionMonitor.withShape_fields`
@@ -283,7 +317,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * `CollisionMonitor.no_shape_of_unconfigured` → *(no other spec)*
 * `CollisionMonitor.not_triggered_of_no_shape` → `CollisionMonitor.not_triggered_of_topic`, `CollisionMonitor.withShape_none`
 * `CollisionMonitor.not_triggered_of_topic` → *(no other spec)*
-* `CollisionMonitor.output_eq_silent_iff` → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd`
+* `CollisionMonitor.output_eq_silent_iff` → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd`
 * `CollisionMonitor.output_of_no_shape` → **`answer_for_one_command`**, `CollisionMonitor.evaluate_of_no_shape`, `CollisionMonitor.processed_iff`
 * `CollisionMonitor.output_of_not_active` → `CollisionMonitor.processed_iff`
 * `CollisionMonitor.output_of_not_cmd` → *(no other spec)*
@@ -307,8 +341,8 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * `CollisionMonitor.run_output` → *(no other spec)*
 * `CollisionMonitor.run_phase` → `CollisionMonitor.step_phase`
 * `CollisionMonitor.run_processed` → `CollisionMonitor.processed_iff`
-* `CollisionMonitor.run_withheld_last_published_zero` → **`answer_for_one_command`**, **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.output_of_not_cmd`, `CollisionMonitor.run_concat`, `CollisionMonitor.run_output`, `CollisionMonitor.run_processed`, `CollisionMonitor.step_cmd_prevZero`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_zero_record`, `CollisionMonitor.velocity_eq_none_or`
-* `CollisionMonitor.run_zero_streak` → **`answer_for_one_command`**, **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd_prevZero`, `CollisionMonitor.step_cmd_stopStamp`, `CollisionMonitor.step_zero_record`, `CollisionMonitor.velocity_eq_none_or`
+* `CollisionMonitor.run_withheld_last_published_zero` → **`answer_for_one_command`**, `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.output_of_not_cmd`, `CollisionMonitor.run_concat`, `CollisionMonitor.run_output`, `CollisionMonitor.run_processed`, `CollisionMonitor.step_cmd_prevZero`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_zero_record`, `CollisionMonitor.velocity_eq_none_or`
+* `CollisionMonitor.run_zero_streak` → **`answer_for_one_command`**, `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd_prevZero`, `CollisionMonitor.step_cmd_stopStamp`, `CollisionMonitor.step_zero_record`, `CollisionMonitor.velocity_eq_none_or`
 * `CollisionMonitor.shapeUnusable_refreshShapes` → `CollisionMonitor.refresh_unusable`
 * `CollisionMonitor.shape_ok_iff` → *(no other spec)*
 * `CollisionMonitor.sourcePointsBy_eq` → `CollisionMonitor.pointsBy_toList`
@@ -320,19 +354,19 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * `CollisionMonitor.step_cleanup` → *(no other spec)*
 * `CollisionMonitor.step_cmd` → *(no other spec)*
 * `CollisionMonitor.step_cmd_prevZero` → `CollisionMonitor.step_cmd`
-* `CollisionMonitor.step_cmd_scan` → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd`
+* `CollisionMonitor.step_cmd_scan` → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `CollisionMonitor.step_cmd`
 * `CollisionMonitor.step_cmd_shapes` → `CollisionMonitor.step_cmd`
 * `CollisionMonitor.step_cmd_stopStamp` → `CollisionMonitor.step_cmd`
 * `CollisionMonitor.step_configure` → *(no other spec)*
 * `CollisionMonitor.step_deactivate` → *(no other spec)*
-* `CollisionMonitor.step_keeps_unusable` → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.shapeUnusable_refreshShapes`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cmd`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shutdown`
-* `CollisionMonitor.step_no_shape` → **`command_while_switched_off_is_dropped`**, **`non_numeric_command_is_dropped`**, **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_cmd_shapes`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`
+* `CollisionMonitor.step_keeps_unusable` → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `scan_changes_only_the_stored_scan`, `CollisionMonitor.shapeUnusable_refreshShapes`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cmd`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`, `CollisionMonitor.step_shape_of_accepted`, `CollisionMonitor.step_shape_of_refused`, `CollisionMonitor.step_shutdown`
+* `CollisionMonitor.step_no_shape` → `command_while_switched_off_is_dropped`, **`non_numeric_command_is_dropped`**, `scan_changes_only_the_stored_scan`, `CollisionMonitor.refreshShapes_getD_eq_none_iff`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_cmd_shapes`, `CollisionMonitor.step_configure`, `CollisionMonitor.step_deactivate`
 * `CollisionMonitor.step_phase` → `CollisionMonitor.step_cmd_scan`
 * `CollisionMonitor.step_shape_of_accepted` → *(no other spec)*
 * `CollisionMonitor.step_shape_of_refused` → *(no other spec)*
 * `CollisionMonitor.step_shape_unusable` → `CollisionMonitor.step_shape_of_accepted`
 * `CollisionMonitor.step_shutdown` → *(no other spec)*
-* `CollisionMonitor.step_zero_record` → **`scan_changes_only_the_stored_scan`**, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_configure`
+* `CollisionMonitor.step_zero_record` → `scan_changes_only_the_stored_scan`, `CollisionMonitor.step_activate`, `CollisionMonitor.step_cleanup`, `CollisionMonitor.step_configure`
 * `CollisionMonitor.step_zero_start` → `CollisionMonitor.step_cmd_prevZero`, `CollisionMonitor.step_cmd_scan`, `CollisionMonitor.step_cmd_stopStamp`, `CollisionMonitor.velocity_of_not_prevZero`
 * `CollisionMonitor.triggeredFast_eq` → `CollisionMonitor.countFast_eq`
 * `CollisionMonitor.triggered_iff` → *(no other spec)*

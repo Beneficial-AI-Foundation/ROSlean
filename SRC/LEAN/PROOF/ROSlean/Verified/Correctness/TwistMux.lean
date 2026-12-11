@@ -29,9 +29,3 @@ theorem ROSlean.Mux.Proved.stronger_fresh_source_wins :
 theorem ROSlean.Mux.Proved.running_program_follows_the_rule :
     ROSlean.Mux.Spec.running_program_follows_the_rule :=
   @ROSlean.Mux.muxForward_after_setup
-
-theorem ROSlean.Mux.Proved.settings_are_kept_as_given_within_limits :
-    ROSlean.Mux.Spec.settings_are_kept_as_given_within_limits :=
-  ⟨ROSlean.Mux.configOf_nil,
-   @ROSlean.Mux.configOf_addInput,
-   @ROSlean.Mux.configOf_addLock⟩

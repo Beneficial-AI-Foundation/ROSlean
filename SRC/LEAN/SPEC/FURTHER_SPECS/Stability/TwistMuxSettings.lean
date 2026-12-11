@@ -27,7 +27,7 @@ huge.
 namespace ROSlean.Mux.Spec
 open ROSleanCore.Mux ROSleanCore.FFI
 
-/-- PRIMARY SPEC: What the running program does with a priority or a time
+/-- FURTHER SPEC: What the running program does with a priority or a time
 limit that is out of range. (1) It never passes on a command from a source
 whose priority was set to zero or less. (2) A source whose time limit was set
 to zero or less never goes stale: at any time, however long it has been

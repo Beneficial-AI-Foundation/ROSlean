@@ -48,3 +48,9 @@ jobs:
       - name: Proofs of the specs in specs.csv use only the standard axioms
         working-directory: SRC/LEAN
         run: python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
+      # The further specs (SPEC/FURTHER_SPECS) are proved but are not in specs.csv.
+      - name: Proofs of the further specs use only the standard axioms
+        working-directory: SRC/LEAN
+        run: |
+          python3 ../../scripts/specs_csv.py --further "$RUNNER_TEMP/further-specs.csv"
+          python3 ../../scripts/check_axioms.py "$RUNNER_TEMP/further-specs.csv" ROSlean PROOF.ROSlean

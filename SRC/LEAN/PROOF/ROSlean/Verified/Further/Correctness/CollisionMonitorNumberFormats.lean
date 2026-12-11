@@ -1,10 +1,10 @@
-import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorNumberFormats
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorNumberFormats
 import PROOF.ROSlean.CollisionMonitor.Bits
 import PROOF.ROSlean.CollisionMonitor.Convert
 import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorNumberFormats` holds. The proofs are the theorems of the
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorNumberFormats` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

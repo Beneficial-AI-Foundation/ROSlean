@@ -57,7 +57,7 @@ The headline guarantees, one for circles and one for polygons.
 namespace ROSlean.CollisionMonitor.Margin.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: If an obstacle point lies strictly inside a circular zone as
+/-- FURTHER SPEC: If an obstacle point lies strictly inside a circular zone as
 configured, calculated exactly, the monitor counts it as inside. Proved, for
 an accepted radius (which_values_are_refused says which are) and a position
 made of ordinary numbers: (1) this, for the position the monitor is given;
@@ -103,7 +103,7 @@ end ROSlean.CollisionMonitor.Margin.Spec
 namespace ROSlean.CollisionMonitor.Margin.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: A point on the edge of a polygon zone is counted as inside,
+/-- FURTHER SPEC: A point on the edge of a polygon zone is counted as inside,
 also when its position is handed over with a small error (up to 1/25 mm for a
 shape that arrives while running, 2/25 mm for one from the settings). An
 edge runs from one corner to the next, the last corner back to the first
@@ -211,7 +211,7 @@ end ROSlean.CollisionMonitor.Margin.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: The monitor counts a point as inside a polygon exactly when
+/-- FURTHER SPEC: The monitor counts a point as inside a polygon exactly when
 the standard test says so or the point is within the safety margin of an edge.
 Proved: (1) this, with the standard test being that a line drawn from the
 point to the right crosses the polygon's edges an odd number of times; (2) the
@@ -264,7 +264,7 @@ The size of each rounding step, which the guarantees above build on.
 namespace ROSlean.CollisionMonitor.Margin.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: Converting incoming measurements to whole millimetres moves
+/-- FURTHER SPEC: Converting incoming measurements to whole millimetres moves
 them only slightly, a position toward the robot and a radius upward. Proved:
 (1) a position below the cap of 1000000 mm is cut short by less than 1 mm;
 (2) a position that is an ordinary number is never moved away from zero; (3)

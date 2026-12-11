@@ -1,0 +1,28 @@
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRepeatedStops
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
+import PROOF.ROSlean.CollisionMonitor.Trace
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.NoClock
+import PROOF.ROSlean.CollisionMonitor.Requests
+
+/-!
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
+proof library; a merged spec is the conjunction of several of them.
+-/
+
+theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :
+    ROSlean.CollisionMonitor.Spec.movement_is_never_held_back :=
+  ⟨@ROSlean.CollisionMonitor.velocity_of_not_yieldsZero,
+   @ROSlean.CollisionMonitor.run_withheld_after_published⟩
+
+theorem ROSlean.CollisionMonitor.FFI.Proved.after_the_clock_returns :
+    ROSlean.CollisionMonitor.FFI.Spec.after_the_clock_returns :=
+  ⟨@ROSlean.CollisionMonitor.FFI.noClock_handled,
+   @ROSlean.CollisionMonitor.FFI.noClock_not_handled,
+   @ROSlean.CollisionMonitor.velocity_after_noClock,
+   @ROSlean.CollisionMonitor.FFI.cmOnCmdNoClock_keeps⟩
+
+theorem ROSlean.CollisionMonitor.Proved.clockless_commands_do_not_escape_the_other_guarantees :
+    ROSlean.CollisionMonitor.Spec.clockless_commands_do_not_escape_the_other_guarantees :=
+  ⟨@ROSlean.CollisionMonitor.mixed_next_velocity,
+   @ROSlean.CollisionMonitor.noClock_unreachable⟩

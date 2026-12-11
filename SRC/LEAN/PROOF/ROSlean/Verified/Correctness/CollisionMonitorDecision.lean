@@ -67,19 +67,3 @@ theorem ROSlean.CollisionMonitor.Proved.clear_surroundings_for_one_command :
     ROSlean.CollisionMonitor.Spec.clear_surroundings_for_one_command :=
   ⟨@ROSlean.CollisionMonitor.pass_through,
    @ROSlean.CollisionMonitor.pass_through_of_nonzero⟩
-
-theorem ROSlean.CollisionMonitor.Proved.more_obstacle_points_never_lift_a_stop :
-    ROSlean.CollisionMonitor.Spec.more_obstacle_points_never_lift_a_stop :=
-  ⟨@ROSlean.CollisionMonitor.more_points_keep_a_stop,
-   @ROSlean.CollisionMonitor.more_points_keep_a_factor,
-   @ROSlean.CollisionMonitor.zonesAction_perm,
-   @ROSlean.CollisionMonitor.more_readings_more_points⟩
-
-theorem ROSlean.CollisionMonitor.Proved.what_the_zones_decide :
-    ROSlean.CollisionMonitor.Spec.what_the_zones_decide :=
-  ⟨@ROSlean.CollisionMonitor.zones_decide_stop_iff,
-   @ROSlean.CollisionMonitor.zones_decide_slowdown_iff,
-   @ROSlean.CollisionMonitor.zones_decide_approach_iff,
-   @ROSlean.CollisionMonitor.zones_decide_pass_iff,
-   @ROSlean.CollisionMonitor.zones_never_decide_stopSource,
-   @ROSlean.CollisionMonitor.has_shape_and_is_approach⟩

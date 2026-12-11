@@ -4,16 +4,18 @@ Broken or unreasonable input never makes the software misbehave.
 
 ## What is proved here
 
-- **Twist mux settings (`TwistMuxSettings`).** What the running program does with
-  priorities and time limits that are out of range: zero or negative, or a priority above 255.
-- **Collision monitor bad input (`CollisionMonitorBadInput`).** Unusable settings are refused as a
-  whole, with exactly which values are refused, and a monitor whose settings were refused only ever answers with a stop. Faulty laser
-  readings, driving commands that are not numbers and points far away never change a decision.
+- **Collision monitor bad input (`CollisionMonitorBadInput`).** A monitor whose settings were
+  refused only ever answers with a stop, and a driving command that is not made of numbers is
+  dropped.
+- Proved too, as further specs ([`SPEC/FURTHER_SPECS/Stability`](../../FURTHER_SPECS/Stability)):
+  what the twist mux does with priorities and time limits that are out of range
+  (`TwistMuxSettings`); that unusable settings are refused as a whole, and exactly which values
+  are refused; that faulty laser readings and points far away never change a decision.
 - The model's functions are total: Lean accepts them without `partial` or `unsafe`. This is a
   property of the definitions, not a named spec.
 
-`non_numeric_command_is_dropped` is one of the promoted specs: `faulty_readings_are_ignored` is
-proved from it, and it is the simplest statement of what happens to one command ([`SRC/LEAN/README.md`](../../../README.md)).
+`non_numeric_command_is_dropped` is one of the promoted specs: the further spec
+`faulty_readings_are_ignored` is proved from it, and it is the simplest statement of what happens to one command ([`SRC/LEAN/README.md`](../../../README.md)).
 
 ## Not proved here (open obligations)
 

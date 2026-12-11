@@ -43,9 +43,11 @@ Lean sources moved to `SRC/LEAN`.
 The specs in
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS)
 restate these theorems under descriptive names, without their proofs. The
-eleven specs of
+nine specs of
 [`CollisionMonitorDecision.lean`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean),
-which [PROVED.md](../../PROVED.md) walks through, are these:
+which [PROVED.md](../../PROVED.md) walks through, and the two further specs
+`what_the_zones_decide` and `more_obstacle_points_never_lift_a_stop`
+([`SPEC/FURTHER_SPECS`](../../SRC/LEAN/SPEC/FURTHER_SPECS/Correctness/CollisionMonitorDecision.lean)) are these:
 
 | Spec | Theorems below |
 | --- | --- |
@@ -717,7 +719,7 @@ the four calls of `Call` or a command without a clock reading: all the
 exported calls that change a monitor. `describedState cfg rs` is the state
 of the description after the requests `rs` from start-up: `step` for every
 event of a call, `stepNoClock` for every command without a clock reading.
-The primary specs `running_program_answers_as_described`,
+The specs `running_program_answers_as_described`,
 `refused_settings_mean_stop`, `no_clock_means_stop`,
 `skipping_unneeded_work_changes_nothing` and
 `request_data_is_read_as_written` are stated on these.
