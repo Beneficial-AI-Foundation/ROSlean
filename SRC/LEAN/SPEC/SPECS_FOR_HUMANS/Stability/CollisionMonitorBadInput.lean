@@ -91,13 +91,7 @@ open ROSleanCore.CollisionMonitor
 command in which any of the six numbers is infinite or 'not a number' changes
 nothing the monitor remembers, and nothing is sent for it. Proved for the
 description: (1) for a command with a clock reading; (2) for a command that
-arrives while the clock cannot be read. running_program_answers_as_described
-ties the running program to the description for both. With refused settings
-this does not hold: a switched-on monitor answers every command with a stop
-(refused_settings_mean_stop). Read from the code, not proved: 'infinite or
-not a number' is the program's Twist.finite
-(ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
-about it). -/
+arrives while the clock cannot be read. -/
 def non_numeric_command_is_dropped : Prop :=
   (∀ (cfg : Config)
       (st : State)
