@@ -147,9 +147,7 @@ open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: A zone is triggered by a list of points exactly when it is
 switched on, has a shape, and at least its set number of the points lie inside
-that shape. What is proved
-about 'inside a shape' is in inside_test_is_the_usual_one_plus_the_margin for
-polygons and circle_never_misses_an_obstacle for circles. -/
+that shape. -/
 def zone_is_triggered_exactly_when : Prop :=
   ∀ (z : Zone) (pts : List Point),
     z.triggered pts = true ↔
@@ -189,11 +187,7 @@ handed over. Its shape and set number of points depend on where the shape
 comes from. (1) A zone with a configured shape has that shape and its
 configured number. (2) A zone that gets its shape from a topic and has none
 stored has no shape. (3) A zone that gets its shape from a topic and has one
-stored has the stored polygon: as stored if the zone is switched off, and
-after the refresh with the positions handed over with this command if it is
-switched on (refreshed_shape_has_the_positions_handed_over says what the
-refresh gives). Its number is the configured one, or 0 if the stored shape is
-marked unusable. -/
+stored has the stored polygon. -/
 def zones_tested_are_the_configured_zones : Prop :=
   (∀ (cfg : Config) (st : State) (zoneVerts : List (Option (List Coords))) (claims : List Nat),
     (liveConfig cfg st zoneVerts claims).zones.length = cfg.zones.length) ∧
