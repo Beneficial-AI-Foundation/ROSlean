@@ -33,9 +33,8 @@ of the configured sources and its priority is above zero. (2) No engaged lock
 has a priority above the source's. (A lock is engaged if its latest message
 said 'on', or if it has a time limit and has been silent for longer than that.)
 (3) Every other source that is still fresh has a lower priority, or the same
-priority and a later place in the list of sources (the set-up order, see
-settings_are_kept_as_given_within_limits). A source is fresh if it has no time limit, or its
-latest command is no older than its time limit. -/
+priority and a later place in the list of sources. (A source is fresh if it has no time limit, or its
+latest command is no older than its time limit.) -/
 def forwarding_rule : Prop :=
   ∀ (cfg : Config) (es : List Event) (i t : Nat),
     (step cfg (run cfg (State.init cfg) es).1 (.input i t)).2 = true ↔
