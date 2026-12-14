@@ -52,12 +52,11 @@ demands a smaller factor, and no earlier zone demands the same. (3) It limits
 the command by an approach zone's factor exactly when no
 stop zone is triggered, that approach zone demands that factor, the factor is
 below 1, no zone of either kind demands a smaller one, and no earlier zone
-demands the same. (4) It orders a stop on behalf of a zone exactly when \
+demands the same. (4) It orders a stop on behalf of a zone exactly when
 that zone is the first triggered stop zone in the list. (5) It
-orders a stop for unusable scan data exactly when the scanner is enabled with a time
-limit above 0, and there is no scan, the scan is too old, or the command
-hands over no positions, or not exactly one for each reading of the stored
-scan.
+orders a stop for unusable scan data exactly when the scan data is unusable:
+SourceInvalid in SPEC/DEFS/CollisionMonitor/Basic.lean (in words:
+unusable_scan_data_for_one_command).
 
 The one exception to all five: an answer that amounts to zero speed is
 held back (no speed decision is sent; a status message may still be:
