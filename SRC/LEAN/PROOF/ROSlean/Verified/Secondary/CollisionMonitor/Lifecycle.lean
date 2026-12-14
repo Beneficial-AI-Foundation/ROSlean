@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Lifecycle` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Lifecycle` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.output_of_not_cmd :

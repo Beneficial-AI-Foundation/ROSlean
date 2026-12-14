@@ -7,8 +7,8 @@ import PROOF.ROSlean.CollisionMonitor.Basic
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorDecision` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorDecision` holds. The proofs are
+the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.more_obstacle_points_never_lift_a_stop :

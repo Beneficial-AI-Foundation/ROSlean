@@ -6,8 +6,9 @@ import PROOF.ROSlean.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Properties
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff` holds.
+The proofs are the theorems of the proof library; a merged spec is the conjunction of several of
+them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.silent_unless_switched_on :

@@ -47,6 +47,7 @@ docker/  bench/  scripts/  .github/workflows/
 | `SPEC/FURTHER_SPECS/` | Proved statements that were primary specs and were moved out to keep the list for humans short. Not in `specs.csv`. Its `README.md` records where each stood. |
 | `SPEC/SECONDARY_SPECS/` | Proved statements that the proofs of other specs rest on. |
 | `SPEC/DEFS/` | Definitions the statements use and the implementation does not, such as "the scan in force after these events". |
+| `SPEC/Challenge.lean`, `SPEC/Challenge/` | The VeriApps Challenge: the primary specs once more, as theorems ending in `:= sorry`, for VeriLib to check against the proofs. Written by `scripts/challenge.py`; not part of `lake build`. |
 | `SPEC/DEPENDENCY_GRAPH.md`, `SPEC/dependencies.json` | Which spec's proof uses which other spec. Written by `scripts/SpecGraph.lean`. |
 | `PROOF/ROSlean/Mux/`, `PROOF/ROSlean/CollisionMonitor/` | The theorems about the core and their proofs. |
 | `PROOF/ROSlean/Verified/` | For every spec `X.Spec.name` a theorem `X.Proved.name : X.Spec.name`. A spec whose statement no longer matches what is proved fails the build. |
@@ -54,7 +55,8 @@ docker/  bench/  scripts/  .github/workflows/
 [`SRC/LEAN/README.md`](SRC/LEAN/README.md) has the details: module names, the
 difference between primary, further, secondary and promoted specs, and how to add a
 spec. [`specs.csv`](specs.csv) at the root lists the primary specs as a
-table; `scripts/specs_csv.py` writes it from the Lean files.
+table; `scripts/specs_csv.py` writes it from the Lean files, and
+`scripts/challenge.py` writes the Challenge from them.
 
 ### ROS packages: `ros/`
 
@@ -241,7 +243,9 @@ Correctness here comes from machine-checked proofs, so the sources must stay fre
 of proof escape hatches:
 
 - **No `sorry`, `admit` or `native_decide`.** The theorems in `SRC/LEAN/PROOF/ROSlean/Mux/` and
-  `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/` are complete.
+  `SRC/LEAN/PROOF/ROSlean/CollisionMonitor/` are complete. (The `sorry`s under
+  `SRC/LEAN/SPEC/Challenge` are the one intended exception: those files list the claims for
+  VeriLib and are not built here.)
 - The proofs rely only on Lean's three standard axioms — `propext`,
   `Classical.choice` and `Quot.sound`. Check with `#print axioms <theorem>` if
   you are unsure.
@@ -249,7 +253,8 @@ of proof escape hatches:
   ROS node never needs it; keep new runtime code there, new statements in
   `SRC/LEAN/SPEC/` and new proofs in `SRC/LEAN/PROOF/`
   ([`SRC/LEAN/README.md`](SRC/LEAN/README.md) says how the three fit together).
-  After changing a primary spec, run `python3 scripts/specs_csv.py`.
+  After changing a primary spec, run `python3 scripts/specs_csv.py` and
+  `python3 scripts/challenge.py`.
 - The playground on the project site runs `SRC/LEAN/CODE/` compiled to WebAssembly, and
   the compiled files are committed under `site/playground/`. If you change
   `SRC/LEAN/CODE/`, run `site/playground/tools/check_fresh.sh`; it fails when those files

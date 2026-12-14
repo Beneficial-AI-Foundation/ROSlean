@@ -61,7 +61,8 @@ is `source` unless that is what was reported last. Nothing else enters: not
 the configuration, not the stored scan, not the zones. -/
 theorem noClock_output (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true) :
     (stepNoClock st v).2 =
-      .answer (some .stopSource) (if Report.source = st.prevReport then none else some .source) := by
+      .answer (some .stopSource)
+        (if Report.source = st.prevReport then none else some .source) := by
   simp [stepNoClock, hp, hf]
 
 /-- **Stop without a clock.** The velocity is published and it is a stop: it
@@ -174,7 +175,7 @@ theorem source_report_has_zero (cfg : Config) (es : List Event) :
       simp only [step]
       split <;> exact h
     | deactivate => simp only [step]; split <;> simp_all
-    | _ => simp only [step] <;> (try split) <;> exact h
+    | _ => simp only [step]; (try split) <;> exact h
 
 /-- **The state after a processed no-clock command is reached by no run
 from start-up**, for any configuration and any events: it has the report
@@ -253,7 +254,7 @@ theorem agreesUpToReport_mixed (cfg : Config) (l : List MixedEvent) (a b : State
         | true =>
           rw [noClock_state a v hp hf]
           have hb : b.phase = .active := h.1 ▸ hp
-          simp only [hp, true_and, if_true, run_cons, run_nil, step_deactivate, hb,
+          simp only [hp, true_and, ite_true, run_cons, run_nil, step_deactivate, hb,
             step_activate]
           exact ⟨rfl, h.2.1, h.2.2.1, rfl, h.2.2.2.2.1, Or.inr ⟨rfl, rfl, rfl, Or.inl rfl⟩⟩
       · rw [noClock_of_not_active a v hp]
@@ -318,7 +319,7 @@ theorem cmOnCmdNoClock_kind (m : Monitor) (lx ly lz ax ay az : UInt64)
     cmOutKind (cmOnCmdNoClock m lx ly lz ax ay az) = 4 := by
   rw [cmOnCmdNoClock_eq]
   cases hok : m.ok
-  · simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf, Output.velocity]
+  · simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf]
   · simp [cmOutKind, (applyNoClock_of_ok m _ hok).2, kindOf, stepNoClock, hp, hf]
 
 /-- Whatever the phase and the command: the output kind of a command without
@@ -330,11 +331,11 @@ theorem cmOnCmdNoClock_kind_cases (m : Monitor) (lx ly lz ax ay az : UInt64) :
   rw [cmOnCmdNoClock_eq]
   cases hok : m.ok
   · by_cases hp : m.st.phase = .active <;>
-      simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf, Output.velocity]
+      simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf]
   · simp only [cmOutKind, (applyNoClock_of_ok m _ hok).2, stepNoClock]
     by_cases hp : m.st.phase = .active
     · cases hf : Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ <;>
-        simp [hp, hf, kindOf]
+        simp [hp, kindOf]
     · simp [hp, kindOf]
 
 /-- The configuration, its acceptance and the record of the last shape call

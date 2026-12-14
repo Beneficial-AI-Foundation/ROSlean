@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Margin
 import PROOF.ROSlean.CollisionMonitor.Margin
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.coordMm_eq_truncReal :

@@ -212,7 +212,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
   by_cases hp : st.phase = .inactive ∨ st.phase = .active
   swap
   · simp [hp]
-  rw [if_pos hp]
+  rw [ite_eq_left hp]
   cases hz : cfg.zones[k]? with
   | none => simp
   | some z =>
@@ -226,7 +226,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
       | some vs =>
         simp only [Option.some.injEq, exists_eq_left']
         by_cases hl : 3 ≤ vs.length
-        · rw [if_pos hl]
+        · rw [ite_eq_left hl]
           cases hpv : placeVerts vs with
           | none =>
             have hn : ¬ ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true := by
@@ -248,7 +248,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
             · rintro ⟨-, ⟨-, h⟩ | ⟨hn, -⟩⟩
               · exact h.symm
               · exact absurd h1 hn
-        · rw [if_neg hl]
+        · rw [ite_eq_right hl]
           simp only [reduceCtorEq, false_iff]
           rintro ⟨h, -⟩
           exact hl h
@@ -372,8 +372,8 @@ theorem refresh_of_refused (sh : TopicShape) (vs : List Coords)
   unfold TopicShape.refresh
   by_cases hf : sh.foreign = true
   swap
-  · rw [if_neg hf]
-  rw [if_pos hf]
+  · rw [ite_eq_right hf]
+  rw [ite_eq_left hf]
   cases hp : placeVerts vs with
   | none => simp [hp]
   | some ps =>
@@ -795,25 +795,25 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
   | configure =>
     rw [step_configure]
     by_cases hp : st.phase = .unconfigured
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun _ => h.quiet (Or.inl hp), fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | activate =>
     rw [step_activate]
     by_cases hp : st.phase = .inactive
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun hc => by simp at hc, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | deactivate =>
     rw [step_deactivate]
     by_cases hp : st.phase = .active
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun _ => ⟨rfl, rfl⟩, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | cleanup =>
     rw [step_cleanup]
     by_cases hp : st.phase = .inactive
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       refine ⟨fun _ => h.quiet (Or.inr hp), fun _ => ⟨rfl, by simp⟩, by simpa using h.len, ?_, ?_⟩
       · intro k sh hk
         simp only [List.getElem?_map] at hk
@@ -821,18 +821,18 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
       · intro k sh hk
         simp only [List.getElem?_map] at hk
         cases hs : st.shapes[k]? <;> simp [hs] at hk
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | shutdown =>
     rw [step_shutdown]
     exact ⟨fun hc => by simp at hc, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
   | scan now s =>
     rw [step_scan]
     by_cases hp : st.phase = .inactive ∨ st.phase = .active
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       refine ⟨h.quiet, fun hc => ?_, h.len, h.topic, h.ok⟩
       simp only at hc
       rcases hp with hp | hp <;> rw [hp] at hc <;> cases hc
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | shape k verts foreign =>
     cases ha : acceptShape cfg st k verts foreign with
     | none => rw [step_shape_of_refused _ _ _ _ _ ha]; exact h
@@ -931,7 +931,7 @@ theorem after_activation (cfg : Config) (st : State) (now : Nat) (v : Twist)
         if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
         else some ((evaluate cfg st now scanPts zoneVerts claims).report v) := by
   have hst : (step cfg st .activate).1 = { st with phase := .active } := by
-    rw [step_activate, if_pos hp]
+    rw [step_activate, ite_eq_left hp]
   have he : evaluate cfg { st with phase := .active } now scanPts zoneVerts claims =
       evaluate cfg st now scanPts zoneVerts claims := evaluate_congr _ _ _ _ _ _ _ rfl rfl
   rw [hst]

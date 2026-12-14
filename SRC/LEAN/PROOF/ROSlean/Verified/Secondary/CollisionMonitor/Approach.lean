@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Approach
 import PROOF.ROSlean.CollisionMonitor.Approach
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Approach` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Approach` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.liveConfig_of_no_approach :

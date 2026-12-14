@@ -90,7 +90,7 @@ theorem truncReal_sign (r : ℝ) :
   unfold truncReal
   constructor
   · intro h
-    rw [if_neg (by linarith)]
+    rw [ite_eq_right (by linarith)]
     exact Int.natCast_nonneg _
   · intro h
     split
@@ -156,9 +156,9 @@ theorem coordMm_eq_truncReal (b : Nat) (hf : F64.finite b = true) :
   · simp only [Bool.not_false, Bool.and_self, ↓reduceIte, neg_mul, abs_neg,
       abs_of_nonneg (show (0 : ℝ) ≤ val64 b * 1000 by nlinarith), Left.neg_neg_iff]
     by_cases hz : 0 < val64 b * 1000
-    · rw [if_pos hz]
+    · rw [ite_eq_left hz]
     · have h0 : val64 b * 1000 = 0 := by nlinarith
-      rw [if_neg hz, h0]
+      rw [ite_eq_right hz, h0]
       simp
 
 /-- **A scan coordinate moves by less than 1 mm, toward zero.** For a finite
@@ -190,7 +190,7 @@ theorem vertexMagMm_eq (b : Nat) (h : F64.expField b < 1033) :
     vertexMagMm b =
       (2 * (F64.mant b * 2 ^ F64.shift b * 1000) + 2 ^ F64.bias) / (2 * 2 ^ F64.bias) := by
   unfold vertexMagMm
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   have hb : F64.bias = 1075 := rfl
   have hs : F64.shift b ≤ 1032 := by
     unfold F64.shift; split <;> omega
@@ -217,7 +217,7 @@ theorem vertexCoordMm_finite_of_lt (b : Nat) (h : (vertexCoordMm b).natAbs < coo
   have he : F64.expField b < 1033 := by
     by_contra hc
     unfold vertexMagMm at h
-    rw [if_pos (by omega)] at h
+    rw [ite_eq_left (by omega)] at h
     exact Nat.lt_irrefl _ h
   refine ⟨he, ?_⟩
   unfold F64.finite
@@ -476,7 +476,7 @@ theorem val64_eq_magVal {c : Nat} (h : c < 0x8000000000000000) :
   rw [mant_shift_eq_magVal c h]
   have hb : F64.bias = 1074 + 1 := rfl
   rw [hb, pow_succ]
-  push_cast
+  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
   rw [mul_comm ((2 : ℝ) ^ 1074) 2, mul_div_mul_left _ _ (two_ne_zero)]
 
 /-- **The pattern condition on an estimate, as a condition on the number.**

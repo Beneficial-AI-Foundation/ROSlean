@@ -5,7 +5,7 @@ This is a guided tour of the main specifications of the project. Most are contai
 and
 [`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean).
 Each opens with one rule that says exactly what its node decides, and goes on
-to the consequences of that rule that people rely on. Together they hold 14
+to the consequences of that rule that people rely on. Together they hold 11
 specifications. One more, from
 [`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean),
 ties the collision monitor's rule to the compiled program. Each is a Lean statement with a description in plain English
@@ -96,8 +96,8 @@ ties that description to the compiled program, as
 ## What is not proved
 
 The proofs are about the Lean core. 
-The file [docs/FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md) contains the argument f
-or why these proofs are relevant for what is actually being run on a robot.
+The file [docs/FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md) contains the argument
+for why these proofs are relevant for what is actually being run on a robot.
 For fully trusting the Lean node, one may want other assurances. The main ones are:
 
 - **That the nodes behave like upstream's.** The Lean models are readings of
@@ -150,9 +150,16 @@ python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
 
 The last command confirms that the proofs of all the specs in `specs.csv`
 use only Lean's three standard axioms (`propext`, `Classical.choice`,
-`Quot.sound`). There is no `sorry`, no `native_decide`, and no `@[extern]`,
-`@[implemented_by]`, `unsafe` or `opaque` code in the core. CI runs these
-checks on every push.
+`Quot.sound`). There is no `sorry` in the specs, the proofs or the core, no
+`native_decide`, and no `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
+code in the core. CI runs these checks on every push.
+
+The word `sorry` does occur in one place, on purpose:
+[`SRC/LEAN/SPEC/Challenge.lean`](SRC/LEAN/SPEC/Challenge.lean) and the files
+under [`SRC/LEAN/SPEC/Challenge/`](SRC/LEAN/SPEC/Challenge) state the 20 specs
+of `specs.csv` once more, as theorems without proofs. They are the list of
+claims that VeriLib checks against the proofs here when it certifies the
+project. They are not part of `lake build`, and no proof uses them.
 
 ## Going deeper
 

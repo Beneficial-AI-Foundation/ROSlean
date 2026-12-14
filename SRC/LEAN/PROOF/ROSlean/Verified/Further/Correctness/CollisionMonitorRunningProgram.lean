@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.Requests
 import PROOF.ROSlean.CollisionMonitor.Timeout
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRunningProgram` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRunningProgram` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.request_data_is_read_as_written :

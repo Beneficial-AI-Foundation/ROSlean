@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.NoClock
 import PROOF.ROSlean.CollisionMonitor.Requests
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.zero_speed_is_repeated_for_the_stop_repeat_time :

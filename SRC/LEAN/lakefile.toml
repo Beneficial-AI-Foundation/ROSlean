@@ -2,6 +2,12 @@ name = "ROSlean"
 version = "0.3.0"
 keywords = ["math"]
 defaultTargets = ["ROSleanSpec", "ROSlean"]
+# Mathlib is written for Lean's module system (its lakefile sets
+# `requiresModuleSystem`), and Lake warns about every file without a `module`
+# header that imports it. The files here have none, and the warning of one file
+# is printed again for every file that imports it: millions of lines per build.
+# This says that mixing the two is intended. It changes no compilation.
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -33,10 +39,20 @@ rev = "v4.37.0-rc1"
 name = "ROSleanCore"
 path = "CODE"
 
+# SPEC/Challenge.lean and SPEC/Challenge/ (the VeriApps Challenge, written by
+# scripts/challenge.py) are not modules of this project, so the globs name the
+# other folders of SPEC one by one. VeriLib's worker compiles the Challenge on
+# its own, with SPEC as the source directory (its modules are `Challenge...`).
+#
+# The root is `SPEC`, not `SPEC.ROSleanSpec`: the worker takes a library's
+# modules to be those under its roots (it does not read `globs`), and only then
+# lists, for each claim, the definitions of SPEC that the claim depends on.
+# There is no file SPEC.lean; what is built is what the globs name.
 [[lean_lib]]
 name = "ROSleanSpec"
-roots = ["SPEC.ROSleanSpec"]
-globs = ["SPEC.+"]
+roots = ["SPEC"]
+globs = ["SPEC.ROSleanSpec", "SPEC.DEFS.+", "SPEC.SECONDARY_SPECS.+",
+  "SPEC.SPECS_FOR_HUMANS.+", "SPEC.FURTHER_SPECS.+"]
 
 [[lean_lib]]
 name = "ROSlean"

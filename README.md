@@ -28,8 +28,6 @@ Each node is a thin C++ shim around a Lean core. The shim does the ROS work:
 parameters, subscriptions, the clock, TF, publishing. Every decision is made
 by a pure Lean function, compiled to C and linked into the node. The proofs
 are about that function, so ROS, the shim and the robot are outside them.
-People wrote or reviewed the properties, AI agents wrote the code and the
-proofs, and Lean checks the proofs.
 
 - **What is proved, and what is trusted:** [PROVED.md](PROVED.md) and [FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md).
 - **Website, with videos and a simulator in the browser:**
@@ -38,7 +36,7 @@ proofs, and Lean checks the proofs.
   [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> The project is an exploration in vericoding: AI agents wrote most of the code and proofs, and humans only guided and checked theorem statements. The formal checks cover exactly the properties stated in the documentation [PROVED.md](PROVED.md)
+> The project is an exploration in vericoding: AI agents wrote most of the code and proofs, and humans only guided them and checked theorem statements. The formal checks cover the properties as stated in the documentation [PROVED.md](PROVED.md)
 
 ## Installation
 

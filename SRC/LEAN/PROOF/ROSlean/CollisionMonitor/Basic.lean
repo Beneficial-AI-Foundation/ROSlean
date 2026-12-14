@@ -276,7 +276,7 @@ theorem inRange_vertex_limit_eq_false_iff (p : Point) :
   rw [← Bool.not_eq_true, inRange_vertex_limit_iff]
   omega
 
-/-- What a stop zone demands, in the form of the primary spec
+/-- What a stop zone demands, in the form of the further spec
 `what_a_zone_demands`: nothing. -/
 theorem demand_eq_none_of_stop (z : Zone) (pts : List Point) (ha : z.action = .stop) :
     z.demand pts = none := by

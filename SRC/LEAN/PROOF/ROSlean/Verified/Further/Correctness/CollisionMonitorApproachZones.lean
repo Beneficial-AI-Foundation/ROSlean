@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.Approach
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorApproachZones` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorApproachZones` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.estimate_caps_the_speed :

@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.Mux.Properties
 import PROOF.ROSlean.Mux.Properties
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.Mux.Properties` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.Mux.Properties` holds: it is exactly the statement of
+the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.Mux.Proved.lockActive_iff :
