@@ -1128,7 +1128,8 @@ IN = 'cmd_vel_in_topic:=cmd_vel_in'
 #            or 'unconfigured' (the steps drive the transitions)
 #   tf       static transforms published before the node starts
 #   watch    polygon topics to record
-#   shapes   polygon_sub_topic names the node must have subscribed to once configured
+#   shapes   polygon_sub_topic names the node must have subscribed to once configured;
+#            the topics of the scenario's own shape steps are added (`shape_topics`)
 #   file     a function returning the text of a parameter file to use instead
 #            of zones_nav2.yaml (None: the file's package is not installed)
 #   latched  shapes are published reliable and transient local
@@ -1285,6 +1286,22 @@ SCENARIOS = {
 
 # ---- the runner ----------------------------------------------------------------
 
+def shape_topics(steps):
+    """The topics the shape steps publish on, in the order of first use.
+
+    Their publishers are created before the node is configured. One created at
+    the step itself would publish at once, and the node, whose subscription is
+    volatile, drops a message from a publisher it has not yet matched: the
+    footprint would be lost now and then, on a busy machine."""
+    topics = []
+    for step in steps:
+        while step[0] in ('polys', 'arrives'):
+            step = step[1]
+        if step[0] == 'shape' and step[1] not in topics:
+            topics.append(step[1])
+    return topics
+
+
 def same_coord(a, b):
     return (math.isnan(a) and math.isnan(b)) or f32(a) == f32(b)
 
@@ -1415,7 +1432,8 @@ class Run:
             d.publish_static(step[1], settle)
         elif step[0] == 'shape':
             _, topic, points, frame = step
-            d.shape_publisher(topic, self.sc.get('latched', False))
+            if topic not in d.shape_pubs:
+                raise SystemExit(f'no publisher for the shape topic {topic!r}: see shape_topics')
             d.send_shape(topic, points, frame, settle)
         else:
             raise SystemExit(f'not an input step: {step[0]}')
@@ -1543,7 +1561,7 @@ class Run:
         try:
             for topic in sc.get('watch', []):
                 d.watch_polygon(side, topic)
-            for topic in sc.get('shapes', []):
+            for topic in list(sc.get('shapes', [])) + shape_topics(steps):
                 d.shape_publisher(topic, sc.get('latched', False))
             d.publish_tf(sc.get('tf', []))
             if not d.detect_lifecycle(side, 'auto'):
