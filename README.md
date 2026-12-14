@@ -1,5 +1,15 @@
 # ROSlean
 
+
+A robot may get driving commands from both its navigation software and a person with a joystick. Which command should it follow? And when should it slow down or stop for an obstacle?
+
+ROSlean is a first small step towards vericoding for robotics: we rewrote robot's decision-making code in Lean, a language that can check mathematical proofs about how software behaves. 
+**People** wrote or reviewed the required properties,
+**AI agents** wrote the code, suggested additional properties, and proved all properties,
+and **Lean** checked those proofs.
+
+## What is implemented
+
 ROS 2 nodes whose decision logic is written in [Lean 4](https://lean-lang.org)
 and comes with machine-checked proofs of what it decides.
 
