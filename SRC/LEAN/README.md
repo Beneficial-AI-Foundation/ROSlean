@@ -25,7 +25,8 @@ From this folder, after `lake build`:
     lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
     python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean   # axioms of the specs.csv proofs
 
-CI runs both on every push, and fails if `SPEC/dependencies.json` is not what
+CI runs both on every push (and the axiom check a second time, on the further
+specs, which are not in `specs.csv`), and fails if `SPEC/dependencies.json` is not what
 the first one writes. `python3 scripts/check_veriapps.py` (at the repository
 root) fails if `veriapps-build.toml` no longer matches this project's version,
 toolchain or `lake-manifest.json`; the release workflow runs it.
@@ -40,9 +41,11 @@ is left over from before the project moved here and can be deleted.
 | Path | Contents |
 | --- | --- |
 | `SPECS_FOR_HUMANS/<category>/<topic>.lean` | The **primary specs**: the statements a reader should care about. Each is preceded by `/-- PRIMARY SPEC: …`, a description meant for someone who does not program. The categories are `Security`, `Privacy` (both empty; their `README.md` says why), `Stability` (broken input never causes misbehaviour) and `Correctness`. |
+| `FURTHER_SPECS/<category>/<topic>.lean` | The **further specs**: proved statements that were primary specs and were moved out (37 on 2026-12-11, four more on 2026-12-13, one on 2026-12-14), and two that were parts of primary specs so that the list for humans holds only the most important ones. Each is preceded by `/-- FURTHER SPEC: …`. They are not in `specs.csv`. [`FURTHER_SPECS/README.md`](SPEC/FURTHER_SPECS/README.md) records where each one stood. |
 | `SECONDARY_SPECS/` | The **secondary specs**: proved statements that the proof of some other spec relies on, like lemmas behind a theorem. Nothing here needs to be read to know what the software guarantees. |
 | `DEFS/` | Definitions that the statements use and that are not part of the implementation (for example "the scan in force after these events"). |
-| `DEPENDENCY_GRAPH.md`, `.dot` | Which spec's proof uses which other spec. A spec that no other spec uses is primary; so are the promoted ones (below). |
+| [`SPEC_NOTES.md`](SPEC/SPEC_NOTES.md) | Notes on the primary specs for readers who want to dig deeper: how each reaches the running program, which other spec pins down each word, related further and secondary specs, and what is not covered. Written by hand; nothing checks it. |
+| `DEPENDENCY_GRAPH.md`, `.dot` | Which spec's proof uses which other spec. A spec in `SPECS_FOR_HUMANS` is primary, whether or not another spec uses it (one that is used is *promoted*, below). |
 | `ROSleanSpec.lean` | Imports all of the above. The order of its `SPECS_FOR_HUMANS` imports is the reading order. |
 
 [`specs.csv`](../../specs.csv) at the repository root lists the primary specs
@@ -51,24 +54,26 @@ change a description in the Lean file and run the script, not the other way
 round.
 
 A primary spec often merges several closely related theorems into one
-statement (a conjunction), so that the list stays readable: 62 primary specs
-cover 204 theorems.
+statement (a conjunction), so that the list stays readable: 20 primary specs
+cover 45 theorems, and the 44 further specs another 159.
 
-Nine of the primary specs are *promoted*: the proofs of other specs use
-them, so by the dependency graph alone they would be secondary. Seven speak of
-a single message in an arbitrary situation (among them
-`scan_changes_only_the_stored_scan` and `after_the_clock_returns`); they are
+Four of the primary specs are *promoted*: the proofs of other specs use
+them, so by the dependency graph alone they would be secondary. Two speak of
+a single message in an arbitrary situation (`stop_for_one_command`,
+`non_numeric_command_is_dropped`); they are
 kept with the primary specs because they are the simplest statements of what
 happens to one message.
 The other two are the twist mux's rule and its link to the running program
 (`forwarding_rule`, `running_program_follows_the_rule`), which the proofs of
-`out_of_range_settings_behavior` and `emergency_lock_blocks_everything` use.
+`emergency_lock_blocks_everything` and of the further spec
+`out_of_range_settings_behavior` use.
 `DEPENDENCY_GRAPH.md` marks them.
 
 ## PROOF
 
 `ROSlean/Mux/` and `ROSlean/CollisionMonitor/` hold the theorems and their
-proofs. `ROSlean/Verified/` ties them to the specs: for every spec `X.Spec.name`
+proofs. `ROSlean/Verified/` ties them to the specs (the further specs under
+`Verified/Further/`, the secondary ones under `Verified/Secondary/`): for every spec `X.Spec.name`
 there is a theorem `X.Proved.name : X.Spec.name`, so a spec whose statement no
 longer matches what is proved fails the build.
 

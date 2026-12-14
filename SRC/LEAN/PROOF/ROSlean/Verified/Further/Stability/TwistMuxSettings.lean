@@ -1,8 +1,8 @@
-import SPEC.SPECS_FOR_HUMANS.Stability.TwistMuxSettings
+import SPEC.FURTHER_SPECS.Stability.TwistMuxSettings
 import PROOF.ROSlean.Mux.FFI
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Stability.TwistMuxSettings` holds. The proofs are the theorems of the
+Each further spec of `SPEC.FURTHER_SPECS.Stability.TwistMuxSettings` holds. The proofs are the theorems of the
 proof library; a merged spec is the conjunction of several of them.
 -/
 

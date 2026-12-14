@@ -97,3 +97,7 @@ theorem ROSlean.CollisionMonitor.Proved.points_eq :
 theorem ROSlean.CollisionMonitor.Proved.points_length :
     ROSlean.CollisionMonitor.Spec.points_length :=
   @ROSlean.CollisionMonitor.points_length
+
+theorem ROSlean.CollisionMonitor.Proved.approach_bad_claim_stop :
+    ROSlean.CollisionMonitor.Spec.approach_bad_claim_stop :=
+  @ROSlean.CollisionMonitor.approach_bad_claim_stop

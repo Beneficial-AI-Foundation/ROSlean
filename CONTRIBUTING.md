@@ -44,6 +44,7 @@ docker/  bench/  scripts/  .github/workflows/
 | --- | --- |
 | `CODE/ROSleanCore/` | The executable models: `Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean` and `CollisionMonitorFast.lean`. Their C interfaces: `FFI.lean` (mux) and `CollisionMonitorFFI.lean`, whose functions carry `@[export roslean_…]`. `Noop.lean` is the smallest example. No Mathlib, so that building a node never needs it. |
 | `SPEC/SPECS_FOR_HUMANS/` | The primary specs: the statements a reader should care about, each a Lean `def … : Prop` with a description in plain English. Sorted into `Security`, `Privacy`, `Stability` and `Correctness`. [PROVED.md](PROVED.md) is the guided tour. |
+| `SPEC/FURTHER_SPECS/` | Proved statements that were primary specs and were moved out to keep the list for humans short. Not in `specs.csv`. Its `README.md` records where each stood. |
 | `SPEC/SECONDARY_SPECS/` | Proved statements that the proofs of other specs rest on. |
 | `SPEC/DEFS/` | Definitions the statements use and the implementation does not, such as "the scan in force after these events". |
 | `SPEC/DEPENDENCY_GRAPH.md`, `SPEC/dependencies.json` | Which spec's proof uses which other spec. Written by `scripts/SpecGraph.lean`. |
@@ -51,7 +52,7 @@ docker/  bench/  scripts/  .github/workflows/
 | `PROOF/ROSlean/Verified/` | For every spec `X.Spec.name` a theorem `X.Proved.name : X.Spec.name`. A spec whose statement no longer matches what is proved fails the build. |
 
 [`SRC/LEAN/README.md`](SRC/LEAN/README.md) has the details: module names, the
-difference between primary, secondary and promoted specs, and how to add a
+difference between primary, further, secondary and promoted specs, and how to add a
 spec. [`specs.csv`](specs.csv) at the root lists the primary specs as a
 table; `scripts/specs_csv.py` writes it from the Lean files.
 

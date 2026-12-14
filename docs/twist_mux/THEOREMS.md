@@ -17,10 +17,12 @@ search the file for the theorem name.
 
 The specs in
 [`SRC/LEAN/SPEC/SPECS_FOR_HUMANS`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS)
-restate these theorems under descriptive names, without their proofs. The six
+restate these theorems under descriptive names, without their proofs. The five
 specs of
 [`TwistMux.lean`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean),
-which [PROVED.md](../../PROVED.md) walks through, are these:
+which [PROVED.md](../../PROVED.md) walks through, and one further spec
+(`settings_are_kept_as_given_within_limits`, in
+[`SPEC/FURTHER_SPECS`](../../SRC/LEAN/SPEC/FURTHER_SPECS/Correctness/TwistMux.lean)) are these:
 
 | Spec | Theorems below |
 | --- | --- |

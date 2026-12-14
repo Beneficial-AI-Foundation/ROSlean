@@ -454,4 +454,102 @@ theorem contains_of_shim_mm (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 25) (
   contains_of_shim δ hδ0 hδ raw (fun v hv => (inRange_vertex_limit_iff _).mpr (hraw v hv)) up hup
     c hx hy hsx hsy e he q t ht0 ht1 hqx hqy hcx hcy
 
+/-! ## An estimate that is no factor, as a number -/
+
+theorem neg_of_lt_sign {c : Nat} (h : c < 0x8000000000000000) : F64.neg c = false := by
+  unfold F64.neg
+  rw [Nat.div_eq_of_lt h]
+  rfl
+
+theorem neg_of_sign_le {c : Nat} (h1 : 0x8000000000000000 ≤ c) (h2 : c < 0x10000000000000000) :
+    F64.neg c = true := by
+  unfold F64.neg
+  have : c / 0x8000000000000000 = 1 := by omega
+  rw [this]
+  rfl
+
+/-- For a pattern without sign bit, `val64` is the magnitude of `Bits.lean`,
+`magVal`, in units of 2⁻¹⁰⁷⁴. -/
+theorem val64_eq_magVal {c : Nat} (h : c < 0x8000000000000000) :
+    val64 c = (magVal 52 c : ℝ) / 2 ^ 1074 := by
+  unfold val64
+  rw [mant_shift_eq_magVal c h]
+  have hb : F64.bias = 1074 + 1 := rfl
+  rw [hb, pow_succ]
+  push_cast
+  rw [mul_comm ((2 : ℝ) ^ 1074) 2, mul_div_mul_left _ _ (two_ne_zero)]
+
+/-- **The pattern condition on an estimate, as a condition on the number.**
+`approach_bad_claim_stop` speaks of a claim whose pattern is above that of 1.0
+or is the pattern 0. (1) Every pattern that denotes a number above 1 or
+below 0, or is not finite, or denotes 0, is such a pattern. (2) For a 64-bit
+pattern the converse holds: these are all of them. The number is read with
+`sval64` (the program's `F64.neg`, `F64.mant`, `F64.shift`, `F64.bias`) and
+"finite" with the program's `F64.isFinite`. -/
+theorem one_lt_or_zero_iff :
+    (∀ c : Nat,
+      (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0) →
+        (F64.one < c ∨ c = 0)) ∧
+    (∀ c : Nat, c < 0x10000000000000000 → (F64.one < c ∨ c = 0) →
+      (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0)) := by
+  -- the unit 2¹⁰⁷⁴ under two names, so that no tactic evaluates it
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, N = 2 ^ 1074 := ⟨_, rfl⟩
+  obtain ⟨P, hP⟩ : ∃ P : ℝ, P = (2 : ℝ) ^ 1074 := ⟨_, rfl⟩
+  have hNP : (N : ℝ) = P := by rw [hN, hP, Nat.cast_pow, Nat.cast_ofNat]
+  have hpos : 0 < P := by rw [hP]; positivity
+  have hone : magVal 52 F64.one = N := by rw [hN]; exact magVal_one
+  have hval : ∀ c : Nat, c < 0x8000000000000000 → sval64 c = (magVal 52 c : ℝ) / P := by
+    intro c h
+    unfold sval64
+    rw [neg_of_lt_sign h]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [val64_eq_magVal h, hP]
+  constructor
+  · intro c hc
+    by_cases h63 : c < 0x8000000000000000
+    · rw [hval c h63] at hc
+      rcases hc with h | h | h | h
+      · left
+        rw [lt_div_iff₀ hpos, one_mul, ← hNP] at h
+        have h' : N < magVal 52 c := by exact_mod_cast h
+        rwa [← hone, magVal_lt_iff] at h'
+      · exfalso
+        have : (0 : ℝ) ≤ (magVal 52 c : ℝ) / P := div_nonneg (Nat.cast_nonneg _) hpos.le
+        linarith
+      · left
+        have h' : ¬ c % 0x8000000000000000 < 0x7FF0000000000000 := by
+          rw [← isFinite_iff]; simp [h]
+        unfold F64.one
+        omega
+      · right
+        rcases div_eq_zero_iff.mp h with h | h
+        · have h' : magVal 52 c = 0 := by exact_mod_cast h
+          exact (magVal_eq_zero_iff 52 c).mp h'
+        · exact absurd h (ne_of_gt hpos)
+    · left
+      unfold F64.one
+      omega
+  · intro c h64 hp
+    by_cases h63 : c < 0x8000000000000000
+    · rw [hval c h63]
+      rcases hp with h | rfl
+      · left
+        rw [lt_div_iff₀ hpos, one_mul, ← hNP]
+        have h' := (magVal_lt_iff 52 _ _).mpr h
+        rw [hone] at h'
+        exact_mod_cast h'
+      · right; right; right
+        rw [magVal_zero]
+        simp
+    · have hs : sval64 c = -val64 c := by
+        unfold sval64
+        rw [neg_of_sign_le (by omega) h64]
+        simp
+      rw [hs]
+      rcases (val64_nonneg c).eq_or_lt with h0 | hpos'
+      · right; right; right
+        rw [← h0]; simp
+      · right; left
+        linarith
+
 end ROSlean.CollisionMonitor.Margin

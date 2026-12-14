@@ -25,7 +25,6 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Properties
 import SPEC.SECONDARY_SPECS.CollisionMonitor.Trace
 import SPEC.SECONDARY_SPECS.Mux.Basic
 import SPEC.SECONDARY_SPECS.Mux.Properties
-import SPEC.SPECS_FOR_HUMANS.Stability.TwistMuxSettings
 import SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput
 import SPEC.SPECS_FOR_HUMANS.Correctness.TwistMux
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorDecision
@@ -33,6 +32,15 @@ import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorScanData
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorSwitchingOnAndOff
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRepeatedStops
-import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorGeometry
-import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorNumberFormats
 import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorRunningProgram
+import SPEC.FURTHER_SPECS.Stability.TwistMuxSettings
+import SPEC.FURTHER_SPECS.Stability.CollisionMonitorBadInput
+import SPEC.FURTHER_SPECS.Correctness.TwistMux
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorDecision
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorScanData
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorApproachZones
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorSwitchingOnAndOff
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRepeatedStops
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorGeometry
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorNumberFormats
+import SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRunningProgram

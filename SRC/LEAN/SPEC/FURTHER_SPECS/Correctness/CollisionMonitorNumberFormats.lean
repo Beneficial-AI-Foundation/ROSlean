@@ -43,7 +43,7 @@ Zero, infinity and 'not a number'.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A stored number is treated as zero exactly when it is +0 or
+/-- FURTHER SPEC: A stored number is treated as zero exactly when it is +0 or
 -0, that is, when its size is 0. A driving command counts as 'zero' exactly
 when the three speeds that are passed on to the motors (forwards, sideways and
 turning) are each +0 or -0. -/
@@ -62,7 +62,7 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: A slowdown or approach factor is stored as a bit pattern,
+/-- FURTHER SPEC: A slowdown or approach factor is stored as a bit pattern,
 and the specs say 'below 1' by comparing patterns. A pattern compares below
 the pattern of 1 exactly when its sign bit is clear and its size is below
 that of 1.0, that is, when it stands for a number from plus zero up to, but
@@ -78,7 +78,7 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.Convert.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 
-/-- PRIMARY SPEC: A driving command counts as made of ordinary numbers exactly
+/-- FURTHER SPEC: A driving command counts as made of ordinary numbers exactly
 when none of its six numbers is infinite or 'not a number'. (Also proved here,
 for a pattern without its sign bit: the size the program reads from it,
 F64.mant times 2 to the power F64.shift, is twice the specs' own reading,
@@ -107,7 +107,7 @@ millimetres and nanoseconds the monitor works with.
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI ROSlean.CollisionMonitor.Convert
 
-/-- PRIMARY SPEC: The number 1 is read at the right scale by every conversion
+/-- FURTHER SPEC: The number 1 is read at the right scale by every conversion
 of a stored number. Proved, by evaluating the program on five examples: (1) a
 configured corner given as the 32-bit patterns 0x3F800000 and 0xBF800000 is
 the point at 1000 mm and minus 1000 mm; (2) a position of a laser reading
