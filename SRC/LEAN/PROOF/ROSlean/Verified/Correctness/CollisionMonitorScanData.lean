@@ -4,8 +4,8 @@ import PROOF.ROSlean.CollisionMonitor.Trace
 import PROOF.ROSlean.CollisionMonitor.Properties
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorScanData` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorScanData` holds. The proofs
+are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.unusable_scan_data_for_one_command :

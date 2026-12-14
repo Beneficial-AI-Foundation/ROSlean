@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.Lifecycle
 import PROOF.ROSlean.CollisionMonitor.Properties
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorSwitchingOnAndOff` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorSwitchingOnAndOff` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.what_the_stage_requests_do :

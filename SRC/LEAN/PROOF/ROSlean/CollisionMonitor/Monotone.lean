@@ -7,7 +7,7 @@ import PROOF.ROSlean.CollisionMonitor.Properties
 * `zones_decide_stop_iff`, `zones_decide_slowdown_iff`,
   `zones_decide_approach_iff`, `zones_decide_pass_iff`,
   `zones_never_decide_stopSource`: `zonesAction` case by case (restated for
-  the primary spec);
+  the further spec `what_the_zones_decide`);
 * `zonesAction_perm`: the order of the points does not matter;
 * `more_points_keep_a_stop`, `more_points_keep_a_factor`: more points, in any
   order, never make the decision more permissive;
@@ -129,7 +129,7 @@ theorem has_shape_and_is_approach_aux (z : Zone) :
   · unfold Zone.isApproach
     cases z.action <;> simp
 
-/-- The same, restated for the primary spec. -/
+/-- The same, restated for the further spec `what_the_zones_decide`. -/
 theorem has_shape_and_is_approach (z : Zone) :
     (z.shape.isSet = true ↔ ∃ s, z.shape = .fixed s) ∧
       (z.isApproach = true ↔ ∃ c, z.action = .approach c) :=
@@ -198,7 +198,7 @@ theorem lower_estimates_lower_factor (cfg : Config) (st : State) (now : Nat)
     cases hap : cfg.approachAt k with
     | false => right; right; simp
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       unfold Config.approachAt at hap
       cases hk : cfg.zones[k]? with
       | none => simp [hk] at hap

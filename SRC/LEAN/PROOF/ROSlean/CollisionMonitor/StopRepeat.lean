@@ -45,8 +45,8 @@ theorem handled_command_state (cfg : Config) (st : State) (now : Nat) (v : Twist
       else st.shapes := by
     unfold shapesAfter
     cases sourcePoints cfg st now scanPts <;> rfl
-  have hst : (if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v && !st.prevZero then now
-      else st.stopStamp) =
+  have hst : (if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v && !st.prevZero
+      then now else st.stopStamp) =
       if (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true ∧
           st.prevZero = false then now
       else st.stopStamp := by

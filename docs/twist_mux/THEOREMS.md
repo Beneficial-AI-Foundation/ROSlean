@@ -10,7 +10,7 @@ All theorems are in `SRC/LEAN/PROOF/ROSlean/Mux/`, are checked by
 standard ones. The differences `D…` are those of
 [differences.md](differences.md).
 
-Links point to line numbers as of 2026-12-03; if a link lands a few lines off,
+Links point to line numbers as of 2026-12-14; if a link lands a few lines off,
 search the file for the theorem name.
 
 ## From the specs to these theorems
@@ -34,8 +34,8 @@ which [PROVED.md](../../PROVED.md) walks through, and one further spec
 | `settings_are_kept_as_given_within_limits` | `configOf_nil`, `configOf_addInput`, `configOf_addLock` |
 
 The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
-theorems behind every other spec, and [`specs.csv`](../../specs.csv) has all
-the descriptions as one table; see
+theorems behind every other spec, and [`specs.csv`](../../specs.csv) has the
+descriptions of the primary specs as one table; see
 [`SRC/LEAN/README.md`](../../SRC/LEAN/README.md).
 
 ## What the theorems are about

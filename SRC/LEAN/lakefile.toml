@@ -2,6 +2,12 @@ name = "ROSlean"
 version = "0.3.0"
 keywords = ["math"]
 defaultTargets = ["ROSleanSpec", "ROSlean"]
+# Mathlib is written for Lean's module system (its lakefile sets
+# `requiresModuleSystem`), and Lake warns about every file without a `module`
+# header that imports it. The files here have none, and the warning of one file
+# is printed again for every file that imports it: millions of lines per build.
+# This says that mixing the two is intended. It changes no compilation.
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`

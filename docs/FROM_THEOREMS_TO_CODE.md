@@ -12,7 +12,7 @@ only how they make contact with the program.
 ## The problem in one paragraph
 
 The main theorems speak of `step` (what the node does with one message) and
-`run` (`step` applied to a list of messages). Theses are Lean functions and that cannot be directly called from C++ nodes.
+`run` (`step` applied to a list of messages). These are Lean functions and cannot be called directly from C++ nodes.
 The C++ holds one opaque object and calls exported C functions such as
 `roslean_mux_on_input` and `roslean_cm_on_cmd`. A theorem about `step` says
 something about the robot only if a second theorem says that what those
@@ -287,7 +287,7 @@ These are the places where the chain is thinner than the strictest possible vers
   The theorems say which timeout values are refused, and that an accepted
   value becomes its number of nanoseconds up to one part in 2⁵³ and the cut
   to a whole number (three such roundings on the default path through
-  `nsViaSeconds`): primary spec `accepted_time_limit_is_used_as_given`. That
+  `nsViaSeconds`): further spec `accepted_time_limit_is_used_as_given`. That
   the result is, to the nanosecond, the number upstream computes (`nearest`
   as the IEEE-754 rounding) is tested and has no theorem.
 - **Link 4 is trusted.** Lean's compiler turns the definitions into C, and a

@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.Approach
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.obstacle_inside_approach_zone_means_stop :

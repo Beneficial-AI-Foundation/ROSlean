@@ -160,7 +160,7 @@ theorem cm_phase_after_requests (b : Builder) (rs : List Request) (hok : cmOk (c
 theorem apply_phase (m : Monitor) (e : Event) : (m.apply e).st.phase = nextPhase m.st.phase e := by
   cases hok : m.ok
   · unfold Monitor.apply
-    rw [if_neg (by simp [hok])]
+    rw [ite_eq_right (by simp [hok])]
     cases e <;> first | rfl | exact step_phase _ _ _
   · rw [(apply_of_ok m e hok).1, step_phase]
 
@@ -451,7 +451,6 @@ theorem cm_out_codes (m : Monitor) :
   rcases m.out with _ | ⟨_ | a, _ | r⟩ <;> try cases a
   all_goals (try cases r)
   all_goals simp [kindOf, reportOf, Output.report]
-  all_goals decide
 
 /-- **The stage codes, spelled out**: after any requests the stage query
 returns 0, 1, 2 or 3 exactly when the description is unconfigured, inactive,
@@ -475,7 +474,7 @@ theorem sourcePoints_none_of_timeout (cfg : Config) (st : State) (now : Nat)
     (he : cfg.sourceEnabled = true) (ht : cfg.sourceTimeout ≠ 0) :
     sourcePoints cfg st now none = none := by
   unfold sourcePoints
-  simp only [he, Bool.not_true, Bool.false_eq_true, if_false, ht]
+  simp only [he, Bool.not_true, Bool.false_eq_true, ite_false, ht]
   cases st.scan with
   | none => rfl
   | some s => simp

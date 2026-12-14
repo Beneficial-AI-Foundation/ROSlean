@@ -7,8 +7,8 @@ import PROOF.ROSlean.CollisionMonitor.Basic
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
 
 /-!
-Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorDecision` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each primary spec of `SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorDecision` holds. The proofs
+are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.answer_rule :

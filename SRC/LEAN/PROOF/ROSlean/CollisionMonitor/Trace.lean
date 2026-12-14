@@ -871,7 +871,8 @@ theorem prevZero_zeroPublishedLast (cfg : Config) (es : List Event) (n : Nat)
             split at h
             · simp at h
             · exact h
-          · rw [(step_zero_record cfg _ e (fun now v s z c he' => hc ⟨now, v, s, z, c, he'⟩) hd).1] at h
+          · rw [(step_zero_record cfg _ e
+              (fun now v s z c he' => hc ⟨now, v, s, z, c, he'⟩) hd).1] at h
             exact h
         refine (ih hprev).succ ?_
         intro o' ho'

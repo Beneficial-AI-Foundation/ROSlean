@@ -116,7 +116,7 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
    imports in `PROOF/ROSlean/Verified.lean` if a file appears or disappears.
 3. From `SRC/LEAN`: `lake build`, then
    `lake env lean --run ../../scripts/SpecGraph.lean`. At the repository root:
-   `python3 scripts/specs_csv.py`.
+   `python3 scripts/specs_csv.py` and `python3 scripts/challenge.py`.
 4. Update the counts in `SRC/LEAN/README.md` and `SPEC/DEPENDENCY_GRAPH.md`,
    and the table above.
 

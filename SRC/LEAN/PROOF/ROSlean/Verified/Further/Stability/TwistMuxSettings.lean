@@ -2,8 +2,8 @@ import SPEC.FURTHER_SPECS.Stability.TwistMuxSettings
 import PROOF.ROSlean.Mux.FFI
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Stability.TwistMuxSettings` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Stability.TwistMuxSettings` holds. The proofs are the
+theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.Mux.Proved.out_of_range_settings_behavior :

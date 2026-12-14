@@ -11,7 +11,9 @@ Three layers. Each may depend only on the ones above it.
 This folder is the Lake project (`lakefile.toml`, `lake-manifest.json`,
 `lean-toolchain`). `SPEC` and `PROOF` are two of its libraries, `ROSleanSpec`
 and `ROSlean`; `CODE` is a package of its own that it requires by path.
-`lake build` here builds everything and so checks every proof.
+`lake build` here builds everything and so checks every proof. The one
+exception is the VeriApps Challenge (`SPEC/Challenge.lean`, `SPEC/Challenge/`,
+below), which is not a module of this project.
 
 There is no `srcDir`: module `A.B` is the file `A/B.lean` in this folder, so
 the modules of `SPEC` and `PROOF` start with their folder (`SPEC.DEFS.Mux.Trace`,
@@ -47,11 +49,14 @@ is left over from before the project moved here and can be deleted.
 | [`SPEC_NOTES.md`](SPEC/SPEC_NOTES.md) | Notes on the primary specs for readers who want to dig deeper: how each reaches the running program, which other spec pins down each word, related further and secondary specs, and what is not covered. Written by hand; nothing checks it. |
 | `DEPENDENCY_GRAPH.md`, `.dot` | Which spec's proof uses which other spec. A spec in `SPECS_FOR_HUMANS` is primary, whether or not another spec uses it (one that is used is *promoted*, below). |
 | `ROSleanSpec.lean` | Imports all of the above. The order of its `SPECS_FOR_HUMANS` imports is the reading order. |
+| `Challenge.lean`, `Challenge/<category>/<topic>.lean` | The **VeriApps Challenge**: each primary spec once more, as `theorem X.Proved.name : X.Spec.name := sorry` under its description. These are the claims VeriLib checks against the proofs in `PROOF` when it certifies the project; the `sorry` stands for the proof it looks up. Written by `python3 scripts/challenge.py`, not by hand. Not a module of this project (the globs in `lakefile.toml` leave it out), so `lake build` does not build it and nothing imports it. |
 
 [`specs.csv`](../../specs.csv) at the repository root lists the primary specs
 as a table. It is written from the Lean files by `python3 scripts/specs_csv.py`;
 change a description in the Lean file and run the script, not the other way
-round.
+round. The Challenge is written from the same comments by
+`python3 scripts/challenge.py`, so run both (each has `--check`, which fails if
+its output is out of date; CI runs both checks).
 
 A primary spec often merges several closely related theorems into one
 statement (a conjunction), so that the list stays readable: 20 primary specs
@@ -83,5 +88,5 @@ longer matches what is proved fails the build.
    `def name : Prop := …` in a namespace ending in `.Spec`, with a
    `/-- PRIMARY SPEC: … -/` comment.
 2. Prove it in the matching file under `PROOF/ROSlean/Verified/<category>/`.
-3. Run `lake build` in this folder and `python3 scripts/specs_csv.py` at the
-   repository root.
+3. Run `lake build` in this folder, then `python3 scripts/specs_csv.py` and
+   `python3 scripts/challenge.py` at the repository root.

@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.builderAddPolygon_zones :

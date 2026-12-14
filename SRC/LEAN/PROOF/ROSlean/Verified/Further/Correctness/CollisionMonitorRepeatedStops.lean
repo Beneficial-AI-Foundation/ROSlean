@@ -6,8 +6,8 @@ import PROOF.ROSlean.CollisionMonitor.NoClock
 import PROOF.ROSlean.CollisionMonitor.Requests
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRepeatedStops` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorRepeatedStops` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :

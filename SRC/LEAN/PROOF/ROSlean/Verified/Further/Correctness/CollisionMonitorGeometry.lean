@@ -5,8 +5,8 @@ import PROOF.ROSlean.CollisionMonitor.Geometry
 import PROOF.ROSlean.CollisionMonitor.Rounding
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorGeometry` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorGeometry` holds. The proofs are
+the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.circle_never_misses_an_obstacle :

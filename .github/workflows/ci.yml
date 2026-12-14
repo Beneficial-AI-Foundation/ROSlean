@@ -40,6 +40,9 @@ jobs:
       # (SRC/LEAN/README.md).
       - name: specs.csv matches the specs
         run: python3 scripts/specs_csv.py --check
+      # The VeriApps Challenge (SRC/LEAN/SPEC/Challenge.lean) states the same specs as claims.
+      - name: The Challenge matches the specs
+        run: python3 scripts/challenge.py --check
       - name: Spec graph (SPEC/dependencies.json) is up to date
         working-directory: SRC/LEAN
         run: |

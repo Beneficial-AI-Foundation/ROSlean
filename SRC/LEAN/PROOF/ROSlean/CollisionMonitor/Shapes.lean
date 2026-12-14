@@ -112,11 +112,12 @@ theorem shapeless_zone_output (cfg : Config) (st : State) (e : Event) (k : Nat) 
         · cases hr
         · have hjk : j = k := by injection hr
           rw [hjk] at hev
-          exact evaluate_approach_of_no_shape cfg st now scanPts zoneVerts claims k z0 h0 ht hn r hev
+          exact evaluate_approach_of_no_shape cfg st now scanPts zoneVerts claims k z0 h0 ht hn r
+            hev
 
 /-- The decision the zones and the scan call for never names an approach
 zone that has no shape (`evaluate_approach_of_no_shape`, restated so that one
-primary spec wraps it). -/
+further spec wraps it). -/
 theorem approach_decision_without_shape (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords)))
     (claims : List Nat) (k : Nat) (z0 : Zone) (h0 : cfg.zones[k]? = some z0)
@@ -125,7 +126,7 @@ theorem approach_decision_without_shape (cfg : Config) (st : State) (now : Nat)
   evaluate_approach_of_no_shape cfg st now scanPts zoneVerts claims k z0 h0 ht hn r
 
 /-- **A zone without a shape is named nowhere**, for any event in any
-situation (`shapeless_zone_output`, restated so that one primary spec wraps
+situation (`shapeless_zone_output`, restated so that one further spec wraps
 it). -/
 theorem named_nowhere_without_shape (cfg : Config) (st : State) (e : Event) (k : Nat)
     (z0 : Zone) (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic)
@@ -325,7 +326,8 @@ theorem cmOnShape_of_refused (m : Monitor) (zone : UInt32) (foreign hasVerts : U
     unfold cmOnShape Monitor.apply
     simp [hok, shapeEvent]
   | true =>
-    have hn : acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) = none := by
+    have hn : acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) =
+        none := by
       by_contra hc
       obtain ⟨sh, hsh⟩ := Option.ne_none_iff_exists'.mp hc
       have := (cmShapeAccepted_iff m zone foreign hasVerts verts).mpr ⟨hok, sh, hsh⟩

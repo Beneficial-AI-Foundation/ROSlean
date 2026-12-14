@@ -285,7 +285,7 @@ theorem step_cmd (cfg : Config) (st : State) (now : Nat) (v : Twist)
           (if (evaluate cfg st now scanPts zoneVerts claims).report v = st.prevReport then none
             else some ((evaluate cfg st now scanPts zoneVerts claims).report v))) := by
   simp only [step]
-  rw [if_neg (by simp [hp]), if_neg (by simp [hf])]
+  rw [ite_eq_right (by simp [hp]), ite_eq_right (by simp [hf])]
 
 /-- A command never changes the phase or the stored scan. -/
 theorem step_cmd_scan (cfg : Config) (st : State) (now : Nat) (v : Twist)

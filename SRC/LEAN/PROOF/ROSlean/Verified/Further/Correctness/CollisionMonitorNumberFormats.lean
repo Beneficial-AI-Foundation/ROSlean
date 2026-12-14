@@ -4,9 +4,11 @@ import PROOF.ROSlean.CollisionMonitor.Convert
 import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorNumberFormats` holds. The proofs are the theorems of the
-proof library; a merged spec is the conjunction of several of them.
+Each further spec of `SPEC.FURTHER_SPECS.Correctness.CollisionMonitorNumberFormats` holds. The
+proofs are the theorems of the proof library; a merged spec is the conjunction of several of them.
 -/
+
+set_option linter.style.longLine false -- one theorem name below is longer than a line
 
 theorem ROSlean.CollisionMonitor.Proved.zero_means_plus_or_minus_zero :
     ROSlean.CollisionMonitor.Spec.zero_means_plus_or_minus_zero :=
