@@ -304,7 +304,9 @@ restates, one per part.
   the same definitions as `what_the_zones_decide`, which gives the zones'
   decision for a list of points without the conditions on the monitor.
 * Part (5), the stop for unusable scan data, does not ask for a list of
-  obstacle points: it is the case in which there is none.
+  obstacle points: it is the case in which there is none, written with
+  `SourceInvalid` (same file; in words in
+  `unusable_scan_data_for_one_command`).
 * The exception (a zero-speed answer held back after the stop-repeat time)
   concerns the speed decision only. A status message may still be sent:
   `answer_for_one_command` (3). How the record of zeros is kept:
