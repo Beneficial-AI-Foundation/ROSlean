@@ -61,16 +61,12 @@ the comparison in (1) and (2), which reads the numbers through outputOfCodes
 acts on; (6) what the monitor holds after the requests: its settings are the
 recorded ones, what it remembers is exactly what the description remembers
 after the same sequence, and there is one slot for a stored shape per zone.
-Which settings are accepted and what 'the recorded ones' are:
-settings_are_recorded_as_given.
-'The description for the same sequence' is
-describedState in SPEC/DEFS/CollisionMonitor/Fast.lean: from start-up, one
-step of the description (step) for each thing a call hands over, and its
-clockless step (stepNoClock) for each command without a clock reading. What
-a call hands over is read from its bytes by the program;
-request_data_is_read_as_written says what is proved about that.
-clockless_commands_do_not_escape_the_other_guarantees relates sequences with
-clockless commands to sequences without. -/
+
+NOTES: This spec is the bridge between the running program and the
+mathematical description. The other specs speak of the description (`step`,
+and `stepNoClock` for a command without a clock reading); with accepted
+settings, this one says the running program reports what the description
+says. -/
 def running_program_answers_as_described : Prop :=
   (∀ (b : Builder)
       (rs : List Request)

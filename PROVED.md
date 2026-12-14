@@ -10,7 +10,7 @@ specifications. One more, from
 [`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean),
 ties the collision monitor's rule to the compiled program. Each is a Lean statement with a description in plain English
 above it, and each has a proof that Lean checks on every build.
-(`SRC/LEAN/SPEC/SPECS_FOR_HUMANS` holds 25 specs in all, the ones listed in [`specs.csv`](specs.csv). A further 37 are proved too, in [`SRC/LEAN/SPEC/FURTHER_SPECS`](SRC/LEAN/SPEC/FURTHER_SPECS); they are more technical, or follow closely from the ones here.)
+(`SRC/LEAN/SPEC/SPECS_FOR_HUMANS` holds 20 specs in all, the ones listed in [`specs.csv`](specs.csv). A further 44 are proved too, in [`SRC/LEAN/SPEC/FURTHER_SPECS`](SRC/LEAN/SPEC/FURTHER_SPECS); they are more technical, or follow closely from the ones here.)
 
 ## How to read a spec
 
@@ -65,24 +65,21 @@ The monitor sits between the planner and the base. For each velocity command
 it looks at the latest laser scan and lets the command through, slows it, or
 answers with a stop. What it does depends on zones drawn around the robot: a
 zone is triggered when enough of the scan's obstacle points lie inside it.
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has nine specs.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has six specs.
 
 | Spec | What it says |
 | --- | --- |
 | `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
 | `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
-| `what_a_zone_demands` | A stop zone demands no factor. A slowdown zone demands its configured factor if it is triggered, nothing if not. An approach zone that is switched on and has a shape demands 0 if it is triggered, otherwise its estimate if that is at most 1, and 0 if not; switched off or without a shape it demands nothing. |
-| `zones_tested_are_the_configured_zones` | The zones a command is tested against are the configured ones, in order, each with its configured switch. An approach zone carries the estimate handed over with the command (0 if none). A zone with a configured shape keeps it; a zone fed by a topic has its stored polygon (refreshed for this command if the zone is switched on) or no shape if none is stored, and its set number counts as 0 if the stored shape is marked unusable. |
-| `answer_for_one_command` | Exactly when a speed decision is sent, when nothing is sent, when a status report is sent, when a command is acknowledged, what the decision is, and what the command leaves in memory. |
 | `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. With the monitor switched on and a command of ordinary numbers, any stop that is called for is sent, except under the stop-repeat exception. |
 | `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
-| `slowdown_is_strong_enough_for_one_command` | If a zone demands a factor below 1, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
+| `slowdown_is_strong_enough_for_one_command` | If a slowdown zone with a factor below 1 is triggered, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
 | `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged (as in `answer_rule`). |
 
-The three after the rule say what the rule speaks of: when a zone is
-triggered, what a zone demands, and which zones a command is tested against. (Which points it is tested
-against is `points_tested_are_the_scans_valid_readings`, in the scan data
-file.) The rest are in the section "One command at a time, in any situation":
+The one after the rule says when a zone is triggered. (What a zone demands,
+which zones a command is tested against and which points are further specs:
+`what_a_zone_demands`, `zones_tested_are_the_configured_zones`,
+`points_tested_are_the_scans_valid_readings`.) The rest are in the section "One command at a time, in any situation":
 they speak of a single command and hold whatever the monitor remembers at that
 moment.
 

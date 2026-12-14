@@ -15,6 +15,10 @@ theorem ROSlean.CollisionMonitor.Proved.movement_is_never_held_back :
   ⟨@ROSlean.CollisionMonitor.velocity_of_not_yieldsZero,
    @ROSlean.CollisionMonitor.run_withheld_after_published⟩
 
+theorem ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop_in_the_running_program :
+    ROSlean.CollisionMonitor.FFI.Spec.no_clock_means_stop_in_the_running_program :=
+  @ROSlean.CollisionMonitor.FFI.cm_noClock_kind_after_requests
+
 theorem ROSlean.CollisionMonitor.FFI.Proved.after_the_clock_returns :
     ROSlean.CollisionMonitor.FFI.Spec.after_the_clock_returns :=
   ⟨@ROSlean.CollisionMonitor.FFI.noClock_handled,

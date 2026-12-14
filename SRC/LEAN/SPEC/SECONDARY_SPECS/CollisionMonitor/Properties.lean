@@ -373,4 +373,27 @@ def points_length : Prop :=
   ∀ (s : Scan) (c : List Coords) (h : s.fits c = true),
     (s.points c).length = (s.beams.filter s.validBeam).length
 
+/-- SECONDARY SPEC. **Fail-safe.** If the source is valid and an enabled
+approach zone that has a shape carries a claim whose pattern is above that of
+1.0 or is the pattern 0, the velocity demanded is zero. Which numbers those
+patterns denote: `Margin.one_lt_or_zero_iff`. -/
+def approach_bad_claim_stop : Prop :=
+  ∀ (cfg : Config)
+      (st : State)
+      (now : Nat)
+      (v : Twist)
+      (scanPts : Option (List Coords))
+      (zoneVerts : List (Option (List Coords)))
+      (claims : List Nat)
+      (pts : List Point)
+      (z : Zone)
+      (c : Nat)
+      (hpts : sourcePoints cfg st now scanPts = some pts)
+      (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones)
+      (ha : z.action = .approach c)
+      (he : z.enabled = true)
+      (hs : z.shape.isSet = true)
+      (hc : F64.one < c ∨ c = 0),
+    (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true
+
 end ROSlean.CollisionMonitor.Spec

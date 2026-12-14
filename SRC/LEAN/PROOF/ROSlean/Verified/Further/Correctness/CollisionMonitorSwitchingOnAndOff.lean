@@ -42,3 +42,8 @@ theorem ROSlean.CollisionMonitor.Proved.unusable_shape_means_stop :
   ⟨@ROSlean.CollisionMonitor.run_stop_after_unusable',
    @ROSlean.CollisionMonitor.acceptShape_unusable_iff_mm,
    @ROSlean.CollisionMonitor.triggered_unusable_of_triggered⟩
+
+theorem ROSlean.CollisionMonitor.Proved.zone_without_shape_never_acts :
+    ROSlean.CollisionMonitor.Spec.zone_without_shape_never_acts :=
+  ⟨@ROSlean.CollisionMonitor.run_shapeless_zone,
+   @ROSlean.CollisionMonitor.run_shapeless_state⟩

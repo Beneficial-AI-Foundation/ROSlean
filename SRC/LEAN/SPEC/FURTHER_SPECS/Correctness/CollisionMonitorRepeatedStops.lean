@@ -61,6 +61,31 @@ end ROSlean.CollisionMonitor.Spec
 namespace ROSlean.CollisionMonitor.FFI.Spec
 open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 
+/-- FURTHER SPEC: What the running program reports for a command that
+arrives when the clock cannot be read. Proved: with accepted settings, after
+any sequence of requests, the running program reports 'send zero' exactly
+when the monitor is switched on and the command consists of ordinary numbers,
+and 'send nothing' exactly when not, so never 'let through' and never 'slow
+down'. 'Switched on' is read off the description for the same requests
+(describedState, running_program_answers_as_described). With refused
+settings the condition on the numbers falls away: refused_settings_mean_stop.
+The same two conditions for the description: no_clock_means_stop, of which
+this was part (3). Read from the code, not proved: 'ordinary numbers' is the
+program's Twist.finite
+(ordinary_number_means_neither_infinite_nor_not_a_number says what is proved
+about it). -/
+def no_clock_means_stop_in_the_running_program : Prop :=
+  ∀ (b : Builder)
+      (rs : List Request)
+      (lx ly lz ax ay az : UInt64)
+      (hok : cmOk (cmNew b) = true),
+    (cmOutKind (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) = 4 ↔
+      (describedState b.cfg rs).phase = .active ∧
+        Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ = true) ∧
+    (cmOutKind (cmOnCmdNoClock (rs.foldl Request.exec (cmNew b)) lx ly lz ax ay az) = 0 ↔
+      ¬ ((describedState b.cfg rs).phase = .active ∧
+        Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ = true))
+
 /-- FURTHER SPEC: What a command without a clock reading changes. Proved:
 (1) if it is handled (monitor switched on, command made of ordinary numbers),
 the monitor forgets that it was repeating a stop and remembers 'unusable scan

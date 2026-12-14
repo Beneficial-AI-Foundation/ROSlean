@@ -41,9 +41,10 @@ is left over from before the project moved here and can be deleted.
 | Path | Contents |
 | --- | --- |
 | `SPECS_FOR_HUMANS/<category>/<topic>.lean` | The **primary specs**: the statements a reader should care about. Each is preceded by `/-- PRIMARY SPEC: …`, a description meant for someone who does not program. The categories are `Security`, `Privacy` (both empty; their `README.md` says why), `Stability` (broken input never causes misbehaviour) and `Correctness`. |
-| `FURTHER_SPECS/<category>/<topic>.lean` | The **further specs**: proved statements that were primary specs until 2026-12-11 and were moved out so that the list for humans holds only the most important ones. Each is preceded by `/-- FURTHER SPEC: …`. They are not in `specs.csv`. [`FURTHER_SPECS/README.md`](SPEC/FURTHER_SPECS/README.md) records where each one stood. |
+| `FURTHER_SPECS/<category>/<topic>.lean` | The **further specs**: proved statements that were primary specs and were moved out (37 on 2026-12-11, four more on 2026-12-13, one on 2026-12-14), and two that were parts of primary specs so that the list for humans holds only the most important ones. Each is preceded by `/-- FURTHER SPEC: …`. They are not in `specs.csv`. [`FURTHER_SPECS/README.md`](SPEC/FURTHER_SPECS/README.md) records where each one stood. |
 | `SECONDARY_SPECS/` | The **secondary specs**: proved statements that the proof of some other spec relies on, like lemmas behind a theorem. Nothing here needs to be read to know what the software guarantees. |
 | `DEFS/` | Definitions that the statements use and that are not part of the implementation (for example "the scan in force after these events"). |
+| [`SPEC_NOTES.md`](SPEC/SPEC_NOTES.md) | Notes on the primary specs for readers who want to dig deeper: how each reaches the running program, which other spec pins down each word, related further and secondary specs, and what is not covered. Written by hand; nothing checks it. |
 | `DEPENDENCY_GRAPH.md`, `.dot` | Which spec's proof uses which other spec. A spec in `SPECS_FOR_HUMANS` is primary, whether or not another spec uses it (one that is used is *promoted*, below). |
 | `ROSleanSpec.lean` | Imports all of the above. The order of its `SPECS_FOR_HUMANS` imports is the reading order. |
 
@@ -53,13 +54,12 @@ change a description in the Lean file and run the script, not the other way
 round.
 
 A primary spec often merges several closely related theorems into one
-statement (a conjunction), so that the list stays readable: 25 primary specs
-cover 67 theorems, and the 37 further specs another 137.
+statement (a conjunction), so that the list stays readable: 20 primary specs
+cover 45 theorems, and the 44 further specs another 159.
 
-Six of the primary specs are *promoted*: the proofs of other specs use
-them, so by the dependency graph alone they would be secondary. Four speak of
-a single message in an arbitrary situation (`answer_for_one_command`,
-`stop_for_one_command`, `slowdown_is_strong_enough_for_one_command`,
+Four of the primary specs are *promoted*: the proofs of other specs use
+them, so by the dependency graph alone they would be secondary. Two speak of
+a single message in an arbitrary situation (`stop_for_one_command`,
 `non_numeric_command_is_dropped`); they are
 kept with the primary specs because they are the simplest statements of what
 happens to one message.

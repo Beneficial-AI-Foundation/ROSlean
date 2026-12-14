@@ -110,4 +110,18 @@ def contains_of_close : Prop :=
       (hpy : |q.2 - p'.y| ≤ dp),
     (Shape.polygon (vs.map rnd)).contains p' = true
 
+/-- SECONDARY SPEC. **The pattern condition on an estimate, as a condition on
+the number.** `approach_bad_claim_stop` speaks of a claim whose pattern is
+above that of 1.0 or is the pattern 0. (1) Every pattern that denotes a
+number above 1 or below 0, or is not finite, or denotes 0, is such a pattern.
+(2) For a 64-bit pattern the converse holds: these are all of them. The
+number is read with `sval64` (the program's `F64.neg`, `F64.mant`,
+`F64.shift`, `F64.bias`) and "finite" with the program's `F64.isFinite`. -/
+def one_lt_or_zero_iff : Prop :=
+  (∀ c : Nat,
+    (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0) →
+      (F64.one < c ∨ c = 0)) ∧
+  (∀ c : Nat, c < 0x10000000000000000 → (F64.one < c ∨ c = 0) →
+    (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0))
+
 end ROSlean.CollisionMonitor.Margin.Spec

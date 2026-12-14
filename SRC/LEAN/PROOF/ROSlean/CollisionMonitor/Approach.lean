@@ -1,4 +1,5 @@
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
+import PROOF.ROSlean.CollisionMonitor.Margin
 import SPEC.DEFS.CollisionMonitor.Approach
 
 /-!
@@ -197,5 +198,23 @@ theorem zonesAction_ratio_claims_mono (cfg : Config) (cs cs' : List Nat) (pts : 
       subst hz
       obtain ⟨r', hd', hle⟩ := demand_withClaim_mono z0 _ (cs'.getD k 0) pts (h k) r hdz
       exact ⟨_, r', by rw [withClaims_getElem?, h0]; rfl, hd', hle⟩
+
+/-! ## A claim that is no factor, as a number -/
+
+/-- **Fail-safe, in numbers.** `approach_bad_claim_stop` with its condition on
+the claim's pattern replaced by a condition on the number the pattern denotes
+(`Margin.one_lt_or_zero_iff`): if the source is valid and an enabled approach
+zone that has a shape carries a claim that is above 1, below 0, not finite
+(an infinity or NaN) or zero, the velocity demanded is zero. -/
+theorem approach_nonsense_claim_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+    (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (ha : z.action = .approach c)
+    (he : z.enabled = true) (hs : z.shape.isSet = true)
+    (hc : 1 < Margin.sval64 c ∨ Margin.sval64 c < 0 ∨ F64.isFinite c = false ∨
+      Margin.sval64 c = 0) :
+    (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true :=
+  approach_bad_claim_stop cfg st now v scanPts zoneVerts claims pts z c hpts hz ha he hs
+    (Margin.one_lt_or_zero_iff.1 c hc)
 
 end ROSlean.CollisionMonitor

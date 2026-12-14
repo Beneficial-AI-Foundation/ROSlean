@@ -9,29 +9,27 @@ The two nodes decide what their descriptions say.
   runs on the robot decides as the description does.
 - **Collision monitor.**
   - `CollisionMonitorDecision`: when a command is let through, slowed down or stopped; when a
-    zone is triggered, what a zone demands and which zones a command is tested against; and what follows for one command in any situation: a stop, a slowdown that is strong enough
+    zone is triggered; and what follows for one command in any situation: a stop, a slowdown that is strong enough
     and never faster.
-  - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data, and which
-    obstacle points the zones are tested against.
+  - `CollisionMonitorScanData`: what happens with old, missing or unusable scan data.
   - `CollisionMonitorApproachZones`: an obstacle inside an approach zone, or an estimate that
     is no factor, means zero speed.
-  - `CollisionMonitorSwitchingOnAndOff`: switched off means silent; a zone whose shape arrives
-    while running does nothing before its first shape.
+  - `CollisionMonitorSwitchingOnAndOff`: switched off means silent.
   - `CollisionMonitorRepeatedStops`: how long a stop is repeated, and commands without a clock.
   - `CollisionMonitorRunningProgram`: the compiled program fed raw data does what the description
     says after any sequence of requests.
 - **Proved too, as further specs** ([`SPEC/FURTHER_SPECS/Correctness`](../../FURTHER_SPECS/Correctness),
-  with a file of the same name for each topic above): among others the geometry
+  with a file of the same name for each topic above): among others what a zone demands and which zones and obstacle points a command is tested against, that a zone whose shape arrives while running does nothing before its first shape, the geometry
   (`CollisionMonitorGeometry`: rounding to millimetres does not lose an obstacle inside a circle
   or on a polygon's edge, what the inside test is, and how far rounding moves things), the number
   formats (`CollisionMonitorNumberFormats`), that settings arrive intact, that bytes laid out the
   agreed way are read as written, and that more obstacle points never make the decision more
   permissive.
 
-Five specs here are promoted (a sixth is in Stability): the proofs of other specs use them, so
-by the dependency graph alone they would be secondary. Three are `answer_for_one_command`,
-`stop_for_one_command` and `slowdown_is_strong_enough_for_one_command`, kept with the primary
-specs because they are the
+Three specs here are promoted (a fourth is in Stability): the proofs of other specs use them, so
+by the dependency graph alone they would be secondary. One is
+`stop_for_one_command`, kept with the primary
+specs because it is one of the
 simplest statements of what happens to one message. Two are the twist mux's `forwarding_rule`
 and `running_program_follows_the_rule`, which the proofs of
 `emergency_lock_blocks_everything` and of the further spec `out_of_range_settings_behavior` use

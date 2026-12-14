@@ -48,14 +48,11 @@ open ROSleanCore.CollisionMonitor
 if an approach zone is triggered by them (it is switched on, has a shape, and
 at least its set number of the points lie inside it), zero speed is called
 for, whatever estimate was handed over, and whatever the command's own
-speeds. The inside test is the monitor's own and does not rely on the
+speeds.
+NOTES: The inside test is the monitor's own and does not rely on the
 estimate. The zone is one of the zones as they are for this command:
 zones_tested_are_the_configured_zones. Triggered:
-zone_is_triggered_exactly_when. 'Approach zone' as the Lean writes it
-(Zone.isApproach): what_the_zones_decide (6). When the scan gives a list of
-points and which: points_tested_are_the_scans_valid_readings. When zero speed is called
-for, in terms of the decision: answer_for_one_command (6); the decision here
-is in fact a stop, or a slowdown or approach limit by a factor of zero. -/
+zone_is_triggered_exactly_when. -/
 def obstacle_inside_approach_zone_means_stop : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -80,17 +77,12 @@ open ROSleanCore.CollisionMonitor
 /-- PRIMARY SPEC: Provided the scan gives a list of obstacle points to test:
 if the estimate for a switched-on approach zone that has a shape is not a
 factor between 0 and 1 (it is above 1, negative, infinite or 'not a number'),
-or is zero, zero speed is called for. In the Lean the condition is on the
-stored number: its bit pattern is above that of 1, that is, the number is
-neither 1 nor at least 0 and below 1 (below_one_means_from_zero_up_to_one
-says this of 'below'), which leaves the numbers above 1, the negative ones
-including minus zero, the infinities and 'not a number'; or it is the pattern
-of zero. An estimate that the command does not hand over for the zone
-counts as zero: zones_tested_are_the_configured_zones, which also says that
-the zone here is one of the zones as they are for this command. When the scan
-gives a list of points: points_tested_are_the_scans_valid_readings. When zero
-speed is called for: answer_for_one_command (6). 'Has a shape' as the Lean
-writes it (ZoneShape.isSet): what_the_zones_decide (6). -/
+or is zero, zero speed is called for.
+
+NOTES: An estimate that the command does not hand over for the zone counts as
+zero (zones_tested_are_the_configured_zones). Read from the code, not proved:
+the number an estimate stands for is taken with the program's own functions
+(sval64, F64.isFinite). -/
 def nonsense_estimate_means_stop : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -107,7 +99,8 @@ def nonsense_estimate_means_stop : Prop :=
       (ha : z.action = .approach c)
       (he : z.enabled = true)
       (hs : z.shape.isSet = true)
-      (hc : F64.one < c ∨ c = 0),
+      (hc : 1 < Margin.sval64 c ∨ Margin.sval64 c < 0 ∨ F64.isFinite c = false ∨
+        Margin.sval64 c = 0),
     (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true
 
 end ROSlean.CollisionMonitor.Spec

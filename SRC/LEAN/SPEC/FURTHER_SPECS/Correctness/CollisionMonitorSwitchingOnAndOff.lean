@@ -150,6 +150,9 @@ end ROSlean.CollisionMonitor.Spec
 
 /-!
 ## Zones whose shape arrives while running
+
+A zone can take its shape from messages, for example to follow the robot's
+changing outline.
 -/
 
 namespace ROSlean.CollisionMonitor.Spec
@@ -337,5 +340,46 @@ def unusable_shape_means_stop : Prop :=
       (hu : t.unusable = true)
       (ht : (z0.withShape o).triggered pts = true),
     (z0.withShape (some t)).triggered pts = true)
+
+end ROSlean.CollisionMonitor.Spec
+
+namespace ROSlean.CollisionMonitor.Spec
+open ROSleanCore.CollisionMonitor
+
+/-- FURTHER SPEC:
+From start-up, take any events after which the monitor is not set up
+(for example none at all, or a run whose last stage request that took effect
+is a clean-up), followed by any events among which no shape message for the zone is
+accepted. Then (1) for the next event the zone is named in no stop, no
+slowdown, no approach limit and no status report; (2) no shape is stored for
+the zone at that point.
+NOTES: This behavior is kept from the original ROS 2 package: a zone that takes
+its shape from messages does nothing until the first such message is accepted
+(after start-up or a reset); messages that are not accepted do not count. So
+a stop zone that has not yet received a shape does not stop the robot. -/
+def zone_without_shape_never_acts : Prop :=
+  (∀ (cfg : Config)
+      (pre mid : List Event)
+      (e : Event)
+      (k : Nat)
+      (z0 : Zone)
+      (h0 : cfg.zones[k]? = some z0)
+      (ht : z0.shape = .topic)
+      (hpre : phaseAfter .unconfigured pre = .unconfigured)
+      (hmid : ∀ (j : Nat) verts foreign, mid[j]? = some (.shape k verts foreign) →
+        acceptShape cfg (run cfg (State.init cfg) (pre ++ mid.take j)).1 k verts foreign = none),
+    let o := (step cfg (run cfg (State.init cfg) (pre ++ mid)).1 e).2
+    o.velocity ≠ some (.stopZone k) ∧ (∀ r, o.velocity ≠ some (.slowdown k r)) ∧
+      (∀ r, o.velocity ≠ some (.approach k r)) ∧
+      o.report ≠ some (.stop k) ∧ o.report ≠ some (.slowdown k) ∧
+      o.report ≠ some (.approach k)) ∧
+  (∀ (cfg : Config)
+      (pre mid : List Event)
+      (k : Nat)
+      (hpre : phaseAfter .unconfigured pre = .unconfigured)
+      (hmid : ∀ (j : Nat) verts foreign, mid[j]? = some (.shape k verts foreign) →
+        acceptShape cfg (run cfg (State.init cfg) (pre ++ mid.take j)).1 k verts foreign = none),
+    (run cfg (State.init cfg) (pre ++ mid)).1.shapes.getD k none = none)
+
 
 end ROSlean.CollisionMonitor.Spec

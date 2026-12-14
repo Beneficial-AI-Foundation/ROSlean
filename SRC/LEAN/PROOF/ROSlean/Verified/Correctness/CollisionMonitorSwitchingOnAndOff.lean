@@ -18,8 +18,3 @@ theorem ROSlean.CollisionMonitor.Proved.silent_unless_switched_on :
    @ROSlean.CollisionMonitor.run_silent_of_no_activate,
    @ROSlean.CollisionMonitor.step_of_finalized,
    @ROSlean.CollisionMonitor.sent_only_when_switched_on⟩
-
-theorem ROSlean.CollisionMonitor.Proved.zone_without_shape_never_acts :
-    ROSlean.CollisionMonitor.Spec.zone_without_shape_never_acts :=
-  ⟨@ROSlean.CollisionMonitor.run_shapeless_zone,
-   @ROSlean.CollisionMonitor.run_shapeless_state⟩

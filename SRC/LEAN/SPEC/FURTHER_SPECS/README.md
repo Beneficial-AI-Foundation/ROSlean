@@ -1,12 +1,22 @@
 # Further specs
 
-The 37 specs in this folder are proved, like every other spec, but they are
+The 44 specs in this folder are proved, like every other spec, but they are
 not among the specs for humans: they are not in [`specs.csv`](../../../../specs.csv)
 and so are not shown where that table is shown.
 
 Until 2026-12-11 they were primary specs in `SPEC/SPECS_FOR_HUMANS`. They were
 moved out because `specs.csv` lists every primary spec, and the list was to
-hold only the 25 most important ones. Moving them was the way to do that with
+hold only the 25 most important ones. Four of those 25, `what_a_zone_demands`,
+`zones_tested_are_the_configured_zones`, `answer_for_one_command` and
+`points_tested_are_the_scans_valid_readings`, were moved out the same way on
+2026-12-13, and a fifth, `zone_without_shape_never_acts`, on 2026-12-14, which
+leaves 20. Two specs here were
+never primary specs of their own: `every_demand_is_met_for_one_command` was the
+second part of `slowdown_is_strong_enough_for_one_command`, which keeps its
+first part (the case of a triggered slowdown zone); it was split off on
+2026-12-13. `no_clock_means_stop_in_the_running_program` was the third part of
+`no_clock_means_stop`, which keeps its two parts about the description; it
+was split off on 2026-12-14. Moving them was the way to do that with
 the tools as they are. If a way to mark a spec as "not shown" without moving
 it is added later, this file says where each spec belongs.
 
@@ -52,7 +62,11 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
 | `estimate_caps_the_speed` | `Correctness/CollisionMonitorApproachZones.lean` | The estimate cannot make things less safe | `nonsense_estimate_means_stop` | `ROSlean.CollisionMonitor.Proved.estimate_caps_the_speed` |
 | `without_approach_zones_estimates_are_irrelevant` | `Correctness/CollisionMonitorApproachZones.lean` | When approach zones play no part | `estimate_caps_the_speed` | `ROSlean.CollisionMonitor.Proved.without_approach_zones_estimates_are_irrelevant` |
 | `approach_zone_without_shape_never_acts` | `Correctness/CollisionMonitorApproachZones.lean` | When approach zones play no part | `without_approach_zones_estimates_are_irrelevant` | `ROSlean.CollisionMonitor.Proved.approach_zone_without_shape_never_acts` |
+| `what_a_zone_demands` | `Correctness/CollisionMonitorDecision.lean` | What the rule speaks of | `zone_is_triggered_exactly_when` | `ROSlean.CollisionMonitor.Proved.what_a_zone_demands` |
 | `what_the_zones_decide` | `Correctness/CollisionMonitorDecision.lean` | What the rule speaks of | `what_a_zone_demands` | `ROSlean.CollisionMonitor.Proved.what_the_zones_decide` |
+| `zones_tested_are_the_configured_zones` | `Correctness/CollisionMonitorDecision.lean` | What the rule speaks of | `what_the_zones_decide` | `ROSlean.CollisionMonitor.Proved.zones_tested_are_the_configured_zones` |
+| `answer_for_one_command` | `Correctness/CollisionMonitorDecision.lean` | One command at a time, in any situation | `zones_tested_are_the_configured_zones` | `ROSlean.CollisionMonitor.Proved.answer_for_one_command` |
+| `every_demand_is_met_for_one_command` | `Correctness/CollisionMonitorDecision.lean` | One command at a time, in any situation | (was the second part of `slowdown_is_strong_enough_for_one_command`) | `ROSlean.CollisionMonitor.Proved.every_demand_is_met_for_one_command` |
 | `more_obstacle_points_never_lift_a_stop` | `Correctness/CollisionMonitorDecision.lean` | One command at a time, in any situation | `clear_surroundings_for_one_command` | `ROSlean.CollisionMonitor.Proved.more_obstacle_points_never_lift_a_stop` |
 | `circle_never_misses_an_obstacle` | `Correctness/CollisionMonitorGeometry.lean` | Rounding never loses an obstacle | (first in the file) | `ROSlean.CollisionMonitor.Margin.Proved.circle_never_misses_an_obstacle` |
 | `polygon_edge_is_covered_by_a_safety_margin` | `Correctness/CollisionMonitorGeometry.lean` | Rounding never loses an obstacle | `circle_never_misses_an_obstacle` | `ROSlean.CollisionMonitor.Margin.Proved.polygon_edge_is_covered_by_a_safety_margin` |
@@ -63,6 +77,7 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
 | `ordinary_number_means_neither_infinite_nor_not_a_number` | `Correctness/CollisionMonitorNumberFormats.lean` | Special values are read as the standard prescribes | `below_one_means_from_zero_up_to_one` | `ROSlean.CollisionMonitor.Convert.Proved.ordinary_number_means_neither_infinite_nor_not_a_number` |
 | `one_is_read_as_1000_mm_and_1000000000_ns` | `Correctness/CollisionMonitorNumberFormats.lean` | The scale of a stored number, checked at the value 1 | `ordinary_number_means_neither_infinite_nor_not_a_number` | `ROSlean.CollisionMonitor.FFI.Proved.one_is_read_as_1000_mm_and_1000000000_ns` |
 | `movement_is_never_held_back` | `Correctness/CollisionMonitorRepeatedStops.lean` | How long a stop is repeated | `zero_speed_is_repeated_for_the_stop_repeat_time` | `ROSlean.CollisionMonitor.Proved.movement_is_never_held_back` |
+| `no_clock_means_stop_in_the_running_program` | `Correctness/CollisionMonitorRepeatedStops.lean` | When the clock cannot be read | (was the third part of `no_clock_means_stop`) | `ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop_in_the_running_program` |
 | `after_the_clock_returns` | `Correctness/CollisionMonitorRepeatedStops.lean` | When the clock cannot be read | `no_clock_means_stop` | `ROSlean.CollisionMonitor.FFI.Proved.after_the_clock_returns` |
 | `clockless_commands_do_not_escape_the_other_guarantees` | `Correctness/CollisionMonitorRepeatedStops.lean` | When the clock cannot be read | `after_the_clock_returns` | `ROSlean.CollisionMonitor.Proved.clockless_commands_do_not_escape_the_other_guarantees` |
 | `request_data_is_read_as_written` | `Correctness/CollisionMonitorRunningProgram.lean` | The running program does what the description says | `running_program_answers_as_described` | `ROSlean.CollisionMonitor.FFI.Proved.request_data_is_read_as_written` |
@@ -70,6 +85,7 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
 | `settings_are_recorded_as_given` | `Correctness/CollisionMonitorRunningProgram.lean` | Settings arrive intact | `shape_request_stores_and_reports_the_shape` | `ROSlean.CollisionMonitor.FFI.Proved.settings_are_recorded_as_given` |
 | `accepted_time_limit_is_used_as_given` | `Correctness/CollisionMonitorRunningProgram.lean` | Settings arrive intact | `settings_are_recorded_as_given` | `ROSlean.CollisionMonitor.Convert.Proved.accepted_time_limit_is_used_as_given` |
 | `skipping_unneeded_work_changes_nothing` | `Correctness/CollisionMonitorRunningProgram.lean` | A shortcut that saves work | `accepted_time_limit_is_used_as_given` | `ROSlean.CollisionMonitor.FFI.Proved.skipping_unneeded_work_changes_nothing` |
+| `points_tested_are_the_scans_valid_readings` | `Correctness/CollisionMonitorScanData.lean` | Which points the zones are tested against | `unusable_scan_data_for_one_command` | `ROSlean.CollisionMonitor.Proved.points_tested_are_the_scans_valid_readings` |
 | `scan_changes_only_the_stored_scan` | `Correctness/CollisionMonitorScanData.lean` | What a new scan changes | `points_tested_are_the_scans_valid_readings` | `ROSlean.CollisionMonitor.Proved.scan_changes_only_the_stored_scan` |
 | `with_the_check_off_unusable_scan_data_never_causes_a_stop` | `Correctness/CollisionMonitorScanData.lean` | A caveat: the check can be switched off | `scan_changes_only_the_stored_scan` | `ROSlean.CollisionMonitor.Proved.with_the_check_off_unusable_scan_data_never_causes_a_stop` |
 | `what_the_stage_requests_do` | `Correctness/CollisionMonitorSwitchingOnAndOff.lean` | Switched off means silent | `silent_unless_switched_on` | `ROSlean.CollisionMonitor.Proved.what_the_stage_requests_do` |
@@ -78,6 +94,7 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
 | `shape_message_changes_only_its_own_zone` | `Correctness/CollisionMonitorSwitchingOnAndOff.lean` | Zones whose shape arrives while running | `command_while_switched_off_is_dropped` | `ROSlean.CollisionMonitor.Proved.shape_message_changes_only_its_own_zone` |
 | `refreshed_shape_has_the_positions_handed_over` | `Correctness/CollisionMonitorSwitchingOnAndOff.lean` | Zones whose shape arrives while running | `shape_message_changes_only_its_own_zone` | `ROSlean.CollisionMonitor.Proved.refreshed_shape_has_the_positions_handed_over` |
 | `unusable_shape_means_stop` | `Correctness/CollisionMonitorSwitchingOnAndOff.lean` | Zones whose shape arrives while running | `refreshed_shape_has_the_positions_handed_over` | `ROSlean.CollisionMonitor.Proved.unusable_shape_means_stop` |
+| `zone_without_shape_never_acts` | `Correctness/CollisionMonitorSwitchingOnAndOff.lean` | Zones whose shape arrives while running | `unusable_shape_means_stop` | `ROSlean.CollisionMonitor.Proved.zone_without_shape_never_acts` |
 | `settings_are_kept_as_given_within_limits` | `Correctness/TwistMux.lean` | The program that actually runs on the robot | `running_program_follows_the_rule` | `ROSlean.Mux.Proved.settings_are_kept_as_given_within_limits` |
 | `bad_settings_are_never_accepted` | `Stability/CollisionMonitorBadInput.lean` | Refused settings | (first in the file) | `ROSlean.CollisionMonitor.FFI.Proved.bad_settings_are_never_accepted` |
 | `settings_are_accepted_exactly_when` | `Stability/CollisionMonitorBadInput.lean` | Refused settings | `bad_settings_are_never_accepted` | `ROSlean.CollisionMonitor.FFI.Proved.settings_are_accepted_exactly_when` |
@@ -102,5 +119,15 @@ in this order (`SPEC/ROSleanSpec.lean`): `Stability/TwistMuxSettings`,
    `python3 scripts/specs_csv.py`.
 4. Update the counts in `SRC/LEAN/README.md` and `SPEC/DEPENDENCY_GRAPH.md`,
    and the table above.
+
+`every_demand_is_met_for_one_command` was a part and not a spec. To put it
+back, make its statement the second conjunct of
+`slowdown_is_strong_enough_for_one_command` again and
+`ROSlean.CollisionMonitor.demand_bound` the second component of that spec's
+proof, and remove the further spec and its proof; then steps 3 and 4.
+Likewise `no_clock_means_stop_in_the_running_program`: make its statement the third conjunct of
+`no_clock_means_stop` again and
+`ROSlean.CollisionMonitor.FFI.cm_noClock_kind_after_requests` the third
+component of that spec's proof.
 
 The commit before the move has every file as it was.

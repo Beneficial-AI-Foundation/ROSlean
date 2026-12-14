@@ -16,4 +16,4 @@ theorem ROSlean.CollisionMonitor.Proved.obstacle_inside_approach_zone_means_stop
 
 theorem ROSlean.CollisionMonitor.Proved.nonsense_estimate_means_stop :
     ROSlean.CollisionMonitor.Spec.nonsense_estimate_means_stop :=
-  @ROSlean.CollisionMonitor.approach_bad_claim_stop
+  @ROSlean.CollisionMonitor.approach_nonsense_claim_stop

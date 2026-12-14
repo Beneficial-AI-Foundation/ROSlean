@@ -19,5 +19,4 @@ theorem ROSlean.CollisionMonitor.Proved.zero_speed_is_repeated_for_the_stop_repe
 theorem ROSlean.CollisionMonitor.FFI.Proved.no_clock_means_stop :
     ROSlean.CollisionMonitor.FFI.Spec.no_clock_means_stop :=
   ⟨@ROSlean.CollisionMonitor.FFI.noClock_answer,
-   @ROSlean.CollisionMonitor.noClock_processed_iff,
-   @ROSlean.CollisionMonitor.FFI.cm_noClock_kind_after_requests⟩
+   @ROSlean.CollisionMonitor.noClock_processed_iff⟩
