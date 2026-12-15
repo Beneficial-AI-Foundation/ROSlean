@@ -49,7 +49,7 @@ written, so their texts, line numbers and suggestions are those of `8bf09d7`.
 | R8 | Mostly rejected | Ivan reworded the README: "The formal checks cover only the stated properties (described in PROVED.md)". Not taken over: saying that the Lean holds where the two differ, and adding the conditions to `clear_surroundings_for_one_command` in `PROVED.md` | `77d26b7` |
 | R9 | Accepted, in Ivan's wording | "Most of" is gone from the README's box, so both places now say that AI agents wrote the code and proofs | `77d26b7` |
 
-The smaller wording points have not been decided either.
+The smaller wording points were left as they are: Ivan decided to ignore them.
 
 ## Claims that do not follow
 

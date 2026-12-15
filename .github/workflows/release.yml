@@ -169,6 +169,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DOCS_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}/docs
         run: |
           version="${TAG#v}"
           toolchain="$(cat SRC/LEAN/lean-toolchain)"
@@ -180,7 +181,7 @@ jobs:
           docker run --rm --network host $IMAGE:$version
           \`\`\`
 
-          Both nodes (\`roslean_twist_mux\`, \`roslean_collision_monitor\`) on ROS 2 Jazzy and Ubuntu 24.04, for amd64 and arm64. The README's section "Linux and deployment" shows how to pass a parameter file and how to start the collision monitor.
+          Both nodes (\`roslean_twist_mux\`, \`roslean_collision_monitor\`) on ROS 2 Jazzy and Ubuntu 24.04, for amd64 and arm64. The drop-in guides show how to pass a parameter file ([mux]($DOCS_URL/twist_mux/DROP_IN.md#docker)) and how to start the collision monitor ([collision monitor]($DOCS_URL/collision_monitor/DROP_IN.md#docker)).
 
           ## What was checked for this release
 
