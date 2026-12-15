@@ -23,6 +23,34 @@ and both `differences.md` files.
 Most gaps are already disclosed elsewhere in the repository. They are listed
 because the README and `specs.csv` are read on their own.
 
+## Decisions
+
+What Ivan decided on each finding. The findings below are left as they were
+written, so their texts, line numbers and suggestions are those of `8bf09d7`.
+"Notes" is `SRC/LEAN/SPEC/SPEC_NOTES.md`.
+
+| # | Decision | What was done | Commit |
+| --- | --- | --- | --- |
+| S1 | Accepted, as a NOTES paragraph | Priorities in use and never-heard sources and locks are explained under NOTES in the description | `570fbca` |
+| S2 | Accepted | The description says "as in use, capped at 255" and that no lock blocks a source set to 255 or more | `570fbca` |
+| S3 | Accepted, as a NOTES paragraph | Sources set to 255 or more count as equal: under NOTES in the description | `570fbca` |
+| S4 | (c) accepted; (a) and (b) moved to the notes | (c) The description gives the scan data as a list for (1) to (4) only. (a), (b) The clock wording was added first (`570fbca`) and then taken out again; the notes have a section "When a command has no clock reading" | `7085418` |
+| S5 | Wording not changed; explained in the notes | The safety margin and the set number 0 are under `zone_is_triggered_exactly_when` in the notes | `7085418` |
+| S6 | Wording not changed; explained in the notes | In the notes' section on commands without a clock reading | `7085418` |
+| S7 | Wording not changed; explained in the notes | In the notes' section on commands without a clock reading | `7085418` |
+| S8 | (a) accepted in Ivan's wording; (b) and (c) in the notes | (a) The description now says "every zero called for is sent", and the typo is fixed. (b), (c) Under `zero_speed_is_repeated_for_the_stop_repeat_time` in the notes | `bc4f9f6` |
+| R1 | Accepted | The README says what Lean decides and what the C++ shim computes | `77d26b7` |
+| R2 | Rejected | Nothing: these details are unnecessary in a README. They are in `docs/twist_mux/differences.md` (D3, D5) | – |
+| R3 | Rejected | Nothing: the README still says it is a change of the package name, and links to the drop-in guides, which have the details | – |
+| R4 | Ivan's own change, by removing text | The item about copying the install tree is gone from the README | `77d26b7` |
+| R5 | Checked on 2026-12-15: the README is right. Correcting `DROP_IN.md` accepted | The registry serves 0.1.0, 0.2.0 and 0.3.0 without a login, one image per release, each for amd64 and arm64; `latest` and `jazzy` are 0.3.0. The image was not pulled or run. `docs/twist_mux/DROP_IN.md` said "There is no published image; you build it"; it now names the published one | `77d26b7` |
+| R6 | Accepted | The README names the C++ collision prediction and the JavaScript beside the Lean code, and says "the decision cores of both nodes" | `77d26b7` |
+| R7 | Rejected | Nothing | – |
+| R8 | Mostly rejected | Ivan reworded the README: "The formal checks cover only the stated properties (described in PROVED.md)". Not taken over: saying that the Lean holds where the two differ, and adding the conditions to `clear_surroundings_for_one_command` in `PROVED.md` | `77d26b7` |
+| R9 | Accepted, in Ivan's wording | "Most of" is gone from the README's box, so both places now say that AI agents wrote the code and proofs | `77d26b7` |
+
+The smaller wording points have not been decided either.
+
 ## Claims that do not follow
 
 Verdicts: **False** means there is a counterexample to the sentence as worded.
