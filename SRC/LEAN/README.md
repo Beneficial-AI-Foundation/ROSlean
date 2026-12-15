@@ -27,8 +27,8 @@ From this folder, after `lake build`:
     lake env lean --run ../../scripts/SpecGraph.lean   # the spec graph, SPEC/dependencies.json
     python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean   # axioms of the specs.csv proofs
 
-CI runs both on every push (and the axiom check a second time, on the further
-specs, which are not in `specs.csv`), and fails if `SPEC/dependencies.json` is not what
+CI runs both on every pull request and every push to `main` (and the axiom
+check a second time, on the further specs, which are not in `specs.csv`), and fails if `SPEC/dependencies.json` is not what
 the first one writes. `python3 scripts/check_veriapps.py` (at the repository
 root) fails if `veriapps-build.toml` no longer matches this project's version,
 toolchain or `lake-manifest.json`; the release workflow runs it.

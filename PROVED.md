@@ -152,7 +152,8 @@ The last command confirms that the proofs of all the specs in `specs.csv`
 use only Lean's three standard axioms (`propext`, `Classical.choice`,
 `Quot.sound`). There is no `sorry` in the specs, the proofs or the core, no
 `native_decide`, and no `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
-code in the core. CI runs these checks on every push.
+code in the core. CI runs these checks on every pull
+request and every push to `main`.
 
 The word `sorry` does occur in one place, on purpose:
 [`SRC/LEAN/SPEC/Challenge.lean`](SRC/LEAN/SPEC/Challenge.lean) and the files

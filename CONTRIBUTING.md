@@ -141,8 +141,8 @@ Use `test-quick` while you work and `test` once before you open a pull request.
 The times are from one Apple-silicon Mac.
 
 Continuous integration (`.github/workflows/ci.yml`) builds the executable core
-and the Mathlib-backed proofs on Linux and macOS for every push and pull
-request — the equivalent of `pixi run prove`. It does **not** run the ROS 2
+and the Mathlib-backed proofs on Linux and macOS for every pull request and
+every push to `main` — the equivalent of `pixi run prove`. It does **not** run the ROS 2
 integration (`pixi run test`, the C++ shims, the comparisons with upstream
 `twist_mux` and `nav2_collision_monitor`): that needs a full ROS 2 Jazzy install, which CI does not stand up.
 Please run `pixi run test` locally before opening a PR that touches the node.
