@@ -44,7 +44,7 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: From the first command for which zero speed is called for,
-zero is sent for every command up to and including the stop-repeat time later,
+every zero called for is sent, up to and including the stop-repeat time later,
 whatever the cause (a stop zone, unusable scan data, a command that is itself
 zero, a slowdown factor of zero). After that, further zeros are held back, as
 long as zero speed keeps being called for without the monitor being switched
@@ -52,7 +52,7 @@ off.
 Details of what is proved: (1) take a handled command for which zero speed is called for
 while no zero is on record, then any events that do not switch the monitor
 off and among which every speed decision sent is a zero-speed one; the next
-handled command gets its answer sent, except zero speedw, hich is withheld
+handled command gets its answer sent, except zero speed, which is withheld
 when its timestamp exceeds its stop-repeat deadline; (2) for one command in any situation: up to and
 including the stop-repeat time after the recorded start of the zeros, the
 answer is sent; (3) with no zero on record, the answer is sent, so the first
