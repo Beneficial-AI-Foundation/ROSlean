@@ -78,7 +78,9 @@ switching off and on again (`substNoClock`). It also proves that the
 situation after a handled clockless command is one that no ordinary run from
 start-up produces, which is why this needs saying. The status message is not
 covered by that spec. Carrying a spec about ordinary runs over to such a run
-is an argument from it, not a statement in Lean.
+is an argument from it, not a statement in Lean. Which specs read differently
+for such a command, and when one occurs:
+[When a command has no clock reading](#when-a-command-has-no-clock-reading).
 
 **Refused settings.** None of the above applies: every bridge assumes
 accepted settings. What the program does then is
@@ -124,6 +126,90 @@ cut to the nearest allowed value (`settings_are_kept_as_given_within_limits`
 Not covered: what the C++ node does before the set-up calls. It reads the
 sources and locks from the parameters, converts time limits from seconds to
 nanoseconds, and chooses the order of the calls (alphabetical by name).
+
+## When a command has no clock reading
+
+The descriptions of the collision monitor's specs speak of "a driving command"
+and mean one that arrives with a clock reading. A command without one
+("clockless" below) is the exception. This section says when that happens and
+which specs it makes a difference to.
+
+**When it happens.** Rarely. Read from the code, not proved
+(`collision_monitor_node.cpp`; D15 in
+[`differences.md`](../../../docs/collision_monitor/differences.md)): only
+under simulated time (`use_sim_time: true`). On the system clock, as on a real
+robot, the node always has a clock reading. Under simulated time there are two
+causes:
+
+* the last message on `/clock` carried a negative time. That takes a faulty
+  publisher: for example a simulator or a replay tool that subtracts an offset
+  and ends up below zero, or a fault injected on purpose;
+* an exception left one of the node's callbacks and was caught in `main`. The
+  node then distrusts the clock as a precaution.
+
+Either way it lasts until the next usable `/clock` message, so one bad message
+affects few commands. This holds for the stand-alone executable; loaded as a
+component, the node ends with its container on a negative time (ND10).
+
+These are *not* cases of a missing clock reading, and the specs apply as they
+stand: no `/clock` message has arrived yet (the clock reads 0); `/clock` has
+stopped (the last time stays in use, so a stored scan does not get too old);
+the clock jumps back to a time that is not negative.
+
+**What a clockless command does.** Proved, for a handled one (monitor switched
+on, ordinary numbers):
+
+* *Its own answer* is the stop for unusable scan data, always sent, whatever
+  the settings, the scan, the zones and the record of zeros
+  (`no_clock_means_stop` (1)). No zone is tested.
+* *What it leaves behind*: no zero on record, and 'unusable scan data' as the
+  last status; nothing else changes (`after_the_clock_returns` (1), further).
+
+One that is not handled changes nothing and gets no answer
+(`after_the_clock_returns` (2)), like any other command.
+
+**Specs for which this makes a difference.** The Lean statements are about
+commands with a clock reading and hold as they are. The table says what
+changes if the description is read as covering a clockless command too, or a
+run with clockless commands in it. Each entry is an argument from the two
+specs above, not a statement in Lean.
+
+| Spec | Difference |
+| --- | --- |
+| `answer_rule` | Cases (1) to (4) do not apply: the answer is the stop of (5), also if the scan data is usable. It is never held back. For the commands after it, the stop-repeat time is counted anew, although zero speed was called for all along. |
+| `stop_for_one_command` | The stop is for unusable scan data and names no zone, also if a stop zone would be triggered. It is sent even if zero speed has already been called for longer than the stop-repeat time. |
+| `clear_surroundings_for_one_command` | The command is not let through: the answer is a stop, however clear the surroundings. |
+| `unusable_scan_data_for_one_command` | The same stop, but without its conditions: also with a fresh scan, a disabled scanner or a time limit of 0. It is never held back. |
+| `zero_speed_is_repeated_for_the_stop_repeat_time` | A clockless command gets its zero also after the stop-repeat time. It clears the record of zeros, so the next command with a clock reading gets its answer sent, also a zero, and the stop-repeat time starts again from there. |
+| `answer_for_one_command` (further) | (1), (2), (8): the decision sent is the stop for unusable scan data, not the one the zones and the scan call for, and the zero-speed exception does not apply. (4), (5): no zero is put on record although zero speed is called for, and the zone shapes are not refreshed. (3) and (9) hold unchanged. |
+| `with_the_check_off_unusable_scan_data_never_causes_a_stop` (further) | It does get the stop for unusable scan data, with the check off too. The description says so. |
+| `movement_is_never_held_back` (further) | (1): a moving command that the zones would let through or slow down gets a zero instead. |
+| `first_command_after_switching_on_is_answered` (further) | If the first command is clockless, its answer is the stop, with the status 'unusable scan data', not what the zones and the scan call for. If clockless commands come between the switch-on and the first command with a clock reading, the speed answer to that one is sent as described, but its status is sent unless it is 'unusable scan data', instead of unless it is 'normal'. |
+| `estimate_caps_the_speed` (further) | (1): the stop is for unusable scan data, which is not among the decisions listed there. No speed is higher for it. |
+
+**Specs for which it makes none**, although they speak of commands:
+
+* Proved for both kinds of command: `refused_settings_mean_stop`,
+  `non_numeric_command_is_dropped`, `running_program_answers_as_described`.
+* The conclusion is true of a clockless command as well, because its answer is
+  a stop that names no zone, and it changes neither the stage nor a stored
+  shape (an argument): `never_speeds_up_for_one_event`,
+  `slowdown_is_strong_enough_for_one_command`,
+  `obstacle_inside_approach_zone_means_stop`, `nonsense_estimate_means_stop`,
+  `silent_unless_switched_on`, and the further specs
+  `every_demand_is_met_for_one_command`, `command_while_switched_off_is_dropped`,
+  `faulty_readings_are_ignored`,
+  `without_approach_zones_estimates_are_irrelevant`,
+  `approach_zone_without_shape_never_acts`, `zone_without_shape_never_acts`,
+  `unusable_shape_means_stop`.
+* The specs that say what a zone, a point, an estimate, a setting or a request
+  is (for example `zone_is_triggered_exactly_when`, `what_the_zones_decide`,
+  `points_tested_are_the_scans_valid_readings`) do not depend on the clock
+  being readable. They play no part in the answer to a clockless command.
+
+The twist mux has no such case: its core always gets a time. A negative
+`/clock` time ends the mux node, as it ends upstream's (D8 in
+[`differences.md`](../../../docs/twist_mux/differences.md)).
 
 ## Words the specs use, and where they are pinned down
 
@@ -323,8 +409,23 @@ restates, one per part.
   messages and has none stored has no shape for the command
   (`zones_tested_are_the_configured_zones` (2)), so it is not triggered;
   what follows for runs: `zone_without_shape_never_acts` (further).
-* What is proved about 'inside': the three geometry specs named in the
-  table of words.
+* 'Inside' includes a safety margin, so a point slightly outside the shape
+  as configured can count. Proved (all further): for a polygon, a point
+  counts if it is inside by the usual test or at most √5 mm (about 2.24 mm)
+  from an edge, with the corners and the point in whole millimetres
+  (`inside_test_is_the_usual_one_plus_the_margin` (1), (3)); a circle is
+  tested with a radius that is at least 1 mm and less than 2 mm larger than
+  the configured one (`rounding_errors_are_small_and_cautious` (11), (12)).
+  What else is proved about 'inside': the geometry specs named in the table
+  of words.
+* 'Its set number' is the number of the zone as it is for the command,
+  `z.minPoints`. It is the configured one, with one exception: while a zone
+  is marked unusable, because the last shape message accepted for it had an
+  unusable corner, the number is 0. (In the Lean of
+  `zones_tested_are_the_configured_zones` (3), further.) The zone, if it is
+  switched on, is then triggered by any list of points, also an empty one,
+  whatever number was configured. What that means for a stop zone, and what
+  ends it: `unusable_shape_means_stop` (further).
 
 #### `stop_for_one_command`
 
