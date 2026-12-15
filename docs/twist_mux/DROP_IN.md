@@ -84,8 +84,12 @@ docker run --rm --network host roslean-twist-mux ros2 launch roslean_twist_mux t
 The image has ROS 2 Jazzy from apt, upstream `ros-jazzy-twist-mux` (for the
 helper nodes), and the packages of this repository. In it, as everywhere,
 `ros2 run twist_mux twist_mux` is upstream's node and
-`ros2 run roslean_twist_mux twist_mux` is the Lean-backed one. There is no
-published image; you build it.
+`ros2 run roslean_twist_mux twist_mux` is the Lean-backed one.
+
+Each release publishes this image for amd64 and arm64 as
+`ghcr.io/beneficial-ai-foundation/roslean`, with the version or `latest` as
+the tag. To use it, skip the build and put that name in place of
+`roslean-twist-mux`.
 
 ### Binary packages
 
