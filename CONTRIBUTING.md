@@ -17,14 +17,18 @@ to move.
 
 A node has three parts, and the directories follow them:
 
-1. **The Lean core** makes every decision. It is a pure function from events
+1. **The Lean core** decides which command passes and whether it is stopped,
+   slowed or passed unchanged. It is a pure function from events
    (a message arrived, the clock reads this) to answers (forward it, stop,
    slow by this ratio). It is compiled to C.
 2. **The specs and proofs** state what the core guarantees and prove it. They
    are checked by `lake build` and never linked into a node.
 3. **The C++ shim** is the ROS node. It reads parameters, subscribes, reads
    the clock and TF, calls the core once per event, and publishes what the
-   core answers. It decides nothing.
+   core answers. It should compute as little as possible, because what it
+   computes is trusted, not proved. In the collision monitor that includes
+   the positions of the scan points, the predicted time to collision for
+   `approach` zones, and the multiplication of the speed by the core's factor.
 
 ```
 SRC/LEAN/            the Lake project: run lake here, open this folder in an editor
