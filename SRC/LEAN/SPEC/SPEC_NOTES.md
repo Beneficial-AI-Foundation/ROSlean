@@ -576,8 +576,22 @@ restates, one per part.
   switching off removes it (`what_the_stage_requests_do` (1)).
 * When zero speed is called for: `answer_for_one_command` (6).
 * All of this is for commands that arrive with a clock reading. One without
-  is answered with a stop if it is handled, and the record starts anew
-  after it: `no_clock_means_stop`, `after_the_clock_returns` (1), (3).
+  is answered with a stop if it is handled, also after the stop-repeat time,
+  and the record starts anew after it (`no_clock_means_stop`,
+  `after_the_clock_returns` (1), (3)). So "further zeros are held back" has
+  an exception: the first zero after such a command is sent, although zero
+  speed was called for all along. When this happens:
+  [When a command has no clock reading](#when-a-command-has-no-clock-reading).
+* The stop-repeat time is measured by the clock readings of the commands, and
+  nothing is assumed about them moving forwards. A zero is held back exactly
+  when the command's own reading is later than the recorded start of the
+  zeros plus the stop-repeat time; the start does not move while zeros go on.
+  So if the clock moves back to that deadline or before it, zeros that were
+  already held back are sent again until the clock has passed the deadline
+  once more: with a start at 10 s and a stop-repeat time of 1 s, a zero at
+  12 s is held back and one at 10.5 s after it is sent. A jump forwards has
+  the opposite effect: zeros are held back sooner. That a zero is sent up to
+  the deadline whatever readings came before is proved: part (2).
 * The other side, that an answer which is not zero speed is always sent:
   `movement_is_never_held_back` (further).
 * The running program: see "Runs of events" above.
