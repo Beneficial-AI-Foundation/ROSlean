@@ -40,10 +40,10 @@ The complete rule for the answer to one driving command.
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
-/-- PRIMARY SPEC: The monitor's answer to a driving command that arrives with a
-clock reading follows one exact rule. The setup has the monitor switched on and
-the command consisting of ordinary numbers; for (1) to (4), the scan data is
-also given as a list of obstacle points (possibly empty). (1) It lets the command through unchanged exactly
+/-- PRIMARY SPEC: The monitor's answer to a driving command follows one exact
+rule. The setup has the monitor switched on and the command consisting of
+ordinary numbers; for (1) to (4), the scan data is also given as a list of
+obstacle points (possibly empty). (1) It lets the command through unchanged exactly
 when no stop zone is triggered and no zone demands a
 factor below 1. (2) It slows the command by a zone's factor exactly when
 no stop zone is triggered, that zone is a triggered slowdown
@@ -61,10 +61,7 @@ unusable_scan_data_for_one_command).
 The one exception to all five: an answer that amounts to zero speed is
 held back (no speed decision is sent; a status message may still be:
 answer_for_one_command (3)) once zero speed has been called for continuously
-for longer than the configured stop-repeat time, counted from the recorded
-start of the zeros. A handled command without a clock reading gets a stop
-(no_clock_means_stop) and clears that record (after_the_clock_returns), so the
-time is counted anew after it. -/
+for longer than the configured stop-repeat time. -/
 def answer_rule : Prop :=
   (∀ (cfg : Config)
       (st : State)
