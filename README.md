@@ -24,10 +24,15 @@ Two ROS 2 Jazzy nodes so far:
   one scan source, circle and polygon zones, and the actions `stop`,
   `slowdown` and `approach`.
 
-Each node is a thin C++ shim around a Lean core. The shim does the ROS work:
-parameters, subscriptions, the clock, TF, publishing. Every decision is made
-by a pure Lean function, compiled to C and linked into the node. The proofs
-are about that function, so ROS, the shim and the robot are outside them.
+Each node is a thin C++ shim around a Lean core. Which command passes, and
+whether it is stopped, slowed or passed unchanged, is decided by a pure Lean
+function, compiled to C and linked into the node. The proofs are about that
+function, so ROS, the shim and the robot are outside them. The shim does the
+ROS work: parameters, subscriptions, the clock, TF, publishing. In the
+collision monitor it also computes the positions of the scan points, predicts
+the time to collision for `approach` zones (which sets how early and how much
+they slow the robot), and multiplies the speed by the factor Lean returns.
+The shim is tested, not proved.
 
 - **What is proved, and what is trusted:** [PROVED.md](PROVED.md) and [FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md).
 - **Website, with videos and a simulator in the browser:**
@@ -36,7 +41,7 @@ are about that function, so ROS, the shim and the robot are outside them.
   [CONTRIBUTING.md](CONTRIBUTING.md)
 
 > [!IMPORTANT]
-> The project is an exploration in vericoding: AI agents wrote most of the code and proofs, and humans only guided them and checked theorem statements. The formal checks cover the properties as stated in the documentation [PROVED.md](PROVED.md)
+> The project is an exploration in vericoding: AI agents wrote the code and proofs, and humans only guided them and checked theorem statements. The formal checks cover only the stated properties (described in [PROVED.md](PROVED.md)).
 
 ## Installation
 
@@ -131,12 +136,6 @@ ros2 lifecycle get /collision_monitor     # second terminal: active [3]
   and [docs/collision_monitor/DROP_IN.md](docs/collision_monitor/DROP_IN.md).
   Read the second one before you rely on the collision monitor: it lists the
   configurations the node refuses.
-- **The build writes into the checkout** (`SRC/LEAN/CODE/.lake`), so the clone
-  must be writable.
-- **The install tree carries the Lean runtime.** Built without
-  `--symlink-install`, it can be copied to a machine of the same OS and
-  architecture that has ROS 2 Jazzy and no Lean. On Linux this includes
-  `libleanshared.so`, about 190 MB.
 
 #### Without an existing ROS setup
 
@@ -159,9 +158,12 @@ ros2 lifecycle get /collision_monitor     # second terminal: active [3]
 
 ### Run the browser simulator
 
-The simulator is a small robot with both nodes between its commands and its
-wheels. The decisions are made by the same Lean code, compiled to WebAssembly.
-The robot, the laser and the boxes are a toy simulation written for the page.
+The simulator is a small robot with the decision cores of both nodes between
+its commands and its wheels. The decisions are made by the same Lean code,
+compiled to WebAssembly, with the node's C++ collision prediction for
+`approach` zones beside it. JavaScript takes the place of the rest of the two
+nodes. The robot, the laser and the boxes are a toy simulation written for the
+page.
 
 - **Online:** <https://beneficial-ai-foundation.github.io/ROSlean/playground/>
 - **Locally.** Everything the page loads is committed, so there is nothing to
