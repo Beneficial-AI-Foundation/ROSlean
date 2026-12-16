@@ -351,8 +351,8 @@ theorem cmOk_iff (b : Builder) :
   rw [← error_eq_zero_iff]; simp [cmOk, cmNew]
 
 /-- **Accepted exactly when.** `cmOk_iff` under a name of its own, for the
-further spec `settings_are_accepted_exactly_when` (one wrapper per library
-theorem: `cmOk_iff` is a secondary spec and is used by other proofs). -/
+spec `settings_are_accepted_exactly_when` (one wrapper per library
+theorem: `cmOk_iff` is a supporting spec and is used by other proofs). -/
 theorem accepted_exactly_when (b : Builder) :
     cmOk (cmNew b) = true ↔
       b.sourceErr = 0 ∧ b.stopPubBad = false ∧ b.sourceSet = true ∧ b.stray = false ∧

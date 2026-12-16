@@ -38,23 +38,19 @@ jobs:
           use-github-cache: true
 
       # What the certificate rests on, checked against the proofs just built
-      # (SRC/LEAN/README.md).
-      - name: specs.csv matches the specs
-        run: python3 scripts/specs_csv.py --check
-      # The VeriApps Challenge (SRC/LEAN/SPEC/Challenge.lean) states the same specs as claims.
-      - name: The Challenge matches the specs
+      # (SRC/LEAN/README.md). The Challenge (SRC/LEAN/SPEC/Challenge.lean) states
+      # the main specs as the claims VeriLib certifies.
+      - name: The Challenge matches the main specs
         run: python3 scripts/challenge.py --check
       - name: Spec graph (SPEC/dependencies.json) is up to date
         working-directory: SRC/LEAN
         run: |
           lake env lean --run ../../scripts/SpecGraph.lean
           git diff --exit-code -- SPEC/dependencies.json
-      - name: Proofs of the specs in specs.csv use only the standard axioms
+      - name: Proofs of all specs use only the standard axioms
         working-directory: SRC/LEAN
-        run: python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
-      # The further specs (SPEC/FURTHER_SPECS) are proved but are not in specs.csv.
-      - name: Proofs of the further specs use only the standard axioms
-        working-directory: SRC/LEAN
-        run: |
-          python3 ../../scripts/specs_csv.py --further "$RUNNER_TEMP/further-specs.csv"
-          python3 ../../scripts/check_axioms.py "$RUNNER_TEMP/further-specs.csv" ROSlean PROOF.ROSlean
+        run: python3 ../../scripts/check_axioms.py
+      # The ROS nodes build the core with a Lake project of their own.
+      - name: Build the core as the ROS nodes do, without Mathlib
+        working-directory: ros/roslean_core/lean
+        run: cmp lean-toolchain ../../../SRC/LEAN/lean-toolchain && lake build

@@ -1,6 +1,7 @@
 .git
 .lake
 SRC/LEAN/.lake
+ros/roslean_core/lean/.lake
 .pixi
 build
 install

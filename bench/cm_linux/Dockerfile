@@ -28,7 +28,8 @@ ENV PATH=/root/.elan/bin:${PATH}
 
 WORKDIR /src
 COPY SRC/LEAN/CODE SRC/LEAN/CODE
-RUN cd SRC/LEAN/CODE && lake build
+COPY ros/roslean_core/lean ros/roslean_core/lean
+RUN cd ros/roslean_core/lean && lake build
 
 COPY ros ros
 COPY bench/roslean_bench bench/roslean_bench

@@ -6,7 +6,7 @@
 set -eo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="$(mktemp -d "${TMPDIR:-/tmp}/cm_transform_cost.XXXXXX")"
-cp "$here/TransformCost.lean" "$here/../../../SRC/LEAN/CODE/lean-toolchain" "$out/"
+cp "$here/TransformCost.lean" "$here/../../../../SRC/LEAN/lean-toolchain" "$out/"
 cd "$out"
 lean -c transform_cost.c TransformCost.lean
 leanc -O3 "$out/transform_cost.c" -o "$out/transform_cost"

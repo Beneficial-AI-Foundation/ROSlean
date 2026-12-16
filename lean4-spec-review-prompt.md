@@ -37,7 +37,7 @@ Build the project and record the result. Then, for every spec theorem:
   hypotheses pulled in from `variable` declarations.
 
 ## Phase 2: Term-by-term reading
-Go through every top-level spec (ones in `SPECS_FOR_HUMANS`), one at a time. For each one give:
+Go through every top-level spec (ones in `MainSpecs`), one at a time. For each one give:
 1. A plain-language restatement of exactly what it claims, no more.
 2. Each quantifier, hypothesis and conclusion term: what it constrains and what it
    leaves free.

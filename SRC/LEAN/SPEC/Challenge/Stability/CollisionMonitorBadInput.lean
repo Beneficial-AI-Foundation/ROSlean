@@ -1,4 +1,4 @@
-import SPEC.SPECS_FOR_HUMANS.Stability.CollisionMonitorBadInput
+import SPEC.MainSpecs.Stability.CollisionMonitorBadInput
 
 /-- A monitor whose settings were refused never lets a command through and never merely slows one. Proved, for the two command calls the robot uses, after any sequence of requests and whatever the command, the scan or the other data contain: (1) a driving command is answered with 'send zero' if the monitor is switched on and with 'send nothing' otherwise, in both cases without a status message; (2) the same for a driving command that arrives while the clock cannot be read. Not proved, done by the C++ node: the node is written to fail its set-up step for such a monitor, so it is never switched on. -/
 theorem ROSlean.CollisionMonitor.FFI.Proved.refused_settings_mean_stop :
