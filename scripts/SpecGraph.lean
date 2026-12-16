@@ -10,12 +10,11 @@ Run from `SRC/LEAN`, the Lake project, after `lake build` there:
 
 It reads the elaborated proofs (not the text of the files), writes `SPEC/dependencies.json`
 and prints the classification. `SPEC/DEPENDENCY_GRAPH.md` stays the readable form of the graph.
-It exits with 1 when a spec has no proof or two, or when a spec's `PRIMARY SPEC` /
-`SECONDARY SPEC` marker or folder disagrees with the graph (a `FURTHER SPEC` must only sit in
-`SPEC/FURTHER_SPECS`).
+It exits with 1 when a spec has no proof or two, when a spec's docstring marker (`MAIN SPEC`,
+`OTHER SPEC`, `SUPPORTING SPEC`) disagrees with its folder, or when a supporting spec supports
+nothing.
 
-* A spec is a `def X.Spec.name : Prop` in a module of `SPEC.SECONDARY_SPECS`,
-  `SPEC.SPECS_FOR_HUMANS` or `SPEC.FURTHER_SPECS`;
+* A spec is a `def X.Spec.name : Prop` in a module of `SPEC.MainSpecs` or `SPEC.OtherSpecs`;
   its proof is the theorem `X.Proved.name`, whose type is that constant.
 * A proof may wrap theorems that already existed: `@ROSlean.Mux.x`, or `⟨@a, @b⟩` for a merged
   spec. A wrapped theorem counts as the spec's proof too, because the other proofs use it and not
@@ -26,11 +25,9 @@ It exits with 1 when a spec has no proof or two, or when a spec's `PRIMARY SPEC`
   (types) and definitions are not, because mentioning a definition is not using a proof.
 * A constant is ours when its module starts with one of `ourLibs`; Lean, Std, Mathlib and other
   Lake dependencies are never looked inside.
-* PRIMARY: no other spec's proof uses it. SECONDARY: another spec's proof uses it. A used spec that
-  is marked PRIMARY and sits in SPECS_FOR_HUMANS is reported as "promoted" (`SRC/LEAN/README.md`
-  says why ROSlean promotes its single-step specs).
-* FURTHER: a spec marked `FURTHER SPEC` in `SPEC.FURTHER_SPECS`: proved, but not among the specs
-  for humans and so not in `specs.csv`. It may or may not be used by another spec's proof.
+* MAIN: a spec in `SPEC.MainSpecs`, one of the claims of the VeriApps Challenge.
+* OTHER: a spec in `SPEC.OtherSpecs`. SUPPORTING: one in `SPEC.OtherSpecs.Supporting`, there only
+  because another spec's proof uses it. Main and other specs may be used by other proofs too.
 -/
 
 def proofRoot : Name := `PROOF.ROSlean              -- imports every spec proof (PROOF.ROSlean.Verified)
@@ -53,10 +50,12 @@ def moduleOf (env : Environment) (n : Name) : Option Name := do
   let i ← env.getModuleIdxFor? n
   env.header.moduleNames[i.toNat]?
 
-/-- The folder of `n`'s module, its first two components: `SPEC.SPECS_FOR_HUMANS` for a constant
-    of `SPEC.SPECS_FOR_HUMANS.Correctness.TwistMux`. -/
-def folderOf (env : Environment) (n : Name) : Name :=
-  ((moduleOf env n).map fun m => (m.components.take 2).foldl Name.append .anonymous).getD .anonymous
+/-- The class of a spec in module `m`, from its folder; `none` outside the spec folders. -/
+def classOf (m : Name) : Option String :=
+  if (`SPEC.MainSpecs).isPrefixOf m then some "MAIN"
+  else if (`SPEC.OtherSpecs.Supporting).isPrefixOf m then some "SUPPORTING"
+  else if (`SPEC.OtherSpecs).isPrefixOf m then some "OTHER"
+  else none
 
 def ours (env : Environment) (n : Name) : Bool :=
   match moduleOf env n with
@@ -116,9 +115,7 @@ def main : IO UInt32 := do
   for (n, ci) in env.constants.toList do
     match ci with
     | .defnInfo d =>
-      let lib := folderOf env n
-      if nsLast n == "Spec" && d.type.isProp &&
-          (lib == `SPEC.SECONDARY_SPECS || lib == `SPEC.SPECS_FOR_HUMANS || lib == `SPEC.FURTHER_SPECS) then
+      if nsLast n == "Spec" && d.type.isProp && ((moduleOf env n).bind classOf).isSome then
         specs := specs.push n
     | .thmInfo t =>
       if let .const s _ := t.type then
@@ -149,44 +146,26 @@ def main : IO UInt32 := do
       uses := uses.insert s (sortNames (usedSpecs env owner s p))
   let usedBy (s : Name) : Array Name := specs.filter fun a => (uses.getD a #[]).contains s
   let short (n : Name) : String := shortName n
-  -- classify, and check each spec's docstring marker and folder against the graph
+  -- classify by folder, and check each spec's docstring marker against it
   let mut entries : List (String × Json) := []
-  let mut promoted : Array Name := #[]
-  let mut nPrimary := 0
-  let mut nFurther := 0
+  let mut count : Std.HashMap String Nat := {}
   for s in specs do
-    let root := (usedBy s).isEmpty
     let doc := String.ofList ((((← findDocString? env s).getD "").toList).dropWhile Char.isWhitespace)
-    let marker := if doc.startsWith "PRIMARY SPEC" then "PRIMARY"
-      else if doc.startsWith "SECONDARY SPEC" then "SECONDARY"
-      else if doc.startsWith "FURTHER SPEC" then "FURTHER" else "none"
-    let m := ((moduleOf env s).map toString).getD "?"
-    let lib := folderOf env s
-    let folder := if lib == `SPEC.SPECS_FOR_HUMANS then "PRIMARY"
-      else if lib == `SPEC.SECONDARY_SPECS then "SECONDARY"
-      else if lib == `SPEC.FURTHER_SPECS then "FURTHER" else "none"
-    if marker == "none" then
-      problems := problems.push s!"{s}: its docstring does not start with PRIMARY SPEC, SECONDARY SPEC or FURTHER SPEC"
-    else if marker != folder then
-      problems := problems.push s!"{s}: marked {marker} SPEC but in module {m}"
-    else if root && marker == "SECONDARY" then
-      problems := problems.push s!"{s}: no other spec uses it, so it is PRIMARY, but it is marked SECONDARY"
-    let cls := if marker == "FURTHER" then "FURTHER"
-      else if root || marker == "PRIMARY" then "PRIMARY" else "SECONDARY"
-    if !root && marker == "PRIMARY" then promoted := promoted.push s
-    if cls == "PRIMARY" then nPrimary := nPrimary + 1
-    if cls == "FURTHER" then nFurther := nFurther + 1
+    let m := (moduleOf env s).getD .anonymous
+    let cls := (classOf m).getD "?"
+    unless doc.startsWith s!"{cls} SPEC" do
+      problems := problems.push s!"{s}: in module {m}, but its docstring does not start with {cls} SPEC"
+    if cls == "SUPPORTING" && (usedBy s).isEmpty then
+      problems := problems.push s!"{s}: marked SUPPORTING SPEC, but no other spec's proof uses it"
+    count := count.insert cls (count.getD cls 0 + 1)
     let names (xs : Array Name) (f : Name → String) : Json := Json.arr (xs.map (Json.str ∘ f))
     entries := entries ++ [(short s, Json.mkObj [
-      ("class", Json.str cls), ("promoted", Json.bool (!root && cls == "PRIMARY")),
-      ("module", Json.str m), ("proof", Json.str ((proofOf.get? s).map toString |>.getD "")),
+      ("class", Json.str cls), ("module", Json.str m.toString), ("proof", Json.str ((proofOf.get? s).map toString |>.getD "")),
       ("wraps", names (wraps.getD s #[]) toString),
       ("uses", names (uses.getD s #[]) short), ("used_by", names (usedBy s) short)])]
   IO.FS.writeFile "SPEC/dependencies.json"
     ("{\n" ++ ",\n".intercalate (entries.map fun (k, v) => s!"  {(Json.str k).compress}: {v.compress}") ++ "\n}\n")
-  IO.println s!"{specs.size} specs: {nPrimary} PRIMARY ({promoted.size} promoted), {nFurther} FURTHER, {specs.size - nPrimary - nFurther} SECONDARY"
-  for s in promoted do
-    IO.println s!"  promoted: {short s}, used by {", ".intercalate ((usedBy s).toList.map short)}: see SRC/LEAN/README.md"
+  IO.println s!"{specs.size} specs: {count.getD "MAIN" 0} MAIN, {count.getD "OTHER" 0} OTHER, {count.getD "SUPPORTING" 0} SUPPORTING"
   if specs.size > 1 && specs.all (fun s => (uses.getD s #[]).isEmpty) then
     IO.eprintln "note: no spec uses another. If some proofs do build on others, the tool is not seeing them."
   for p in problems do IO.eprintln s!"problem: {p}"

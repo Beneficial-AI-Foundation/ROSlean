@@ -6,13 +6,13 @@ import PROOF.ROSlean.CollisionMonitor.Requests
 # Rounding, stated on the settings as given and on the running monitor
 
 The facts of `Margin.lean`, `Convert.lean` and `Geometry.lean` in the form the
-further specs of `FURTHER_SPECS/Correctness/CollisionMonitorGeometry.lean`
+specs of `OtherSpecs/Correctness/CollisionMonitorGeometry.lean`
 and `far_away_points_change_nothing` state them:
 
 * a corner of a configured polygon against the number given, sign included
   (`vertexMm_sub_le`), and the edge margin for the polygon the settings
   requests build (`contains_of_shim_settings`);
-* the directions of the rounding, under the names the further spec wraps
+* the directions of the rounding, under the names the spec wraps
   (`coordMm_toward_zero`, `radiusMm_at_least_one_more`);
 * what the circle test and the edge margin are, exactly
   (`circle_test_exact`, `margin_is_sqrt5`);

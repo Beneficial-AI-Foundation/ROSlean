@@ -47,11 +47,11 @@ done
 
 # --- 1. the core, as C --------------------------------------------------
 echo "== lake build ROSleanCore"
-(cd "$ROOT/SRC/LEAN/CODE" && lake build ROSleanCore)
-SYSROOT=$(cd "$ROOT/SRC/LEAN/CODE" && lean --print-prefix)
-LEAN_VERSION=$(cd "$ROOT/SRC/LEAN/CODE" && lean --version)
-LEAN_GITHASH=$(cd "$ROOT/SRC/LEAN/CODE" && lean --githash)
-IR="$ROOT/SRC/LEAN/CODE/.lake/build/ir"
+(cd "$ROOT/ros/roslean_core/lean" && lake build ROSleanCore)
+SYSROOT=$(cd "$ROOT/ros/roslean_core/lean" && lean --print-prefix)
+LEAN_VERSION=$(cd "$ROOT/ros/roslean_core/lean" && lean --version)
+LEAN_GITHASH=$(cd "$ROOT/ros/roslean_core/lean" && lean --githash)
+IR="$ROOT/ros/roslean_core/lean/.lake/build/ir"
 
 # --- sources of the runtime ---------------------------------------------
 LEAN4_SRC=${LEAN4_SRC:-$WORK/lean4-src}

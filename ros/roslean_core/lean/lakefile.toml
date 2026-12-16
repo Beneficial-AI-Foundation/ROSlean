@@ -1,0 +1,17 @@
+# Builds the executable core, SRC/LEAN/CODE, for the ROS nodes and the browser
+# playground: the C that Lean generates ends up in .lake/build/ir here.
+# The sources are not here. They are a library of the Lake project in SRC/LEAN
+# too, where the proofs about them live. This second project exists because that
+# one requires Mathlib: building a node must need only the Lean toolchain.
+# Keep `lean-toolchain` here identical to SRC/LEAN/lean-toolchain (the ROS build
+# checks this).
+name = "ROSleanCore"
+version = "0.4.0"
+defaultTargets = ["ROSleanCore"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "ROSleanCore"
+srcDir = "../../../SRC/LEAN/CODE"

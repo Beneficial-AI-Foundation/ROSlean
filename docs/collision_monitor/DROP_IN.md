@@ -197,7 +197,7 @@ You need ROS 2 Jazzy with Nav2 (`nav2_util`, `nav2_msgs`, `nav2_common`,
 `nav2_lifecycle_manager`; with `ros-jazzy-navigation2` you have them),
 `colcon`, a C/C++ compiler, and [elan](https://github.com/leanprover/elan),
 the Lean version manager. elan installs into `~/.elan` without root. The
-first build downloads the Lean toolchain named in `SRC/LEAN/CODE/lean-toolchain`. Mathlib
+first build downloads the Lean toolchain named in `ros/roslean_core/lean/lean-toolchain`. Mathlib
 is not needed.
 
 ```sh
@@ -230,7 +230,7 @@ architecture with ROS 2 Jazzy and Nav2, provided it was built without
 `--symlink-install`. On Linux this includes `libleanshared.so`, about
 190 MB.
 
-The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
+The build writes into the checkout (`ros/roslean_core/lean/.lake`), so the source directory
 must be writable.
 
 No package of this repository has the name of a Nav2 package, so the

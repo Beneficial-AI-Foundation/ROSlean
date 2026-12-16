@@ -17,7 +17,7 @@ The C++ holds one opaque object and calls exported C functions such as
 `roslean_mux_on_input` and `roslean_cm_on_cmd`. A theorem about `step` says
 something about the robot only if a second theorem says that what those
 exported functions return is what `step` returns. Those second theorems exist.
-They are primary specs themselves, and they are the subject of this document.
+They are main specs themselves, and they are the subject of this document.
 
 ## The chain
 
@@ -41,8 +41,8 @@ The same five links hold for both nodes.
 | `step`, `run` | [`CODE/ROSleanCore/Mux.lean`](../SRC/LEAN/CODE/ROSleanCore/Mux.lean) | The decision for one message (`step`), and for a list of messages (`run`) |
 | `muxNew`, `muxOnInput`, `muxOnLock`, `muxForward`, `Mux.apply` | [`CODE/ROSleanCore/FFI.lean`](../SRC/LEAN/CODE/ROSleanCore/FFI.lean) | The exported functions. The object they pass around holds a configuration, a state and the last decision |
 | `Call`, `Call.exec`, `Call.event` | [`SPEC/DEFS/Mux/FFI.lean`](../SRC/LEAN/SPEC/DEFS/Mux/FFI.lean) | A call to `muxOnInput` or `muxOnLock` with its arguments, and the event of the model it delivers |
-| `forwarding_rule` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) | The main theorem |
-| `running_program_follows_the_rule`, `settings_are_kept_as_given_within_limits` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean), the second in [`SPEC/FURTHER_SPECS/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/FURTHER_SPECS/Correctness/TwistMux.lean) | Links 2 and 3, linking the exported function to `step` and `run`  |
+| `forwarding_rule` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/MainSpecs/Correctness/TwistMux.lean) | The main theorem |
+| `running_program_follows_the_rule`, `settings_are_kept_as_given_within_limits` | [`SPEC/…/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/MainSpecs/Correctness/TwistMux.lean), the second in [`SPEC/OtherSpecs/Correctness/TwistMux.lean`](../SRC/LEAN/SPEC/OtherSpecs/Correctness/TwistMux.lean) | Links 2 and 3, linking the exported function to `step` and `run`  |
 | `mux.hpp`, `twist_mux_node.cpp` | [`ros/roslean_core/include/roslean_core/`](../ros/roslean_core/include/roslean_core/), [`ros/roslean_twist_mux/src/`](../ros/roslean_twist_mux/src/) | The C++ that calls the exported functions |
 
 ### Link 1: the main theorem
@@ -124,8 +124,8 @@ parameters, converting each time limit from seconds to whole nanoseconds
 | `stepCmdFast` | [`CODE/ROSleanCore/CollisionMonitorFast.lean`](../SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFast.lean) | A faster way to compute `step` on a command, proved equal to it (`stepCmdFast_eq`). This is what runs |
 | `cmNew`, `cmOnLifecycle`, `cmOnScan`, `cmOnShape`, `cmOnCmdFast`, `cmOut…` | [`CODE/ROSleanCore/CollisionMonitorFFI.lean`](../SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean) | The exported functions |
 | `cmOnCmd` | [`CODE/ROSleanCore/CollisionMonitorFFI.lean`](../SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean) | The command call written directly with `step`. Exported for tests only; the node does not call it |
-| `answer_rule` | [`SPEC/…/Correctness/CollisionMonitorDecision.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) | The main theorem, proved over `step` |
-| `running_program_answers_as_described`, `settings_are_recorded_as_given` | [`SPEC/…/Correctness/CollisionMonitorRunningProgram.lean`](../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean), the second in [`SPEC/FURTHER_SPECS/Correctness/CollisionMonitorRunningProgram.lean`](../SRC/LEAN/SPEC/FURTHER_SPECS/Correctness/CollisionMonitorRunningProgram.lean) | Links 2 and 3 |
+| `answer_rule` | [`SPEC/…/Correctness/CollisionMonitorDecision.lean`](../SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorDecision.lean) | The main theorem, proved over `step` |
+| `running_program_answers_as_described`, `settings_are_recorded_as_given` | [`SPEC/…/Correctness/CollisionMonitorRunningProgram.lean`](../SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorRunningProgram.lean), the second in [`SPEC/OtherSpecs/Correctness/CollisionMonitorRunningProgram.lean`](../SRC/LEAN/SPEC/OtherSpecs/Correctness/CollisionMonitorRunningProgram.lean) | Links 2 and 3 |
 | `Call`, `events`, `outputOfCodes` | [`SPEC/DEFS/CollisionMonitor/FFI.lean`](../SRC/LEAN/SPEC/DEFS/CollisionMonitor/FFI.lean), [`Fast.lean`](../SRC/LEAN/SPEC/DEFS/CollisionMonitor/Fast.lean) | Vocabulary for link 2: a call the node makes, the event it delivers, and how five numbers decode to an answer |
 | `collision_monitor.hpp`, `collision_monitor_node.cpp` | [`ros/roslean_core/include/roslean_core/`](../ros/roslean_core/include/roslean_core/), [`ros/roslean_collision_monitor/src/`](../ros/roslean_collision_monitor/src/) | The C++ that calls the exported functions |
 
@@ -287,7 +287,7 @@ These are the places where the chain is thinner than the strictest possible vers
   The theorems say which timeout values are refused, and that an accepted
   value becomes its number of nanoseconds up to one part in 2⁵³ and the cut
   to a whole number (three such roundings on the default path through
-  `nsViaSeconds`): further spec `accepted_time_limit_is_used_as_given`. That
+  `nsViaSeconds`): spec `accepted_time_limit_is_used_as_given`. That
   the result is, to the nanosecond, the number upstream computes (`nearest`
   as the IEEE-754 rounding) is tested and has no theorem.
 - **Link 4 is trusted.** Lean's compiler turns the definitions into C, and a

@@ -230,7 +230,7 @@ Expected last lines: `Summary: 2 packages finished`
 (`roslean_core`, `roslean_collision_monitor`); for the bring-up
 package, `Summary: 3 packages finished` (those two and `roslean_nav2_bringup`).
 The first
-build downloads the Lean toolchain pinned in `$ROSLEAN/SRC/LEAN/CODE/lean-toolchain`; it
+build downloads the Lean toolchain pinned in `$ROSLEAN/ros/roslean_core/lean/lean-toolchain`; it
 needs network access. Warnings from `install_name_tool` on macOS are
 harmless.
 
@@ -240,7 +240,7 @@ unless the human wants all packages of the repository.
 
 If the build fails in `roslean_core` with `lake` or `lean` not found, `PATH`
 lacks `~/.elan/bin`. If it fails there on a read-only source directory: the
-build writes `$ROSLEAN/SRC/LEAN/CODE/.lake`; the checkout must be writable. Any other
+build writes `$ROSLEAN/ros/roslean_core/lean/.lake`; the checkout must be writable. Any other
 failure: stop and report.
 
 ## 5. Dry run: let the node judge the parameters

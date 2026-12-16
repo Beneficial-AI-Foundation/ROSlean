@@ -32,7 +32,7 @@ A node has three parts, and the directories follow them:
 
 ```
 SRC/LEAN/            the Lake project: run lake here, open this folder in an editor
-  CODE/              the Lean core (package ROSleanCore, no dependencies)
+  CODE/              the Lean core (library ROSleanCore, no dependencies)
   SPEC/              what is proved, without the proofs
   PROOF/             the proofs (library ROSlean, needs Mathlib)
 ros/                 the ROS 2 packages that pixi run build builds
@@ -47,26 +47,22 @@ docker/  bench/  scripts/  .github/workflows/
 | Path | Contents |
 | --- | --- |
 | `CODE/ROSleanCore/` | The executable models: `Mux.lean`; `CollisionMonitor.lean` with `CollisionMonitorPoint.lean`, `CollisionMonitorConvert.lean` and `CollisionMonitorFast.lean`. Their C interfaces: `FFI.lean` (mux) and `CollisionMonitorFFI.lean`, whose functions carry `@[export roslean_…]`. `Noop.lean` is the smallest example. No Mathlib, so that building a node never needs it. |
-| `SPEC/SPECS_FOR_HUMANS/` | The primary specs: the statements a reader should care about, each a Lean `def … : Prop` with a description in plain English. Sorted into `Security`, `Privacy`, `Stability` and `Correctness`. [PROVED.md](PROVED.md) is the guided tour. |
-| `SPEC/FURTHER_SPECS/` | Proved statements that were primary specs and were moved out to keep the list for humans short. Not in `specs.csv`. Its `README.md` records where each stood. |
-| `SPEC/SECONDARY_SPECS/` | Proved statements that the proofs of other specs rest on. |
+| `SPEC/MainSpecs/` | The main specs: the statements a reader should care about, each a Lean `def … : Prop` with a description in plain English. Sorted into `Security`, `Privacy`, `Stability` and `Correctness`. [PROVED.md](PROVED.md) is the guided tour. |
+| `SPEC/OtherSpecs/` | Every other proved statement: more technical ones, sorted the same way, and in `Supporting/` those that the proofs of other specs rest on. |
 | `SPEC/DEFS/` | Definitions the statements use and the implementation does not, such as "the scan in force after these events". |
-| `SPEC/Challenge.lean`, `SPEC/Challenge/` | The VeriApps Challenge: the primary specs once more, as theorems ending in `:= sorry`, for VeriLib to check against the proofs. Written by `scripts/challenge.py`; not part of `lake build`. |
+| `SPEC/Challenge.lean`, `SPEC/Challenge/` | The VeriApps Challenge: the main specs once more, as theorems ending in `:= sorry`, for VeriLib to check against the proofs. Written by `scripts/challenge.py`; not part of `lake build`. |
 | `SPEC/DEPENDENCY_GRAPH.md`, `SPEC/dependencies.json` | Which spec's proof uses which other spec. Written by `scripts/SpecGraph.lean`. |
 | `PROOF/ROSlean/Mux/`, `PROOF/ROSlean/CollisionMonitor/` | The theorems about the core and their proofs. |
 | `PROOF/ROSlean/Verified/` | For every spec `X.Spec.name` a theorem `X.Proved.name : X.Spec.name`. A spec whose statement no longer matches what is proved fails the build. |
 
 [`SRC/LEAN/README.md`](SRC/LEAN/README.md) has the details: module names, the
-difference between primary, further, secondary and promoted specs, and how to add a
-spec. [`specs.csv`](specs.csv) at the root lists the primary specs as a
-table; `scripts/specs_csv.py` writes it from the Lean files, and
-`scripts/challenge.py` writes the Challenge from them.
+difference between main, other and supporting specs, and how to add a spec.
 
 ### ROS packages: `ros/`
 
 | Package | Contents |
 | --- | --- |
-| `roslean_core` | Compiles the C that Lean generates into `libroslean_core` and installs the Lean runtime it needs next to it. `include/roslean_core/ffi.h` declares the exported functions; `mux.hpp`, `collision_monitor.hpp` and `runtime.hpp` are the C++ wrappers. Every node depends on this package. |
+| `roslean_core` | `lean/` is the Lake project that compiles `SRC/LEAN/CODE` to C without Mathlib. The package compiles that C into `libroslean_core` and installs the Lean runtime it needs next to it. `include/roslean_core/ffi.h` declares the exported functions; `mux.hpp`, `collision_monitor.hpp` and `runtime.hpp` are the C++ wrappers. Every node depends on this package. |
 | `roslean_twist_mux` | The mux node: `src/twist_mux_node.cpp`, upstream's launch file and config files, tests that run it beside upstream. |
 | `roslean_collision_monitor` | The collision monitor, as an executable and as a component. The shim also holds the transform of scan points (`transforms.hpp`) and the approach simulation (`approach.hpp`), both trusted and not proved. `test/` is the harness that runs it beside upstream. |
 | `roslean_nav2_bringup` | Launch and parameter files that start Nav2 with the collision monitor above. No node. |
@@ -81,15 +77,14 @@ table; `scripts/specs_csv.py` writes it from the Lean files, and
 | `site/` | The website, published as it is by GitHub Pages. `site/playground/` is the browser simulator: the Lean core compiled to WebAssembly, with the compiled files committed. |
 | `docker/` | The image with both nodes on Ubuntu 24.04, and `check_install.sh`, which fails if the install tree still refers to the Lean toolchain. |
 | `bench/` | Benchmarks against upstream and their recorded results. Not part of the normal build. |
-| `scripts/` | `build_all.sh` (everything in order), and the checks CI runs: `specs_csv.py`, `SpecGraph.lean`, `check_axioms.py`, `check_version.sh`, `check_veriapps.py`. |
-| `veriapps-build.toml` | What VeriLib needs to certify a release. |
+| `scripts/` | `build_all.sh` (everything in order), and the checks CI runs: `challenge.py`, `SpecGraph.lean`, `check_axioms.py`, `check_version.sh`. |
 | `video/` | The scripts behind the site's videos. |
 | `.dev/` | Development records: our reading of upstream, task briefs and reports, findings, reviews, issue drafts; not needed to use or check the project. |
 
 ## Prerequisites
 
 - [`elan`](https://github.com/leanprover/elan), the Lean toolchain manager. It
-  reads `SRC/LEAN/lean-toolchain` (and `SRC/LEAN/CODE/lean-toolchain`, the same) and fetches the exact Lean/Lake version this project
+  reads `SRC/LEAN/lean-toolchain` (and `ros/roslean_core/lean/lean-toolchain`, the same) and fetches the exact Lean/Lake version this project
   uses, so you don't install Lean by hand:
 
   ```sh
@@ -116,7 +111,7 @@ Or step by step:
 
 ```sh
 # The Lean side (no ROS, no pixi needed):
-(cd SRC/LEAN/CODE && lake build)   # the Mathlib-free executable core (ROSleanCore)
+(cd ros/roslean_core/lean && lake build)   # only the executable core (SRC/LEAN/CODE), without Mathlib
 cd SRC/LEAN           # the Lake project of the specs and proofs
 lake exe cache get    # Mathlib's build cache (first proof build only)
 lake build ROSlean    # the specs (SRC/LEAN/SPEC) and the proofs of all of them
@@ -217,7 +212,7 @@ Statements go in `SRC/LEAN/SPEC/`, proofs in `SRC/LEAN/PROOF/`, and
 statement about the exported functions themselves ("the decision the node
 reads from the C interface is the model's"), as `running_program_follows_the_rule`
 does for the mux. Without it the proofs are about a model the node may not run.
-Then run `python3 scripts/specs_csv.py`, and add the node to
+Then run `python3 scripts/challenge.py`, and add the node to
 [PROVED.md](PROVED.md).
 
 Write down what the shim is trusted to do. Each thing it computes is
@@ -257,8 +252,7 @@ of proof escape hatches:
   ROS node never needs it; keep new runtime code there, new statements in
   `SRC/LEAN/SPEC/` and new proofs in `SRC/LEAN/PROOF/`
   ([`SRC/LEAN/README.md`](SRC/LEAN/README.md) says how the three fit together).
-  After changing a primary spec, run `python3 scripts/specs_csv.py` and
-  `python3 scripts/challenge.py`.
+  After changing a main spec, run `python3 scripts/challenge.py`.
 - The playground on the project site runs `SRC/LEAN/CODE/` compiled to WebAssembly, and
   the compiled files are committed under `site/playground/`. If you change
   `SRC/LEAN/CODE/`, run `site/playground/tools/check_fresh.sh`; it fails when those files
@@ -278,17 +272,15 @@ of proof escape hatches:
 ## Cutting a release
 
 A release is a tag `vX.Y.Z` on `main`. Its version is the project's own, not
-Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`, `SRC/LEAN/CODE/lakefile.toml`,
-`pixi.toml` and `veriapps-build.toml`.
+Lean's: the one in every `package.xml`, in `SRC/LEAN/lakefile.toml`,
+`ros/roslean_core/lean/lakefile.toml` and `pixi.toml`.
 
 1. In a pull request, set the new version in those files.
    `scripts/check_version.sh` lists them and fails if they disagree.
-   `python3 scripts/check_veriapps.py --hashes` fails if `veriapps-build.toml`
-   has fallen behind the toolchain or `SRC/LEAN/lake-manifest.json` (after a
-   Mathlib update, for example).
 2. After the merge, tag that commit and push the tag:
    `git tag -a v0.2.0 -m "ROSlean 0.2.0" && git push origin v0.2.0`.
-3. Have VeriLib certify that tag, and add the link to the certificate to the
+3. Have VeriLib certify that tag (<https://veriapps.org/submit/>; the claims are
+   `SRC/LEAN/SPEC/Challenge.lean`), and add the link to the certificate to the
    GitHub release. A certificate is about one commit: cite it only together
    with the tag it was issued for.
 

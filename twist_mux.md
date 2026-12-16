@@ -44,10 +44,10 @@ proofs, or run a demo.
 
 | Path | Contents |
 | --- | --- |
-| `SRC/LEAN/CODE/` | A Lean package of its own, without Mathlib: the model and its C interface (`SRC/LEAN/CODE/ROSleanCore/`). This is what gets compiled and linked into the node. |
+| `SRC/LEAN/CODE/` | Lean without Mathlib: the model and its C interface (`SRC/LEAN/CODE/ROSleanCore/`). This is what gets compiled and linked into the node. |
 | `SRC/LEAN/SPEC/` | Lean with Mathlib: the statements that are proved, without their proofs. |
 | `SRC/LEAN/PROOF/` | Lean with Mathlib: theorems about `ROSleanCore`. Never linked into a node. |
-| `ros/roslean_core` | ROS package that builds the Lean library and wraps it for C++ (`mux.hpp`). |
+| `ros/roslean_core` | ROS package that builds the Lean core (`lean/` is the Lake project for that) and wraps it for C++ (`mux.hpp`). |
 | `ros/roslean_twist_mux` | The node, its tests against upstream, and the demo. |
 | `ros/roslean_noop` | A node that calls one trivial Lean function: the smallest example of the Lean-to-ROS pipeline. |
 

@@ -16,13 +16,13 @@ search the file for the theorem name.
 ## From the specs to these theorems
 
 The specs in
-[`SRC/LEAN/SPEC/SPECS_FOR_HUMANS`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS)
+[`SRC/LEAN/SPEC/MainSpecs`](../../SRC/LEAN/SPEC/MainSpecs)
 restate these theorems under descriptive names, without their proofs. The five
 specs of
-[`TwistMux.lean`](../../SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean),
-which [PROVED.md](../../PROVED.md) walks through, and one further spec
+[`TwistMux.lean`](../../SRC/LEAN/SPEC/MainSpecs/Correctness/TwistMux.lean),
+which [PROVED.md](../../PROVED.md) walks through, and one of the other specs
 (`settings_are_kept_as_given_within_limits`, in
-[`SPEC/FURTHER_SPECS`](../../SRC/LEAN/SPEC/FURTHER_SPECS/Correctness/TwistMux.lean)) are these:
+[`SPEC/OtherSpecs`](../../SRC/LEAN/SPEC/OtherSpecs/Correctness/TwistMux.lean)) are these:
 
 | Spec | Theorems below |
 | --- | --- |
@@ -34,8 +34,7 @@ which [PROVED.md](../../PROVED.md) walks through, and one further spec
 | `settings_are_kept_as_given_within_limits` | `configOf_nil`, `configOf_addInput`, `configOf_addLock` |
 
 The [dependency graph](../../SRC/LEAN/SPEC/DEPENDENCY_GRAPH.md) gives the
-theorems behind every other spec, and [`specs.csv`](../../specs.csv) has the
-descriptions of the primary specs as one table; see
+theorems behind every other spec; how the specs are laid out is in
 [`SRC/LEAN/README.md`](../../SRC/LEAN/README.md).
 
 ## What the theorems are about

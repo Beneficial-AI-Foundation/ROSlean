@@ -19,7 +19,7 @@ This definition reads the pattern with the program's own functions
 (`F64.mant`, `F64.shift`, `F64.bias` in `ROSleanCore`). A spec stated with it
 follows those functions: that they read a number as IEEE 754 prescribes is
 read from the code, not proved. Proved: `F64.mant m * 2 ^ F64.shift m =
-2 * magVal 52 m` for a sign-less pattern (further spec
+2 * magVal 52 m` for a sign-less pattern (spec
 `ordinary_number_means_neither_infinite_nor_not_a_number`). Not proved: the
 scale `F64.bias`. The specs that use it say so in their docstrings. -/
 noncomputable def val64 (b : Nat) : ℝ :=

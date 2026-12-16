@@ -21,20 +21,20 @@ find_package(ament_cmake REQUIRED)
 #          libroslean_core links Lean's own shared runtime, libleanshared.so,
 #          and a stripped copy of that is installed alongside (about 190 MB).
 
-# The lake package of the core: <root>/SRC/LEAN/CODE; this file is in
-# <root>/ros/roslean_core.
+# The lake project that builds the core: lean/ next to this file. Its sources are
+# in <root>/SRC/LEAN/CODE; this file is in <root>/ros/roslean_core.
 if(NOT ROSLEAN_ROOT)
-  get_filename_component(ROSLEAN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../SRC/LEAN/CODE" REALPATH)
+  get_filename_component(ROSLEAN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/lean" REALPATH)
 endif()
-set(ROSLEAN_ROOT "${ROSLEAN_ROOT}" CACHE PATH "The ROSleanCore lake package")
+set(ROSLEAN_ROOT "${ROSLEAN_ROOT}" CACHE PATH "The lake project that builds ROSleanCore")
 
-# The proofs (the package in SRC/LEAN, one level up) must be checked with the
+# The proofs (the lake project SRC/LEAN) must be checked with the
 # toolchain that compiles the core.
-if(EXISTS "${ROSLEAN_ROOT}/../lean-toolchain")
+if(EXISTS "${ROSLEAN_ROOT}/../../../SRC/LEAN/lean-toolchain")
   file(READ "${ROSLEAN_ROOT}/lean-toolchain" _tc_core)
-  file(READ "${ROSLEAN_ROOT}/../lean-toolchain" _tc_proofs)
+  file(READ "${ROSLEAN_ROOT}/../../../SRC/LEAN/lean-toolchain" _tc_proofs)
   if(NOT _tc_core STREQUAL _tc_proofs)
-    message(FATAL_ERROR "SRC/LEAN/CODE/lean-toolchain and SRC/LEAN/lean-toolchain differ")
+    message(FATAL_ERROR "ros/roslean_core/lean/lean-toolchain and SRC/LEAN/lean-toolchain differ")
   endif()
 endif()
 

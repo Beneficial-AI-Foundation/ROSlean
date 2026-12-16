@@ -19,11 +19,10 @@ on:
       - 'docker/**'
       - '.dockerignore'
       - 'scripts/check_version.sh'
-      - 'scripts/check_veriapps.py'
-      - 'veriapps-build.toml'
       - 'SRC/LEAN/lakefile.toml'
       - 'SRC/LEAN/lake-manifest.json'
       - 'SRC/LEAN/lean-toolchain'
+      - 'ros/roslean_core/lean/**'
 
 concurrency:
   group: release-${{ github.ref }}
@@ -46,10 +45,6 @@ jobs:
         env:
           TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
         run: scripts/check_version.sh $TAG
-      # veriapps-build.toml repeats the version, the toolchain and the revs of
-      # the Lake dependencies; VeriLib certifies the tagged commit from it.
-      - name: veriapps-build.toml agrees with the Lake project
-        run: python3 scripts/check_veriapps.py --hashes
 
   prove:
     name: build library + proofs

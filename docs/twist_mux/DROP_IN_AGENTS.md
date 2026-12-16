@@ -114,7 +114,7 @@ colcon build --packages-up-to roslean_twist_mux
 
 Expected last lines: `Summary: 2 packages finished` (`roslean_core`,
 `roslean_twist_mux`). The first
-build downloads the Lean toolchain pinned in `$ROSLEAN/SRC/LEAN/CODE/lean-toolchain`; it
+build downloads the Lean toolchain pinned in `$ROSLEAN/ros/roslean_core/lean/lean-toolchain`; it
 needs network access. Warnings from `install_name_tool` on macOS are
 harmless.
 
@@ -126,7 +126,7 @@ upstream's sources.
 
 If the build fails in `roslean_core` with `lake` or `lean` not found, `PATH`
 lacks `~/.elan/bin`. If it fails there on a read-only source directory: the
-build writes `$ROSLEAN/SRC/LEAN/CODE/.lake`; the checkout must be writable. Any other failure: stop and report.
+build writes `$ROSLEAN/ros/roslean_core/lean/.lake`; the checkout must be writable. Any other failure: stop and report.
 
 ## 4. Change the package name where the mux is started
 
