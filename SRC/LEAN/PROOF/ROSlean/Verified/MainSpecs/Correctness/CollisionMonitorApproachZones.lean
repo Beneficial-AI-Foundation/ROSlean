@@ -1,0 +1,19 @@
+import SPEC.MainSpecs.Correctness.CollisionMonitorApproachZones
+import PROOF.ROSlean.CollisionMonitor.Monotone
+import PROOF.ROSlean.CollisionMonitor.Shapes
+import PROOF.ROSlean.CollisionMonitor.Properties
+import PROOF.ROSlean.CollisionMonitor.Approach
+import PROOF.ROSlean.CollisionMonitor.Lifecycle
+
+/-!
+Each main spec of `SPEC.MainSpecs.Correctness.CollisionMonitorApproachZones` holds. The proofs are
+the theorems of the proof library; a merged spec is the conjunction of several of them.
+-/
+
+theorem ROSlean.CollisionMonitor.Proved.obstacle_inside_approach_zone_means_stop :
+    ROSlean.CollisionMonitor.Spec.obstacle_inside_approach_zone_means_stop :=
+  @ROSlean.CollisionMonitor.approach_static_stop
+
+theorem ROSlean.CollisionMonitor.Proved.nonsense_estimate_means_stop :
+    ROSlean.CollisionMonitor.Spec.nonsense_estimate_means_stop :=
+  @ROSlean.CollisionMonitor.approach_nonsense_claim_stop

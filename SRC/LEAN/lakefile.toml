@@ -1,7 +1,7 @@
 name = "ROSlean"
 version = "0.4.0"
 keywords = ["math"]
-defaultTargets = ["ROSleanSpec", "ROSlean"]
+defaultTargets = ["ROSleanCore", "ROSleanSpec", "ROSlean"]
 # Mathlib is written for Lean's module system (its lakefile sets
 # `requiresModuleSystem`), and Lake warns about every file without a `module`
 # header that imports it. The files here have none, and the warning of one file
@@ -24,35 +24,34 @@ rev = "v4.37.0-rc1"
 # The Lake project is SRC/LEAN, in three layers. Each layer may depend only on
 # the ones above it:
 #
-#   CODE   the executable core (model and C interface). A package of its own
-#          with no dependencies, so that building a ROS node never needs
-#          Mathlib and no proof is linked into a node.
+#   CODE   the executable core (model and C interface). It imports nothing, and
+#          in particular not Mathlib.
 #   SPEC   what is proved: the spec statements and the definitions they use.
 #          Depends on CODE (and Mathlib, for the real numbers), not on PROOF.
 #   PROOF  everything that exists only to prove the specs. Depends on both.
 #
-# No srcDir: module A.B is the file A/B.lean next to this lakefile, so the
-# modules of SPEC and PROOF start with their folder (SPEC.DEFS..., PROOF.ROSlean...).
-# The namespaces are unchanged. VeriLib, which certifies the specs, reads the
-# project this way.
-[[require]]
-name = "ROSleanCore"
-path = "CODE"
-
-# SPEC/Challenge.lean and SPEC/Challenge/ (the VeriApps Challenge, written by
-# scripts/challenge.py) are not modules of this project, so the globs name the
-# other folders of SPEC one by one. VeriLib's worker compiles the Challenge on
-# its own, with SPEC as the source directory (its modules are `Challenge...`).
+# This is the only lakefile under SRC/LEAN: VeriLib, which certifies the specs,
+# accepts no package nested in the project. The ROS nodes build CODE without
+# Mathlib through a Lake project of their own, ros/roslean_core/lean, whose
+# library has the same sources.
 #
-# The root is `SPEC`, not `SPEC.ROSleanSpec`: the worker takes a library's
-# modules to be those under its roots (it does not read `globs`), and only then
-# lists, for each claim, the definitions of SPEC that the claim depends on.
-# There is no file SPEC.lean; what is built is what the globs name.
+# The modules of CODE are named without the folder (ROSleanCore.Mux), hence its
+# srcDir. SPEC and PROOF have none: module A.B is the file A/B.lean next to this
+# lakefile, so their modules start with the folder (SPEC.DEFS..., PROOF.ROSlean...).
+[[lean_lib]]
+name = "ROSleanCore"
+srcDir = "CODE"
+
+# SPEC/Challenge.lean and SPEC/Challenge/ (the claims VeriLib certifies, written
+# by scripts/challenge.py) are not modules of this project, so the roots and
+# globs name the other parts of SPEC one by one. VeriLib compiles the Challenge
+# on its own, with SPEC as the source directory (its modules are `Challenge...`).
+# It takes a library's modules to be those under its roots (it does not read
+# `globs`); what `lake build` builds is what the globs name.
 [[lean_lib]]
 name = "ROSleanSpec"
-roots = ["SPEC"]
-globs = ["SPEC.ROSleanSpec", "SPEC.DEFS.+", "SPEC.SECONDARY_SPECS.+",
-  "SPEC.SPECS_FOR_HUMANS.+", "SPEC.FURTHER_SPECS.+"]
+roots = ["SPEC.ROSleanSpec", "SPEC.DEFS", "SPEC.MainSpecs", "SPEC.OtherSpecs"]
+globs = ["SPEC.ROSleanSpec", "SPEC.DEFS.+", "SPEC.MainSpecs.+", "SPEC.OtherSpecs.+"]
 
 [[lean_lib]]
 name = "ROSlean"

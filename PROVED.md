@@ -1,23 +1,23 @@
 # What is proved
 
 This is a guided tour of the main specifications of the project. Most are contained in two files:
-[`TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean)
+[`TwistMux.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/TwistMux.lean)
 and
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean).
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorDecision.lean).
 Each opens with one rule that says exactly what its node decides, and goes on
 to the consequences of that rule that people rely on. Together they hold 11
 specifications. One more, from
-[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean),
+[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorRunningProgram.lean),
 ties the collision monitor's rule to the compiled program. Each is a Lean statement with a description in plain English
 above it, and each has a proof that Lean checks on every build.
-(`SRC/LEAN/SPEC/SPECS_FOR_HUMANS` holds 20 specs in all, the ones listed in [`specs.csv`](specs.csv). A further 44 are proved too, in [`SRC/LEAN/SPEC/FURTHER_SPECS`](SRC/LEAN/SPEC/FURTHER_SPECS); they are more technical, or follow closely from the ones here.)
+(`SRC/LEAN/SPEC/MainSpecs` holds 20 specs in all. Another 44 are proved too, in [`SRC/LEAN/SPEC/OtherSpecs`](SRC/LEAN/SPEC/OtherSpecs), next to the supporting specs that the proofs rest on; they are more technical, or follow closely from the ones here.)
 
 ## How to read a spec
 
 A spec looks like this (shortened, from `TwistMux.lean`):
 
 ```lean
-/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+/-- MAIN SPEC: If the latest message of a lock said 'on', and every source
 was set up with a priority below that lock's and below 255, the running
 program passes nothing at all on to the motors. … -/
 def emergency_lock_blocks_everything : Prop :=
@@ -44,7 +44,7 @@ The mux is a switch between the motors and everything that wants to steer:
 navigation, a joystick, an emergency stop. Each source has a priority and may
 have a time limit, after which a silent source counts as stale. A lock is an
 on/off signal with a priority of its own.
-[`TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) has five specs.
+[`TwistMux.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/TwistMux.lean) has five specs.
 
 | Spec | What it says |
 | --- | --- |
@@ -65,7 +65,7 @@ The monitor sits between the planner and the base. For each velocity command
 it looks at the latest laser scan and lets the command through, slows it, or
 answers with a stop. What it does depends on zones drawn around the robot: a
 zone is triggered when enough of the scan's obstacle points lie inside it.
-[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has six specs.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorDecision.lean) has six specs.
 
 | Spec | What it says |
 | --- | --- |
@@ -77,7 +77,7 @@ zone is triggered when enough of the scan's obstacle points lie inside it.
 | `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged (as in `answer_rule`). |
 
 The one after the rule says when a zone is triggered. (What a zone demands,
-which zones a command is tested against and which points are further specs:
+which zones a command is tested against and which points are in `OtherSpecs`:
 `what_a_zone_demands`, `zones_tested_are_the_configured_zones`,
 `points_tested_are_the_scans_valid_readings`.) The rest are in the section "One command at a time, in any situation":
 they speak of a single command and hold whatever the monitor remembers at that
@@ -85,7 +85,7 @@ moment.
 
 All of the above is about a mathematical description of the monitor. One spec
 in
-[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean)
+[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/MainSpecs/Correctness/CollisionMonitorRunningProgram.lean)
 ties that description to the compiled program, as
 `running_program_follows_the_rule` does for the mux.
 
@@ -145,11 +145,11 @@ Only [elan](https://github.com/leanprover/elan) is needed.
 cd SRC/LEAN
 lake exe cache get      # Mathlib's build cache, first time only
 lake build              # checks every proof
-python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
+python3 ../../scripts/check_axioms.py
 ```
 
-The last command confirms that the proofs of all the specs in `specs.csv`
-use only Lean's three standard axioms (`propext`, `Classical.choice`,
+The last command confirms that the proofs of all the specs, the main ones and
+the others, use only Lean's three standard axioms (`propext`, `Classical.choice`,
 `Quot.sound`). There is no `sorry` in the specs, the proofs or the core, no
 `native_decide`, and no `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
 code in the core. CI runs these checks on every pull
@@ -157,8 +157,8 @@ request and every push to `main`.
 
 The word `sorry` does occur in one place, on purpose:
 [`SRC/LEAN/SPEC/Challenge.lean`](SRC/LEAN/SPEC/Challenge.lean) and the files
-under [`SRC/LEAN/SPEC/Challenge/`](SRC/LEAN/SPEC/Challenge) state the 20 specs
-of `specs.csv` once more, as theorems without proofs. They are the list of
+under [`SRC/LEAN/SPEC/Challenge/`](SRC/LEAN/SPEC/Challenge) state the 20 main
+specs once more, as theorems without proofs. They are the list of
 claims that VeriLib checks against the proofs here when it certifies the
 project. They are not part of `lake build`, and no proof uses them.
 

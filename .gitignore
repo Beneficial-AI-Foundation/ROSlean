@@ -4,7 +4,7 @@
 /build
 /install
 /log
-/SRC/LEAN/CODE/.lake
+/ros/roslean_core/lean/.lake
 node_modules/
 __pycache__/
 

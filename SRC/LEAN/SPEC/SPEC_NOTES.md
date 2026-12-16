@@ -1,9 +1,8 @@
-# Notes on the specs for humans
+# Notes on the main specs
 
-The descriptions of the primary specs (`SPECS_FOR_HUMANS`, listed in
-[`specs.csv`](../../../specs.csv)) are kept short. This file holds what was
-taken out of them and is still worth knowing for a reader who wants to dig
-deeper: how a spec reaches the running program, which other spec says what a
+The descriptions of the main specs ([`MainSpecs`](MainSpecs)) are kept short.
+This file holds what was taken out of them and is still worth knowing for a
+reader who wants to dig deeper: how a spec reaches the running program, which other spec says what a
 word means, which specs complete it, and what is not covered. It is denser
 than the descriptions and assumes they have been read.
 
@@ -14,11 +13,11 @@ split, the notes here have to follow by hand.
 
 ## How to read these notes
 
-* A name such as `answer_for_one_command` is a spec. Primary specs are in
-  [`SPECS_FOR_HUMANS`](SPECS_FOR_HUMANS), further specs in
-  [`FURTHER_SPECS`](FURTHER_SPECS), secondary specs in
-  [`SECONDARY_SPECS`](SECONDARY_SPECS); the notes say "further" or
-  "secondary" where it matters. `name (3)` is part (3) of that spec, in the
+* A name such as `answer_for_one_command` is a spec. Main specs are in
+  [`MainSpecs`](MainSpecs), other specs in
+  [`OtherSpecs`](OtherSpecs), and among those the supporting specs in
+  [`OtherSpecs/Supporting`](OtherSpecs/Supporting); the notes say "other" or
+  "supporting" where it matters. `name (3)` is part (3) of that spec, in the
   numbering of its description.
 * "Library theorem" is a theorem of the proof library
   (`PROOF/ROSlean/...`) that is not a spec.
@@ -49,15 +48,15 @@ situation (1), and the stage it reports is the stage of that situation (3).
 So a spec about `step` applies with `st := describedState b.cfg rs`. That
 last step is an instantiation and is an argument, not a statement in Lean,
 except where a spec is stated on the program directly (below). A spec about
-`evaluate` says what is *called for*; `answer_for_one_command` (further),
+`evaluate` says what is *called for*; `answer_for_one_command` (other),
 parts (1), (2) and (8), says when the decision called for is the one sent.
 
 **Runs of events.** `run` handles the events one after the other, each from
-the situation the one before left: secondary specs `run_output`,
+the situation the one before left: supporting specs `run_output`,
 `run_append`, `run_concat`. The running program does the same with its
 calls. Proved: one call takes a monitor with accepted settings to the
-situation `run` reaches on the events the call hands over (secondary spec
-`exec_st`), and it answers an event as `step` does (secondary spec
+situation `run` reaches on the events the call hands over (supporting spec
+`exec_st`), and it answers an event as `step` does (supporting spec
 `apply_of_ok`); for a whole sequence of calls, from any situation, the
 library theorem `foldl_exec_run`
 ([`FFI.lean`](../PROOF/ROSlean/CollisionMonitor/FFI.lean)). For requests
@@ -67,12 +66,12 @@ from start-up: library theorem `foldl_mixedStep_ev`
 
 **Commands without a clock reading.** They are not events of `run`; the
 description handles them with `stepNoClock`. Proved for the description:
-`no_clock_means_stop` (the answer), `after_the_clock_returns` (further: what
+`no_clock_means_stop` (the answer), `after_the_clock_returns` (other: what
 changes), `non_numeric_command_is_dropped` (2). Proved for the program:
 `running_program_answers_as_described` (2) and
-`no_clock_means_stop_in_the_running_program` (further). For a run that
+`no_clock_means_stop_in_the_running_program` (other). For a run that
 contains such commands, `clockless_commands_do_not_escape_the_other_guarantees`
-(further) proves that the *speed answer* to any next event is the one after
+(other) proves that the *speed answer* to any next event is the one after
 an ordinary run in which every handled clockless command is replaced by
 switching off and on again (`substNoClock`). It also proves that the
 situation after a handled clockless command is one that no ordinary run from
@@ -86,11 +85,11 @@ for such a command, and when one occurs:
 accepted settings. What the program does then is
 `refused_settings_mean_stop`. Which settings are refused:
 `bad_settings_are_never_accepted`, `settings_are_accepted_exactly_when`,
-`which_values_are_refused` (all further).
+`which_values_are_refused` (all in `OtherSpecs`).
 
 Stated on the running program directly, so that no transfer is needed:
 `running_program_answers_as_described`, `refused_settings_mean_stop`, and
-the further specs `no_clock_means_stop_in_the_running_program`,
+these other specs: `no_clock_means_stop_in_the_running_program`,
 `after_the_clock_returns` (4), `request_data_is_read_as_written`,
 `shape_request_stores_and_reports_the_shape`,
 `settings_are_recorded_as_given`, `skipping_unneeded_work_changes_nothing`.
@@ -113,11 +112,11 @@ The specs about the rule (`forwarding_rule`, `lock_blocks_weaker_sources`,
 is that `step`'s decision, for the configuration
 `configOf (sourcesOf s) (locksOf s)` built from the set-up calls `s` and for
 the events of the calls received. `settings_are_kept_as_given_within_limits`
-(further) says what that configuration is. Applying a rule spec to the
+(other) says what that configuration is. Applying a rule spec to the
 running program is then an instantiation: an argument, not a statement in
 Lean. Two specs are stated on the running program (`muxForward`) directly
 and their proofs do that step in Lean: `emergency_lock_blocks_everything`
-and the further spec `out_of_range_settings_behavior`.
+and `out_of_range_settings_behavior` (other).
 
 The mux has no refused settings: an out-of-range priority or time limit is
 cut to the nearest allowed value (`settings_are_kept_as_given_within_limits`
@@ -163,7 +162,7 @@ on, ordinary numbers):
   the settings, the scan, the zones and the record of zeros
   (`no_clock_means_stop` (1)). No zone is tested.
 * *What it leaves behind*: no zero on record, and 'unusable scan data' as the
-  last status; nothing else changes (`after_the_clock_returns` (1), further).
+  last status; nothing else changes (`after_the_clock_returns` (1), other).
 
 One that is not handled changes nothing and gets no answer
 (`after_the_clock_returns` (2)), like any other command.
@@ -181,11 +180,11 @@ specs above, not a statement in Lean.
 | `clear_surroundings_for_one_command` | The command is not let through: the answer is a stop, however clear the surroundings. |
 | `unusable_scan_data_for_one_command` | The same stop, but without its conditions: also with a fresh scan, a disabled scanner or a time limit of 0. It is never held back. |
 | `zero_speed_is_repeated_for_the_stop_repeat_time` | A clockless command gets its zero also after the stop-repeat time. It clears the record of zeros, so the next command with a clock reading gets its answer sent, also a zero, and the stop-repeat time starts again from there. |
-| `answer_for_one_command` (further) | (1), (2), (8): the decision sent is the stop for unusable scan data, not the one the zones and the scan call for, and the zero-speed exception does not apply. (4), (5): no zero is put on record although zero speed is called for, and the zone shapes are not refreshed. (3) and (9) hold unchanged. |
-| `with_the_check_off_unusable_scan_data_never_causes_a_stop` (further) | It does get the stop for unusable scan data, with the check off too. The description says so. |
-| `movement_is_never_held_back` (further) | (1): a moving command that the zones would let through or slow down gets a zero instead. |
-| `first_command_after_switching_on_is_answered` (further) | If the first command is clockless, its answer is the stop, with the status 'unusable scan data', not what the zones and the scan call for. If clockless commands come between the switch-on and the first command with a clock reading, the speed answer to that one is sent as described, but its status is sent unless it is 'unusable scan data', instead of unless it is 'normal'. |
-| `estimate_caps_the_speed` (further) | (1): the stop is for unusable scan data, which is not among the decisions listed there. No speed is higher for it. |
+| `answer_for_one_command` (other) | (1), (2), (8): the decision sent is the stop for unusable scan data, not the one the zones and the scan call for, and the zero-speed exception does not apply. (4), (5): no zero is put on record although zero speed is called for, and the zone shapes are not refreshed. (3) and (9) hold unchanged. |
+| `with_the_check_off_unusable_scan_data_never_causes_a_stop` (other) | It does get the stop for unusable scan data, with the check off too. The description says so. |
+| `movement_is_never_held_back` (other) | (1): a moving command that the zones would let through or slow down gets a zero instead. |
+| `first_command_after_switching_on_is_answered` (other) | If the first command is clockless, its answer is the stop, with the status 'unusable scan data', not what the zones and the scan call for. If clockless commands come between the switch-on and the first command with a clock reading, the speed answer to that one is sent as described, but its status is sent unless it is 'unusable scan data', instead of unless it is 'normal'. |
+| `estimate_caps_the_speed` (other) | (1): the stop is for unusable scan data, which is not among the decisions listed there. No speed is higher for it. |
 
 **Specs for which it makes none**, although they speak of commands:
 
@@ -196,7 +195,7 @@ specs above, not a statement in Lean.
   shape (an argument): `never_speeds_up_for_one_event`,
   `slowdown_is_strong_enough_for_one_command`,
   `obstacle_inside_approach_zone_means_stop`, `nonsense_estimate_means_stop`,
-  `silent_unless_switched_on`, and the further specs
+  `silent_unless_switched_on`, and these other specs:
   `every_demand_is_met_for_one_command`, `command_while_switched_off_is_dropped`,
   `faulty_readings_are_ignored`,
   `without_approach_zones_estimates_are_irrelevant`,
@@ -217,21 +216,21 @@ Collision monitor:
 
 | Word in a description | In the Lean | Said exactly by |
 | --- | --- | --- |
-| ordinary numbers | `Twist.finite` | `ordinary_number_means_neither_infinite_nor_not_a_number` (further). Read from the code, not proved: that `Twist.finite` is the program's test. |
-| handled (command) | `st.phase = .active ∧ v.finite = true` | `answer_for_one_command` (further) (1) to (4); for a clockless command `no_clock_means_stop` (2) |
-| switched on, stage | `st.phase` | `what_the_stage_requests_do` (further); `phaseAfter` for "after these events" |
-| start-up | `State.init` | `settings_are_recorded_as_given` (further) (11) |
-| accepted settings | `cmOk (cmNew b) = true` | `settings_are_accepted_exactly_when`, `bad_settings_are_never_accepted` (further) |
-| the zones (as they are for this command) | `(liveConfig cfg st zoneVerts claims).zones` | `zones_tested_are_the_configured_zones` (further) |
-| usable scan data, "the scan gives a list of points" | `sourcePoints cfg st now scanPts = some pts` | `points_tested_are_the_scans_valid_readings` (further); valid readings: `what_a_valid_reading_is` (further) |
+| ordinary numbers | `Twist.finite` | `ordinary_number_means_neither_infinite_nor_not_a_number` (other). Read from the code, not proved: that `Twist.finite` is the program's test. |
+| handled (command) | `st.phase = .active ∧ v.finite = true` | `answer_for_one_command` (other) (1) to (4); for a clockless command `no_clock_means_stop` (2) |
+| switched on, stage | `st.phase` | `what_the_stage_requests_do` (other); `phaseAfter` for "after these events" |
+| start-up | `State.init` | `settings_are_recorded_as_given` (other) (11) |
+| accepted settings | `cmOk (cmNew b) = true` | `settings_are_accepted_exactly_when`, `bad_settings_are_never_accepted` (other) |
+| the zones (as they are for this command) | `(liveConfig cfg st zoneVerts claims).zones` | `zones_tested_are_the_configured_zones` (other) |
+| usable scan data, "the scan gives a list of points" | `sourcePoints cfg st now scanPts = some pts` | `points_tested_are_the_scans_valid_readings` (other); valid readings: `what_a_valid_reading_is` (other) |
 | triggered | `Zone.triggered` | `zone_is_triggered_exactly_when` |
-| inside a shape | `Shape.contains` | `inside_test_is_the_usual_one_plus_the_margin`, `circle_never_misses_an_obstacle`, `polygon_edge_is_covered_by_a_safety_margin` (further) |
-| has a shape; approach zone | `ZoneShape.isSet`; `Zone.isApproach` | `what_the_zones_decide` (further) (6) |
-| a zone demands a factor | `Zone.demand` | `what_a_zone_demands` (further) |
+| inside a shape | `Shape.contains` | `inside_test_is_the_usual_one_plus_the_margin`, `circle_never_misses_an_obstacle`, `polygon_edge_is_covered_by_a_safety_margin` (other) |
+| has a shape; approach zone | `ZoneShape.isSet`; `Zone.isApproach` | `what_the_zones_decide` (other) (6) |
+| a zone demands a factor | `Zone.demand` | `what_a_zone_demands` (other) |
 | the decision called for | `evaluate` | `answer_for_one_command` (8), `what_the_zones_decide` |
 | zero speed is called for | `Action.yieldsZero` | `answer_for_one_command` (6) |
-| a command is zero | `Twist.planarZero` | `zero_means_plus_or_minus_zero` (further) |
-| below 1, smaller, no larger (of factors) | `<`, `≤` on stored bit patterns | `below_one_means_from_zero_up_to_one`, `what_the_zones_decide` (further) |
+| a command is zero | `Twist.planarZero` | `zero_means_plus_or_minus_zero` (other) |
+| below 1, smaller, no larger (of factors) | `<`, `≤` on stored bit patterns | `below_one_means_from_zero_up_to_one`, `what_the_zones_decide` (other) |
 | no zero on record; the recorded start of the zeros | `st.prevZero`; `st.stopStamp` | `answer_for_one_command` (4) |
 | sent, held back | `Output.velocity` is `some …` or `none` | `answer_for_one_command` (1), (2) |
 | status | `Output.report` | `answer_for_one_command` (3), (7) |
@@ -241,7 +240,7 @@ Two points about these words that several specs depend on:
 
 * **Factors are compared as stored bit patterns.** A negative factor, minus
   zero, an infinity and 'not a number' all compare as above 1. Proved:
-  `below_one_means_from_zero_up_to_one`; for estimates the secondary spec
+  `below_one_means_from_zero_up_to_one`; for estimates the supporting spec
   `one_lt_or_zero_iff`. That the order of patterns is the order of the
   numbers for numbers from 0 up to 1 is a property of the number format and
   is not proved.
@@ -254,15 +253,15 @@ Twist mux:
 
 | Word in a description | In the Lean | Said exactly by |
 | --- | --- | --- |
-| priority (in use) | `Handle.priority` | `settings_are_kept_as_given_within_limits` (further) (3): a priority set above 255 counts as 255, a negative one as 0 |
+| priority (in use) | `Handle.priority` | `settings_are_kept_as_given_within_limits` (other) (3): a priority set above 255 counts as 255, a negative one as 0 |
 | the list of sources, earlier, later | position in `cfg.inputs` | the same spec (2): the order of the set-up calls |
 | fresh (source) | `hk.timeout = 0 ∨ t ≤ lastInputStamp k es 0 + hk.timeout` | `forwarding_rule` (3) |
 | engaged (lock) | `lastLockValue j es false = true`, or a time limit and `lastLockStamp j es 0 + hj.timeout < t` | `forwarding_rule` (2) |
 | not yet spoken | the defaults `0` and `false` above | A source or lock that has sent nothing counts as having last spoken at clock time 0, the clock's zero, which need not be the moment the node started; a lock that has sent nothing counts as 'off'. |
 
-## Notes on each primary spec
+## Notes on each main spec
 
-In the order of `specs.csv`. "Proof" names the library theorems the spec
+In the reading order (`ROSleanSpec.lean`). "Proof" names the library theorems the spec
 restates, one per part.
 
 ### Stability: collision monitor, bad input
@@ -302,10 +301,10 @@ restates, one per part.
   program's `Twist.finite`;
   `ordinary_number_means_neither_infinite_nor_not_a_number` says what is
   proved about it.
-* Promoted: the proofs of `answer_for_one_command`,
+* Used by the proofs of `answer_for_one_command`,
   `faulty_readings_are_ignored`,
-  `without_approach_zones_estimates_are_irrelevant` (further) and of several
-  secondary specs use it.
+  `without_approach_zones_estimates_are_irrelevant` (other) and of several
+  supporting specs.
 
 ### Correctness: twist mux
 
@@ -313,14 +312,14 @@ restates, one per part.
 
 * Stated on `step` after `run` from start-up. Proof:
   `Mux.run_forward_iff_history`. The same rule for one command in any
-  situation: secondary spec `forwarding_rule_for_one_command`.
+  situation: supporting spec `forwarding_rule_for_one_command`.
 * Priorities are those in use, after the cut to 0–255; the list of sources
   is in set-up order (`settings_are_kept_as_given_within_limits` (2), (3)).
 * A source or lock that has not yet sent anything: see "not yet spoken" in
   the table above. So a lock with a time limit that never sends anything
   becomes engaged once the clock passes its time limit.
-* Promoted: the proofs of `emergency_lock_blocks_everything` and
-  `out_of_range_settings_behavior` use it.
+* Used by the proofs of `emergency_lock_blocks_everything` and
+  `out_of_range_settings_behavior`.
 * The running program: `running_program_follows_the_rule`.
 
 #### `lock_blocks_weaker_sources`
@@ -332,7 +331,7 @@ restates, one per part.
 * Priorities are those in use. A lock set above 255 is a lock at 255 and
   does not block a source set to 255 or more:
   `out_of_range_settings_behavior` (4).
-* The same for one command in any situation: secondary specs
+* The same for one command in any situation: supporting specs
   `passed_on_command_respects_priorities_and_locks`,
   `silent_lock_blocks_in_any_situation`.
 
@@ -372,8 +371,8 @@ restates, one per part.
 * The messages are those delivered by the two functions the robot's software
   calls, one for a command and one for a lock message, each call working on
   what the call before it left behind.
-* Promoted: the proofs of `emergency_lock_blocks_everything` and
-  `out_of_range_settings_behavior` use it.
+* Used by the proofs of `emergency_lock_blocks_everything` and
+  `out_of_range_settings_behavior`.
 
 ### Correctness: collision monitor, the decision
 
@@ -408,9 +407,9 @@ restates, one per part.
 * 'Has a shape' is `z.shape = .fixed s`. A zone that takes its shape from
   messages and has none stored has no shape for the command
   (`zones_tested_are_the_configured_zones` (2)), so it is not triggered;
-  what follows for runs: `zone_without_shape_never_acts` (further).
+  what follows for runs: `zone_without_shape_never_acts` (other).
 * 'Inside' includes a safety margin, so a point slightly outside the shape
-  as configured can count. Proved (all further): for a polygon, a point
+  as configured can count. Proved (all in `OtherSpecs`): for a polygon, a point
   counts if it is inside by the usual test or at most √5 mm (about 2.24 mm)
   from an edge, with the corners and the point in whole millimetres
   (`inside_test_is_the_usual_one_plus_the_margin` (1), (3)); a circle is
@@ -425,7 +424,7 @@ restates, one per part.
   `zones_tested_are_the_configured_zones` (3), further.) The zone, if it is
   switched on, is then triggered by any list of points, also an empty one,
   whatever number was configured. What that means for a stop zone, and what
-  ends it: `unusable_shape_means_stop` (further).
+  ends it: `unusable_shape_means_stop` (other).
 
 #### `stop_for_one_command`
 
@@ -435,7 +434,7 @@ restates, one per part.
   is sent unless held back (`velocity_of_isStop`).
 * 'Held back' is exactly: a zero is on record and its recorded start plus
   the stop-repeat time is before the command's time.
-* Promoted: the proof of `unusable_scan_data_for_one_command` uses it.
+* Used by the proofs of `unusable_scan_data_for_one_command`.
 
 #### `never_speeds_up_for_one_event`
 
@@ -458,7 +457,7 @@ restates, one per part.
   stage or the command. Proof: `slowdown_bound`. When that decision is
   sent: `answer_for_one_command` (1).
 * The general case, for any zone that demands a factor, approach zones
-  included: `every_demand_is_met_for_one_command` (further). It was the
+  included: `every_demand_is_met_for_one_command` (other). It was the
   second part of this spec until 2026-12-13, and this spec's proof uses it.
 * 'No larger than' compares bit patterns. Both factors are below 1 here, so
   both stand for numbers from 0 up to 1.
@@ -494,7 +493,7 @@ restates, one per part.
   or a time limit of 0:
   `with_the_check_off_unusable_scan_data_never_causes_a_stop`. Both further.
 * The time limit in nanoseconds: `accepted_time_limit_is_used_as_given`
-  (further).
+  (other).
 * A command without a clock reading gets the same stop whatever the scan
   and the settings: `no_clock_means_stop`.
 
@@ -524,17 +523,17 @@ restates, one per part.
   built from `F64.neg`, `F64.mant`, `F64.shift`, `F64.bias`), and 'ordinary
   number' is the program's `F64.isFinite`.
 * The same guarantee with the condition on the stored bit pattern (above
-  the pattern of 1, or the pattern 0): secondary spec
-  `approach_bad_claim_stop`. That the two conditions agree: secondary spec
+  the pattern of 1, or the pattern 0): supporting spec
+  `approach_bad_claim_stop`. That the two conditions agree: supporting spec
   `one_lt_or_zero_iff`, which proves that every estimate meeting the
   condition above has such a pattern, and the converse for 64-bit patterns.
 * An estimate that the command does not hand over counts as 0, so it falls
   under this spec.
 * 'Has a shape' as the Lean writes it (`ZoneShape.isSet`):
   `what_the_zones_decide` (6).
-* Estimates that are factors: `estimate_caps_the_speed` (further). An
+* Estimates that are factors: `estimate_caps_the_speed` (other). An
   approach zone without a shape: `approach_zone_without_shape_never_acts`
-  (further).
+  (other).
 
 ### Correctness: collision monitor, switching on and off
 
@@ -559,7 +558,7 @@ restates, one per part.
   situation in (1): `settings_are_recorded_as_given` (11). The same for one
   command in any situation: `command_while_switched_off_is_dropped`, which
   the proof uses. What a handled command gets: `answer_for_one_command`.
-  All further.
+  All of these are other specs.
 
 ### Correctness: collision monitor, repeated stops
 
@@ -593,7 +592,7 @@ restates, one per part.
   the opposite effect: zeros are held back sooner. That a zero is sent up to
   the deadline whatever readings came before is proved: part (2).
 * The other side, that an answer which is not zero speed is always sent:
-  `movement_is_never_held_back` (further).
+  `movement_is_never_held_back` (other).
 * The running program: see "Runs of events" above.
 
 #### `no_clock_means_stop`
@@ -606,8 +605,8 @@ restates, one per part.
 * The running program: `running_program_answers_as_described` (2). What it
   reports in its own codes ('send zero' exactly when the monitor is switched
   on and the numbers are ordinary, 'send nothing' exactly when not):
-  `no_clock_means_stop_in_the_running_program` (further), which was part (3)
-  of this spec until 2026-12-14. That further spec also follows from parts
+  `no_clock_means_stop_in_the_running_program` (other), which was part (3)
+  of this spec until 2026-12-14. That spec also follows from parts
   (1) and (2) here together with `running_program_answers_as_described`
   (2); this was checked once in Lean outside the repository and is not a
   statement in it.
@@ -634,15 +633,15 @@ restates, one per part.
   reading (`stepNoClock`). It is a definition on the side of the specs, not
   code of the program; part (6) is what ties it to what the monitor holds.
 * What a call hands over is read from its numbers and bytes by the program;
-  `request_data_is_read_as_written` (further) says what is proved about
+  `request_data_is_read_as_written` (other) says what is proved about
   that.
 * Which settings are accepted and what 'the recorded ones' are:
-  `settings_are_recorded_as_given` (further).
+  `settings_are_recorded_as_given` (other).
 * Parts (1) and (2) compare the description's answer with the five numbers
   the program reports, read through `outputOfCodes`. Part (5) is there so
   that this reading loses nothing: the numbers are always from the agreed
   table.
 * Part (1) is for at most 2^32 zones; part (2) has no such limit.
 * Sequences with clockless commands and sequences without:
-  `clockless_commands_do_not_escape_the_other_guarantees` (further).
+  `clockless_commands_do_not_escape_the_other_guarantees` (other).
 * With refused settings: `refused_settings_mean_stop`.

@@ -1,4 +1,4 @@
-import SPEC.SPECS_FOR_HUMANS.Correctness.CollisionMonitorApproachZones
+import SPEC.MainSpecs.Correctness.CollisionMonitorApproachZones
 
 /-- Provided the scan gives a list of obstacle points to test: if an approach zone is triggered by them (it is switched on, has a shape, and at least its set number of the points lie inside it), zero speed is called for, whatever estimate was handed over, and whatever the command's own speeds. NOTES: The inside test is the monitor's own and does not rely on the estimate. The zone is one of the zones as they are for this command: zones_tested_are_the_configured_zones. Triggered: zone_is_triggered_exactly_when. -/
 theorem ROSlean.CollisionMonitor.Proved.obstacle_inside_approach_zone_means_stop :

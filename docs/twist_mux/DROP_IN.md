@@ -43,7 +43,7 @@ used when upstream is installed; see [Differences](#differences-from-upstream).
 You need ROS 2 Jazzy, `colcon`, a C/C++ compiler, and
 [elan](https://github.com/leanprover/elan), the Lean version manager. elan
 installs into `~/.elan` without root. The first build downloads the Lean
-toolchain named in `SRC/LEAN/CODE/lean-toolchain`. Mathlib is not needed.
+toolchain named in `ros/roslean_core/lean/lean-toolchain`. Mathlib is not needed.
 
 ```sh
 curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -66,7 +66,7 @@ runtime it uses and can be copied to another machine of the same OS and
 architecture with ROS 2 Jazzy, provided it was built without
 `--symlink-install`. On Linux this includes `libleanshared.so`, about 190 MB.
 
-The build writes into the checkout (`SRC/LEAN/CODE/.lake`), so the source directory
+The build writes into the checkout (`ros/roslean_core/lean/.lake`), so the source directory
 must be writable.
 
 No package of this repository has the name of an upstream package, so the
@@ -198,7 +198,7 @@ repository (the same was run on both platforms for the package named
   `use_stamped`, among other things, differs between distributions; this node
   follows 4.5.0.
 - **Building without Lean.** The C files that Lean generates (four, in
-  `SRC/LEAN/CODE/.lake/build/ir/`) could be committed, but compiling them also needs
+  `ros/roslean_core/lean/.lake/build/ir/`) could be committed, but compiling them also needs
   Lean's headers (`lean/lean.h`) and linking needs Lean's runtime: static
   libraries on macOS, `libleanshared.so` on Linux. A build without elan
   would have to vendor those per platform or build the runtime from Lean's

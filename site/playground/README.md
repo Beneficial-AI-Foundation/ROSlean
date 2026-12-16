@@ -65,7 +65,7 @@ about this page, about the WebAssembly build, or about Emscripten.
 
 ## Rebuilding
 
-Needed: elan (the toolchain of `SRC/LEAN/CODE/lean-toolchain`), an activated
+Needed: elan (the toolchain of `ros/roslean_core/lean/lean-toolchain`), an activated
 [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html),
 git, and a scratch directory outside the repository. The script clones
 Lean's sources at the toolchain's commit and libuv at the tag Lean's build
@@ -81,11 +81,11 @@ WORK=/path/to/scratch site/playground/tools/test/claims.sh # the simulation: was
 node site/playground/tools/test/run_node.mjs              # the scripted scenario on the page's logic
 ```
 
-Rebuild whenever `SRC/LEAN/CODE/`, `ros/roslean_core/src/runtime.c`, `ffi.h`,
+Rebuild whenever `SRC/LEAN/CODE/`, the toolchain, `ros/roslean_core/src/runtime.c`, `ffi.h`,
 `approach.hpp`, `tools/approach_entry.cpp` or the build scripts change. `tools/check_fresh.sh` fails if the committed files
 are stale: without arguments it compares the hashes of the Lean sources, of
 the glue and of the two artefacts with the manifest and needs no toolchain;
-with `--lake` it also builds `SRC/LEAN/CODE/` and compares the generated C. It is not
+with `--lake` it also builds the core (in `ros/roslean_core/lean/`) and compares the generated C. It is not
 wired into CI.
 
 Built here with Lean 4.37.0-rc1, Emscripten 7.0.1 and libuv v1.53.0 on macOS
@@ -93,16 +93,16 @@ arm64. Two builds on that machine gave byte-identical files (checked for the
 build of 2026-11; the build of 2026-12-01, with the approach action, was
 made once). Not tried: any other host, any other Emscripten version.
 
-`build.sh` compiles every `.c` under `SRC/LEAN/CODE/.lake/build/ir/`. A file left
+`build.sh` compiles every `.c` under `ros/roslean_core/lean/.lake/build/ir/`. A file left
 there by a module that no longer exists (a build directory carried over
 from an older checkout) makes the link fail with duplicate symbols, and
 makes `check_fresh.sh --lake` hash a file that is not part of the core:
-remove it, or build `SRC/LEAN/CODE/` from a clean `.lake`.
+remove it, or build `ros/roslean_core/lean/` from a clean `.lake`.
 
 ### How the build is put together
 
 Lean compiles to C. `lake build` writes the C of the core to
-`SRC/LEAN/CODE/.lake/build/ir/`; the ROS package compiles those files and links them
+`ros/roslean_core/lean/.lake/build/ir/`; the ROS package compiles those files and links them
 with the runtime and standard library that the toolchain ships for the host.
 For the browser, runtime and standard library have to be compiled as well:
 

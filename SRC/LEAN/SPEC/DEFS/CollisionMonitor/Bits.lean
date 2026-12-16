@@ -26,7 +26,7 @@ with the sign applied. Meaningful when the pattern is not NaN.
 The sign and the magnitude are read with the program's own functions
 (`F32.neg`, `F32.mag` in `ROSleanCore`). A spec stated with `f32Value` follows
 those functions: that they read a number as IEEE 754 prescribes is read from
-the code, not proved. The further spec that uses it says so in its
+the code, not proved. The spec that uses it says so in its
 docstring. -/
 def f32Value (b : Nat) : Int :=
   if F32.neg b then -(magVal 23 (F32.mag b) : Int) else (magVal 23 (F32.mag b) : Int)

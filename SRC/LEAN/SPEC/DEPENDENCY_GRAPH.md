@@ -4,31 +4,20 @@ An arrow `A → B` means: the proof of spec `A` uses spec `B` (directly, or thro
 lemmas that are not specs). It was computed from the compiled proofs, not written
 by hand.
 
-* A **primary spec** is one of the 20 specs in `SPECS_FOR_HUMANS`; several of them
+* A **main spec** is one of the 20 specs in `MainSpecs`; several of them
   merge closely related statements (their *parts*, 45 in all). 16 of them
-  are used by no other spec.
-* 4 primary specs are **promoted** (marked ⬆ below): the proofs of other specs
-  use them. By the graph alone they would be secondary. Two are single-step
-  statements of the collision monitor (`stop_for_one_command`,
-  `non_numeric_command_is_dropped`), kept with the primary specs because they
-  are the simplest statements of what happens to one message. Two are the twist
-  mux's rule and its link to the running program, which the proofs of
-  `emergency_lock_blocks_everything` and of the further spec
-  `out_of_range_settings_behavior` use.
-* A **further spec** is one of the 44 specs in `FURTHER_SPECS` (159 parts): proved,
-  but not among the specs for humans and not in `specs.csv`. They were primary
-  specs until 2026-12-11, four of them until 2026-12-13, one until 2026-12-14; two more were parts of
-  primary spec (`FURTHER_SPECS/README.md`). A further spec may be used
-  by other specs or by none.
-* A **secondary spec** is used in the proof of at least one other spec and is
-  neither primary nor further. These are the 179 specs in `SECONDARY_SPECS`.
+  are used by no other spec; the 4 that another spec's proof uses are marked ⬆.
+* An **other spec** is one of the 44 specs in `OtherSpecs/Stability` and
+  `OtherSpecs/Correctness` (159 parts). It may be used by other specs or by none.
+* A **supporting spec** is one of the 179 specs in `OtherSpecs/Supporting`: the
+  proof of at least one other spec uses it.
 
-A name printed in **bold** on the right of an arrow is a promoted primary spec;
-a short name that is not bold is a further spec.
+A name printed in **bold** on the right of an arrow is a main spec; a short
+name that is not bold is an other spec.
 
 The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 
-## Primary specs and the specs they rest on
+## Main specs and the specs they rest on
 
 ### Stability / CollisionMonitorBadInput
 
@@ -94,7 +83,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * **`running_program_answers_as_described`** (parts: `CollisionMonitor.FFI.cm_readBack_after_requests`, `CollisionMonitor.FFI.cm_readBack_noClock_after_requests`, `CollisionMonitor.FFI.cm_phase_cases_after_requests`, `CollisionMonitor.FFI.cmOnCmdFast_is_cmOnCmd`, `CollisionMonitor.FFI.cm_out_codes`, `CollisionMonitor.FFI.monitor_after_requests`)
   → `after_the_clock_returns`, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.outputOfCodes_codes`, `CollisionMonitor.FFI.readBack_eq`, `CollisionMonitor.inv_init`, `CollisionMonitor.inv_step`, `CollisionMonitor.noClock_of_not_active`, `CollisionMonitor.noClock_of_not_finite`, `CollisionMonitor.noClock_state`
 
-## Further specs and the specs they rest on
+## Other specs and the specs they rest on
 
 ### Stability / TwistMuxSettings
 
@@ -217,7 +206,7 @@ The same graph for Graphviz is in `DEPENDENCY_GRAPH.dot`.
 * **`skipping_unneeded_work_changes_nothing`** (parts: `CollisionMonitor.FFI.cmCmdPlan_cases`, `CollisionMonitor.FFI.cmCmdPlan_three_after_requests`, `CollisionMonitor.FFI.cmCmdPlan_of_refused`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_zero`, `CollisionMonitor.FFI.cmOnCmdFast_of_plan_one`, `CollisionMonitor.FFI.cmOnCmdFast_without_points`)
   → `after_the_clock_returns`, `CollisionMonitor.FFI.applyNoClock_of_ok`, `CollisionMonitor.FFI.cmCmdPlan_of_ok`, `CollisionMonitor.FFI.cmOnCmdFast_eq`, `CollisionMonitor.FFI.execFast_eq_exec`, `CollisionMonitor.FFI.exec_cfg`, `CollisionMonitor.FFI.exec_st`, `CollisionMonitor.FFI.step_cmd_of_plan_one`, `CollisionMonitor.FFI.step_cmd_of_plan_zero`
 
-## Secondary specs and what they rest on
+## Supporting specs and what they rest on
 
 * `CollisionMonitor.Convert.coordMm_abs_le` → *(no other spec)*
 * `CollisionMonitor.Convert.coordMm_natAbs_le` → *(no other spec)*
