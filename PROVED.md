@@ -29,8 +29,8 @@ def emergency_lock_blocks_everything : Prop :=
     muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
 ```
 
-- The comment is the claim in English, written for someone who does not
-  program. The `def … : Prop` under it is the same claim in Lean, and it is
+- The comment is the claim in English, written for clarity. 
+The `def … : Prop` under it is the same claim in Lean, and it is
   the Lean that is proved. If the two disagree, the Lean is what holds.
 - Both files are written to be read top to bottom. Each starts with what the
   node is for and the words it uses (source, lock, zone, fresh, triggered).
