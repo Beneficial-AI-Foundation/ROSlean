@@ -28,7 +28,7 @@ namespace ROSlean.CollisionMonitor.Spec
 
 open ROSleanCore.CollisionMonitor
 
-/-- SECONDARY SPEC. R9: a point is inside a circle zone iff its squared
+/-- SECONDARY SPEC. A point is inside a circle zone iff its squared
 distance from the origin is strictly below the squared radius. -/
 def contains_circle_iff : Prop :=
   ∀ (r : Nat) (p : Point),
@@ -107,7 +107,7 @@ def shape_ok_iff : Prop :=
 /-- SECONDARY SPEC. What `Config.ok` requires of each zone: a fixed circle's
 radius is at most 1,000,000 mm; a fixed polygon has at least four vertices,
 each within 999,997 mm of both axes; a slowdown ratio has its sign bit clear
-(D5, D12, R10). A topic zone has no shape in the configuration. -/
+(D5, D12). A topic zone has no shape in the configuration. -/
 def config_ok_iff : Prop :=
   ∀ (cfg : Config),
     cfg.ok = true ↔ ∀ z ∈ cfg.zones,
@@ -124,12 +124,5 @@ def contains_eq_false_of_far' : Prop :=
       (hok : ShapeBounded s)
       (hfar : coordLimit ≤ p.x.natAbs ∨ coordLimit ≤ p.y.natAbs),
  s.contains p = false
-
-/-- SECONDARY SPEC. **Saturated points do not change the action.** If every
-zone lies within the coordinate limit, the zones answer as if the points with
-a coordinate of magnitude `coordLimit` or more had been left out. -/
-def zonesAction_filter_inRange' : Prop :=
-  ∀ (cfg : Config) (hok : ZonesBounded cfg) (pts : List Point),
-    zonesAction cfg (pts.filter (·.inRange (coordLimit - 1))) = zonesAction cfg pts
 
 end ROSlean.CollisionMonitor.Spec

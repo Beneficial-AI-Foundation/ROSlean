@@ -27,14 +27,14 @@ manager and the remappings are the same. Three things differ:
     this one does not start a container: one named `container_name` must be
     running. The stand-alone executable (use_composition:=False) is the form
     that has every property claimed for the node (docs/collision_monitor/
-    SPEC.md, D15 and ND10);
+    differences.md, D15 and ND10);
   - the default params_file is this package's
     params/collision_monitor_params.yaml: upstream's example without the
     zones and the source this node does not provide.
 
 A parameter file with an `approach` or `limit` zone, a source other than one
 laser scan, or a velocity polygon is refused when the node is configured
-(docs/DROP_IN_COLLISION_MONITOR.md).
+(docs/collision_monitor/DROP_IN.md).
 """
 
 import os

@@ -1,7 +1,7 @@
 # Demo videos
 
 Two one-minute videos of the same run of the Gazebo demo
-([docs/TUTORIAL_GAZEBO.md](../docs/TUTORIAL_GAZEBO.md), experiment 1):
+([docs/twist_mux/TUTORIAL_GAZEBO.md](../docs/twist_mux/TUTORIAL_GAZEBO.md), experiment 1):
 
 - [`twist_mux_gazebo.mp4`](../site/media/twist_mux_gazebo.mp4): the run as filmed by a
   camera in the Gazebo world, with captions and a panel that shows which
@@ -86,7 +86,7 @@ record again.
 
 A 3D replay and [`collision_monitor_gazebo.mp4`](../site/media/collision_monitor_gazebo.mp4)
 show one recorded run of the box scenario of
-[docs/TUTORIAL_COLLISION_MONITOR.md](../docs/TUTORIAL_COLLISION_MONITOR.md) (steps 2 and 3),
+[docs/collision_monitor/TUTORIAL.md](../docs/collision_monitor/TUTORIAL.md) (steps 2 and 3),
 the first drawn from the recorded data, the second as filmed in Gazebo. The
 replay of this run alone (`collision_monitor_generated.mp4`) is no longer
 kept in the repository: the site shows it as the first part of

@@ -11,11 +11,11 @@ extension's counterpart of random_diff.py: for each seed a random
 configuration and a random sequence of events are generated, the node (or
 both nodes, side by side on the same messages) is driven through it under
 simulated time, and every answer to a command, velocity bit for bit and
-state message, is compared with the Python model below, which renders
-SPEC_NAV2.md N4-N7, N13, N23-N27 and N32-N35 on top of cm_model.py. Two
-nodes are thereby also compared with each other. A case that disagrees is
-run once more with a long settle time, to separate harness timing from a
-real difference.
+state message, is compared with the Python model below, which renders the
+lifecycle, the state message, the transforms and the zones fed by a topic
+on top of cm_model.py. Two nodes are thereby also compared with each other.
+A case that disagrees is run once more with a long settle time, to separate
+harness timing from a real difference.
 
 Options:
   --settle S     wall seconds per event (default 0.05)
@@ -29,9 +29,8 @@ Options:
                  cannot be placed (its frame has no transform, or there is
                  no odom sample at its stamp) or has fewer than three
                  points. Upstream then uses the vertices as they are, in
-                 the message's frame (SPEC_NAV2 N40); the ROSlean node does
-                 not, by decision (ND16, ND18), so this is for upstream
-                 alone.
+                 the message's frame; the ROSlean node does not, by
+                 decision (ND16, ND18), so this is for upstream alone.
 
 Coverage per case: 1 to 3 zones (circles, fixed polygons, polygons fed by
 `polygon_sub_topic`; stop and slowdown; min_points 1 to 3); the scan in the
@@ -47,13 +46,13 @@ a frame without transform, and messages with two points; deactivate and
 activate, and cleanup, configure, activate, at random places; source
 timeouts including 0; non-finite commands.
 
-Approach zones (SPEC_NAV2 14; unless --no-approach): about four zones in
+Approach zones (unless --no-approach): about four zones in
 ten are approach zones, drawn by a second generator so that the rest of a
 case is what it was: circles, fixed polygons (a small square or a long
 bar) and zones fed by `footprint_topic`, with `time_before_collision` 0.5
 to 2.0 s and `simulation_time_step` 0.05 to 0.3 s, before and after stop
 and slowdown zones; the commands have all three components. A footprint
-message is placed with the base's pose at its stamp (N40), not the newest
+message is placed with the base's pose at its stamp, not the newest
 one.
 
 What is kept away: `transform_tolerance` is 0, so no command waits (the
@@ -62,9 +61,9 @@ the TF buffer); a command is not generated when a point would lie within
 5 mm of a zone boundary, when its lookup would need interpolation between
 odom samples, or when a stamp lies at the edge of tf2's 10 s history; nor
 when, in any step of an approach zone's simulation up to the collision, a
-point would lie within 5 mm of that zone's boundary. So
-the 5 mm that SPEC.md D3/D4 and SPEC_NAV2.md ND1 allow the ROSlean node are
-excluded, and both nodes must give the model's answer exactly. Not
+point would lie within 5 mm of that zone's boundary. So the 5 mm that D3/D4
+and ND1 allow the ROSlean node are excluded, and both nodes must give the
+model's answer exactly. Not
 generated: shutdown (ND4), non-finite shapes (ND6), zones with equal names
 (ND5). Polygon topics are not compared (scenario_nav2.py does that).
 """
@@ -110,7 +109,7 @@ LASER_ROTATIONS = [
 
 
 def matrix(q):
-    """Rows 0 and 1, columns 0 and 1, of the rotation of a quaternion (SPEC_NAV2 N25)."""
+    """Rows 0 and 1, columns 0 and 1, of the rotation of a quaternion."""
     qx, qy, qz, qw = q
     s = 2.0 / (qx * qx + qy * qy + qz * qz + qw * qw)
     xs, ys, zs = qx * s, qy * s, qz * s
@@ -138,7 +137,7 @@ def transform_footprint(x, y, theta, verts):
 def footprint_in_base(pose, verts):
     """FootprintSubscriber::getFootprintInRobotFrame for the base at `pose`
     in the footprint's frame: shifted by minus the position, then turned by
-    minus the yaw (N40)."""
+    minus the yaw."""
     x, y, a = pose
     return transform_footprint(0.0, 0.0, -a, transform_footprint(-x, -y, 0.0, verts))
 
@@ -179,7 +178,7 @@ class Nav2Model:
     def shape_in(self, index, frame, points):
         verts = [(f32(x), f32(y)) for x, y in points]
         if self.zones[index].kind == 'footprint':
-            # N40: the footprint subscriber keeps the newest message, whatever
+            # The footprint subscriber keeps the newest message, whatever
             # it holds; it is placed at each command.
             self.shapes[index] = (frame, verts, self.now)
             return
@@ -193,7 +192,7 @@ class Nav2Model:
         if name == 'activate':
             self.active = True
         else:
-            # N6: the previous action is reset, so the next zero starts a new
+            # Deactivation: the previous action is reset, so the next zero starts a new
             # stop_pub_timeout period and the state is reported anew.
             self.active = False
             self.prev_name, self.prev_zero = '', False
@@ -240,7 +239,7 @@ class Nav2Model:
         return pts, True
 
     def footprint(self, index):
-        """An approach zone's footprint at this command (N40): (vertices in
+        """An approach zone's footprint at this command: (vertices in
         the base frame, how): 'placed' with the base's pose in the message's
         frame at the message's stamp; 'raw' if that pose cannot be looked up
         (the vertices are then the message's, as they are); 'unsure' if the
@@ -318,7 +317,7 @@ class Nav2Model:
                 return True
             if (z.action == 'approach' and vel is not None
                     and all(math.isfinite(c) for c in vel)):
-                # Every step of the simulation up to the collision (N38).
+                # Every step of the simulation up to the collision.
                 for _, moved, _ in simulate(z, pts, tuple(vel)):
                     if any(boundary_distance(z, p) < MARGIN for p in moved):
                         return True
@@ -398,7 +397,7 @@ def gen(seed, approach=True, raw_footprints=False):
                 z.poly = [(f32(x), f32(y))
                           for x, y in (BAR if bar else polygon_points('square', small))]
             else:
-                z.kind = 'footprint'     # N37: an approach zone reads footprint_topic
+                z.kind = 'footprint'     # an approach zone reads footprint_topic
         zones.append(z)
     laser = None
     if r.random() < 0.6:

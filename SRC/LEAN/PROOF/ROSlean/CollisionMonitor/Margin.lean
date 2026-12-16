@@ -6,9 +6,8 @@ import SPEC.DEFS.CollisionMonitor.Margin
 /-!
 # Collision monitor: the conversions of base-frame coordinates, and the margin
 
-Since task T05b the sensor-to-base transform is applied by the C++ shim in
-`double`, as upstream applies it (option A of
-`docs/collision_monitor/SPEC_NAV2.md`, section 5), and the model receives
+The sensor-to-base transform is applied by the C++ shim in `double`, as
+upstream applies it, and the model receives
 coordinates **in the base frame** as binary64 patterns. This file proves
 what the model does with them, against real numbers, and how much room the
 polygon margin (D4) leaves for a difference between the shim's coordinates
@@ -27,8 +26,8 @@ and upstream's.
 * **The margin with slack** (`contains_of_close`): the quantitative half of
   the safe-direction argument for any bound `dv` on the displacement of a
   vertex and `dp` on that of a point, per axis, with `2·(dv + dp)² ≤ 5`.
-  `contains_of_rounded` is the case `dv = 1/2`, `dp = 1` of SPEC.md.
-* **The margin for option A** (`contains_of_shim`, `contains_of_shim_fixed`,
+  `contains_of_rounded` is the case `dv = 1/2`, `dp = 1`.
+* **The margin for the shim's coordinates** (`contains_of_shim`, `contains_of_shim_fixed`,
   `circle_safe_shim`): if upstream's vertices and upstream's point differ
   from the shim's by at most `δ` per axis, and upstream's point lies on the
   boundary of upstream's polygon, the model counts the point. For a topic
@@ -38,14 +37,15 @@ and upstream's.
 What is **not** proved here, and is not provable in Lean without a model of
 binary64 arithmetic and of the two compilers: that the shim's coordinates and
 upstream's do differ by no more than such a `δ`. The shim evaluates upstream's
-formula (N25) in `double` without fused multiply-add; upstream's arm64 binary
+formula in `double` without fused multiply-add; upstream's arm64 binary
 fuses. Both are within a few rounding errors of the exact image, about
-10⁻⁸ mm for coordinates below 1000 m (SPEC_NAV2, section 5, and trusted item
-T7). The theorems here say that 40,000 nm would still be enough.
+10⁻⁸ mm for coordinates below 1000 m; that estimate is trusted
+(`docs/collision_monitor/differences.md`, "What is trusted"). The theorems
+here say that 40,000 nm would still be enough.
 
-The exact transform in integer arithmetic that task T05 had in this place
+The exact transform in integer arithmetic that used to be in this place
 (`Xform.pointMm`, `pointMm_x_eq` and the theorems that followed from it) is
-gone with option B.
+gone.
 -/
 
 namespace ROSlean.CollisionMonitor.Margin
@@ -90,7 +90,7 @@ theorem truncReal_sign (r : ℝ) :
   unfold truncReal
   constructor
   · intro h
-    rw [if_neg (by linarith)]
+    rw [ite_eq_right (by linarith)]
     exact Int.natCast_nonneg _
   · intro h
     split
@@ -156,9 +156,9 @@ theorem coordMm_eq_truncReal (b : Nat) (hf : F64.finite b = true) :
   · simp only [Bool.not_false, Bool.and_self, ↓reduceIte, neg_mul, abs_neg,
       abs_of_nonneg (show (0 : ℝ) ≤ val64 b * 1000 by nlinarith), Left.neg_neg_iff]
     by_cases hz : 0 < val64 b * 1000
-    · rw [if_pos hz]
+    · rw [ite_eq_left hz]
     · have h0 : val64 b * 1000 = 0 := by nlinarith
-      rw [if_neg hz, h0]
+      rw [ite_eq_right hz, h0]
       simp
 
 /-- **A scan coordinate moves by less than 1 mm, toward zero.** For a finite
@@ -190,7 +190,7 @@ theorem vertexMagMm_eq (b : Nat) (h : F64.expField b < 1033) :
     vertexMagMm b =
       (2 * (F64.mant b * 2 ^ F64.shift b * 1000) + 2 ^ F64.bias) / (2 * 2 ^ F64.bias) := by
   unfold vertexMagMm
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   have hb : F64.bias = 1075 := rfl
   have hs : F64.shift b ≤ 1032 := by
     unfold F64.shift; split <;> omega
@@ -217,7 +217,7 @@ theorem vertexCoordMm_finite_of_lt (b : Nat) (h : (vertexCoordMm b).natAbs < coo
   have he : F64.expField b < 1033 := by
     by_contra hc
     unfold vertexMagMm at h
-    rw [if_pos (by omega)] at h
+    rw [ite_eq_left (by omega)] at h
     exact Nat.lt_irrefl _ h
   refine ⟨he, ?_⟩
   unfold F64.finite
@@ -267,6 +267,25 @@ theorem vertexPointMm_finite (v : Coords)
   exact ⟨(vertexCoordMm_finite_of_lt v.1 (by omega)).2,
     (vertexCoordMm_finite_of_lt v.2 (by omega)).2⟩
 
+/-- `vertexPointMm_sub_le` with the coordinate limit written out. -/
+theorem vertexPointMm_sub_le_mm (v : Coords)
+    (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    |sval64 v.1 * 1000 - ((vertexPointMm v).x : ℝ)| ≤ 1 / 2 ∧
+      |sval64 v.2 * 1000 - ((vertexPointMm v).y : ℝ)| ≤ 1 / 2 :=
+  vertexPointMm_sub_le v ((inRange_vertex_limit_iff _).mpr h)
+
+/-- `vertexPointMm_finite` with the coordinate limit written out. -/
+theorem vertexPointMm_finite_mm (v : Coords)
+    (h : (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    F64.finite v.1 = true ∧ F64.finite v.2 = true :=
+  vertexPointMm_finite v ((inRange_vertex_limit_iff _).mpr h)
+
+/-- The point of a scan reading is its two coordinates, each converted by
+`coordMm`. -/
+theorem scanPointMm_coords (c : Coords) :
+    (scanPointMm c).x = coordMm c.1 ∧ (scanPointMm c).y = coordMm c.2 :=
+  ⟨rfl, rfl⟩
+
 /-! ## The margin covers the rounding, with room to spare
 
 `nearBoundary_of_rounded` (`Geometry.lean`) for vertices that are indexed by
@@ -294,7 +313,7 @@ theorem contains_of_close {α : Type} (vs : List α) (ex : α → ℝ × ℝ) (r
   exact nearSegment_of_close p' (rnd e.1) (rnd e.2) (ex e.1) (ex e.2) q t dv dp ht0 ht1 hqx hqy
     (hr _ hmem.1).1 (hr _ hmem.1).2 (hr _ hmem.2).1 (hr _ hmem.2).2 hpx hpy hm
 
-/-- **The margin covers the rounding (any indexing).** The case of SPEC.md:
+/-- **The margin covers the rounding (any indexing).** The case of
 vertices rounded to the nearest millimetre (1/2 per axis), points truncated
 (1 per axis), `2·(1/2 + 1)² = 4.5 ≤ 5`. -/
 theorem contains_of_rounded {α : Type} (vs : List α) (ex : α → ℝ × ℝ) (rnd : α → Point)
@@ -306,7 +325,7 @@ theorem contains_of_rounded {α : Type} (vs : List α) (ex : α → ℝ × ℝ) 
     (Shape.polygon (vs.map rnd)).contains p' = true :=
   contains_of_close vs ex rnd (1 / 2) 1 (by norm_num) hr e he q t ht0 ht1 hqx hqy p' hpx hpy
 
-/-! ## The margin for option A
+/-! ## The margin for the shim's coordinates
 
 The shim computes a point `s` in `double`; upstream computes a point `u` for
 the same reading, with the same formula but possibly other contractions
@@ -314,7 +333,7 @@ the same reading, with the same formula but possibly other contractions
 distance between `u` and `s`, per axis, as a parameter `δ`, and say how large
 it may be. -/
 
-/-- **Option A, a zone whose shape arrived on a topic.** Let the shim hand
+/-- **The shim's coordinates, a zone whose shape arrived on a topic.** Let the shim hand
 over the vertices `raw` of a zone (accepted: all within the coordinate limit)
 and the coordinates `c` of a reading (finite, not saturated). Let `up v` be
 upstream's position of each vertex and `q` upstream's position of the
@@ -353,7 +372,7 @@ theorem contains_of_shim (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 25) (raw
     rw [abs_le] at hcy ⊢
     constructor <;> linarith
 
-/-- **Option A, a polygon fixed by the parameters.** As `contains_of_shim`,
+/-- **The shim's coordinates, a polygon fixed by the parameters.** As `contains_of_shim`,
 for a polygon whose vertices `vs` (real numbers, millimetres) are the same
 for upstream and for the model, which rounds them by at most 1/2 mm on each
 axis. Only the point differs: `δ ≤ 2/25` mm suffices. -/
@@ -377,7 +396,7 @@ theorem contains_of_shim_fixed (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 2 / 25
     rw [abs_le] at hcy ⊢
     constructor <;> linarith
 
-/-- **Option A, a circle.** Take a circle zone whose `radius` parameter has
+/-- **The shim's coordinates, a circle.** Take a circle zone whose `radius` parameter has
 pattern `br` and was accepted as `r` millimetres, and a reading whose
 coordinates the shim handed over as the finite patterns `c`. Let `(ux, uy)`
 be upstream's position of the reading in millimetres, within `δ ≤ 1/2` mm of
@@ -417,5 +436,120 @@ theorem circle_safe_shim (δ : ℝ) (hδ : δ ≤ 1 / 2) (br r : Nat) (hr : radi
   · have := coordMm_abs_le c.2 hy
     rw [abs_mul, abs_sval64, abs_of_nonneg (show (0 : ℝ) ≤ 1000 by norm_num)]
     exact this
+
+/-- `contains_of_shim` with the coordinate limit written out. -/
+theorem contains_of_shim_mm (δ : ℝ) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 25) (raw : List Coords)
+    (hraw : ∀ v ∈ raw,
+      (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997)
+    (up : Coords → ℝ × ℝ)
+    (hup : ∀ v ∈ raw, |(up v).1 - sval64 v.1 * 1000| ≤ δ ∧ |(up v).2 - sval64 v.2 * 1000| ≤ δ)
+    (c : Coords) (hx : F64.finite c.1 = true) (hy : F64.finite c.2 = true)
+    (hsx : (scanPointMm c).x.natAbs < coordLimit) (hsy : (scanPointMm c).y.natAbs < coordLimit)
+    (e : Coords × Coords) (he : e ∈ cyclicPairs raw) (q : ℝ × ℝ) (t : ℝ)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hqx : q.1 = (up e.1).1 + t * ((up e.2).1 - (up e.1).1))
+    (hqy : q.2 = (up e.1).2 + t * ((up e.2).2 - (up e.1).2))
+    (hcx : |q.1 - sval64 c.1 * 1000| ≤ δ) (hcy : |q.2 - sval64 c.2 * 1000| ≤ δ) :
+    (Shape.polygon (raw.map vertexPointMm)).contains (scanPointMm c) = true :=
+  contains_of_shim δ hδ0 hδ raw (fun v hv => (inRange_vertex_limit_iff _).mpr (hraw v hv)) up hup
+    c hx hy hsx hsy e he q t ht0 ht1 hqx hqy hcx hcy
+
+/-! ## An estimate that is no factor, as a number -/
+
+theorem neg_of_lt_sign {c : Nat} (h : c < 0x8000000000000000) : F64.neg c = false := by
+  unfold F64.neg
+  rw [Nat.div_eq_of_lt h]
+  rfl
+
+theorem neg_of_sign_le {c : Nat} (h1 : 0x8000000000000000 ≤ c) (h2 : c < 0x10000000000000000) :
+    F64.neg c = true := by
+  unfold F64.neg
+  have : c / 0x8000000000000000 = 1 := by omega
+  rw [this]
+  rfl
+
+/-- For a pattern without sign bit, `val64` is the magnitude of `Bits.lean`,
+`magVal`, in units of 2⁻¹⁰⁷⁴. -/
+theorem val64_eq_magVal {c : Nat} (h : c < 0x8000000000000000) :
+    val64 c = (magVal 52 c : ℝ) / 2 ^ 1074 := by
+  unfold val64
+  rw [mant_shift_eq_magVal c h]
+  have hb : F64.bias = 1074 + 1 := rfl
+  rw [hb, pow_succ]
+  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  rw [mul_comm ((2 : ℝ) ^ 1074) 2, mul_div_mul_left _ _ (two_ne_zero)]
+
+/-- **The pattern condition on an estimate, as a condition on the number.**
+`approach_bad_claim_stop` speaks of a claim whose pattern is above that of 1.0
+or is the pattern 0. (1) Every pattern that denotes a number above 1 or
+below 0, or is not finite, or denotes 0, is such a pattern. (2) For a 64-bit
+pattern the converse holds: these are all of them. The number is read with
+`sval64` (the program's `F64.neg`, `F64.mant`, `F64.shift`, `F64.bias`) and
+"finite" with the program's `F64.isFinite`. -/
+theorem one_lt_or_zero_iff :
+    (∀ c : Nat,
+      (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0) →
+        (F64.one < c ∨ c = 0)) ∧
+    (∀ c : Nat, c < 0x10000000000000000 → (F64.one < c ∨ c = 0) →
+      (1 < sval64 c ∨ sval64 c < 0 ∨ F64.isFinite c = false ∨ sval64 c = 0)) := by
+  -- the unit 2¹⁰⁷⁴ under two names, so that no tactic evaluates it
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, N = 2 ^ 1074 := ⟨_, rfl⟩
+  obtain ⟨P, hP⟩ : ∃ P : ℝ, P = (2 : ℝ) ^ 1074 := ⟨_, rfl⟩
+  have hNP : (N : ℝ) = P := by rw [hN, hP, Nat.cast_pow, Nat.cast_ofNat]
+  have hpos : 0 < P := by rw [hP]; positivity
+  have hone : magVal 52 F64.one = N := by rw [hN]; exact magVal_one
+  have hval : ∀ c : Nat, c < 0x8000000000000000 → sval64 c = (magVal 52 c : ℝ) / P := by
+    intro c h
+    unfold sval64
+    rw [neg_of_lt_sign h]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [val64_eq_magVal h, hP]
+  constructor
+  · intro c hc
+    by_cases h63 : c < 0x8000000000000000
+    · rw [hval c h63] at hc
+      rcases hc with h | h | h | h
+      · left
+        rw [lt_div_iff₀ hpos, one_mul, ← hNP] at h
+        have h' : N < magVal 52 c := by exact_mod_cast h
+        rwa [← hone, magVal_lt_iff] at h'
+      · exfalso
+        have : (0 : ℝ) ≤ (magVal 52 c : ℝ) / P := div_nonneg (Nat.cast_nonneg _) hpos.le
+        linarith
+      · left
+        have h' : ¬ c % 0x8000000000000000 < 0x7FF0000000000000 := by
+          rw [← isFinite_iff]; simp [h]
+        unfold F64.one
+        omega
+      · right
+        rcases div_eq_zero_iff.mp h with h | h
+        · have h' : magVal 52 c = 0 := by exact_mod_cast h
+          exact (magVal_eq_zero_iff 52 c).mp h'
+        · exact absurd h (ne_of_gt hpos)
+    · left
+      unfold F64.one
+      omega
+  · intro c h64 hp
+    by_cases h63 : c < 0x8000000000000000
+    · rw [hval c h63]
+      rcases hp with h | rfl
+      · left
+        rw [lt_div_iff₀ hpos, one_mul, ← hNP]
+        have h' := (magVal_lt_iff 52 _ _).mpr h
+        rw [hone] at h'
+        exact_mod_cast h'
+      · right; right; right
+        rw [magVal_zero]
+        simp
+    · have hs : sval64 c = -val64 c := by
+        unfold sval64
+        rw [neg_of_sign_le (by omega) h64]
+        simp
+      rw [hs]
+      rcases (val64_nonneg c).eq_or_lt with h0 | hpos'
+      · right; right; right
+        rw [← h0]; simp
+      · right; left
+        linarith
 
 end ROSlean.CollisionMonitor.Margin

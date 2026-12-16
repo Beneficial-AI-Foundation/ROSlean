@@ -167,7 +167,7 @@ public:
     return static_cast<uint64_t>(std::max<rcl_time_point_value_t>(now().nanoseconds(), 0));
   }
 
-  // Since task T06: the scan callback hands over the ranges and keeps the
+  // The scan callback hands over the ranges and keeps the
   // message; the command callback asks the core which lookups to make,
   // computes the points of the stored scan in the base frame (here under
   // the identity, as for a scan in the base frame without base shift

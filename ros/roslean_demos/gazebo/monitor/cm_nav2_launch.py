@@ -41,8 +41,8 @@ Arguments:
                            (16 tours on 2026-12-01, bench/results/cm_tour)
   bringup:=roslean_nav2_bringup
                            Nav2 is started by bringup_launch.py of the package
-                           roslean_nav2_bringup (docs/DROP_IN_COLLISION_MONITOR.md,
-                           option C) in the place of the copy edited here; the
+                           roslean_nav2_bringup (docs/collision_monitor/DROP_IN.md,
+                           "The bring-up package") in the place of the copy edited here; the
                            parameters are this demo's, for this robot
   driver:=tour             (default) Nav2 drives: nav_tour.py sends goals
   driver:=patrol           the patrol script publishes on `cmd_vel_nav`, the

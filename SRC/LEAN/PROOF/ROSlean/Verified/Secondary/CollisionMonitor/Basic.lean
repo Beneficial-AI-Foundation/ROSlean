@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Basic
 import PROOF.ROSlean.CollisionMonitor.Basic
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Basic` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Basic` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.triggered_iff :
@@ -53,10 +53,6 @@ theorem ROSlean.CollisionMonitor.Proved.zonesAction_eq_pass_iff :
 theorem ROSlean.CollisionMonitor.Proved.zonesAction_eq_of_map :
     ROSlean.CollisionMonitor.Spec.zonesAction_eq_of_map :=
   @ROSlean.CollisionMonitor.zonesAction_eq_of_map
-
-theorem ROSlean.CollisionMonitor.Proved.zonesAction_congr :
-    ROSlean.CollisionMonitor.Spec.zonesAction_congr :=
-  @ROSlean.CollisionMonitor.zonesAction_congr
 
 theorem ROSlean.CollisionMonitor.Proved.withShape_fields :
     ROSlean.CollisionMonitor.Spec.withShape_fields :=

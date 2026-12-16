@@ -19,29 +19,29 @@ def cfg : Config :=
 def decisions (es : List Event) : List Bool := (run cfg (State.init cfg) es).2
 
 -- The planner drives when nothing else is live (teleop has never spoken, so
--- by time 1000 it has expired: R5).
+-- by time 1000 it has expired).
 #guard decisions [.input 0 1000, .input 0 1100] = [true, true]
 
--- Teleop takes over; the planner is suppressed while teleop is live (R8, R9).
+-- Teleop takes over; the planner is suppressed while teleop is live.
 #guard decisions [.input 0 1000, .input 1 1050, .input 0 1100, .input 1 1150]
   = [true, true, false, true]
 
 -- Teleop falls silent: the planner is still suppressed exactly at the timeout
--- and resumes strictly after it (R4).
+-- and resumes strictly after it.
 #guard decisions [.input 1 1000, .input 0 1500, .input 0 1501] = [true, false, true]
 
--- The e-stop lock outranks both inputs; releasing it restores them (R6, R8).
+-- The e-stop lock outranks both inputs; releasing it restores them.
 #guard decisions [.input 1 1000, .lock 0 true 1010, .input 1 1020, .input 0 1030,
     .lock 0 false 1040, .input 1 1050]
   = [true, false, false, false, false, true]
 
 -- With a clock near 0 (simulation time just started) both inputs count as
--- live, so the planner is suppressed by a teleop that has never spoken (R3,
--- R4). On a wall clock this cannot happen: every stamp-0 handle has expired.
+-- live, so the planner is suppressed by a teleop that has never spoken. On a
+-- wall clock this cannot happen: every stamp-0 handle has expired.
 #guard decisions [.input 0 100, .input 0 501] = [false, true]
 
-/-- A lock at the same priority as teleop blocks the planner but not teleop
-(R8). It has a timeout, so a silent publisher locks (R6). -/
+/-- A lock at the same priority as teleop blocks the planner but not teleop.
+It has a timeout, so a silent publisher locks. -/
 def cfgEq : Config :=
   { inputs := [⟨10, 500⟩, ⟨100, 500⟩], locks := [⟨100, 200⟩] }
 
@@ -64,7 +64,7 @@ def decisionsEq (es : List Event) : List Bool := (run cfgEq (State.init cfgEq) e
     [.input 0 200, .input 0 201, .lock 0 false 300, .input 0 301, .input 0 501]).2
   = [true, false, false, true, false]
 
--- The clock jumps backwards: nothing expires, stamps are overwritten (A2).
+-- The clock jumps backwards: nothing expires, stamps are overwritten.
 #guard decisions [.input 1 1000, .input 0 900, .input 0 1400, .input 0 1501]
   = [true, false, false, true]
 
@@ -73,14 +73,14 @@ def cfgMid : Config :=
   { inputs := [⟨10, 500⟩, ⟨100, 500⟩], locks := [⟨5, 0⟩, ⟨50, 0⟩] }
 
 -- The low lock blocks nothing. The middle lock blocks the planner only; with
--- teleop silent and the planner masked, nothing is forwarded (R7, R8).
+-- teleop silent and the planner masked, nothing is forwarded.
 #guard (run cfgMid (State.init cfgMid)
     [.lock 0 true 1000, .input 0 1001, .lock 1 true 1002, .input 0 1003, .input 1 1004,
      .lock 1 false 1005, .input 0 1600]).2
   = [false, true, false, false, true, false, true]
 
 /-- A never-expiring input (timeout 0) suppresses lower ones for ever without
-having sent anything (R5), and a priority-0 input is never forwarded (R9). -/
+having sent anything, and a priority-0 input is never forwarded. -/
 def cfgOdd : Config :=
   { inputs := [⟨0, 500⟩, ⟨10, 500⟩, ⟨100, 0⟩], locks := [] }
 
@@ -101,7 +101,7 @@ def cfgTie : Config := { inputs := [⟨100, 500⟩, ⟨100, 500⟩, ⟨10, 500�
 def decisionsTie (es : List Event) : List Bool := (run cfgTie (State.init cfgTie) es).2
 
 -- While both are live the first in list order is forwarded and the second is
--- not; the second takes over strictly after the first's timeout (R10).
+-- not; the second takes over strictly after the first's timeout.
 #guard decisionsTie [.input 0 1000, .input 1 1100, .input 0 1200, .input 1 1700, .input 1 1701]
   = [true, false, true, false, true]
 
@@ -113,7 +113,7 @@ def decisionsTie (es : List Event) : List Bool := (run cfgTie (State.init cfgTie
 #guard decisionsTie [.lock 0 true 900, .input 0 1000, .input 1 1100, .input 2 1200]
   = [false, true, false, false]
 
--- Priorities are clamped to 255 (R1), which can create ties; nothing is
+-- Priorities are clamped to 255, which can create ties; nothing is
 -- rejected, and order is kept.
 #guard Config.ofRaw [⟨300, 0⟩, ⟨400, 5⟩, ⟨7, 1⟩] [⟨999, 0⟩]
   = { inputs := [⟨255, 0⟩, ⟨255, 5⟩, ⟨7, 1⟩], locks := [⟨255, 0⟩] }

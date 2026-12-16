@@ -6,7 +6,7 @@
 #
 #   1. Lean     builds the executable core (SRC/LEAN/CODE), then the specs and
 #               every proof of them (`lake build ROSlean`), and checks that
-#               specs.csv matches the specs.
+#               specs.csv and the VeriApps Challenge match the specs.
 #   2. ROS      `pixi run build` (colcon). With --test also `pixi run test-quick`.
 #   3. Playground  rebuilds site/playground/roslean_core.{js,wasm} if an
 #               Emscripten SDK is active (emcc on PATH); otherwise only checks
@@ -48,10 +48,17 @@ step "Specs and proofs (lake build ROSlean in SRC/LEAN)"
 (cd SRC/LEAN && lake build ROSlean)
 step "specs.csv matches the specs"
 python3 scripts/specs_csv.py --check
+step "The VeriApps Challenge (SRC/LEAN/SPEC/Challenge.lean) matches the specs"
+python3 scripts/challenge.py --check && echo ok
 step "Spec graph (SRC/LEAN/SPEC/dependencies.json) is up to date"
 (cd SRC/LEAN && lake env lean --run ../../scripts/SpecGraph.lean >/dev/null && git diff --exit-code -- SPEC/dependencies.json) && echo ok
 step "Proofs of the specs in specs.csv use only the standard axioms"
 (cd SRC/LEAN && python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean)
+step "Proofs of the further specs (SPEC/FURTHER_SPECS) use only the standard axioms"
+further_csv="$(mktemp)"
+python3 scripts/specs_csv.py --further "$further_csv"
+(cd SRC/LEAN && python3 ../../scripts/check_axioms.py "$further_csv" ROSlean PROOF.ROSlean)
+rm -f "$further_csv"
 step "Version numbers agree"
 bash scripts/check_version.sh >/dev/null && echo ok
 step "veriapps-build.toml agrees with the Lake project"

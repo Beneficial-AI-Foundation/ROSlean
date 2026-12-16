@@ -1,5 +1,5 @@
 // Reference for smoke_conversions.cpp: the points of a scan as upstream's
-// Scan::getData computes them (scan.cpp of nav2_collision_monitor, R3), for
+// Scan::getData computes them (scan.cpp of nav2_collision_monitor), for
 // a scan that is already in the base frame.
 //
 // This file is deliberately a translation unit of its own:
@@ -15,8 +15,8 @@
 // smoke_conversions compares encode_scan, compiled with the flags of the
 // node, with this, bit for bit. The comparison fails if the node is built in
 // a way that computes other points than an optimised upstream on the same
-// machine (review CM3/CM4, finding 5: 1.1 % of the coordinates differ on
-// macOS arm64 when the node is built without optimisation).
+// machine (1.1 % of the coordinates differ on macOS arm64 when the node is
+// built without optimisation).
 //
 // Upstream then multiplies each point by the transform to the base frame,
 // which for a scan in the base frame is the identity. That product changes
@@ -33,7 +33,7 @@ std::vector<std::array<double, 2>> upstream_points(
 {
   std::vector<std::array<double, 2>> data;
   // Upstream's loop, without its test of the range (the shim produces a
-  // point for every reading; validity is decided in Lean, R4).
+  // point for every reading; validity is decided in Lean).
   float angle = angle_min;
   for (size_t i = 0; i < ranges.size(); i++) {
     const double x = ranges[i] * std::cos(angle);

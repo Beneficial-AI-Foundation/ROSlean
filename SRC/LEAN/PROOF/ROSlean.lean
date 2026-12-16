@@ -23,4 +23,10 @@ import PROOF.ROSlean.CollisionMonitor.Margin
 import PROOF.ROSlean.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.NoClock
 import PROOF.ROSlean.CollisionMonitor.Fast
+import PROOF.ROSlean.CollisionMonitor.Requests
+import PROOF.ROSlean.CollisionMonitor.Timeout
+import PROOF.ROSlean.CollisionMonitor.Rounding
+import PROOF.ROSlean.CollisionMonitor.StopRepeat
+import PROOF.ROSlean.CollisionMonitor.Shapes
+import PROOF.ROSlean.CollisionMonitor.Monotone
 import PROOF.ROSlean.Verified

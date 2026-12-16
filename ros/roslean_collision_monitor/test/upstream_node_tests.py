@@ -26,7 +26,7 @@ What had to change, for every test:
     directory does: where upstream sleeps, the clock is advanced.
 
 What had to change for some tests, because the ROSlean node provides a subset
-(docs/collision_monitor/SPEC.md, "Excluded features"): a test whose obstacle
+(.dev/collision_monitor/SPEC.md, "Excluded features"): a test whose obstacle
 comes from a range sensor or a point cloud gets the same points from a laser
 scan; a `limit` zone beside the zones under test is left out. Each such test
 says so where it is defined, and it is the changed test that both nodes run,

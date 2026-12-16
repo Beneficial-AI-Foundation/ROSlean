@@ -10,12 +10,9 @@
 //
 // that is about 140 ns per reading; upstream needs 3 to 7 ns per reading
 // (bench_cm). Measured on the machine the budget was drawn on (Apple M5,
-// macOS, after task T03): 10 to 20 / 17 to 27 us, 29 to 39 / 44 to 60 us
-// and 0.24 / 0.39 ms for two circles / two 4-vertex polygons, so the budget
-// leaves a factor of two or more for a busy machine. Before T03 the same
-// commands took 208 us and 640 us at 1080 readings, and the limit this test
-// asserted then (25 ns per reading and zone, a line drawn by T02) was not
-// met.
+// macOS): 10 to 20 / 17 to 27 us, 29 to 39 / 44 to 60 us and 0.24 / 0.39 ms
+// for two circles / two 4-vertex polygons, so the budget leaves a factor of
+// two or more for a busy machine.
 //
 //   cmd_cost [factor, default 1: the budget is multiplied by it]
 //

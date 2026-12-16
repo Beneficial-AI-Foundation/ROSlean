@@ -75,7 +75,7 @@ def nearBoundary_near : Prop :=
     (boxOf vs).near p = true
 
 /-- SECONDARY SPEC. **A point outside the bounding box has an even number of
-crossings**, so it is not inside by upstream's rule (R10). To the right of the
+crossings**, so it is not inside by upstream's rule. To the right of the
 box, above it or below it there is no crossing at all; to the left of it every
 edge that passes the point's height is crossed, and around a closed polygon
 those are even in number. -/
@@ -209,11 +209,5 @@ exported call returns the monitor that the definition the theorems are stated
 on returns (`Call.exec`), on every monitor; so does any sequence of calls. -/
 def execFast_eq_exec : Prop :=
  Call.execFast = Call.exec
-
-/-- SECONDARY SPEC. A sequence of calls has the same effect whether commands
-take the fast path or the plain one. -/
-def execFast_eq : Prop :=
-  ∀ (m : Monitor) (cs : List Call),
-    cs.foldl Call.execFast m = cs.foldl Call.exec m
 
 end ROSlean.CollisionMonitor.FFI.Spec

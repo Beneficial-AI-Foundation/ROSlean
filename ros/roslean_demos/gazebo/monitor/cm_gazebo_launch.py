@@ -63,8 +63,8 @@ def world_file(apartment):
     """The world to load: the apartment, or with furniture:=false a copy of it
     in a temporary file without the models that come from Gazebo Fuel.
 
-    TODO: a stopgap for machines where fuel.gazebosim.org is blocked
-    (tasks/reports/T00.md); better would be a world that needs no download.
+    TODO: a stopgap for machines where fuel.gazebosim.org is blocked;
+    better would be a world that needs no download.
     The argument is read from
     the command line because the world's path is needed before the launch
     arguments are resolved.
@@ -144,8 +144,8 @@ def generate_launch_description():
         Node(package=LaunchConfiguration('monitor_package'), executable='collision_monitor',
              name=GATE, parameters=[os.path.join(here, 'monitor.yaml'), sim_time],
              output='screen'),
-        # Either node is a lifecycle node (the Lean one since task T06) and
-        # does nothing until it is configured and activated.
+        # Either node is a lifecycle node and does nothing until it is
+        # configured and activated.
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_' + GATE,
              parameters=[sim_time, {'autostart': True, 'node_names': [GATE]}]),

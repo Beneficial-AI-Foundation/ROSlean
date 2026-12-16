@@ -2,7 +2,7 @@
 // base-frame coordinates of its readings, for tests and benchmarks.
 //
 // The C interface takes the ranges with the scan and the coordinates with
-// every command (SPEC_NAV2.md, 8.2 and 8.3). A test that only wants to say
+// every command. A test that only wants to say
 // "these readings lie at these points" would have to repeat the coordinates
 // with every command. This class plays that part of the shim: it keeps the
 // coordinates of the scan handed over last and passes them with each command

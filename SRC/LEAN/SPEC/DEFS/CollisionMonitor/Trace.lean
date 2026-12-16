@@ -18,8 +18,8 @@ open ROSleanCore.CollisionMonitor
 def phaseAfter (p : Phase) (es : List Event) : Phase := es.foldl nextPhase p
 
 /-- The scan in force after one event: a scan event replaces it while the
-node is inactive or active (N4), a cleanup in the inactive phase discards it
-(N7), nothing else touches it. -/
+node is inactive or active, a cleanup in the inactive phase discards it,
+nothing else touches it. -/
 def scanAfter (p : Phase) (d : Option Scan) : Event → Option Scan
   | .scan _ s => if p = .inactive ∨ p = .active then some s else d
   | .cleanup => if p = .inactive then none else d

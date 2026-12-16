@@ -3,7 +3,7 @@
 // This file is the shim: it reads parameters, creates subscriptions, reads the
 // clock and publishes. It contains no arbitration logic. Each callback passes
 // (handle index, node-clock time in ns) to the Lean core and forwards the
-// message iff the core says so. See docs/SPEC.md for the rules (R…) and the
+// message iff the core says so. See docs/twist_mux/differences.md for the
 // deliberate differences from upstream (D…).
 
 #include <algorithm>
@@ -54,7 +54,7 @@ public:
     const auto locks = read_handles("locks");
 
     // Indices are assigned in list order, separately for inputs and locks.
-    // The order of inputs decides ties between equal priorities (R10); it is
+    // The order of inputs decides ties between equal priorities; it is
     // the order upstream uses, that of list_parameters.
     roslean::Mux::Builder builder;
     for (const auto & h : inputs) {
@@ -135,7 +135,7 @@ private:
     if (!get_parameter(name, param)) {
       throw std::runtime_error("could not load parameter '" + name + "'");
     }
-    return param.get_value<T>();  // throws on a wrong type: fatal, as upstream (R14)
+    return param.get_value<T>();  // throws on a wrong type: fatal, as upstream
   }
 
   // Same discovery as upstream: one handle per parameter prefix under `group`.
@@ -158,8 +158,8 @@ private:
     return handles;
   }
 
-  // R1: the same conversion as upstream, which truncates to integer ns. What
-  // a zero or negative result means (R2) is decided in Lean.
+  // The same conversion as upstream, which truncates to integer ns. What a
+  // zero or negative result means is decided in Lean.
   // D5: non-finite and out-of-range values are rejected.
   static int64_t timeout_to_ns(const std::string & name, double seconds)
   {
@@ -193,7 +193,7 @@ int main(int argc, char * argv[])
   int result = EXIT_SUCCESS;
   try {
     roslean::initialize();
-    // Single-threaded: the core processes one event at a time (R16), and the
+    // Single-threaded: the core processes one event at a time, and the
     // Lean runtime is initialised for this thread only.
     rclcpp::spin(std::make_shared<roslean_twist_mux::TwistMux>());
   } catch (const std::exception & e) {

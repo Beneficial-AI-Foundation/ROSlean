@@ -1,0 +1,173 @@
+# What is proved
+
+This is a guided tour of the main specifications of the project. Most are contained in two files:
+[`TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean)
+and
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean).
+Each opens with one rule that says exactly what its node decides, and goes on
+to the consequences of that rule that people rely on. Together they hold 11
+specifications. One more, from
+[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean),
+ties the collision monitor's rule to the compiled program. Each is a Lean statement with a description in plain English
+above it, and each has a proof that Lean checks on every build.
+(`SRC/LEAN/SPEC/SPECS_FOR_HUMANS` holds 20 specs in all, the ones listed in [`specs.csv`](specs.csv). A further 44 are proved too, in [`SRC/LEAN/SPEC/FURTHER_SPECS`](SRC/LEAN/SPEC/FURTHER_SPECS); they are more technical, or follow closely from the ones here.)
+
+## How to read a spec
+
+A spec looks like this (shortened, from `TwistMux.lean`):
+
+```lean
+/-- PRIMARY SPEC: If the latest message of a lock said 'on', and every source
+was set up with a priority below that lock's and below 255, the running
+program passes nothing at all on to the motors. … -/
+def emergency_lock_blocks_everything : Prop :=
+  ∀ (s : List SetupCall) (cs : List Call) (i : UInt32) (now : UInt64)
+      (j : Nat) (pj tj : Int64)
+      (hj : (locksOf s)[j]? = some (pj, tj))
+      (hon : lastLockValue j (cs.map Call.event) false = true)
+      (htop : ∀ pt ∈ sourcesOf s, pt.1.toInt < pj.toInt ∧ pt.1.toInt < 255),
+    muxForward (muxOnInput (cs.foldl Call.exec (muxNew (builderAfter s))) i now) = false
+```
+
+- The comment is the claim in English, written for someone who does not
+  program. The `def … : Prop` under it is the same claim in Lean, and it is
+  the Lean that is proved. If the two disagree, the Lean is what holds.
+- Both files are written to be read top to bottom. Each starts with what the
+  node is for and the words it uses (source, lock, zone, fresh, triggered).
+- A spec named `X.Spec.name` is proved by the theorem `X.Proved.name` in
+  [`SRC/LEAN/PROOF/ROSlean/Verified/`](SRC/LEAN/PROOF/ROSlean/Verified/). You
+  do not need to read a proof to trust it. That is Lean's job.
+
+## Twist mux: which command reaches the motors
+
+The mux is a switch between the motors and everything that wants to steer:
+navigation, a joystick, an emergency stop. Each source has a priority and may
+have a time limit, after which a silent source counts as stale. A lock is an
+on/off signal with a priority of its own.
+[`TwistMux.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/TwistMux.lean) has five specs.
+
+| Spec | What it says |
+| --- | --- |
+| `forwarding_rule` | **The rule.** After any history of messages, a command is passed on exactly when its source is configured with a priority above zero, no engaged lock outranks it, and every other fresh source has a lower priority or loses the tie on list position. It is an "exactly when", so it also says the mux never blocks without cause. |
+| `lock_blocks_weaker_sources` | A lock blocks every source of lower priority (priorities as in use, capped at 255) when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
+| `emergency_lock_blocks_everything` | If a lock's latest message said "on" and every source was set up with a priority below the lock's and below 255, the running program passes nothing on. |
+| `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. Priorities are those in use, capped at 255: two sources set to 255 or more count as equal. |
+| `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
+
+Worth knowing before you configure one: a lock blocks only sources of
+*strictly* lower priority, and priorities are capped at 255. An emergency
+stop lock must sit above every source, and a source at 255 can never be
+blocked.
+
+## Collision monitor: let through, slow down or stop
+
+The monitor sits between the planner and the base. For each velocity command
+it looks at the latest laser scan and lets the command through, slows it, or
+answers with a stop. What it does depends on zones drawn around the robot: a
+zone is triggered when enough of the scan's obstacle points lie inside it.
+[`CollisionMonitorDecision.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorDecision.lean) has six specs.
+
+| Spec | What it says |
+| --- | --- |
+| `answer_rule` | **The rule.** Exactly when a command is let through unchanged, slowed by a slowdown zone's factor, limited by an approach zone's factor, stopped on behalf of a zone, or stopped because the scan data is unusable. One exception: zero speed that has been called for longer than the stop-repeat time is no longer sent. |
+| `zone_is_triggered_exactly_when` | A zone is triggered by a list of points exactly when it is switched on, has a shape, and at least its set number of the points lie inside that shape. |
+| `stop_for_one_command` | If a stop zone is triggered, a stop is called for, naming the first triggered stop zone. With the monitor switched on and a command of ordinary numbers, any stop that is called for is sent, except under the stop-repeat exception. |
+| `never_speeds_up_for_one_event` | Whatever the monitor sends is the unchanged command, a stop, or the command scaled by a factor strictly below 1 that belongs to the zone it names. |
+| `slowdown_is_strong_enough_for_one_command` | If a slowdown zone with a factor below 1 is triggered, the decision is a stop or a factor no larger than that. The factor chosen is the smallest demanded by any zone. |
+| `clear_surroundings_for_one_command` | If no zone is triggered and every approach zone is told "no collision expected", the command is let through unchanged (as in `answer_rule`). |
+
+The one after the rule says when a zone is triggered. (What a zone demands,
+which zones a command is tested against and which points are further specs:
+`what_a_zone_demands`, `zones_tested_are_the_configured_zones`,
+`points_tested_are_the_scans_valid_readings`.) The rest are in the section "One command at a time, in any situation":
+they speak of a single command and hold whatever the monitor remembers at that
+moment.
+
+All of the above is about a mathematical description of the monitor. One spec
+in
+[`CollisionMonitorRunningProgram.lean`](SRC/LEAN/SPEC/SPECS_FOR_HUMANS/Correctness/CollisionMonitorRunningProgram.lean)
+ties that description to the compiled program, as
+`running_program_follows_the_rule` does for the mux.
+
+| Spec | What it says |
+| --- | --- |
+| `running_program_answers_as_described` | Create the monitor with accepted settings, then make any sequence of requests of it: switch on or off, a new scan, a new zone shape, a driving command, a driving command while the clock cannot be read. The answer the compiled program reports for the next driving command is exactly the answer of the description for the same sequence, and the stage it reports and what it remembers are the description's too. Not covered, because it is C++: how the surrounding program packs the data of a request into bytes. |
+
+## What is not proved
+
+The proofs are about the Lean core. 
+The file [docs/FROM_THEOREMS_TO_CODE.md](docs/FROM_THEOREMS_TO_CODE.md) contains the argument
+for why these proofs are relevant for what is actually being run on a robot.
+For fully trusting the Lean node, one may want other assurances. The main ones are:
+
+- **That the nodes behave like upstream's.** The Lean models are readings of
+  the C++ sources of `twist_mux` and `nav2_collision_monitor`. They are
+  compared with the upstream binaries by running both on the same inputs
+  ([mux](docs/twist_mux/BENCHMARK.md),
+  [collision monitor](docs/collision_monitor/COMPARISON.md)). The known
+  differences are numbered in
+  [docs/twist_mux/differences.md](docs/twist_mux/differences.md) and
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md).
+- **The C++ shim.** Reading parameters, the clock and TF, computing the
+  points of a scan, calling the core once per message in order, and
+  publishing its answer are tested, not proved. The trusted parts of the
+  collision monitor are listed in
+  [docs/collision_monitor/differences.md](docs/collision_monitor/differences.md#what-is-trusted),
+  "What is trusted".
+- **The approach simulation.** No theorem says that an approach zone
+  slows the robot early enough.
+- **The final multiplication.** The core returns a ratio below 1, which is
+  proved. The shim multiplies the command by it in `double`.
+- **One event at a time.** The proofs take events in order. That no two
+  callbacks are in the core at once is ensured by the node's executor or
+  callback group.
+- **The clock.** Specs take clock readings, but do not guarantee they are correct. (For instance, if the clock jumps back, an expired source in the mux counts as fresh again, and a scan that was too old in the collision monitor counts as usable again. )
+- **That the mux stops the robot when every source goes silent.** It passes
+  nothing on in that case, as upstream's does. Stopping is left to the base.
+- **That an accepted configuration protects anything.** Accepting a configuration is about a configuration being well-formed, not necessarily sufficient for protection.
+- **Trusted components**: The correctness of Lean compiler and runtime, ROS, tf2 and the middleware. 
+
+**A concrete example** The base controller must stop the robot on its own
+when commands cease, within a time the deployment chooses. Lean checks what
+the collision monitor decides and whether the mux forwards a command. It does
+not check that the decision arrives: that depends on ROS delivery.
+Furthermore, we cannot claim what happens once no command is passed, this is an implicit assumption on the behavior of the robot's base.
+For instance, the mux passes nothing on while a lock blocks a
+command or every source is silent. A base that keeps its last command forever keeps
+driving even in that case. 
+(This is not the case in reality, just a thought experiment to illustrate limitations of the existing proofs.)
+
+## Check it yourself
+
+Only [elan](https://github.com/leanprover/elan) is needed.
+
+```sh
+cd SRC/LEAN
+lake exe cache get      # Mathlib's build cache, first time only
+lake build              # checks every proof
+python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
+```
+
+The last command confirms that the proofs of all the specs in `specs.csv`
+use only Lean's three standard axioms (`propext`, `Classical.choice`,
+`Quot.sound`). There is no `sorry` in the specs, the proofs or the core, no
+`native_decide`, and no `@[extern]`, `@[implemented_by]`, `unsafe` or `opaque`
+code in the core. CI runs these checks on every pull
+request and every push to `main`.
+
+The word `sorry` does occur in one place, on purpose:
+[`SRC/LEAN/SPEC/Challenge.lean`](SRC/LEAN/SPEC/Challenge.lean) and the files
+under [`SRC/LEAN/SPEC/Challenge/`](SRC/LEAN/SPEC/Challenge) state the 20 specs
+of `specs.csv` once more, as theorems without proofs. They are the list of
+claims that VeriLib checks against the proofs here when it certifies the
+project. They are not part of `lake build`, and no proof uses them.
+
+## Going deeper
+
+- The theorem lists: every theorem of the proof library by its Lean name,
+  with what it assumes. Each opens with a table from the specs above to the
+  theorems that prove them.
+  [Twist mux](docs/twist_mux/THEOREMS.md),
+  [collision monitor](docs/collision_monitor/THEOREMS.md).
+- How the Lean sources are laid out, and how to add a spec:
+  [SRC/LEAN/README.md](SRC/LEAN/README.md).

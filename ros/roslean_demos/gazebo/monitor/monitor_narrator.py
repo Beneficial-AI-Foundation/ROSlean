@@ -58,15 +58,15 @@ EXPLANATION = {
     'silent':
         'monitor: publishes NOTHING although commands arrive: it has published zero for\n'
         '    stop_pub_timeout and a stop is still demanded. The last message the base got\n'
-        '    is a zero; {holder} (SPEC R15, A3)\n'
+        '    is a zero; {holder}\n'
         '    theorems velocity_eq_none_iff, run_withheld_last_published_zero',
     'zero':
         'monitor: the command itself is zero and is passed on (for stop_pub_timeout, then\n'
-        '    nothing: SPEC R15)\n'
+        '    nothing)\n'
         '    theorems pass_through, zero_period',
     'idle':
         'monitor: no command arrives, so nothing is published, whatever the lidar sees\n'
-        '    (the monitor acts only on commands: SPEC R1)\n'
+        '    (the monitor acts only on commands)\n'
         '    theorem output_of_not_cmd',
 }
 

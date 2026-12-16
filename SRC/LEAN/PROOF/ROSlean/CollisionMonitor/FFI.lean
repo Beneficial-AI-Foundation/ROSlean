@@ -76,8 +76,9 @@ the node executes.
 
 What remains outside Lean is the C++ shim: reading the parameters and the
 clock, looking transforms up and applying them (the points and vertices a
-call carries are the shim's word), the floating-point work listed in
-SPEC.md (T1–T10), and acting on the returned decision.
+call carries are the shim's word), the floating-point work that is trusted
+(`docs/collision_monitor/differences.md`, "What is trusted"), and acting on
+the returned decision.
 -/
 
 namespace ROSlean.CollisionMonitor.FFI
@@ -107,6 +108,59 @@ theorem builderSetStopPubTimeout_cfg (b : Builder) (timeout : UInt64) (t : Nat)
     (h : timeoutNs timeout.toNat = some t) :
     (builderSetStopPubTimeout b timeout).cfg = { b.cfg with stopPubTimeout := t } := by
   simp [builderSetStopPubTimeout, Builder.cfg, h]
+
+/-- `set_source` with accepted time limits changes exactly three things: the
+source's flag, its time limit, and the record that the source was set. -/
+theorem builderSetSource_eq (b : Builder) (enabled : UInt8) (node : UInt64) (hasOwn : UInt8)
+    (own : UInt64) (t : Nat) (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t) :
+    builderSetSource b enabled node hasOwn own =
+      { b with sourceEnabled := enabled != 0, sourceTimeout := t, sourceSet := true } := by
+  have h1' : (timeoutNs node.toNat).isNone = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n => rfl
+  have h2' : (hasOwn != 0 && (timeoutNs own.toNat).isNone) = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n =>
+      rw [hh] at h
+      cases hb : (hasOwn != 0) with
+      | false => rfl
+      | true =>
+        rw [hb] at h
+        simp only [ite_true] at h
+        rw [h]; rfl
+  unfold builderSetSource
+  rw [h, h1', h2']
+  cases b
+  simp only [Option.getD_some, Bool.false_eq_true, ite_false, Builder.mk.injEq, true_and, and_true]
+  split
+  · rfl
+  · rename_i hne; exact (by simpa using hne : _ = (0 : UInt8)).symm
+
+/-- `set_stop_pub_timeout` with an accepted time limit changes that field and
+nothing else. -/
+theorem builderSetStopPubTimeout_eq (b : Builder) (timeout : UInt64) (t : Nat)
+    (h : timeoutNs timeout.toNat = some t) :
+    builderSetStopPubTimeout b timeout = { b with stopPubTimeout := t } := by
+  unfold builderSetStopPubTimeout
+  rw [h]
+  cases b
+  simp
+
+/-- The zone action from its code: 1 is a slowdown by the given factor, 2 is
+approach without a claim, every other code is stop. -/
+theorem actionOfRaw_cases (a : UInt8) (r : UInt64) :
+    actionOfRaw a r =
+      if a = 1 then .slowdown r.toNat else if a = 2 then .approach 0 else .stop := by
+  unfold actionOfRaw
+  by_cases h1 : a = 1
+  · simp [h1]
+  · by_cases h2 : a = 2
+    · simp [h2]
+    · simp [h1, h2]
 
 /-- Action code 1 is `slowdown` with the ratio pattern as given. -/
 theorem actionOfRaw_one (r : UInt64) : actionOfRaw 1 r = .slowdown r.toNat := rfl
@@ -156,11 +210,10 @@ theorem builderAddPolygon_zones (b : Builder) (a : UInt8) (r : UInt64) (mp : Int
 
 /-- `add_topic_polygon` appends a zone without shape, with the action,
 threshold and flag of the call. -/
-theorem builderAddTopicPolygon_zones (b : Builder) (a : UInt8) (r : UInt64) (mp : Int64)
+theorem builderAddTopicPolygon_eq (b : Builder) (a : UInt8) (r : UInt64) (mp : Int64)
     (en : UInt8) :
-    (builderAddTopicPolygon b a r mp en).cfg.zones =
-      b.cfg.zones ++ [(zoneOfRaw .topic a r mp en).1] := by
-  simp [builderAddTopicPolygon, Builder.cfg]
+    builderAddTopicPolygon b a r mp en =
+      { b with zones := b.zones ++ [zoneOfRaw .topic a r mp en] } := rfl
 
 /-- If the zone added last is a polygon, an accepted vertex is appended to
 it; the zones before it are untouched. -/
@@ -196,7 +249,7 @@ theorem addVertexToLast_circle (v : Option Point) (zs : List (Zone × UInt8)) (z
     simp only [List.nil_append, addVertexToLast]
   | cons a as ih =>
     cases as with
-    | nil => simpa [addVertexToLast] using ih
+    | nil => simp [addVertexToLast]
     | cons a' as' => simpa [addVertexToLast] using ih
 
 /-- With no zone, `add_vertex` has no effect. -/
@@ -297,6 +350,35 @@ theorem cmOk_iff (b : Builder) :
         ∀ ze ∈ b.zones, ze.2 = 0 ∧ ze.1.ok = true := by
   rw [← error_eq_zero_iff]; simp [cmOk, cmNew]
 
+/-- **Accepted exactly when.** `cmOk_iff` under a name of its own, for the
+further spec `settings_are_accepted_exactly_when` (one wrapper per library
+theorem: `cmOk_iff` is a secondary spec and is used by other proofs). -/
+theorem accepted_exactly_when (b : Builder) :
+    cmOk (cmNew b) = true ↔
+      b.sourceErr = 0 ∧ b.stopPubBad = false ∧ b.sourceSet = true ∧ b.stray = false ∧
+        ∀ ze ∈ b.zones, ze.2 = 0 ∧ ze.1.ok = true :=
+  cmOk_iff b
+
+/-- **Fresh settings** have no zones and nothing on record: no refused
+time limit, no vertex given to no polygon, and the source not set. -/
+theorem fresh_settings_records (u : Unit) :
+    (builderNew u).zones = [] ∧ (builderNew u).sourceErr = 0 ∧
+      (builderNew u).stopPubBad = false ∧ (builderNew u).sourceSet = false ∧
+      (builderNew u).stray = false :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+/-- **The scale of stored numbers, at one value.** The patterns of 1 and -1
+are read as 1000 mm and -1000 mm by the three conversions of positions, the
+pattern of 1 as a radius of 1001 mm and as a time limit of 1000000000 ns.
+By evaluation in the kernel. -/
+theorem one_is_read_at_scale :
+    vertexOfRaw 0x3F800000 0xBF800000 = some ⟨1000, -1000⟩ ∧
+      scanPointMm (0x3FF0000000000000, 0xBFF0000000000000) = ⟨1000, -1000⟩ ∧
+      vertexPointMm (0x3FF0000000000000, 0xBFF0000000000000) = ⟨1000, -1000⟩ ∧
+      radiusMm 0x3FF0000000000000 = some 1001 ∧
+      timeoutNs 0x3FF0000000000000 = some 1000000000 := by
+  decide +kernel
+
 /-- A monitor that is ok has a configuration that satisfies `Config.ok`: the
 hypothesis of the geometric facts of `Geometry.lean` (a saturated point is in
 no zone). -/
@@ -304,6 +386,54 @@ theorem cmOk_cfg_ok (b : Builder) (h : cmOk (cmNew b) = true) : (cmNew b).cfg.ok
   obtain ⟨-, -, -, -, hz⟩ := (cmOk_iff b).mp h
   simp only [cmNew, Builder.cfg, Config.ok, List.all_map, List.all_eq_true, Function.comp]
   exact fun ze hze => (hz ze hze).2
+
+/-- A monitor that is ok has settings that pass `Config.ok`, and each of its
+zones passes `Zone.ok`. -/
+theorem cmOk_zones_ok (b : Builder) (h : cmOk (cmNew b) = true) :
+    (cmNew b).cfg.ok = true ∧ ∀ z ∈ (cmNew b).cfg.zones, z.ok = true := by
+  have hc := cmOk_cfg_ok b h
+  refine ⟨hc, ?_⟩
+  simpa [Config.ok, List.all_eq_true] using hc
+
+/-- The settings a builder stands for: its zones in order, the source's flag
+and the two time limits. -/
+theorem builder_cfg_eq (b : Builder) :
+    b.cfg = { zones := b.zones.map (·.1), sourceEnabled := b.sourceEnabled,
+              sourceTimeout := b.sourceTimeout, stopPubTimeout := b.stopPubTimeout } := rfl
+
+/-- The start-up state: unconfigured, no scan, no shape for any zone, no zero
+on record, stop stamp 0, last report `normal`. -/
+theorem state_init_eq (cfg : Config) :
+    State.init cfg = { phase := .unconfigured, scan := none,
+                       shapes := cfg.zones.map (fun _ => none), prevZero := false,
+                       stopStamp := 0, prevReport := .normal } := rfl
+
+/-- **Something is accepted**: fresh settings followed by one source request
+with accepted time limits, and nothing else (no `stop_pub_timeout`, no zone),
+make a monitor that is ok. -/
+theorem cmOk_of_source_only (u : Unit) (enabled : UInt8) (node : UInt64) (hasOwn : UInt8)
+    (own : UInt64) (t : Nat) (h : sourceTimeoutNs node.toNat (hasOwn != 0) own.toNat = some t) :
+    cmOk (cmNew (builderSetSource (builderNew u) enabled node hasOwn own)) = true := by
+  have h1' : (timeoutNs node.toNat).isNone = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n => rfl
+  have h2' : (hasOwn != 0 && (timeoutNs own.toNat).isNone) = false := by
+    unfold sourceTimeoutNs at h
+    cases hh : timeoutNs node.toNat with
+    | none => rw [hh] at h; cases h
+    | some n =>
+      rw [hh] at h
+      cases ho : (hasOwn != 0) with
+      | false => rfl
+      | true =>
+        rw [ho] at h
+        cases hw : timeoutNs own.toNat with
+        | none => rw [hw] at h; cases h
+        | some m => rfl
+  rw [cmOk_iff]
+  simp [builderSetSource, builderNew, h1', h2']
 
 /-- A zone that carries a refused value, or fails `Zone.ok`, makes the monitor
 not ok. -/
@@ -330,7 +460,8 @@ theorem not_ok_of_source_timeout (b : Builder) (enabled : UInt8) (node : UInt64)
   · simp [hb]
 
 theorem not_ok_of_stop_pub_timeout (b : Builder) (timeout : UInt64)
-    (h : timeoutNs timeout.toNat = none) : (builderSetStopPubTimeout b timeout).stopPubBad = true := by
+    (h : timeoutNs timeout.toNat = none) :
+    (builderSetStopPubTimeout b timeout).stopPubBad = true := by
   simp [builderSetStopPubTimeout, h]
 
 /-- The zone that `add_circle` appends has a non-zero error code if its radius
@@ -385,7 +516,7 @@ theorem not_ok_of_marked (b : Builder) (h : Marked b) : cmOk (cmNew b) = false :
 /-- `add_vertex` clears no code. -/
 theorem addVertexToLast_keeps_code (v : Option Point) :
     ∀ zs : List (Zone × UInt8), (∃ ze ∈ zs, ze.2 ≠ 0) → ∃ ze ∈ addVertexToLast v zs, ze.2 ≠ 0
-  | [], h => by simpa using h
+  | [], h => by simp at h
   | [ze], h => by
     obtain ⟨ze', hm, hne⟩ := h
     obtain rfl : ze' = ze := by simpa using hm
@@ -454,7 +585,8 @@ theorem exec_marked_of_refused (b : Builder) (c : BuilderCall) (h : c.Refused) :
     exact .inr (.inr (.inr ⟨ze, by simp [BuilderCall.exec, h1], h2⟩))
   | addPolygon a r mp en =>
     exact .inr (.inr (.inr ⟨zoneOfRaw (.fixed (.polygon [])) a r mp en,
-      by simp [BuilderCall.exec, builderAddPolygon], by rw [zoneOfRaw_refused _ _ _ _ _ h]; decide⟩))
+      by simp [BuilderCall.exec, builderAddPolygon],
+      by rw [zoneOfRaw_refused _ _ _ _ _ h]; decide⟩))
   | addTopicPolygon a r mp en =>
     exact .inr (.inr (.inr ⟨zoneOfRaw .topic a r mp en,
       by simp [BuilderCall.exec, builderAddTopicPolygon],
@@ -546,7 +678,8 @@ theorem foldl_addVertex_refused (b : Builder) (a : UInt8) (r : UInt64) (mp : Int
   -- Invariant: the zones are `b.zones ++ [ze]` with `ze` a polygon, or with a non-zero code.
   suffices key : ∀ (ps : List (UInt32 × UInt32)) (b' : Builder) (ze : Zone × UInt8),
       b'.zones = b.zones ++ [ze] →
-      (ze.2 ≠ 0 ∨ ((∃ vs, ze.1.shape = .fixed (.polygon vs)) ∧ ∃ xy ∈ ps, vertexOfRaw xy.1 xy.2 = none)) →
+      (ze.2 ≠ 0 ∨
+        ((∃ vs, ze.1.shape = .fixed (.polygon vs)) ∧ ∃ xy ∈ ps, vertexOfRaw xy.1 xy.2 = none)) →
       ∃ ze', (ps.foldl (fun b xy => builderAddVertex b xy.1 xy.2) b').zones = b.zones ++ [ze'] ∧
         ze'.2 ≠ 0 by
     exact key ps _ _ rfl (.inr ⟨⟨[], rfl⟩, h⟩)
@@ -651,7 +784,7 @@ theorem getElem_decodePairs (a : ByteArray) (i : Nat) (h : i < (decodePairs a).l
 
 /-- **When the coordinates of a command fit the stored scan**: iff the
 coordinate array holds as many pairs as the scan array held readings. With
-any other number the model treats the lookup as failed (E8, step 3). -/
+any other number the model treats the lookup as failed. -/
 theorem fits_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteArray) :
     (scanOfRaw stamp rmin rmax ranges).fits (decodePairs points) = true ↔
       points.size / 16 = ranges.size / 4 := by
@@ -659,7 +792,7 @@ theorem fits_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteAr
 
 /-- **The points of a command.** With one coordinate pair per reading of
 the stored scan, the scan's points are the converted pairs of the readings
-whose range is valid (R4), in order: reading `i` with pair `i`. -/
+whose range is valid, in order: reading `i` with pair `i`. -/
 theorem points_decode (stamp : Int64) (rmin rmax : UInt32) (ranges points : ByteArray)
     (h : points.size / 16 = ranges.size / 4) :
     (scanOfRaw stamp rmin rmax ranges).points (decodePairs points) =
@@ -716,10 +849,10 @@ theorem byteAt_mk (l : List UInt8) (i : Nat) :
   unfold byteAt
   by_cases h : i < (ByteArray.mk l.toArray).size
   · have h' : i < l.length := by simpa [ByteArray.size] using h
-    rw [dif_pos h, List.getElem?_eq_getElem h']
+    rw [dite_eq_left h, List.getElem?_eq_getElem h']
     rfl
   · have h' : ¬ i < l.length := by simpa [ByteArray.size] using h
-    rw [dif_neg h, List.getElem?_eq_none (by omega)]
+    rw [dite_eq_right h, List.getElem?_eq_none (by omega)]
     rfl
 
 /-- Byte `n * i + j` of records of `n` bytes each is byte `j` of record
@@ -842,8 +975,8 @@ theorem takePairs_flatMap (vs : List Coords) (rest : List UInt8)
         vs.flatMap pairBytes ++ rest := by
       rw [← List.append_assoc]
       exact List.drop_left' (by simp [leBytes_length])
-    rw [List.length_cons, takePairs, e1, t1, d1, t2, d2, ih (fun c hc => h c (List.mem_cons_of_mem _ hc)),
-      leNat_leBytes, leNat_leBytes]
+    rw [List.length_cons, takePairs, e1, t1, d1, t2, d2,
+      ih (fun c hc => h c (List.mem_cons_of_mem _ hc)), leNat_leBytes, leNat_leBytes]
     have m1 : c.1 % 256 ^ 8 = c.1 := Nat.mod_eq_of_lt (by omega)
     have m2 : c.2 % 256 ^ 8 = c.2 := Nat.mod_eq_of_lt (by omega)
     rw [m1, m2]
@@ -873,16 +1006,19 @@ theorem parseZoneVerts_flatMap (zs : List (Option (List Coords))) (fuel : Nat)
         have hl : ¬ (zoneEntryBytes none ++ zs.flatMap zoneEntryBytes).length < 4 := by
           simp [zoneEntryBytes, leBytes_length]
         have hn : leNat (leBytes 4 0xFFFFFFFF) = 0xFFFFFFFF := by rw [leNat_leBytes]; norm_num
-        rw [parseZoneVerts, if_neg hl, t, hn, if_pos rfl, d, ihz]
+        rw [parseZoneVerts, ite_eq_right hl, t, hn, ite_eq_left rfl, d, ihz]
       | some vs =>
         obtain ⟨hlen, hfit⟩ := hz
         have e : zoneEntryBytes (some vs) ++ zs.flatMap zoneEntryBytes =
             leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes) := by
           simp [zoneEntryBytes, List.append_assoc]
-        have t : (leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).take 4 =
+        have t : (leBytes 4 vs.length ++
+            (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).take 4 =
             leBytes 4 vs.length := List.take_left' (leBytes_length 4 _)
-        have d : (leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).drop 4 =
-            vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes := List.drop_left' (leBytes_length 4 _)
+        have d : (leBytes 4 vs.length ++
+            (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).drop 4 =
+            vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes :=
+          List.drop_left' (leBytes_length 4 _)
         have hvl : (vs.flatMap pairBytes).length = 16 * vs.length :=
           flatMap_length_const pairBytes 16 pairBytes_length vs
         have d2 : (leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).drop
@@ -891,16 +1027,18 @@ theorem parseZoneVerts_flatMap (zs : List (Option (List Coords))) (fuel : Nat)
           exact List.drop_left' (by simp [leBytes_length, hvl])
         have hn : leNat (leBytes 4 vs.length) = vs.length := by
           rw [leNat_leBytes]; exact Nat.mod_eq_of_lt (by omega)
-        have hl : ¬ (leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).length
-            < 4 := by simp [leBytes_length]
-        have hl2 : ¬ (leBytes 4 vs.length ++ (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).length
-            < 4 + 16 * vs.length := by simp [leBytes_length, hvl]
+        have hl : ¬ (leBytes 4 vs.length ++
+            (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).length < 4 := by
+          simp [leBytes_length]
+        have hl2 : ¬ (leBytes 4 vs.length ++
+            (vs.flatMap pairBytes ++ zs.flatMap zoneEntryBytes)).length < 4 + 16 * vs.length := by
+          simp [leBytes_length, hvl]
         have hne : vs.length ≠ 0xFFFFFFFF := by omega
-        rw [e, parseZoneVerts, if_neg hl, t, hn, if_neg hne, if_neg hl2, d, d2,
+        rw [e, parseZoneVerts, ite_eq_right hl, t, hn, ite_eq_right hne, ite_eq_right hl2, d, d2,
           takePairs_flatMap vs _ hfit, ihz]
 
 theorem zoneEntryBytes_length_pos (z : Option (List Coords)) : 1 ≤ (zoneEntryBytes z).length := by
-  cases z <;> simp [zoneEntryBytes, leBytes_length] <;> omega
+  cases z <;> simp [zoneEntryBytes, leBytes_length]; omega
 
 /-- **Decoding inverts the encoding (zone vertices).** The model sees, for
 each zone in order, the vertices the shim wrote for it, or none. -/
@@ -915,7 +1053,7 @@ theorem decodeZoneVerts_encodeZoneVerts (zs : List (Option (List Coords)))
       simp only [List.flatMap_cons, List.length_append, List.length_cons]
       omega
   unfold decodeZoneVerts encodeZoneVerts
-  simp only [ByteArray.size, List.size_toArray, List.toList_toArray]
+  simp only [ByteArray.size, List.size_toArray]
   exact parseZoneVerts_flatMap zs _ hlen h
 
 /-- No array is refused: an empty one carries no zone vertices. -/
@@ -945,7 +1083,7 @@ theorem apply_cfg (m : Monitor) (e : Event) :
 theorem apply_of_ok (m : Monitor) (e : Event) (h : m.ok = true) :
     (m.apply e).st = (step m.cfg m.st e).1 ∧ (m.apply e).out = (step m.cfg m.st e).2 := by
   unfold Monitor.apply
-  rw [if_pos h]
+  rw [ite_eq_left h]
   exact ⟨rfl, rfl⟩
 
 /-- **Fail closed.** A monitor that is not ok answers every command in the
@@ -974,7 +1112,7 @@ slows it down: its output is `silent` or the stop for an invalid source. -/
 theorem apply_out_of_not_ok (m : Monitor) (e : Event) (h : m.ok = false) :
     (m.apply e).out = .silent ∨ (m.apply e).out = .answer (some .stopSource) none := by
   unfold Monitor.apply
-  rw [if_neg (by simp [h])]
+  rw [ite_eq_right (by simp [h])]
   cases e with
   | cmd now v p z c =>
     by_cases hp : m.st.phase = .active
@@ -1092,7 +1230,8 @@ theorem cmOnShape_st_of_refused (m : Monitor) (zone : UInt32) (foreign hasVerts 
   cases hok : m.ok with
   | false => exact apply_st_of_not_ok m _ hok (Or.inr (Or.inl ⟨_, _, _, rfl⟩))
   | true =>
-    have hn : acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) = none := by
+    have hn : acceptShape m.cfg m.st zone.toNat (vertsOfRaw hasVerts verts) (foreign != 0) =
+        none := by
       by_contra hc
       obtain ⟨sh, hsh⟩ := Option.ne_none_iff_exists'.mp hc
       have := (cmShapeAccepted_iff m zone foreign hasVerts verts).mpr ⟨hok, sh, hsh⟩
@@ -1127,11 +1266,11 @@ theorem sourcePoints_of_plan_zero (cfg : Config) (st : State) (now : Nat) (v : T
     (p : Option (List Coords)) : sourcePoints cfg st now p = none := by
   unfold cmdPlan at h
   unfold sourcePoints
-  simp only [hp, ne_eq, not_true_eq_false, if_false, hf, Bool.not_true, Bool.false_eq_true] at h
+  simp only [hp, ne_eq, not_true_eq_false, ite_false, hf, Bool.not_true, Bool.false_eq_true] at h
   cases he : cfg.sourceEnabled with
   | false => simp [he] at h
   | true =>
-    simp only [he, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+    simp only [he, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
     cases hs : st.scan with
     | none =>
       simp only [hs] at h ⊢
@@ -1158,7 +1297,7 @@ theorem sourcePoints_of_plan_one (cfg : Config) (st : State) (now : Nat) (v : Tw
     · cases he : cfg.sourceEnabled with
       | false => simp
       | true =>
-        simp only [he, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+        simp only [he, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
         cases hs : st.scan with
         | none =>
           simp only [hs] at h ⊢
@@ -1214,7 +1353,7 @@ theorem cmdPlan_eq_three_iff (cfg : Config) (st : State) (now : Nat) (v : Twist)
         cases hs : st.scan with
         | none => simp [hp]; split <;> simp
         | some s =>
-          simp only [hp, ne_eq, not_true_eq_false, if_false, Bool.not_true, Bool.false_eq_true,
+          simp only [hp, ne_eq, not_true_eq_false, ite_false, Bool.not_true, Bool.false_eq_true,
             Option.some.injEq, exists_eq_left', true_and]
           split <;> rename_i ht <;> simp_all
   · simp [hp]
@@ -1237,7 +1376,7 @@ theorem cmOnCmd_of_plan_zero (m : Monitor) (now lx ly lz ax ay az : UInt64)
   | false => simp
   | true =>
     rw [cmCmdPlan_of_ok m _ _ _ _ _ _ _ hok] at h
-    simp only [if_true]
+    simp only [ite_true]
     rw [step_cmd_of_plan_zero m.cfg m.st _ _ (pointsOfRaw hasPoints points)
       (pointsOfRaw hasPoints' points') (decodeZoneVerts zoneVerts) (decodeZoneVerts zoneVerts')
       (decodeClaims claims) (decodeClaims claims') h]
@@ -1254,7 +1393,7 @@ theorem cmOnCmd_of_plan_one (m : Monitor) (now lx ly lz ax ay az : UInt64)
   | false => simp [cmCmdPlan, hok] at h
   | true =>
     rw [cmCmdPlan_of_ok m _ _ _ _ _ _ _ hok] at h
-    simp only [if_true]
+    simp only [ite_true]
     rw [step_cmd_of_plan_one m.cfg m.st _ _ (pointsOfRaw hasPoints points)
       (pointsOfRaw hasPoints' points') (decodeZoneVerts zoneVerts) (decodeClaims claims) h]
 
@@ -1417,8 +1556,8 @@ theorem step_report_zone (cfg : Config) (st : State) (e : Event) (k : Nat)
       intro r hr hk
       obtain ⟨-, -, he, -⟩ := (report_eq_some_iff cfg st now v scanPts zoneVerts claims r).mp hr
       cases ha : evaluate cfg st now scanPts zoneVerts claims with
-      | pass => rw [ha] at he; simp [Action.report] at he; subst he; simp at hk
-      | stopSource => rw [ha] at he; simp [Action.report] at he; subst he; simp at hk
+      | pass => rw [ha] at he; simp only [Action.report] at he; subst he; simp at hk
+      | stopSource => rw [ha] at he; simp only [Action.report] at he; subst he; simp at hk
       | stopZone k' =>
         rw [ha] at he
         simp only [Action.report] at he
@@ -1511,7 +1650,8 @@ theorem readBack_eq (m : Monitor) (e : Event) (hok : m.ok = true)
         have := step_report_zone m.cfg m.st e k (Or.inr (Or.inl ho)); simp only; omega
       | approach k =>
         have := step_report_zone m.cfg m.st e k (Or.inr (Or.inr ho)); simp only; omega
-  simp only [cmOutKind, cmOutZone, cmOutRatio, cmOutReport, cmOutReportZone, (apply_of_ok m e hok).2]
+  simp only [cmOutKind, cmOutZone, cmOutRatio, cmOutReport, cmOutReportZone,
+    (apply_of_ok m e hok).2]
   have e1 : (zoneOf (step m.cfg m.st e).2).toUInt32.toNat = zoneOf (step m.cfg m.st e).2 := by
     simp only [Nat.toUInt32, UInt32.toNat_ofNat']; omega
   have e2 : (ratioOf (step m.cfg m.st e).2).toUInt64.toNat = ratioOf (step m.cfg m.st e).2 := by

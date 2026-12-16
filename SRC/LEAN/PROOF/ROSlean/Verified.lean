@@ -12,7 +12,6 @@ import PROOF.ROSlean.Verified.Secondary.CollisionMonitor.Properties
 import PROOF.ROSlean.Verified.Secondary.CollisionMonitor.Trace
 import PROOF.ROSlean.Verified.Secondary.Mux.Basic
 import PROOF.ROSlean.Verified.Secondary.Mux.Properties
-import PROOF.ROSlean.Verified.Stability.TwistMuxSettings
 import PROOF.ROSlean.Verified.Stability.CollisionMonitorBadInput
 import PROOF.ROSlean.Verified.Correctness.TwistMux
 import PROOF.ROSlean.Verified.Correctness.CollisionMonitorDecision
@@ -20,6 +19,15 @@ import PROOF.ROSlean.Verified.Correctness.CollisionMonitorScanData
 import PROOF.ROSlean.Verified.Correctness.CollisionMonitorApproachZones
 import PROOF.ROSlean.Verified.Correctness.CollisionMonitorSwitchingOnAndOff
 import PROOF.ROSlean.Verified.Correctness.CollisionMonitorRepeatedStops
-import PROOF.ROSlean.Verified.Correctness.CollisionMonitorGeometry
-import PROOF.ROSlean.Verified.Correctness.CollisionMonitorNumberFormats
 import PROOF.ROSlean.Verified.Correctness.CollisionMonitorRunningProgram
+import PROOF.ROSlean.Verified.Further.Stability.TwistMuxSettings
+import PROOF.ROSlean.Verified.Further.Stability.CollisionMonitorBadInput
+import PROOF.ROSlean.Verified.Further.Correctness.TwistMux
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorDecision
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorScanData
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorApproachZones
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorSwitchingOnAndOff
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorRepeatedStops
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorGeometry
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorNumberFormats
+import PROOF.ROSlean.Verified.Further.Correctness.CollisionMonitorRunningProgram

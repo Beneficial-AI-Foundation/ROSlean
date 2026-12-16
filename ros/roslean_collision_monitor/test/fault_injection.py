@@ -10,10 +10,10 @@ node that dies in one case is back for the next.
 
 For NODE the script asserts two things: the process is alive at the end of
 every case, and every command is answered as the case says. The expected
-answers are the ROSlean node's as the SPEC (docs/collision_monitor/SPEC.md)
-gives them. For UPSTREAM the expected answers are what its binary was seen
-to do, including where it dies; they are asserted too, so that the table in
-docs/collision_monitor/COMPARISON.md stays true.
+answers are the ROSlean node's: upstream's rules with the differences of
+docs/collision_monitor/differences.md. For UPSTREAM the expected answers are
+what its binary was seen to do, including where it dies; they are asserted
+too, so that the table in docs/collision_monitor/COMPARISON.md stays true.
 
 Options:
   --only A,B,...   run only these cases
@@ -22,7 +22,7 @@ Options:
   --settle S       wall seconds per event (default 0.2)
   --big            also run the cases with very large scans (they need
                    seconds each and a lot of memory)
-  --logs DIR       keep the nodes' output
+  --logs DIR       keep the nodes' output there (default: a new directory in /tmp)
 
 Both nodes run with zones.yaml, zones StopCircle (0.5 m, stop) and
 SlowCircle (1.0 m, ratio 0.5), min_points 3, source_timeout 0.5 s,
@@ -33,6 +33,7 @@ import argparse
 import math
 import os
 import sys
+import tempfile
 
 import rclpy
 from rosgraph_msgs.msg import Clock
@@ -59,6 +60,13 @@ def clock(t_ns):
 def raw_clock(sec, nanosec):
     """A /clock message with these fields, whatever they are."""
     return ('raw_clock', sec, nanosec)
+
+
+def early_raw_clock(sec, nanosec):
+    """A /clock message sent before the node is configured. Only as the first
+    step of a case; such a case is run on NODE alone (upstream's process ends
+    on the message, as in 'clock-negative', and cannot be brought up)."""
+    return ('early_raw_clock', sec, nanosec)
 
 
 def scan(spec, **extra):
@@ -110,7 +118,7 @@ CASES = {
         clock(T + s(1.5) + 1),
         cmd(V, 'still none, stop_pub_timeout after the stop began: zero still published', ZERO),
         clock(T + s(1.5) + 2),
-        cmd(V, '1 ns later: nothing is published any more (R15)', None),
+        cmd(V, '1 ns later: nothing is published any more', None),
         clock(T + s(600)),
         cmd(V, 'ten minutes without a scan: nothing', None),
         scan(CLEAR),
@@ -128,7 +136,7 @@ CASES = {
         clock(T), scan(NEAR),
         cmd(V, 'obstacle in the stop zone: stop', ZERO),
         scan(full(360, NAN)),
-        cmd(V, '360 readings, all NaN: free space, PASSES (R4; SPEC open decision 1)', V),
+        cmd(V, '360 readings, all NaN: free space, PASSES', V),
         scan(full(360, INF)),
         cmd(V, 'all +inf: passes', V),
         scan(full(360, -INF)),
@@ -139,7 +147,7 @@ CASES = {
     'limits-not-finite': [
         clock(T),
         scan(full(360, INF, range_max=INF)),
-        cmd(V, 'range_max +inf and every reading +inf (valid by R4): points in no zone, passes', V),
+        cmd(V, 'range_max +inf and every reading +inf (valid): points in no zone, passes', V),
         scan({'ranges': [-INF, INF, NAN, 1e38, -1e38, 0.25, 0.25, 0.25], 'angle_increment': 0.0,
               'range_min': -INF, 'range_max': INF}),
         cmd(V, 'limits -inf..+inf, three of eight readings in the stop zone: stop', ZERO),
@@ -239,7 +247,7 @@ CASES = {
         scan(CLEAR, raw_stamp=(2 ** 31 - 1, 999_999_999)),
         cmd(V, 'a clear scan stamped in 2038: used', V),
         clock(T + s(100000)),
-        cmd(V, '... and still used 100,000 s later with no further scan (R7: never too old)', V),
+        cmd(V, '... and still used 100,000 s later with no further scan (never too old)', V),
         scan(NEAR, raw_stamp=(2 ** 31 - 1, 4_294_967_295)),
         cmd(V, 'nanosec at its largest value, obstacle: stop', ZERO),
     ],
@@ -247,7 +255,7 @@ CASES = {
         clock(T),
         scan(NEAR), scan(CLEAR, age=s(0.25)),
         cmd(V, 'an older clear scan arrives after a newer obstacle scan: the last one received '
-               'counts, passes (R5)', V),
+               'counts, passes', V),
         scan(CLEAR), scan(NEAR, age=s(0.25)),
         cmd(V, 'the other way round: stop', ZERO),
     ],
@@ -256,7 +264,7 @@ CASES = {
     'non-finite-commands': [
         clock(T), scan(NEAR),
         cmd(V, 'obstacle in the stop zone: stop', ZERO),
-        cmd((NAN, 0.0, 0.0), 'linear.x NaN: nothing (R2)', None),
+        cmd((NAN, 0.0, 0.0), 'linear.x NaN: nothing', None),
         cmd((0.0, INF, 0.0), 'linear.y +inf: nothing', None),
         cmd((0.0, 0.0, -INF), 'angular.z -inf: nothing', None),
         cmd((0.5, 0.0, NAN, 0.0, 0.0, 0.0), 'linear.z NaN: nothing', None),
@@ -301,7 +309,7 @@ CASES = {
         cmd(V, 'a clear scan in the base frame: passes', V),
         scan(CLEAR, frame='laser'),
         cmd(V, 'a clear scan in a frame that is not the base frame, no transform, no pose: '
-               'not used, stop (D11 / R8)', ZERO),
+               'not used, stop (D11)', ZERO),
         scan(CLEAR),
         cmd(V, 'in the base frame again: passes', V),
         scan(CLEAR, frame=''),
@@ -321,7 +329,7 @@ CASES = {
         clock(T + s(0.5) + 1),
         cmd(V, 'the scan is 1 ns too old: stop', ZERO),
         clock(T - s(50)),
-        cmd(V, 'the clock jumps back 50 s: the scan has a negative age and is used again (A2)', V),
+        cmd(V, 'the clock jumps back 50 s: the scan has a negative age and is used again', V),
         scan(NEAR, stamp=T),
         cmd(V, 'obstacle: stop; the stop period starts at T - 50 s', ZERO),
         clock(T),
@@ -336,7 +344,7 @@ CASES = {
     ],
     # A /clock message with a negative time. rclcpp's time source throws
     # "cannot store a negative time point in rclcpp::Time"; upstream's
-    # process ends. The node goes on (SPEC D15): while the message received
+    # process ends. The node goes on (D15): while the message received
     # last is such a one, every command is answered with zero, with a scan
     # that is clear and fresh; with a usable clock message commands are
     # evaluated again. (docs/collision_monitor/COMPARISON.md, defect 1.)
@@ -355,6 +363,21 @@ CASES = {
         cmd(V, 'the most negative time: zero', ZERO, DEAD),
         clock(T + s(0.2)),
         cmd(V, 'usable again: passes', V, DEAD),
+    ],
+    # The same message before the node is configured: rclcpp subscribes to
+    # /clock when the node is created, the node's own subscription exists
+    # only from configure on. The clock must count as not valid all the same.
+    # No usable /clock message follows until after the first command, so the
+    # node clock stands at 0 and the clear scan, stamped 0, is fresh: a node
+    # that took its clock for valid would let the command pass.
+    'clock-negative-before-configure': [
+        early_raw_clock(-5, 0),
+        scan(CLEAR),
+        cmd(V, 'a /clock message of -5 s before configure, a clear scan: zero (no valid clock, '
+               'D15)', ZERO),
+        cmd(V, 'a second command: zero again', ZERO),
+        clock(T), scan(CLEAR),
+        cmd(V, 'a usable /clock message and a clear scan: passes', V),
     ],
 }
 
@@ -420,13 +443,43 @@ def show(a):
 
 
 def run_case(name, steps, exes, opts):
+    early = [st for st in steps if st[0] == 'early_raw_clock']
+    if early:
+        steps = [st for st in steps if st[0] != 'early_raw_clock']
+        exes = exes[:1]
     sides = [Side(exe, f'cm_fault_{k}', f'fault_out_{k}', None) for k, exe in enumerate(exes)]
     for k, side in enumerate(sides):
-        log = os.path.join(opts.logs, f'{name}_{k}.log') if opts.logs else None
+        log = os.path.join(opts.logs, f'{name}_{k}.log')
         side.start(os.path.join(HERE, 'zones.yaml'), ['polygons:=[StopCircle,SlowCircle]'], log)
     d = Driver('fault_driver', sides, False)
     lines = []
+    error = False
     try:
+        if early:
+            # rclcpp's own /clock subscription of the node, there before any
+            # lifecycle transition.
+            heard = d.spin_until(
+                lambda: any(i.node_name == sides[0].name
+                            for i in d.get_subscriptions_info_by_topic('/clock')), 20.0)
+            if not heard:
+                raise RuntimeError(f'{sides[0].name} has not subscribed to /clock')
+            d.spin_for(0.5)
+            for _, sec, nanosec in early:
+                m = Clock()
+                m.clock.sec, m.clock.nanosec = sec, nanosec
+                d.clock_pub.publish(m)
+                d.spin_for(max(opts.settle, 1.0))
+            lines.append((sides[0].proc.poll() is None,
+                          'the node is alive after the /clock message sent before configure'))
+            # Has the message arrived and been acted on? Without this check a
+            # lost /clock message would show as a failed command on a node
+            # that is right, and a lost scan (no scan: zero) as a passed one
+            # on a node that is wrong.
+            def said():
+                with open(os.path.join(opts.logs, f'{name}_0.log'), errors='replace') as f:
+                    return 'no valid clock reading' in f.read()
+            lines.append((d.spin_until(said, 5.0),
+                          'the node has logged that it has no valid clock reading'))
         for side in sides:
             if d.bring_up(side) != 'active':
                 raise RuntimeError(f'{side.exe} refused the configuration')
@@ -488,6 +541,7 @@ def run_case(name, steps, exes, opts):
                       else f'the node has exited with code {code}'))
     except RuntimeError as e:
         lines.append((False, str(e)))
+        error = True
     finally:
         for side in sides:
             side.stop()
@@ -495,6 +549,14 @@ def run_case(name, steps, exes, opts):
     print(f'--- {name}')
     for ok, text in lines:
         print(f"{'ok  ' if ok else 'FAIL'}  {text}")
+    if error:
+        # The case could not be run. What the nodes wrote is the only record
+        # of why, and the directory may be gone with the build that ran this.
+        for k, side in enumerate(sides):
+            print(f'      output of {side.name} ({side.exe}):')
+            with open(os.path.join(opts.logs, f'{name}_{k}.log'), errors='replace') as f:
+                for line in f.read().splitlines()[-40:]:
+                    print(f'        {line}')
     sys.stdout.flush()
     return len(lines), sum(not ok for ok, _ in lines)
 
@@ -523,6 +585,8 @@ def main():
     names = [n for n in names if n not in skip]
     if opts.logs:
         os.makedirs(opts.logs, exist_ok=True)
+    else:
+        opts.logs = tempfile.mkdtemp(prefix='roslean_cm_fault_')
     exes = [resolve(opts.node)] + ([resolve(opts.upstream)] if opts.upstream else [])
     print('node: ' + exes[0] + (f'\nupstream: {exes[1]}' if opts.upstream else ''))
     rclpy.init()

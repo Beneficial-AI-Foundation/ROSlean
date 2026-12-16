@@ -94,11 +94,11 @@ theorem isNaN_iff (b : Nat) : F32.isNaN b = true ↔ 0x7F800000 < b % 0x80000000
   unfold F32.isNaN F32.mag
   exact decide_eq_true_iff
 
-/-- R4: `<=` is false when the left side is NaN. -/
+/-- `<=` is false when the left side is NaN. -/
 theorem le_of_isNaN_left (a b : Nat) (h : F32.isNaN a = true) : F32.le a b = false := by
   simp [F32.le, h]
 
-/-- R4: `<=` is false when the right side is NaN. -/
+/-- `<=` is false when the right side is NaN. -/
 theorem le_of_isNaN_right (a b : Nat) (h : F32.isNaN b = true) : F32.le a b = false := by
   simp [F32.le, h]
 
@@ -155,22 +155,22 @@ theorem le_iff_value (a b : Nat) (ha : F32.isNaN a = false) (hb : F32.isNaN b = 
 theorem le_refl_of_not_isNaN (a : Nat) (ha : F32.isNaN a = false) : F32.le a a = true :=
   (le_iff_value a a ha ha).mpr (le_refl _)
 
-/-- R4: a NaN reading is not valid. -/
+/-- A NaN reading is not valid. -/
 theorem validBeam_of_isNaN_range (s : Scan) (b : Beam) (h : F32.isNaN b.range = true) :
     s.validBeam b = false := by
   simp [Scan.validBeam, le_of_isNaN_left _ _ h]
 
-/-- R4: if `range_min` is NaN, no reading is valid. -/
+/-- If `range_min` is NaN, no reading is valid. -/
 theorem validBeam_of_isNaN_rangeMin (s : Scan) (b : Beam) (h : F32.isNaN s.rangeMin = true) :
     s.validBeam b = false := by
   simp [Scan.validBeam, le_of_isNaN_left _ _ h]
 
-/-- R4: if `range_max` is NaN, no reading is valid. -/
+/-- If `range_max` is NaN, no reading is valid. -/
 theorem validBeam_of_isNaN_rangeMax (s : Scan) (b : Beam) (h : F32.isNaN s.rangeMax = true) :
     s.validBeam b = false := by
   simp [Scan.validBeam, le_of_isNaN_right _ _ h]
 
-/-- R4: a reading is valid iff none of the reading, `range_min` and
+/-- A reading is valid iff none of the reading, `range_min` and
 `range_max` is NaN and the number the reading denotes lies between those of
 `range_min` and `range_max`, inclusive. -/
 theorem validBeam_iff_value (s : Scan) (b : Beam) :
@@ -244,7 +244,7 @@ theorem isZero_iff_of_lt_one (r : Nat) (h : r < F64.one) : F64.isZero r = true �
   unfold F64.one at h
   omega
 
-/-- R2: a command is finite iff each of its six components, without the sign
+/-- A command is finite iff each of its six components, without the sign
 bit, is below the pattern of +∞. -/
 theorem finite_iff (v : Twist) :
     v.finite = true ↔
@@ -256,7 +256,7 @@ theorem finite_iff (v : Twist) :
       v.angZ % 0x8000000000000000 < 0x7FF0000000000000 := by
   simp only [Twist.finite, Bool.and_eq_true, isFinite_iff, and_assoc]
 
-/-- R15: the published components of a command are zero iff `linear.x`,
+/-- The published components of a command are zero iff `linear.x`,
 `linear.y` and `angular.z` have all bits below the sign bit clear. -/
 theorem planarZero_iff (v : Twist) :
     v.planarZero = true ↔

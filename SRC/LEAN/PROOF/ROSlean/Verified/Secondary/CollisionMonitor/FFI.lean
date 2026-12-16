@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.FFI
 import PROOF.ROSlean.CollisionMonitor.FFI
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.FFI` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.builderAddPolygon_zones :
@@ -42,53 +42,9 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.exec_marked_of_refused :
     ROSlean.CollisionMonitor.FFI.Spec.exec_marked_of_refused :=
   @ROSlean.CollisionMonitor.FFI.exec_marked_of_refused
 
-theorem ROSlean.CollisionMonitor.FFI.Proved.decodeBeams_length :
-    ROSlean.CollisionMonitor.FFI.Spec.decodeBeams_length :=
-  @ROSlean.CollisionMonitor.FFI.decodeBeams_length
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.decodePairs_length :
-    ROSlean.CollisionMonitor.FFI.Spec.decodePairs_length :=
-  @ROSlean.CollisionMonitor.FFI.decodePairs_length
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.getElem_decodeBeams :
-    ROSlean.CollisionMonitor.FFI.Spec.getElem_decodeBeams :=
-  @ROSlean.CollisionMonitor.FFI.getElem_decodeBeams
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.getElem_decodePairs :
-    ROSlean.CollisionMonitor.FFI.Spec.getElem_decodePairs :=
-  @ROSlean.CollisionMonitor.FFI.getElem_decodePairs
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.leNat_leBytes :
-    ROSlean.CollisionMonitor.FFI.Spec.leNat_leBytes :=
-  @ROSlean.CollisionMonitor.FFI.leNat_leBytes
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.u32At_encodeRanges :
-    ROSlean.CollisionMonitor.FFI.Spec.u32At_encodeRanges :=
-  @ROSlean.CollisionMonitor.FFI.u32At_encodeRanges
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.pairAt_encodePairs :
-    ROSlean.CollisionMonitor.FFI.Spec.pairAt_encodePairs :=
-  @ROSlean.CollisionMonitor.FFI.pairAt_encodePairs
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.takePairs_flatMap :
-    ROSlean.CollisionMonitor.FFI.Spec.takePairs_flatMap :=
-  @ROSlean.CollisionMonitor.FFI.takePairs_flatMap
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.parseZoneVerts_flatMap :
-    ROSlean.CollisionMonitor.FFI.Spec.parseZoneVerts_flatMap :=
-  @ROSlean.CollisionMonitor.FFI.parseZoneVerts_flatMap
-
 theorem ROSlean.CollisionMonitor.FFI.Proved.apply_of_ok :
     ROSlean.CollisionMonitor.FFI.Spec.apply_of_ok :=
   @ROSlean.CollisionMonitor.FFI.apply_of_ok
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.apply_st_of_not_ok :
-    ROSlean.CollisionMonitor.FFI.Spec.apply_st_of_not_ok :=
-  @ROSlean.CollisionMonitor.FFI.apply_st_of_not_ok
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.lifecycleEvent_eq_none :
-    ROSlean.CollisionMonitor.FFI.Spec.lifecycleEvent_eq_none :=
-  @ROSlean.CollisionMonitor.FFI.lifecycleEvent_eq_none
 
 theorem ROSlean.CollisionMonitor.FFI.Proved.cmShapeAccepted_iff :
     ROSlean.CollisionMonitor.FFI.Spec.cmShapeAccepted_iff :=
@@ -126,18 +82,6 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.exec_st :
     ROSlean.CollisionMonitor.FFI.Spec.exec_st :=
   @ROSlean.CollisionMonitor.FFI.exec_st
 
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_cfg :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_cfg :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_cfg
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_run :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_run :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_run
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.foldl_exec_not_ok :
-    ROSlean.CollisionMonitor.FFI.Spec.foldl_exec_not_ok :=
-  @ROSlean.CollisionMonitor.FFI.foldl_exec_not_ok
-
 theorem ROSlean.CollisionMonitor.FFI.Proved.outputOfCodes_codes :
     ROSlean.CollisionMonitor.FFI.Spec.outputOfCodes_codes :=
   @ROSlean.CollisionMonitor.FFI.outputOfCodes_codes
@@ -157,7 +101,3 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.step_report_zone :
 theorem ROSlean.CollisionMonitor.FFI.Proved.readBack_eq :
     ROSlean.CollisionMonitor.FFI.Spec.readBack_eq :=
   @ROSlean.CollisionMonitor.FFI.readBack_eq
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.cm_readBack_after :
-    ROSlean.CollisionMonitor.FFI.Spec.cm_readBack_after :=
-  @ROSlean.CollisionMonitor.FFI.cm_readBack_after

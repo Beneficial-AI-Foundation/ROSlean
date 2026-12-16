@@ -10,8 +10,8 @@ mapping with `polygons` or `observation_sources`, under any node name) and
 prints what is in it that the node does not provide: actions other than
 `stop` and `slowdown`, zone types other than `polygon` and `circle`, more or
 fewer than one source, a source that is not a laser scan, and the smaller
-cases of docs/collision_monitor/SPEC.md, "Excluded features". Only the zones
-named in `polygons` and the sources named in `observation_sources` are
+cases of docs/collision_monitor/differences.md, "Features left out". Only the
+zones named in `polygons` and the sources named in `observation_sources` are
 looked at, because only those are read by the node (and by upstream's).
 
 Needs Python with PyYAML and nothing else: it runs before anything is built.
@@ -23,7 +23,7 @@ This is not the node's own check and does not replace it. It does not see
 values that come from launch substitutions or from the command line, and it
 does not check numbers (timeouts, coordinates, `min_points`). The authority
 is the node: its `configure` transition fails with one message that names
-every refused parameter (docs/DROP_IN_COLLISION_MONITOR.md, "Check your
+every refused parameter (docs/collision_monitor/DROP_IN.md, "Check your
 parameters first").
 """
 

@@ -1,7 +1,5 @@
 // C++ wrapper around the Lean collision monitor core
-// (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean). The meaning of every argument
-// is laid down in docs/collision_monitor/SPEC.md, "Shim boundary", and
-// SPEC_NAV2.md, section 8.
+// (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorFFI.lean).
 //
 // This class owns the Lean object and converts nothing. Parameter values are
 // passed as they were read: a `double` or `float` goes over as its bit
@@ -63,11 +61,11 @@ public:
     Slowdown = 2,    ///< publish the command scaled by `ratio_bits`
     StopZone = 3,    ///< publish zero: stop zone `zone` triggered
     StopSource = 4,  ///< publish zero: the scan source has no usable data
-    Withheld = 5,    ///< processed, but the (zero) velocity is not published (R15)
+    Withheld = 5,    ///< processed, but the (zero) velocity is not published
     Approach = 6     ///< publish the command scaled by `ratio_bits`: approach zone `zone`
   };
 
-  /// The state message to publish with the answer to a command (N13).
+  /// The state message to publish with the answer to a command.
   enum class Report : uint8_t
   {
     None = 0,      ///< no state message
@@ -78,7 +76,7 @@ public:
     Approach = 5   ///< (name of zone `report_zone`, APPROACH)
   };
 
-  /// A lifecycle transition (E1 to E5).
+  /// A lifecycle transition.
   enum class Transition : uint8_t
   {
     Configure = 0, Activate = 1, Deactivate = 2, Cleanup = 3, Shutdown = 4
@@ -87,7 +85,7 @@ public:
   /// The lifecycle phase of the model.
   enum class Phase : uint8_t {Unconfigured = 0, Inactive = 1, Active = 2, Finalized = 3};
 
-  /// Which transforms to look up for a command (N22, N34).
+  /// Which transforms to look up for a command.
   enum class Plan : uint8_t
   {
     None = 0,          ///< none: the answer depends on no transform
@@ -193,7 +191,7 @@ public:
       return num_zones_++;
     }
 
-    /// Adds a polygon zone whose shape arrives on a topic (N31): it has no
+    /// Adds a polygon zone whose shape arrives on a topic: it has no
     /// vertices until a shape message is accepted (on_shape).
     /// @return the index of the new zone.
     uint32_t add_topic_polygon(
@@ -309,7 +307,7 @@ private:
   ///   not be looked up; `verts` is then not looked at.
   /// @param verts `size` bytes: 16 per vertex, the binary64 patterns of x and
   ///   y in the base frame, little-endian.
-  /// @return what the core did with the message (E7, ND6).
+  /// @return what the core did with the message (ND6).
   enum class ShapeResult : uint8_t
   {
     Ignored = 0,   ///< nothing changed: the zone keeps what it had
@@ -401,7 +399,7 @@ private:
   }
 
   /// A velocity command arrived while the node has no valid clock reading
-  /// (SPEC, D15: the last message on /clock carried a negative time). There
+  /// (D15: the last message on /clock carried a negative time). There
   /// is no time to hand over. The core answers with `StopSource` whenever it
   /// processes the command (active, all components finite), whatever the
   /// configuration, the stored scan and the zones; the zero is never

@@ -70,7 +70,7 @@ output.
 only. 32 are not rewritten.
 
 "Unit" is `upstream_units`; "node" is `upstream_node_tests.py`. The reasons
-refer to docs/collision_monitor/SPEC.md, "Excluded features" and "Deliberate
+refer to .dev/collision_monitor/SPEC.md, "Excluded features" and "Deliberate
 differences".
 
 ### `kinematics_test.cpp` (2)

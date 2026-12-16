@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Properties
 import PROOF.ROSlean.CollisionMonitor.Properties
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Properties` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Properties` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.evaluate_congr :
@@ -97,3 +97,7 @@ theorem ROSlean.CollisionMonitor.Proved.points_eq :
 theorem ROSlean.CollisionMonitor.Proved.points_length :
     ROSlean.CollisionMonitor.Spec.points_length :=
   @ROSlean.CollisionMonitor.points_length
+
+theorem ROSlean.CollisionMonitor.Proved.approach_bad_claim_stop :
+    ROSlean.CollisionMonitor.Spec.approach_bad_claim_stop :=
+  @ROSlean.CollisionMonitor.approach_bad_claim_stop

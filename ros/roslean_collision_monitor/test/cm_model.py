@@ -2,13 +2,13 @@
 
 Covers the subset under test: one laser scan, stop, slowdown and approach
 zones, circles and fixed polygons, min_points, the source timeout and the
-stop-publication timeout. The approach action (SPEC_NAV2.md, N37 to N39) is
-written from upstream's source (Nav2 1.3.12: src/kinematics.cpp,
-Polygon::getCollisionTime, CollisionMonitor::processApproach), not from the
-shim's approach.hpp: this file is what both nodes are compared with. It is an executable summary of
-docs/collision_monitor/UPSTREAM_BEHAVIOUR.md and has two users:
-random_diff.py compares every answer of the nodes under test with it, and
-reference_node.py wraps it into a plain ROS node.
+stop-publication timeout. The approach action is written from upstream's
+source (Nav2 1.3.12: src/kinematics.cpp, Polygon::getCollisionTime,
+CollisionMonitor::processApproach), not from the shim's approach.hpp: this
+file is what both nodes are compared with. It is an executable summary of
+what upstream's binary was observed to do and has two users: random_diff.py
+compares every answer of the nodes under test with it, and reference_node.py
+wraps it into a plain ROS node.
 
 Times are integer nanoseconds. Scan geometry follows upstream's precision
 (float32 angles, summed up ray by ray, float32 products) when numpy is
@@ -44,7 +44,7 @@ class Zone:
                  time_before_collision=2.0, simulation_time_step=0.1):
         self.name, self.kind, self.action = name, kind, action
         self.ratio, self.min_points = ratio, min_points
-        # Read for an approach zone only (N37); the defaults are upstream's.
+        # Read for an approach zone only; the defaults are upstream's.
         self.time_before_collision = time_before_collision
         self.simulation_time_step = simulation_time_step
         if kind == 'circle':
@@ -111,7 +111,7 @@ def simulate(z, points, vel):
     frame of the simulated pose, collided) for the static test (time None)
     and for every step of the loop, and stops after the first collision.
     `time` is the loop variable: the clock of the simulation at the start
-    of the step, although the pose is the one at its end (N38)."""
+    of the step, although the pose is the one at its end."""
     def collided(pts):
         return sum(z.inside(p) for p in pts) >= z.min_points
 
@@ -156,7 +156,7 @@ def apply_zones(zones, points, v):
         if z is None or not has_shape(z):
             continue
         if z.action == 'approach':
-            # processApproach (N39).
+            # processApproach.
             time = collision_time(z, points, v)
             if time >= 0.0:
                 ratio = fdiv(time, z.time_before_collision)
@@ -169,7 +169,7 @@ def apply_zones(zones, points, v):
         if sum(z.inside(p) for p in points) < z.min_points:
             continue
         if z.action == 'stop':
-            # Unconditional, and the loop ends (R12).
+            # Unconditional, and the loop ends.
             return (0.0, 0.0, 0.0), z.name, STOP
         slow = tuple(c * z.ratio for c in v)
         if sq_norm(slow) < sq_norm(req):

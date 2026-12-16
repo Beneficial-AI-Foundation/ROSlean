@@ -19,10 +19,10 @@ cm_gate:
     # time. A scan older than this stops the robot.
     source_timeout: 1.0
     # Zero is published for this long after it first appears, then nothing;
-    # from then on the base watchdog holds the robot (SPEC R15, A3).
+    # from then on the base watchdog holds the robot.
     stop_pub_timeout: 1.0
     # No correction for the robot's motion since the scan (upstream's default
-    # is true; both nodes provide it since task T06, the demo does not use it).
+    # is true; both nodes provide it, the demo does not use it).
     base_shift_correction: false
     base_frame_id: "base_footprint"
     # Zones, in the base frame (x ahead, y to the left, metres). The burger's
@@ -50,5 +50,5 @@ cm_gate:
       # The scan is in the frame `base_scan`. Both nodes look the transform
       # from it to `base_footprint` up in TF; robot_state_publisher provides
       # it from the robot's URDF (base_link -> base_scan at x = -0.032 m).
-      # (Until task T06 the Lean node took the lidar's pose from a parameter
-      # of its own, `roslean_sensor_pose`; that parameter is gone.)
+      # (The Lean node used to take the lidar's pose from a parameter of its
+      # own, `roslean_sensor_pose`; that parameter is gone.)

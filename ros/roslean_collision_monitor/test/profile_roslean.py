@@ -1,17 +1,14 @@
 """What the ROSlean collision monitor is expected to do in the scenarios of scenario.py.
 
-(Brought up to the node with the Nav2 extension by task T06: see the comment
-at STATE_TOPIC below.)
-
     scenario.py roslean_collision_monitor/collision_monitor --profile profile_roslean
 
 The expectations in scenario.py are what upstream's binary does. This file
 lists every place where the ROSlean node (ros/roslean_collision_monitor) is
 expected to answer differently, each with the number of the deliberate
-difference in docs/collision_monitor/SPEC.md that explains it. Anything not
-listed here must be exactly as upstream, and a listed difference that does
-not occur is a failure too: if the node changes, this file has to change
-with it.
+difference in docs/collision_monitor/differences.md that explains it.
+Anything not listed here must be exactly as upstream, and a listed
+difference that does not occur is a failure too: if the node changes, this
+file has to change with it.
 
 EXPECT maps a scenario name to a dict with any of
 
@@ -36,11 +33,8 @@ The results of a run are recorded in docs/collision_monitor/COMPARISON.md.
 from probes import PROBES
 from scenario import ZERO, s
 
-# Since task T06 the node has the Nav2 extension (SPEC_NAV2.md): it looks
-# transforms up as upstream does, so every scenario that publishes one runs
-# with it. The entries that stated the differences D11 (no TF, the fixed
-# sensor pose, base_shift_correction refused) and D13 (no state topic) are
-# gone with those differences.
+# The node looks transforms up as upstream does, so every scenario that
+# publishes one runs with it.
 TF = True
 # The node has a state topic now, but this profile still runs it without
 # one: where a velocity differs from upstream's (D4, D8 below) the state
@@ -108,7 +102,7 @@ EXPECT = {
     'action-none': {'refused': ('D1', 'action_type none is outside the subset',
                                 'NoAction.action_type')},
 
-    # ---- transforms (N23, N25): the points are transformed in the shim; a
+    # ---- transforms: the points are transformed in the shim; a
     # point that lands exactly on a zone boundary is inside (D4).
     'boundary-vertices': {'diffs': {
         'corner (0.5, 0.5): outside': (ZERO, 'D4', D4_POLY),
@@ -121,8 +115,7 @@ EXPECT = {
     'rotated': {
         'diffs': {'on the circle: outside': (ZERO, 'D4', D4_CIRCLE + ' (500 mm < 501 mm)')},
     },
-    # Base shift correction (N24) is provided since task T06; these two
-    # scenarios put points on the circle.
+    # Base shift correction: these two scenarios put points on the circle.
     'offset-shift-correction': {
         'diffs': {'on the circle: outside': (ZERO, 'D4', D4_CIRCLE + ' (500 mm < 501 mm)')},
     },
@@ -135,8 +128,8 @@ EXPECT = {
 
 SCENARIOS = {}
 
-# The scenarios of probes.py: statements of the SPEC put to upstream's
-# binary. This node must answer them as upstream does, except:
+# The scenarios of probes.py: statements read from upstream's source, put to
+# upstream's binary. This node must answer them as upstream does, except:
 SCENARIOS.update(PROBES)
 EXPECT.update({
     'probe-stop-pub-negative': {

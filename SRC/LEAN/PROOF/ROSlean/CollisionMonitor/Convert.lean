@@ -57,7 +57,8 @@ theorem floor_bounds (n d : ℕ) (hd : 0 < d) :
   · rw [div_lt_iff₀ hd']; linarith
 
 theorem ceil_bounds (n d : ℕ) (hd : 0 < d) :
-    (n : ℝ) / d ≤ (((n + (d - 1)) / d : ℕ) : ℝ) ∧ (((n + (d - 1)) / d : ℕ) : ℝ) < (n : ℝ) / d + 1 := by
+    (n : ℝ) / d ≤ (((n + (d - 1)) / d : ℕ) : ℝ) ∧
+      (((n + (d - 1)) / d : ℕ) : ℝ) < (n : ℝ) / d + 1 := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   have h1 : (n + (d - 1)) / d * d ≤ n + (d - 1) := Nat.div_mul_le_self _ d
   have h2 : n + (d - 1) < (n + (d - 1)) / d * d + d := Nat.lt_div_mul_add hd
@@ -116,9 +117,9 @@ theorem mant_shift_eq_magVal (m : Nat) (h : m < 0x8000000000000000) :
   have h2 : (2 : ℕ) ^ 52 = 0x10000000000000 := by norm_num
   rw [h1, h2]
   by_cases h0 : m / 0x10000000000000 = 0
-  · rw [if_pos h0, if_pos h0, if_pos h0]; ring
+  · rw [ite_eq_left h0, ite_eq_left h0, ite_eq_left h0]; ring
   · obtain ⟨k, hk⟩ : ∃ k, m / 0x10000000000000 = k + 1 := ⟨m / 0x10000000000000 - 1, by omega⟩
-    rw [if_neg h0, if_neg h0, if_neg h0, hk, Nat.add_sub_cancel, pow_succ]
+    rw [ite_eq_right h0, ite_eq_right h0, ite_eq_right h0, hk, Nat.add_sub_cancel, pow_succ]
     ring
 
 /-! ## Scan coordinates -/
@@ -138,7 +139,7 @@ theorem coordMagMm_eq (mag : Nat) (h : F64.expField mag < 1033) :
     coordMagMm mag =
       min coordLimit (F64.mant mag * 2 ^ F64.shift mag * 1000 / 2 ^ F64.bias) := by
   unfold coordMagMm
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   congr 1
   have hb : F64.bias = 1075 := rfl
   have hs : F64.shift mag ≤ F64.bias := by
@@ -151,7 +152,8 @@ theorem coordMagMm_eq (mag : Nat) (h : F64.expField mag < 1033) :
   rw [Nat.mul_div_mul_left _ _ (by positivity)]
 
 theorem val64_mul_1000 (b : Nat) :
-    val64 b * 1000 = ((F64.mant b * 2 ^ F64.shift b * 1000 : ℕ) : ℝ) / ((2 ^ F64.bias : ℕ) : ℝ) := by
+    val64 b * 1000 =
+      ((F64.mant b * 2 ^ F64.shift b * 1000 : ℕ) : ℝ) / ((2 ^ F64.bias : ℕ) : ℝ) := by
   unfold val64; push_cast; ring
 
 /-- A finite value's magnitude in millimetres is never rounded up. -/
@@ -163,12 +165,12 @@ theorem coordMagMm_le_val (mag : Nat) (_hf : F64.finite mag = true) :
     refine le_trans ?_ (floor_bounds _ _ hpos).1
     exact_mod_cast Nat.min_le_right _ _
   · -- 1024 m or more: the result is `coordLimit`, which is below the value.
-    have hc : coordMagMm mag = coordLimit := by unfold coordMagMm; rw [if_pos (by omega)]
+    have hc : coordMagMm mag = coordLimit := by unfold coordMagMm; rw [ite_eq_left (by omega)]
     have he : F64.expField mag ≠ 0 := by omega
     have hm : 2 ^ 52 ≤ F64.mant mag := by
-      unfold F64.mant; rw [if_neg he]; omega
+      unfold F64.mant; rw [ite_eq_right he]; omega
     have hs : F64.shift mag = F64.expField mag := by
-      unfold F64.shift; rw [if_neg he]
+      unfold F64.shift; rw [ite_eq_right he]
     have hb : F64.bias = 1075 := rfl
     have hsplit : (2 : ℕ) ^ F64.bias = 2 ^ (F64.bias - 42) * 2 ^ 42 := by
       rw [← pow_add, Nat.sub_add_cancel (by omega)]
@@ -194,7 +196,7 @@ theorem coordMagMm_gt_val (mag : Nat) (hlt : coordMagMm mag < coordLimit) :
   have h : F64.expField mag < 1033 := by
     by_contra hc
     unfold coordMagMm at hlt
-    rw [if_pos (by omega)] at hlt
+    rw [ite_eq_left (by omega)] at hlt
     exact Nat.lt_irrefl _ hlt
   have heq := coordMagMm_eq mag h
   have hfl : coordMagMm mag = F64.mant mag * 2 ^ F64.shift mag * 1000 / 2 ^ F64.bias := by
@@ -257,7 +259,7 @@ theorem coordMm_sign (b : Nat) :
 theorem radiusMm_of_not_finite (b : Nat) (h : F64.finite b = false) : radiusMm b = none := by
   unfold radiusMm; rw [h]; rfl
 
-/-- The sign of the `radius` parameter does not matter (R9). -/
+/-- The sign of the `radius` parameter does not matter. -/
 theorem radiusMm_abs (b : Nat) : radiusMm (b % 0x8000000000000000) = radiusMm b := by
   unfold radiusMm; rw [finite_mod, mant_mod, shift_mod]
 
@@ -266,7 +268,7 @@ theorem radiusOfQuot_eq_some (n d r : Nat) (h : radiusOfQuot n d = some r) :
   unfold radiusOfQuot at h
   by_cases hle : coordLimit < (n + (d - 1)) / d + 1
   · simp [hle] at h
-  · simp only [hle, if_false, Option.some.injEq] at h
+  · simp only [hle, ite_false, Option.some.injEq] at h
     exact ⟨h.symm, by omega⟩
 
 theorem radiusMm_eq_some (b r : Nat) (h : radiusMm b = some r) :
@@ -274,8 +276,8 @@ theorem radiusMm_eq_some (b r : Nat) (h : radiusMm b = some r) :
       r ≤ coordLimit := by
   unfold radiusMm at h
   by_cases hf : (!F64.finite b) = true
-  · rw [if_pos hf] at h; cases h
-  · rw [if_neg hf] at h
+  · rw [ite_eq_left hf] at h; cases h
+  · rw [ite_eq_right hf] at h
     exact radiusOfQuot_eq_some _ _ r h
 
 /-- An accepted radius is at most `coordLimit`, so `Shape.ok` holds. -/
@@ -283,7 +285,8 @@ theorem radiusMm_le_limit (b r : Nat) (h : radiusMm b = some r) : r ≤ coordLim
   (radiusMm_eq_some b r h).2
 
 theorem val64_mul_1000' (b : Nat) :
-    val64 b * 1000 = ((F64.mant b * 1000 * 2 ^ F64.shift b : ℕ) : ℝ) / ((2 ^ F64.bias : ℕ) : ℝ) := by
+    val64 b * 1000 =
+      ((F64.mant b * 1000 * 2 ^ F64.shift b : ℕ) : ℝ) / ((2 ^ F64.bias : ℕ) : ℝ) := by
   unfold val64; push_cast; ring
 
 /-- **The model's radius covers the configured one**: it is at least the true
@@ -345,7 +348,8 @@ theorem vertexMm_abs_sub_le (b : Nat) (v : Int) (h : vertexMm b = some v) :
     have hd : (2 : ℕ) ^ (F32.bias + 1) = 2 * 2 ^ F32.bias := by rw [pow_succ]; ring
     rw [hd] at hv
     have habs : |(v : ℝ)| =
-        (((2 * (F32.mant b * 1000 * 2 ^ F32.shift b) + 2 ^ F32.bias) / (2 * 2 ^ F32.bias) : ℕ) : ℝ) := by
+        (((2 * (F32.mant b * 1000 * 2 ^ F32.shift b) + 2 ^ F32.bias) /
+          (2 * 2 ^ F32.bias) : ℕ) : ℝ) := by
       rw [← hv]
       split
       · rw [Int.cast_neg, abs_neg, Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg _)]
@@ -370,7 +374,7 @@ theorem timeoutNs_of_neg (b : Nat) (h : F64.neg b = true) (hm : F64.mant b ≠ 0
   unfold timeoutNs
   split
   · rfl
-  · rw [if_pos (by simp [h, hm])]
+  · rw [ite_eq_left (by simp [h, hm])]
 
 /-- A timeout of 9.2·10⁹ s or more is refused. -/
 theorem timeoutNs_of_huge (b : Nat) (h : 9200000000 ≤ val64 b) : timeoutNs b = none := by
@@ -379,7 +383,7 @@ theorem timeoutNs_of_huge (b : Nat) (h : 9200000000 ≤ val64 b) : timeoutNs b =
   · rfl
   · split
     · rfl
-    · rw [if_pos]
+    · rw [ite_eq_left]
       unfold val64 at h
       have hD : 0 < 2 ^ F64.bias := by positivity
       generalize (2 : ℕ) ^ F64.bias = D at h hD ⊢
@@ -435,5 +439,73 @@ theorem minPointsOfRaw_eq_some_iff (v : Int) (n : Nat) :
     constructor
     · intro h'; exact ⟨by omega, by omega, (Option.some.inj h').symm⟩
     · rintro ⟨-, -, rfl⟩; rfl
+
+/-! ## Exactly which values are refused -/
+
+/-- **A radius is refused exactly when** it is not finite or its magnitude is
+more than 999,999 mm (the rounding up and the added 1 mm would pass
+`coordLimit`). -/
+theorem radiusMm_eq_none_iff (b : Nat) :
+    radiusMm b = none ↔ F64.finite b = false ∨ 999999 < val64 b * 1000 := by
+  unfold radiusMm
+  cases hf : F64.finite b
+  · simp
+  · rw [val64_mul_1000']
+    unfold radiusOfQuot
+    have hD : 0 < 2 ^ F64.bias := by positivity
+    generalize F64.mant b * 1000 * 2 ^ F64.shift b = n
+    generalize (2 : ℕ) ^ F64.bias = D at hD ⊢
+    have hD' : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
+    have key : coordLimit < (n + (D - 1)) / D + 1 ↔ 999999 * D < n := by
+      rw [show coordLimit = 1000000 from rfl, Nat.lt_add_one_iff, Nat.le_div_iff_mul_le hD]
+      omega
+    have real : (999999 : ℝ) < (n : ℝ) / (D : ℝ) ↔ 999999 * D < n := by
+      rw [lt_div_iff₀ hD']; exact_mod_cast Iff.rfl
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false]
+    rw [real]
+    split
+    · rename_i h; simp [key.mp h]
+    · rename_i h; simp [mt key.mpr h]
+
+/-- **A time limit is accepted exactly when** it is finite, not negative (up
+to `-0.0`), and below 9.2·10⁹ s. -/
+theorem timeoutNs_isSome_iff (b : Nat) :
+    (timeoutNs b).isSome = true ↔
+      F64.finite b = true ∧ (F64.neg b = true → F64.mant b = 0) ∧ val64 b < 9200000000 := by
+  refine ⟨timeoutNs_isSome b, ?_⟩
+  rintro ⟨hf, hn, hv⟩
+  unfold timeoutNs
+  rw [ite_eq_right (by simp [hf])]
+  have h2 : ¬ ((F64.neg b && F64.mant b != 0) = true) := by
+    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, not_and, not_not]
+    exact hn
+  rw [ite_eq_right h2]
+  have h3 : ¬ (9200000000 * 2 ^ F64.bias ≤ F64.mant b * 2 ^ F64.shift b) := by
+    intro hc
+    unfold val64 at hv
+    have hD : 0 < 2 ^ F64.bias := by positivity
+    generalize (2 : ℕ) ^ F64.bias = D at hv hD hc
+    rw [div_lt_iff₀ (by exact_mod_cast hD)] at hv
+    have : ((9200000000 * D : ℕ) : ℝ) ≤ ((F64.mant b * 2 ^ F64.shift b : ℕ) : ℝ) := by
+      exact_mod_cast hc
+    push_cast at this hv
+    linarith
+  simp only [h3, ite_false, Option.isSome_some]
+
+/-- **The source's time limit is refused exactly when** the node's is, or its
+own is, if it has one. -/
+theorem sourceTimeoutNs_eq_none_iff (node : Nat) (hasOwn : Bool) (own : Nat) :
+    sourceTimeoutNs node hasOwn own = none ↔
+      timeoutNs node = none ∨ (hasOwn = true ∧ timeoutNs own = none) := by
+  unfold sourceTimeoutNs
+  cases timeoutNs node with
+  | none => simp
+  | some n => cases hasOwn <;> simp
+
+/-- Without its own parameter, the source's time limit is the node's passed
+through `nsViaSeconds`. -/
+theorem sourceTimeoutNs_default (node own n : Nat) (h : timeoutNs node = some n) :
+    sourceTimeoutNs node false own = some (nsViaSeconds n) := by
+  unfold sourceTimeoutNs; rw [h]; rfl
 
 end ROSlean.CollisionMonitor.Convert

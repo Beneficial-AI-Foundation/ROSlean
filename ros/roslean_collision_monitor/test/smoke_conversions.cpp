@@ -1,12 +1,11 @@
 // Unit tests of the trusted work of the shim (conversions.hpp: the
 // floating-point code, and what is published for the core's answer),
 // together with the conversion to millimetres that the Lean core applies to
-// its results. They pin what docs/collision_monitor/SPEC.md demands of a scan
-// ("Scan event", "Safe direction"): the point of a reading is computed as
-// upstream computes it, a record is produced for every reading, and the
-// millimetre point the core sees is truncated toward the origin, also at
-// exact millimetre boundaries and for negative coordinates, and saturates at
-// 1000 m.
+// its results. They pin what the core relies on for a scan: the point of a
+// reading is computed as upstream computes it, a record is produced for every
+// reading, and the millimetre point the core sees is truncated toward the
+// origin, also at exact millimetre boundaries and for negative coordinates,
+// and saturates at 1000 m.
 
 #include <array>
 #include <cmath>
@@ -167,8 +166,8 @@ int main()
   }
   {
     // The points of a scan in the base frame are, bit for bit, the points an
-    // optimised build of upstream's loop computes on this machine (R3; review
-    // CM3/CM4, finding 5). The reference is upstream_points.cpp, which shares
+    // optimised build of upstream's loop computes on this machine.
+    // The reference is upstream_points.cpp, which shares
     // no code with encode_scan and is always compiled with -O2; encode_scan
     // is compiled here with the flags of the node. On macOS arm64 this fails
     // when the package is built without optimisation.
@@ -223,7 +222,7 @@ int main()
       "encode_ranges: the bit pattern of every reading, little-endian");
   }
   {
-    // T8: the polygon published for a circle zone, as upstream's.
+    // The polygon published for a circle zone, as upstream's.
     const auto c = circle_polygon(0.5);
     check(c.size() == 16 && c[0][0] == 0.5f && c[0][1] == 0.0f &&
       c[4][1] == 0.5f && std::fabs(c[4][0]) < 1e-7f && c[8][0] == -0.5f,
@@ -256,7 +255,7 @@ int main()
     check(!parse_points("[[a, b]]", v, error), "not a number");
   }
 
-  // ---- slowdown multiplication (T1) --------------------------------------
+  // ---- slowdown multiplication -------------------------------------------
   check(scale(0.5, bits_of(0.5)) == 0.25 && scale(-0.5, bits_of(0.5)) == -0.25, "scale by 0.5");
   check(scale(0.3, bits_of(0.7)) == 0.3 * 0.7, "scale is the IEEE product");
   check(scale(1.25, bits_of(0.0)) == 0.0 && bits_of(scale(-1.25, bits_of(0.0))) == bits_of(-0.0),
@@ -277,9 +276,9 @@ int main()
     check(sign, "200000 random products: the sign does not flip");
   }
 
-  // ---- what is published for the core's answer (T5) -----------------------
+  // ---- what is published for the core's answer ----------------------------
   {
-    // The table of the SPEC, "Where the velocity is computed", bit for bit.
+    // Every kind of answer, bit for bit.
     using Vec = std::array<double, 3>;
     const Vec cmd = {-0.0, 0.25, -1.5};
     const uint64_t half = bits_of(0.5);
@@ -304,7 +303,7 @@ int main()
         same(out, zero) && stops;
     }
     check(stops, "kinds 3 and 4: zero is published");
-    // Review CM3/CM4, finding 8: a kind the shim does not know is answered
+    // A kind the shim does not know is answered
     // with zero velocity, not with silence and not with the command.
     out = junk;
     check(apply_answer(5, half, cmd, out) == Answer::Nothing,
@@ -321,25 +320,25 @@ int main()
     check(unknown, "kinds 7 to 255, which the core cannot return: zero is published");
   }
   {
-    // T9 (D15): a /clock message is usable iff rclcpp accepts its time.
+    // D15: a /clock message is usable iff rclcpp accepts its time.
     using roslean_collision_monitor::clock_message_usable;
     check(
       clock_message_usable(0) && clock_message_usable(1) &&
       clock_message_usable(std::numeric_limits<int32_t>::max()),
-      "T9: a /clock message with sec >= 0 is usable");
+      "a /clock message with sec >= 0 is usable");
     check(
       !clock_message_usable(-1) && !clock_message_usable(-5) &&
       !clock_message_usable(std::numeric_limits<int32_t>::min()),
-      "T9: a /clock message with sec < 0 is not");
+      "a /clock message with sec < 0 is not");
   }
 
-  // N29: which parsed `points` are a fixed polygon (upstream: more than three).
+  // Which parsed `points` are a fixed polygon (upstream: more than three).
   {
     std::vector<std::array<float, 2>> v;
     std::string e;
     check(!fixed_points_usable(v), "fixed_points_usable: no points are not a fixed polygon");
     check(parse_points("[[1, 1], [1, -1], [-1, -1]]", v, e) && !fixed_points_usable(v),
-      "fixed_points_usable: three points parse, and are not a fixed polygon (N29)");
+      "fixed_points_usable: three points parse, and are not a fixed polygon");
     check(parse_points("[[1, 1], [1, -1], [-1, -1], [-1, 1]]", v, e) && fixed_points_usable(v),
       "fixed_points_usable: four points are");
   }

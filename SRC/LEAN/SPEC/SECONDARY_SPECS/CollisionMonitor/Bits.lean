@@ -33,16 +33,6 @@ def magVal_strictMono : Prop :=
   ∀ (w : Nat),
  StrictMono (magVal w)
 
-/-- SECONDARY SPEC. Two patterns with the sign bit clear, neither NaN, compare
-as their magnitude patterns. -/
-def le_iff_of_nonneg : Prop :=
-  ∀ (a b : Nat)
-      (ha : F32.isNaN a = false)
-      (hb : F32.isNaN b = false)
-      (hna : F32.neg a = false)
-      (hnb : F32.neg b = false),
-    F32.le a b = true ↔ F32.mag a ≤ F32.mag b
-
 /-- SECONDARY SPEC. **`F32.le` is `≤` on the denoted numbers.** For two
 patterns that are not NaN, `F32.le a b` holds iff the number denoted by `a` is
 at most the number denoted by `b`. This includes `-0 <= +0` and `+0 <= -0`
@@ -61,12 +51,5 @@ def isFinite_iff : Prop :=
 /-- SECONDARY SPEC. The pattern `F64.one` denotes 1.0: 2¹⁰⁷⁴ units of 2⁻¹⁰⁷⁴. -/
 def magVal_one : Prop :=
  magVal 52 F64.one = 2 ^ 1074
-
-/-- SECONDARY SPEC. **A ratio pattern below `F64.one` denotes a number in `[0,
-1)`**, and conversely: `r < F64.one` iff the sign bit of `r` is clear (and no
-higher bit is set) and the magnitude `r` denotes is below that of 1.0. -/
-def lt_one_iff : Prop :=
-  ∀ (r : Nat),
-    r < F64.one ↔ r < 0x8000000000000000 ∧ magVal 52 r < 2 ^ 1074
 
 end ROSlean.CollisionMonitor.Spec

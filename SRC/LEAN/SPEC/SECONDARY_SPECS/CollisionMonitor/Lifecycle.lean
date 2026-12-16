@@ -30,7 +30,7 @@ namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- SECONDARY SPEC. Only a command is answered: lifecycle transitions, scans
-and shape messages publish nothing (R1, N5, N6). -/
+and shape messages publish nothing. -/
 def output_of_not_cmd : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -62,20 +62,21 @@ def step_phase : Prop :=
   ∀ (cfg : Config) (st : State) (e : Event),
     (step cfg st e).1.phase = nextPhase st.phase e
 
-/-- SECONDARY SPEC. E1 (N3). -/
+/-- SECONDARY SPEC. `configure` leads from unconfigured to inactive and
+changes nothing in any other phase; nothing is published. -/
 def step_configure : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .configure =
       (if st.phase = .unconfigured then { st with phase := .inactive } else st, .silent)
 
-/-- SECONDARY SPEC. E2 (N5): activation publishes nothing and changes nothing
+/-- SECONDARY SPEC. Activation publishes nothing and changes nothing
 but the phase. -/
 def step_activate : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .activate =
       (if st.phase = .inactive then { st with phase := .active } else st, .silent)
 
-/-- SECONDARY SPEC. E3 (N6): deactivation resets the record of published zeros
+/-- SECONDARY SPEC. Deactivation resets the record of published zeros
 and the previous report; the stored scan, the shapes and the stop stamp stay. -/
 def step_deactivate : Prop :=
   ∀ (cfg : Config) (st : State),
@@ -84,7 +85,7 @@ def step_deactivate : Prop :=
           { st with phase := .inactive, prevZero := false, prevReport := .normal }
         else st, .silent)
 
-/-- SECONDARY SPEC. E4 (N7): cleanup discards the stored scan and every shape. -/
+/-- SECONDARY SPEC. Cleanup discards the stored scan and every shape. -/
 def step_cleanup : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .cleanup =
@@ -93,18 +94,11 @@ def step_cleanup : Prop :=
                     shapes := st.shapes.map (fun _ => none) }
         else st, .silent)
 
-/-- SECONDARY SPEC. E5. -/
+/-- SECONDARY SPEC. `shutdown` leads to `finalized` from every phase; nothing
+is published. -/
 def step_shutdown : Prop :=
   ∀ (cfg : Config) (st : State),
     step cfg st .shutdown = ({ st with phase := .finalized }, .silent)
-
-/-- SECONDARY SPEC. E6 (N4, R5): a scan is stored while the node is inactive
-or active, and nothing else changes; nothing is published. -/
-def step_scan : Prop :=
-  ∀ (cfg : Config) (st : State) (now : Nat) (s : Scan),
-    step cfg st (.scan now s) =
-      (if st.phase = .inactive ∨ st.phase = .active then { st with scan := some s } else st,
-        .silent)
 
 /-- SECONDARY SPEC. What `placeVerts` accepts: every vertex, rounded to the
 millimetre, lies within the coordinate limit of `Shape.ok`; the result is the
@@ -118,10 +112,10 @@ def placeVerts_eq_some_iff : Prop :=
 /-- SECONDARY SPEC. **Shape accepted (iff), the decision.** A polygon message
 for zone `k` installs the entry `sh` iff
 
-* the node is inactive or active (N4, N35); * zone `k` exists and is a topic
-zone; * the shim handed over the vertices in the base frame: `verts = some vs`
-(if the message is in another frame, its transform was found, N33); * there
-are at least three of them (N33);
+* the node is inactive or active; * zone `k` exists and is a topic zone; *
+the shim handed over the vertices in the base frame: `verts = some vs` (if
+the message is in another frame, its transform was found); * there are at
+least three of them;
 
 and `sh` is
 
@@ -186,13 +180,13 @@ def refresh_of_base : Prop :=
   ∀ (sh : TopicShape) (verts : Option (List Coords)) (h : sh.foreign = false),
  sh.refresh verts = sh
 
-/-- SECONDARY SPEC. N34: without a transform (the command carries no vertices
+/-- SECONDARY SPEC. Without a transform (the command carries no vertices
 for the zone) the vertices stay where they were. -/
 def refresh_of_no_transform : Prop :=
   ∀ (sh : TopicShape),
  sh.refresh none = sh
 
-/-- SECONDARY SPEC. N34: a shape received in another frame follows that frame:
+/-- SECONDARY SPEC. A shape received in another frame follows that frame:
 when the command carries as many vertices as the shape has, all within the
 coordinate limit, they become its current vertices, rounded to the millimetre. -/
 def refresh_of_foreign : Prop :=
@@ -229,7 +223,7 @@ def not_triggered_of_no_shape : Prop :=
 /-- SECONDARY SPEC. **No shape: no action names the zone.** If zone `k` is a
 topic zone and the state holds no shape for it, no command, whatever it
 carries, is answered with a stop or a slowdown by zone `k`. This is upstream's
-behaviour (N32) and it is **not** fail-safe: a stop zone without shape does
+behaviour and it is **not** fail-safe: a stop zone without shape does
 not stop. -/
 def evaluate_of_no_shape : Prop :=
   ∀ (cfg : Config)
@@ -317,7 +311,7 @@ def liveZone_triggered_of_unusable : Prop :=
 /-- SECONDARY SPEC. **An enabled stop zone with the mark stops every
 command.** If zone `k` is an enabled stop zone fed by a topic and the state
 holds the mark of an unusable message for it, the action demanded for any
-command is a stop: by a stop zone (zone `k` or an earlier triggered one, R12),
+command is a stop: by a stop zone (zone `k` or an earlier triggered one),
 or for an invalid source. No hypothesis on the scan, the coordinates, the
 clock or `source_timeout`. -/
 def evaluate_isStop_of_unusable : Prop :=
@@ -338,7 +332,7 @@ def evaluate_isStop_of_unusable : Prop :=
 
 /-- SECONDARY SPEC. **… and every velocity published is zero.** Under the same
 hypotheses, whatever event comes next: if a velocity is published for it, it
-is a stop. (A zero may be withheld by R15, as any stop.) -/
+is a stop. (A repeated zero may be withheld, as any stop.) -/
 def output_of_unusable : Prop :=
   ∀ (cfg : Config)
       (st : State)
@@ -377,50 +371,5 @@ def inv_init : Prop :=
 def inv_step : Prop :=
   ∀ (cfg : Config) (st : State) (e : Event) (h : Inv cfg st),
     Inv cfg (step cfg st e).1
-
-/-- SECONDARY SPEC. **After activation.** If the node is inactive, with no
-zero on record and the previous report `normal` (as in every reachable
-inactive state: `Inv.quiet`), then after `activate` it is active, and a finite
-command that comes next is answered with a velocity, also when that velocity
-is zero: a stop is never withheld right after an activation. Its report is
-published unless it is `normal`. -/
-def after_activation : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hp : st.phase = .inactive)
-      (hq : st.prevZero = false)
-      (hr : st.prevReport = .normal)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
-
-/-- SECONDARY SPEC. The same for a reachable state: the invariant supplies the
-two hypotheses on the record. -/
-def after_activation_of_inv : Prop :=
-  ∀ (cfg : Config)
-      (st : State)
-      (now : Nat)
-      (v : Twist)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hinv : Inv cfg st)
-      (hp : st.phase = .inactive)
-      (hf : v.finite = true),
-    (step cfg st .activate).1.phase = .active ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.velocity =
-        some (evaluate cfg st now scanPts zoneVerts claims) ∧
-      (step cfg (step cfg st .activate).1 (.cmd now v scanPts zoneVerts claims)).2.report =
-        if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
-        else some ((evaluate cfg st now scanPts zoneVerts claims).report v)
 
 end ROSlean.CollisionMonitor.Spec

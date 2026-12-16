@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measurements on the Nav2 variant of the demo (cm_nav2_launch.py) that
 assert nothing: what the robot did, for the comparison of `stop` zones with
-Nav2's `approach` zone in the tutorial (docs/TUTORIAL_COLLISION_MONITOR.md,
+Nav2's `approach` zone in the tutorial (docs/collision_monitor/TUTORIAL.md,
 steps 7.5 and 7.6). Starts the demo without windows, like check_demo.py.
 
     nav2_observe.py box  [--monitor PKG] [--zones stop|approach] [--log FILE]

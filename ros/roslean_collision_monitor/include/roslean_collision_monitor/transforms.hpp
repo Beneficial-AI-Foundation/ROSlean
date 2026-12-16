@@ -1,28 +1,28 @@
 // Transforms: the only file of the shim that calls tf2, and the only one
 // that computes with a transform.
 //
-// Everything here is *trusted* (docs/collision_monitor/SPEC.md, "Where the
-// velocity is computed": T2 and T6). The Lean core receives points in the base frame and does
-// not see the transform; that the points handed over are the images of the
+// Everything here is *trusted* (docs/collision_monitor/differences.md, "What
+// is trusted"). The Lean core receives points in the base frame and does not
+// see the transform; that the points handed over are the images of the
 // stored readings under the right transform is this file's work, and no
 // theorem covers it. It is kept free of the node, so that it can be read in
 // one sitting and tested on its own (test/smoke_transforms.cpp).
 //
-//   T2 (a)  scan_frame_point     the point of a reading in the scan frame (R3)
-//   T2 (b)  to_tf2, image        the transform of N25 and the projection
-//           scan_points, polygon_vertices   the byte arrays for the core
-//   T6 (b)  scan_request, shape_request     which transform N23, N24, N33 ask for
-//           try_lookup           one attempt, without waiting; ND7
+//   scan_frame_point     the point of a reading in the scan frame
+//   to_tf2, image        the looked-up transform, applied, and the projection
+//   scan_points, polygon_vertices   the byte arrays for the core
+//   scan_request, shape_request     which transform upstream asks for
+//   try_lookup           one attempt, without waiting; ND7
 //
 // No function here decides anything about a command or a zone, tests the
 // range of a reading, or skips one: which readings count is decided in Lean
 // from the stored ranges. No value is converted to millimetres here.
 //
 // Compiled with -ffp-contract=off like the rest of the package (decided by
-// the user: the same results on every platform). tf2's own code is used for
-// N25 (`tf2::fromMsg`, `tf2::Transform::operator*`), so that the operations
-// and their order are upstream's by construction; since those are inline
-// functions, the flag applies to them here.
+// the user: the same results on every platform). tf2's own code is used to
+// apply a transform (`tf2::fromMsg`, `tf2::Transform::operator*`), so that
+// the operations and their order are upstream's by construction; since those
+// are inline functions, the flag applies to them here.
 
 #ifndef ROSLEAN_COLLISION_MONITOR__TRANSFORMS_HPP_
 #define ROSLEAN_COLLISION_MONITOR__TRANSFORMS_HPP_
@@ -68,7 +68,7 @@ inline void put_pair(uint8_t * out, double x, double y)
   }
 }
 
-/// T2 (a), R3. The point of a reading in the scan frame, as upstream's
+/// The point of a reading in the scan frame, as upstream's
 /// Scan::getData computes it: range * cos(angle) and range * sin(angle) are
 /// single-precision products, widened to double. (The angle is accumulated
 /// in single precision by the caller, scan_points.)
@@ -99,7 +99,7 @@ inline bool transform_usable(const geometry_msgs::msg::Transform & t)
   return finite && !zero;
 }
 
-/// T2 (b), N25. The looked-up message as a matrix and an origin, by tf2's own
+/// The looked-up message as a matrix and an origin, by tf2's own
 /// conversion; nothing if the transform is not usable (ND7).
 inline std::optional<tf2::Transform> to_tf2(const geometry_msgs::msg::Transform & t)
 {
@@ -112,7 +112,7 @@ inline std::optional<tf2::Transform> to_tf2(const geometry_msgs::msg::Transform 
 }
 
 /// The identity, which upstream applies when the two frames have the same
-/// name (N23, N33).
+/// name.
 inline tf2::Transform identity_transform()
 {
   tf2::Transform t;
@@ -120,7 +120,7 @@ inline tf2::Transform identity_transform()
   return t;
 }
 
-/// T2 (b), N25. The image of the point (x, y, 0) by tf2's own product, the
+/// The image of the point (x, y, 0) by tf2's own product, the
 /// third coordinate dropped: the projection on the base frame's x-y plane.
 inline std::array<double, 2> image(const tf2::Transform & tf, double x, double y)
 {
@@ -131,7 +131,7 @@ inline std::array<double, 2> image(const tf2::Transform & tf, double x, double y
 
 /// The array of a command's points: 16 bytes for every reading, valid or
 /// not, in scan order. The angle accumulates in single precision, also over
-/// readings that will not count, as upstream's does (R3).
+/// readings that will not count, as upstream's does.
 inline std::vector<uint8_t> scan_points(
   const tf2::Transform & tf, float angle_min, float angle_increment,
   const std::vector<float> & ranges)
@@ -147,7 +147,7 @@ inline std::vector<uint8_t> scan_points(
   return out;
 }
 
-/// The vertices of a polygon message in the base frame (N33, step 3): 16
+/// The vertices of a polygon message in the base frame: 16
 /// bytes per point, from the `float` coordinates of the message, `z` taken
 /// as 0.
 inline std::vector<uint8_t> polygon_vertices(
@@ -161,7 +161,7 @@ inline std::vector<uint8_t> polygon_vertices(
   return out;
 }
 
-/// T2 (b), N40. The vertices of a footprint message in the base frame, from
+/// The vertices of a footprint message in the base frame, from
 /// the pose of the base in the message's frame: nav2_costmap_2d's
 /// FootprintSubscriber::getFootprintInRobotFrame, statement for statement.
 /// Upstream calls `transformFootprint(-x, -y, 0, …)` and then
@@ -199,27 +199,27 @@ struct Request
   /// The two frame names are equal and no times are involved: the identity,
   /// nothing is looked up.
   bool identity{false};
-  /// N24: the lookup through a fixed frame at two times. Otherwise N23: the
-  /// newest transform available.
+  /// With base shift correction: the lookup through a fixed frame at two
+  /// times. Otherwise: the newest transform available.
   bool through_fixed{false};
   std::string target;       ///< the base frame
   std::string source;       ///< the frame of the scan or of the polygon message
-  std::string fixed;        ///< the odom frame (N24 only)
-  int64_t target_ns{0};     ///< the node clock at the command (N24 only)
-  int64_t source_ns{0};     ///< the stamp of the scan (N24 only)
-  /// N40: a footprint message. What is looked up is the pose of the base in
+  std::string fixed;        ///< the odom frame (`through_fixed` only)
+  int64_t target_ns{0};     ///< the node clock at the command (`through_fixed` only)
+  int64_t source_ns{0};     ///< the stamp of the scan (`through_fixed` only)
+  /// A footprint message. What is looked up is the pose of the base in
   /// the message's frame (the direction of upstream's getCurrentPose) at the
   /// message's stamp (a stamp of 0 is the newest, as in tf2); the result is
   /// for footprint_vertices, not for polygon_vertices. Set also when
   /// `identity` is, where the pose is the identity. Not with `through_fixed`.
   bool at_stamp{false};
-  int64_t stamp_ns{0};      ///< the stamp of the footprint message (N40 only)
+  int64_t stamp_ns{0};      ///< the stamp of the footprint message (`at_stamp` only)
 };
 
-/// T6 (b). The transform for a scan (Source::getTransform). Without base
-/// shift correction (N23): the identity if the scan's frame is the base
+/// The transform for a scan (Source::getTransform). Without base
+/// shift correction: the identity if the scan's frame is the base
 /// frame by name, else the newest transform from the scan's frame to the
-/// base frame. With it (N24): from the scan's frame at the scan's stamp to
+/// base frame. With it: from the scan's frame at the scan's stamp to
 /// the base frame at `now_ns`, through the odom frame; this lookup is made
 /// also when the two names are equal.
 inline Request scan_request(
@@ -240,7 +240,7 @@ inline Request scan_request(
   return r;
 }
 
-/// T6 (b). The transform for a polygon message (N33, N34): the identity if
+/// The transform for a polygon message: the identity if
 /// its frame is the base frame by name, else the newest transform.
 inline Request shape_request(const std::string & base_frame, const std::string & frame)
 {
@@ -251,7 +251,7 @@ inline Request shape_request(const std::string & base_frame, const std::string &
   return r;
 }
 
-/// T6 (b). The transform for a footprint message (N40): the identity if its
+/// The transform for a footprint message: the identity if its
 /// frame is the base frame by name, else the pose of the base in the
 /// message's frame at the message's stamp, as upstream looks it up. The
 /// vertices are taken back by that pose's position and yaw
@@ -275,10 +275,10 @@ inline std::vector<uint8_t> placed_vertices(
   return r.at_stamp ? footprint_vertices(tf, points) : polygon_vertices(tf, points);
 }
 
-/// T6 (b). One attempt at the lookup, without waiting. Nothing if tf2
+/// One attempt at the lookup, without waiting. Nothing if tf2
 /// refuses (unknown frame, no connection, extrapolation, an empty name), or
 /// if the transform it returns is not usable (ND7); `why` then holds the
-/// reason. The wait of N26 is the caller's loop around this.
+/// reason. Upstream's wait for a transform is the caller's loop around this.
 inline std::optional<tf2::Transform> try_lookup(
   const tf2::BufferCore & buffer, const Request & r, std::string * why = nullptr)
 {
@@ -311,7 +311,7 @@ inline std::optional<tf2::Transform> try_lookup(
   }
 }
 
-/// N26: whether a wait for a transform that began at node-clock time
+/// Whether a wait for a transform that began at node-clock time
 /// `start_ns` goes on at node-clock time `clock_ns` (the transform not being
 /// there yet). tf2's rule (tf2_ros/src/buffer.cpp, Buffer::canTransform with
 /// a timeout): the clock is before `start + tolerance`, and it has not

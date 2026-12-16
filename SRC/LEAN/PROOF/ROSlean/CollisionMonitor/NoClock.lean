@@ -6,7 +6,7 @@ import SPEC.DEFS.CollisionMonitor.NoClock
 
 Theorems about `ROSleanCore.CollisionMonitor.stepNoClock`, the transition
 the node takes for a velocity command that arrives while the last message on
-`/clock` carried a negative time (SPEC.md, D15; COMPARISON.md, defect 1), and
+`/clock` carried a negative time (D15; COMPARISON.md, defect 1), and
 about the C call that delivers it (`cmOnCmdNoClock`).
 
 `stepNoClock` is a transition beside `step`, not a constructor of `Event`.
@@ -25,8 +25,8 @@ two is here:
 * that it changes no later decision (`evaluate_after_noClock`) and that the
   first command with a clock reading after it has its velocity published
   (`velocity_after_noClock`);
-* **what holds from start-up once such a command has been processed**
-  (review CM5, finding 4). The state after it is one that no sequence of
+* **what holds from start-up once such a command has been processed**.
+  The state after it is one that no sequence of
   `Event`s reaches from `State.init` (`noClock_unreachable`), so the
   theorems of `Trace.lean` and of `FFI.lean` that are stated on `run cfg
   (State.init cfg) es` do not apply to the node from then on, also not to
@@ -44,13 +44,13 @@ namespace ROSlean.CollisionMonitor
 open ROSleanCore.CollisionMonitor
 
 /-- A command without a clock reading is not processed outside the active
-phase: nothing is published and nothing changes (N4). -/
+phase: nothing is published and nothing changes. -/
 theorem noClock_of_not_active (st : State) (v : Twist) (h : st.phase ≠ .active) :
     stepNoClock st v = (st, .silent) := by
   simp [stepNoClock, h]
 
 /-- A command with a component that is not finite is ignored without a clock
-reading as with one (R2). -/
+reading as with one. -/
 theorem noClock_of_not_finite (st : State) (v : Twist) (h : v.finite = false) :
     stepNoClock st v = (st, .silent) := by
   simp [stepNoClock, h]
@@ -61,11 +61,13 @@ is `source` unless that is what was reported last. Nothing else enters: not
 the configuration, not the stored scan, not the zones. -/
 theorem noClock_output (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true) :
     (stepNoClock st v).2 =
-      .answer (some .stopSource) (if Report.source = st.prevReport then none else some .source) := by
+      .answer (some .stopSource)
+        (if Report.source = st.prevReport then none else some .source) := by
   simp [stepNoClock, hp, hf]
 
 /-- **Stop without a clock.** The velocity is published and it is a stop: it
-is never withheld (R15 does not apply; there is no time to measure). -/
+is never withheld (the rule that withholds a repeated zero does not apply;
+there is no time to measure). -/
 theorem noClock_velocity (st : State) (v : Twist) (hp : st.phase = .active)
     (hf : v.finite = true) :
     (stepNoClock st v).2.velocity = some .stopSource := by
@@ -130,7 +132,8 @@ theorem evaluate_after_noClock (cfg : Config) (st : State) (v : Twist) (now : Na
 
 /-- **When the clock is back.** The first command with a clock reading after
 a processed command without one has its velocity published, whatever it is:
-a zero is not withheld, because the period of R15 starts anew. -/
+a zero is not withheld, because the period after which a repeated zero is
+withheld starts anew. -/
 theorem velocity_after_noClock (cfg : Config) (st : State) (v v' : Twist) (now : Nat)
     (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
     (hp : st.phase = .active) (hf : v.finite = true) (hf' : v'.finite = true) :
@@ -141,9 +144,7 @@ theorem velocity_after_noClock (cfg : Config) (st : State) (v v' : Twist) (now :
     evaluate_after_noClock]
   simp [noClock_state st v hp hf]
 
-/-! ## Runs that contain commands without a clock reading
-
-Review CM5, finding 4. -/
+/-! ## Runs that contain commands without a clock reading -/
 
 /-- What every state reached from start-up by `Event`s satisfies and a
 processed no-clock command breaks: a report `source` on record comes with a
@@ -174,7 +175,7 @@ theorem source_report_has_zero (cfg : Config) (es : List Event) :
       simp only [step]
       split <;> exact h
     | deactivate => simp only [step]; split <;> simp_all
-    | _ => simp only [step] <;> (try split) <;> exact h
+    | _ => simp only [step]; (try split) <;> exact h
 
 /-- **The state after a processed no-clock command is reached by no run
 from start-up**, for any configuration and any events: it has the report
@@ -253,13 +254,13 @@ theorem agreesUpToReport_mixed (cfg : Config) (l : List MixedEvent) (a b : State
         | true =>
           rw [noClock_state a v hp hf]
           have hb : b.phase = .active := h.1 ▸ hp
-          simp only [hp, true_and, if_true, run_cons, run_nil, step_deactivate, hb,
+          simp only [hp, true_and, ite_true, run_cons, run_nil, step_deactivate, hb,
             step_activate]
           exact ⟨rfl, h.2.1, h.2.2.1, rfl, h.2.2.2.2.1, Or.inr ⟨rfl, rfl, rfl, Or.inl rfl⟩⟩
       · rw [noClock_of_not_active a v hp]
         simpa [hp, run_nil] using h
 
-/-- **Mixed runs from start-up (review CM5, finding 4).** After any sequence
+/-- **Mixed runs from start-up.** After any sequence
 of events and commands without a clock reading since start-up, the node's
 state agrees, up to the report on record, with the state that `run` reaches
 from `State.init` on the substituted events (`substNoClock`: `deactivate,
@@ -318,7 +319,7 @@ theorem cmOnCmdNoClock_kind (m : Monitor) (lx ly lz ax ay az : UInt64)
     cmOutKind (cmOnCmdNoClock m lx ly lz ax ay az) = 4 := by
   rw [cmOnCmdNoClock_eq]
   cases hok : m.ok
-  · simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf, Output.velocity]
+  · simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf]
   · simp [cmOutKind, (applyNoClock_of_ok m _ hok).2, kindOf, stepNoClock, hp, hf]
 
 /-- Whatever the phase and the command: the output kind of a command without
@@ -330,11 +331,11 @@ theorem cmOnCmdNoClock_kind_cases (m : Monitor) (lx ly lz ax ay az : UInt64) :
   rw [cmOnCmdNoClock_eq]
   cases hok : m.ok
   · by_cases hp : m.st.phase = .active <;>
-      simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf, Output.velocity]
+      simp [Monitor.applyNoClock, hok, hp, cmOutKind, kindOf]
   · simp only [cmOutKind, (applyNoClock_of_ok m _ hok).2, stepNoClock]
     by_cases hp : m.st.phase = .active
     · cases hf : Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ <;>
-        simp [hp, hf, kindOf]
+        simp [hp, kindOf]
     · simp [hp, kindOf]
 
 /-- The configuration, its acceptance and the record of the last shape call

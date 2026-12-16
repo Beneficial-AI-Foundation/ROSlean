@@ -8,16 +8,15 @@
 // to roslean_core.wasm, through the same C interface the ROS nodes call
 // (ros/roslean_core/include/roslean_core/ffi.h).
 //
-// What is computed here, in floating point, as in the C++ shim
-// (docs/collision_monitor/SPEC.md, "Shim boundary" and "Where the velocity
-// is computed"): the points of a scan in the base frame, and the three
-// multiplications of a slowdown or an approach.
+// What is computed here, in floating point, as in the C++ shim: the points
+// of a scan in the base frame, and the three multiplications of a slowdown
+// or an approach.
 //
 // For an approach zone the shim also hands the core a claim with each
 // command: the time before a predicted collision over the zone's horizon
-// (docs/collision_monitor/SPEC_NAV2.md, 14; trusted item T11). The claim is
-// not computed in JavaScript: it is the node's own header, approach.hpp,
-// compiled into the .wasm behind `roslean_pg_approach_claim`
+// (trusted: docs/collision_monitor/differences.md, "What is trusted"). The
+// claim is not computed in JavaScript: it is the node's own header,
+// approach.hpp, compiled into the .wasm behind `roslean_pg_approach_claim`
 // (tools/approach_entry.cpp). It is C++, not Lean, and not verified. What
 // the Lean core proves about a claim does not depend on it: points inside
 // the zone's shape give zero whatever the claim, and no claim gives a ratio
@@ -100,11 +99,10 @@ function doubles(M, values) {
 
 /**
  * The points of a scan in the base frame, 16 bytes per reading: the order of
- * operations of `scan_points` in the C++ shim (SPEC, "Scan and shape
- * events"). The angle and the products are single precision (Math.fround);
- * cos and sin are JavaScript's, in double precision and then rounded, which
- * is not the C library's `cosf`. The transform is a translation by (tx, ty):
- * the only one this page has.
+ * operations of `scan_points` in the C++ shim. The angle and the products
+ * are single precision (Math.fround); cos and sin are JavaScript's, in
+ * double precision and then rounded, which is not the C library's `cosf`.
+ * The transform is a translation by (tx, ty): the only one this page has.
  */
 export function scanPoints(angleMin, angleIncrement, ranges, tx, ty) {
   const out = new Float64Array(2 * ranges.length);
@@ -227,7 +225,7 @@ export class Monitor {
    * One claim per zone, as doubles: for an enabled approach zone, what
    * `roslean_pg_approach_claim` (approach.hpp, compiled into the .wasm)
    * returns for this command and the points of the scan's valid readings
-   * (R4: range_min <= range <= range_max, in single precision as upstream
+   * (range_min <= range <= range_max, in single precision as upstream
    * compares them); 1.0, "no collision", for every other zone. The
    * counterpart of `approach_claims` in collision_monitor_node.cpp. The
    * polygon is the `points` parameter as the floats upstream parses.

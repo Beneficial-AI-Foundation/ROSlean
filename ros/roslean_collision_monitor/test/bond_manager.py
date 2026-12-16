@@ -5,10 +5,10 @@
 
 NODE is a path to an executable or `<package>/<executable>`; the default is
 upstream's `nav2_collision_monitor/collision_monitor`. The expectations are
-what that binary was observed to do (Nav2 1.3.12; SPEC_NAV2.md N9, N10, row
-9 of its test plan). Unlike scenario_nav2.py this test does not use
-simulated time: the bond's heartbeats and the manager's timeouts run on the
-wall clock, so the checks are bounds, not exact counts.
+what that binary was observed to do (Nav2 1.3.12). Unlike scenario_nav2.py
+this test does not use simulated time: the bond's heartbeats and the
+manager's timeouts run on the wall clock, so the checks are bounds, not
+exact counts.
 
 Part 1, the bond (`bond_heartbeat_period: 0.1`): no message on /bond while
 inactive; heartbeats after activation, with the node's name as id; one
@@ -132,7 +132,7 @@ def part_manager(exe, tmp):
 
     try:
         # The node's lifecycle services are left alone while the manager
-        # uses them: polling get_state made the manager's bring-up fail (T04).
+        # uses them: polling get_state made the manager's bring-up fail.
         ok = d.spin_until(lambda: logged('Managed nodes are active'), 30.0)
         note(ok, 'the manager logs "Managed nodes are active"')
         for text in (f'Configuring {NAME}', f'Activating {NAME}',

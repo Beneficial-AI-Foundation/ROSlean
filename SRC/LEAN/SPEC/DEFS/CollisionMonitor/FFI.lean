@@ -78,6 +78,10 @@ def zoneEntryBytes : Option (List Coords) → List UInt8
 def encodeZoneVerts (zs : List (Option (List Coords))) : ByteArray :=
   ⟨(zs.flatMap zoneEntryBytes).toArray⟩
 
+/-- The byte array the shim builds for the estimates (claims) of a command:
+8 bytes per zone, the pattern little-endian. -/
+def encodeClaims (cs : List Nat) : ByteArray := ⟨(cs.flatMap (leBytes 8)).toArray⟩
+
 /-- An entry of the zone vertices that the encoding can carry: a list of
 fewer than 2³² − 1 vertices whose patterns fit 64 bits, or none. -/
 def ZoneEntryFits : Option (List Coords) → Prop
@@ -87,7 +91,7 @@ def ZoneEntryFits : Option (List Coords) → Prop
 /-- One call of the C interface that delivers an event, with its arguments:
 the four exported functions the node calls after it has built the monitor.
 (The command without a clock reading, `cmOnCmdNoClock`, is not an event of
-the model and has its own theorems in `NoClock.lean`.) -/
+the model; `Request` in `SPEC/DEFS/CollisionMonitor/Fast.lean` adds it.) -/
 inductive Call where
   | lifecycle (transition : UInt8)
   | scan (now : UInt64) (stamp : Int64) (rangeMin rangeMax : UInt32) (ranges : ByteArray)

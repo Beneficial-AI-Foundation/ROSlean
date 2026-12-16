@@ -5,22 +5,22 @@ import SPEC.DEFS.CollisionMonitor.Lifecycle
 /-!
 # Collision monitor: lifecycle, shape messages, invariants
 
-The properties of `docs/collision_monitor/SPEC_NAV2.md`, section 4, that
-concern events other than a processed command, as theorems about one `step`
-from an arbitrary state. `ROSlean.CollisionMonitor.Trace` lifts them to runs.
+The properties of the model that concern events other than a processed
+command, as theorems about one `step` from an arbitrary state.
+`ROSlean.CollisionMonitor.Trace` lifts them to runs.
 
 * **Processed, Inactive** (`processed_iff`, `output_of_not_active`,
   `step_of_finalized`): only a finite command in the active phase has an
   output other than `silent`; after `shutdown` nothing changes any more.
 * **The lifecycle** (`step_phase`, `nextPhase`): the phase after an event is
-  a function of the phase before it and the event (E1–E5); what each
+  a function of the phase before it and the lifecycle event; what each
   transition does to the rest of the state (`step_configure` …).
 * **Shape accepted** (`acceptShape_eq_some_iff`, `step_shape_of_accepted`,
   `step_shape_of_refused`, `step_shape_changes`): when a polygon message is
   taken, and that it replaces the shape of its zone and nothing else.
 * **No shape** (`not_triggered_of_no_shape`, `evaluate_of_no_shape`,
   `output_of_no_shape`): a topic zone without shape is never triggered and
-  never named. This is upstream's behaviour (N32) and it is not fail-safe: a
+  never named. This is upstream's behaviour and it is not fail-safe: a
   stop zone without shape does not stop.
 * **Replacing a shape affects that zone only**
   (`withShapes_getElem?_congr`, `zonesAction_withShapes_congr`).
@@ -36,7 +36,7 @@ open ROSleanCore.CollisionMonitor
 /-! ## Which events are answered -/
 
 /-- Only a command is answered: lifecycle transitions, scans and shape
-messages publish nothing (R1, N5, N6). -/
+messages publish nothing. -/
 theorem output_of_not_cmd (cfg : Config) (st : State) (e : Event)
     (h : ∀ now v scanPts zoneVerts claims, e ≠ .cmd now v scanPts zoneVerts claims) :
     (step cfg st e).2 = .silent := by
@@ -79,7 +79,7 @@ theorem output_of_not_active (cfg : Config) (st : State) (e : Event) (h : st.pha
   obtain ⟨_, _, _, _, _, -, hp, -⟩ := (processed_iff cfg st e).mp hn
   exact h hp
 
-/-! ## The lifecycle (E1–E5) -/
+/-! ## The lifecycle -/
 
 /-- The phase follows the lifecycle events alone: not scans, not shapes, not
 commands, not the configuration. -/
@@ -99,18 +99,19 @@ theorem step_phase (cfg : Config) (st : State) (e : Event) :
     simp only [step, nextPhase]
     split <;> simp_all
 
-/-- E1 (N3). -/
+/-- `configure` takes an unconfigured node to the inactive phase and does
+nothing else. -/
 theorem step_configure (cfg : Config) (st : State) :
     step cfg st .configure =
       (if st.phase = .unconfigured then { st with phase := .inactive } else st, .silent) := rfl
 
-/-- E2 (N5): activation publishes nothing and changes nothing but the
+/-- Activation publishes nothing and changes nothing but the
 phase. -/
 theorem step_activate (cfg : Config) (st : State) :
     step cfg st .activate =
       (if st.phase = .inactive then { st with phase := .active } else st, .silent) := rfl
 
-/-- E3 (N6): deactivation resets the record of published zeros and the
+/-- Deactivation resets the record of published zeros and the
 previous report; the stored scan, the shapes and the stop stamp stay. -/
 theorem step_deactivate (cfg : Config) (st : State) :
     step cfg st .deactivate =
@@ -118,7 +119,7 @@ theorem step_deactivate (cfg : Config) (st : State) :
           { st with phase := .inactive, prevZero := false, prevReport := .normal }
         else st, .silent) := rfl
 
-/-- E4 (N7): cleanup discards the stored scan and every shape. -/
+/-- Cleanup discards the stored scan and every shape. -/
 theorem step_cleanup (cfg : Config) (st : State) :
     step cfg st .cleanup =
       (if st.phase = .inactive then
@@ -126,18 +127,18 @@ theorem step_cleanup (cfg : Config) (st : State) :
                     shapes := st.shapes.map (fun _ => none) }
         else st, .silent) := rfl
 
-/-- E5. -/
+/-- `shutdown` takes the node to the finalized phase from any phase. -/
 theorem step_shutdown (cfg : Config) (st : State) :
     step cfg st .shutdown = ({ st with phase := .finalized }, .silent) := rfl
 
-/-- E6 (N4, R5): a scan is stored while the node is inactive or active, and
+/-- A scan is stored while the node is inactive or active, and
 nothing else changes; nothing is published. -/
 theorem step_scan (cfg : Config) (st : State) (now : Nat) (s : Scan) :
     step cfg st (.scan now s) =
       (if st.phase = .inactive ∨ st.phase = .active then { st with scan := some s } else st,
         .silent) := rfl
 
-/-- **After shutdown nothing happens (E5, ND4).** In the finalized phase no
+/-- **After shutdown nothing happens (ND4).** In the finalized phase no
 event changes the state, and every output is `silent`. -/
 theorem step_of_finalized (cfg : Config) (st : State) (e : Event) (h : st.phase = .finalized) :
     step cfg st e = (st, .silent) := by
@@ -151,7 +152,7 @@ theorem step_of_finalized (cfg : Config) (st : State) (e : Event) (h : st.phase 
     rfl
   | _ => simp [step, h]
 
-/-! ## Shape messages (E7) -/
+/-! ## Shape messages -/
 
 theorem step_shape (cfg : Config) (st : State) (k : Nat) (verts : Option (List Coords))
     (foreign : Bool) :
@@ -182,11 +183,11 @@ theorem placeVerts_eq_some_iff (verts : List Coords) (ps : List Point) :
 /-- **Shape accepted (iff), the decision.** A polygon message for zone `k`
 installs the entry `sh` iff
 
-* the node is inactive or active (N4, N35);
+* the node is inactive or active;
 * zone `k` exists and is a topic zone;
 * the shim handed over the vertices in the base frame: `verts = some vs`
-  (if the message is in another frame, its transform was found, N33);
-* there are at least three of them (N33);
+  (if the message is in another frame, its transform was found);
+* there are at least three of them;
 
 and `sh` is
 
@@ -211,7 +212,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
   by_cases hp : st.phase = .inactive ∨ st.phase = .active
   swap
   · simp [hp]
-  rw [if_pos hp]
+  rw [ite_eq_left hp]
   cases hz : cfg.zones[k]? with
   | none => simp
   | some z =>
@@ -225,7 +226,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
       | some vs =>
         simp only [Option.some.injEq, exists_eq_left']
         by_cases hl : 3 ≤ vs.length
-        · rw [if_pos hl]
+        · rw [ite_eq_left hl]
           cases hpv : placeVerts vs with
           | none =>
             have hn : ¬ ∀ v ∈ vs, (vertexPointMm v).inRange (coordLimit - 3) = true := by
@@ -247,7 +248,7 @@ theorem acceptShape_eq_some_iff (cfg : Config) (st : State) (k : Nat)
             · rintro ⟨-, ⟨-, h⟩ | ⟨hn, -⟩⟩
               · exact h.symm
               · exact absurd h1 hn
-        · rw [if_neg hl]
+        · rw [ite_eq_right hl]
           simp only [reduceCtorEq, false_iff]
           rintro ⟨h, -⟩
           exact hl h
@@ -307,7 +308,7 @@ theorem shapes_after_accepted (st : State) (k : Nat) (sh : TopicShape) :
   · intro j hj
     exact List.getElem?_set_ne (Ne.symm hj)
 
-/-! ## The shapes at a command (N34) -/
+/-! ## The shapes at a command -/
 
 theorem refreshShapes_length (cfg : Config) (shapes : List (Option TopicShape))
     (zoneVerts : List (Option (List Coords))) :
@@ -347,13 +348,13 @@ theorem refresh_of_base (sh : TopicShape) (verts : Option (List Coords))
     (h : sh.foreign = false) : sh.refresh verts = sh := by
   simp [TopicShape.refresh, h]
 
-/-- N34: without a transform (the command carries no vertices for the zone)
+/-- Without a transform (the command carries no vertices for the zone)
 the vertices stay where they were. -/
 theorem refresh_of_no_transform (sh : TopicShape) : sh.refresh none = sh := by
   unfold TopicShape.refresh
   split <;> rfl
 
-/-- N34: a shape received in another frame follows that frame: when the
+/-- A shape received in another frame follows that frame: when the
 command carries as many vertices as the shape has, all within the coordinate
 limit, they become its current vertices, rounded to the millimetre. -/
 theorem refresh_of_foreign (sh : TopicShape) (vs : List Coords) (h : sh.foreign = true)
@@ -371,8 +372,8 @@ theorem refresh_of_refused (sh : TopicShape) (vs : List Coords)
   unfold TopicShape.refresh
   by_cases hf : sh.foreign = true
   swap
-  · rw [if_neg hf]
-  rw [if_pos hf]
+  · rw [ite_eq_right hf]
+  rw [ite_eq_left hf]
   cases hp : placeVerts vs with
   | none => simp [hp]
   | some ps =>
@@ -402,7 +403,7 @@ theorem refresh_foreign (sh : TopicShape) (verts : Option (List Coords)) :
         · rw [refresh_of_foreign sh vs hf hlen h1]; simpa using hlen
       · rw [refresh_of_refused sh vs (Or.inr hlen)]; exact ⟨rfl, rfl⟩
 
-/-! ## No shape (N32) -/
+/-! ## No shape -/
 
 /-- **No shape: not triggered.** A topic zone for which the shapes hold no
 entry is not triggered by any points, whatever its `minPoints`. -/
@@ -419,8 +420,7 @@ theorem not_triggered_of_no_shape (cfg : Config) (shapes : List (Option TopicSha
 /-- **No shape: no action names the zone.** If zone `k` is a topic zone and
 the state holds no shape for it, no command, whatever it carries, is
 answered with a stop or a slowdown by zone `k`. This is upstream's behaviour
-(N32) and it is **not** fail-safe: a stop zone without shape does not
-stop. -/
+and it is **not** fail-safe: a stop zone without shape does not stop. -/
 theorem evaluate_of_no_shape (cfg : Config) (st : State) (now : Nat)
     (scanPts : Option (List Coords))
     (zoneVerts : List (Option (List Coords)))
@@ -444,7 +444,7 @@ theorem evaluate_of_no_shape (cfg : Config) (st : State) (now : Nat)
     rw [withClaim_triggered, not_triggered_of_no_shape cfg _ k z0 z1 h0 ht hn' hz1 pts] at htr
     exact Bool.false_ne_true htr
 
-/-- **No shape: no approach names the zone (N39, N40).** If zone `k` is a
+/-- **No shape: no approach names the zone.** If zone `k` is a
 topic zone and the state holds no shape for it (for an approach zone fed by
 the footprint topic: no footprint has been placed yet), no command is
 answered with an approach by zone `k`, whatever its claim. -/
@@ -512,12 +512,12 @@ theorem output_of_no_shape (cfg : Config) (st : State) (e : Event) (k : Nat) (z0
 
 /-! ## A message with an unusable vertex (ND6)
 
-Review CM5, finding 1. Upstream stores a polygon message whatever its
+Upstream stores a polygon message whatever its
 coordinates, and its crossing test still counts the edges that do not touch
-a NaN vertex, so its zone can be triggered. Before this section's rule the
-node ignored such a message and kept what the zone had, which could let a
-command pass where upstream stops. Now the message installs a mark, and a
-zone with the mark is triggered by every command while it is enabled. -/
+a NaN vertex, so its zone can be triggered. Ignoring such a message and
+keeping what the zone had could let a command pass where upstream stops.
+So the message installs a mark, and a zone with the mark is triggered by
+every command while it is enabled. -/
 
 /-- **Unusable message (iff).** A polygon message for zone `k` installs the
 mark of an unusable message iff the node is inactive or active, zone `k`
@@ -625,7 +625,7 @@ theorem liveZone_triggered_of_unusable (cfg : Config) (st : State)
 /-- **An enabled stop zone with the mark stops every command.** If zone `k`
 is an enabled stop zone fed by a topic and the state holds the mark of an
 unusable message for it, the action demanded for any command is a stop: by
-a stop zone (zone `k` or an earlier triggered one, R12), or for an invalid
+a stop zone (zone `k` or an earlier triggered one), or for an invalid
 source. No hypothesis on the scan, the coordinates, the clock or
 `source_timeout`. -/
 theorem evaluate_isStop_of_unusable (cfg : Config) (st : State) (now : Nat)
@@ -652,7 +652,8 @@ theorem evaluate_isStop_of_unusable (cfg : Config) (st : State) (now : Nat)
 
 /-- **… and every velocity published is zero.** Under the same hypotheses,
 whatever event comes next: if a velocity is published for it, it is a
-stop. (A zero may be withheld by R15, as any stop.) -/
+stop. (A repeated zero may be withheld after `stop_pub_timeout`, as any
+stop.) -/
 theorem output_of_unusable (cfg : Config) (st : State) (e : Event) (k : Nat) (z0 : Zone)
     (h0 : cfg.zones[k]? = some z0) (ht : z0.shape = .topic) (ha : z0.action = .stop)
     (he : z0.enabled = true) (hu : shapeUnusable st.shapes k = true) (a : Action)
@@ -794,25 +795,25 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
   | configure =>
     rw [step_configure]
     by_cases hp : st.phase = .unconfigured
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun _ => h.quiet (Or.inl hp), fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | activate =>
     rw [step_activate]
     by_cases hp : st.phase = .inactive
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun hc => by simp at hc, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | deactivate =>
     rw [step_deactivate]
     by_cases hp : st.phase = .active
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ⟨fun _ => ⟨rfl, rfl⟩, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | cleanup =>
     rw [step_cleanup]
     by_cases hp : st.phase = .inactive
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       refine ⟨fun _ => h.quiet (Or.inr hp), fun _ => ⟨rfl, by simp⟩, by simpa using h.len, ?_, ?_⟩
       · intro k sh hk
         simp only [List.getElem?_map] at hk
@@ -820,18 +821,18 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
       · intro k sh hk
         simp only [List.getElem?_map] at hk
         cases hs : st.shapes[k]? <;> simp [hs] at hk
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | shutdown =>
     rw [step_shutdown]
     exact ⟨fun hc => by simp at hc, fun hc => by simp at hc, h.len, h.topic, h.ok⟩
   | scan now s =>
     rw [step_scan]
     by_cases hp : st.phase = .inactive ∨ st.phase = .active
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       refine ⟨h.quiet, fun hc => ?_, h.len, h.topic, h.ok⟩
       simp only at hc
       rcases hp with hp | hp <;> rw [hp] at hc <;> cases hc
-    · rw [if_neg hp]; exact h
+    · rw [ite_eq_right hp]; exact h
   | shape k verts foreign =>
     cases ha : acceptShape cfg st k verts foreign with
     | none => rw [step_shape_of_refused _ _ _ _ _ ha]; exact h
@@ -911,7 +912,7 @@ theorem inv_step (cfg : Config) (st : State) (e : Event) (h : Inv cfg st) :
           exact hok (h.ok k sh0 h0)
     · rw [step_cmd_of_not_active _ _ _ _ _ _ _ hp]; exact h
 
-/-! ## After activation (N6) -/
+/-! ## After activation -/
 
 /-- **After activation.** If the node is inactive, with no zero on record and
 the previous report `normal` (as in every reachable inactive state:
@@ -930,7 +931,7 @@ theorem after_activation (cfg : Config) (st : State) (now : Nat) (v : Twist)
         if (evaluate cfg st now scanPts zoneVerts claims).report v = .normal then none
         else some ((evaluate cfg st now scanPts zoneVerts claims).report v) := by
   have hst : (step cfg st .activate).1 = { st with phase := .active } := by
-    rw [step_activate, if_pos hp]
+    rw [step_activate, ite_eq_left hp]
   have he : evaluate cfg { st with phase := .active } now scanPts zoneVerts claims =
       evaluate cfg st now scanPts zoneVerts claims := evaluate_congr _ _ _ _ _ _ _ rfl rfl
   rw [hst]
@@ -1015,5 +1016,130 @@ theorem liveConfig_bounded (cfg : Config) (st : State) (zoneVerts : List (Option
               rw [← hget]
               exact hok0
           exact shapeBounded_polygon_of_all _ hsok.2
+
+/-! ## The zones a command is tested against -/
+
+/-- There are as many zones in force as configured zones. -/
+theorem liveConfig_zones_length (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) :
+    (liveConfig cfg st zoneVerts claims).zones.length = cfg.zones.length := by
+  simp [liveConfig, Config.withClaims, Config.withShapes]
+
+/-- Zone `k` in force, written out. -/
+theorem liveConfig_getElem?_of (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (hk : cfg.zones[k]? = some z0) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some ((z0.withShape ((refreshShapes cfg st.shapes zoneVerts).getD k none)).withClaim
+        (claims.getD k 0)) := by
+  rw [liveConfig_getElem?, withShapes_getElem?, hk]
+  rfl
+
+/-- A zone with a configured shape is tested as configured, an approach zone
+with the estimate of the command. -/
+theorem liveConfig_zone_of_fixed (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone) (s : Shape)
+    (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .fixed s) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases act <;> simp [Zone.withShape, Zone.withClaim]
+
+/-- A topic zone that has no stored shape is tested without a shape. -/
+theorem liveConfig_zone_of_topic_none (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .topic)
+    (hnone : st.shapes.getD k none = none) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk,
+    (refreshShapes_getD_eq_none_iff cfg st.shapes zoneVerts k).mpr hnone]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases act <;> simp [Zone.withShape, Zone.withClaim]
+
+/-- A topic zone that has a stored shape is tested with the stored polygon,
+refreshed if the zone is enabled; its threshold is 0 if the shape is marked
+unusable. -/
+theorem liveConfig_zone_of_topic_some (cfg : Config) (st : State)
+    (zoneVerts : List (Option (List Coords))) (claims : List Nat) (k : Nat) (z0 : Zone)
+    (t0 : TopicShape) (hk : cfg.zones[k]? = some z0) (hs : z0.shape = .topic)
+    (hsome : st.shapes.getD k none = some t0) :
+    (liveConfig cfg st zoneVerts claims).zones[k]? =
+      some { z0 with
+        shape := .fixed (.polygon
+          (if z0.enabled then (t0.refresh (zoneVerts.getD k none)).current else t0.current)),
+        minPoints := if t0.unusable then 0 else z0.minPoints,
+        action := match z0.action with
+            | .approach _ => .approach (claims.getD k 0)
+            | a => a } := by
+  have hget : (refreshShapes cfg st.shapes zoneVerts).getD k none =
+      some (if z0.enabled then t0.refresh (zoneVerts.getD k none) else t0) := by
+    rw [List.getD_eq_getElem?_getD] at hsome ⊢
+    rw [refreshShapes_getElem?]
+    cases h : st.shapes[k]? with
+    | none => simp [h] at hsome
+    | some o =>
+      simp only [h, Option.getD_some] at hsome
+      subst hsome
+      cases he : z0.enabled <;> simp [Config.refreshes, hk, hs, he, ZoneShape.isTopic]
+  rw [liveConfig_getElem?_of _ _ _ _ _ _ hk, hget]
+  obtain ⟨sh, act, mp, en⟩ := z0
+  subst hs
+  cases en <;> cases act <;> simp [Zone.withShape, Zone.withClaim, refresh_unusable]
+
+/-! ## What the refresh gives -/
+
+/-- A shape received in another frame takes the vertices the command carries,
+when there are as many as it has and all are within the coordinate limit;
+nothing else about it changes. -/
+theorem refresh_eq_of_foreign (sh : TopicShape) (vs : List Coords) (hf : sh.foreign = true)
+    (hlen : vs.length = sh.current.length)
+    (hr : ∀ v ∈ vs, (vertexPointMm v).x.natAbs ≤ 999997 ∧ (vertexPointMm v).y.natAbs ≤ 999997) :
+    sh.refresh (some vs) = { sh with current := vs.map vertexPointMm } := by
+  have hp : placeVerts vs = some (vs.map vertexPointMm) :=
+    (placeVerts_eq_some_iff _ _).mpr
+      ⟨fun v hv => (inRange_vertex_limit_iff _).mpr (hr v hv), rfl⟩
+  simp [TopicShape.refresh, hf, hp, hlen]
+
+/-- In every other case the refresh leaves the shape as it is. -/
+theorem refresh_eq_self (sh : TopicShape) (verts : Option (List Coords))
+    (h : sh.foreign = false ∨ verts = none ∨
+      ∃ vs, verts = some vs ∧
+        (vs.length ≠ sh.current.length ∨
+          ∃ v ∈ vs,
+            (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs))) :
+    sh.refresh verts = sh := by
+  rcases h with h | rfl | ⟨vs, rfl, h | ⟨v, hv, hout⟩⟩
+  · exact refresh_of_base sh verts h
+  · exact refresh_of_no_transform sh
+  · exact refresh_of_refused sh vs (Or.inr h)
+  · refine refresh_of_refused sh vs (Or.inl ?_)
+    cases hp : placeVerts vs with
+    | none => rfl
+    | some ps =>
+      have := ((placeVerts_eq_some_iff vs ps).mp hp).1 v hv
+      rw [(inRange_vertex_limit_eq_false_iff _).mpr hout] at this
+      cases this
+
+/-- `acceptShape_unusable_iff` with the coordinate limit written out. -/
+theorem acceptShape_unusable_iff_mm (cfg : Config) (st : State) (k : Nat)
+    (verts : Option (List Coords)) (foreign : Bool) :
+    (∃ sh, acceptShape cfg st k verts foreign = some sh ∧ sh.unusable = true) ↔
+      (st.phase = .inactive ∨ st.phase = .active) ∧
+      (∃ z, cfg.zones[k]? = some z ∧ z.shape = .topic) ∧
+      ∃ vs, verts = some vs ∧ 3 ≤ vs.length ∧
+        ∃ v ∈ vs,
+              (999997 < (vertexPointMm v).x.natAbs ∨ 999997 < (vertexPointMm v).y.natAbs) := by
+  rw [acceptShape_unusable_iff]
+  simp only [inRange_vertex_limit_eq_false_iff]
 
 end ROSlean.CollisionMonitor

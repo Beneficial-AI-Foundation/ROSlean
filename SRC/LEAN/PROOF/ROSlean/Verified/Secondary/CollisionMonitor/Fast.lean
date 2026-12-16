@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Fast
 import PROOF.ROSlean.CollisionMonitor.Fast
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Fast` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Fast` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.pointsBy_toList :
@@ -97,7 +97,3 @@ theorem ROSlean.CollisionMonitor.FFI.Proved.cmOnCmdFast_eq :
 theorem ROSlean.CollisionMonitor.FFI.Proved.execFast_eq_exec :
     ROSlean.CollisionMonitor.FFI.Spec.execFast_eq_exec :=
   @ROSlean.CollisionMonitor.FFI.execFast_eq_exec
-
-theorem ROSlean.CollisionMonitor.FFI.Proved.execFast_eq :
-    ROSlean.CollisionMonitor.FFI.Spec.execFast_eq :=
-  @ROSlean.CollisionMonitor.FFI.execFast_eq

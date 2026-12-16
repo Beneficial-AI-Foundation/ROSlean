@@ -23,7 +23,7 @@ def cyclicPairs {α : Type} (vs : List α) : List (α × α) :=
 /-- The shape lies within the coordinate limit: a circle's radius is at most
 `coordLimit`, a polygon's vertices are at least 3 mm inside it. This is
 `Shape.ok` without the count of vertices; the shape of a topic zone, which
-may be a triangle (N33), satisfies it too. -/
+may be a triangle, satisfies it too. -/
 def ShapeBounded (s : Shape) : Prop :=
   match s with
   | .circle r => r ≤ 1000000

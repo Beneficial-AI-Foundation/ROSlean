@@ -1,15 +1,17 @@
 import PROOF.ROSlean.CollisionMonitor.Lifecycle
+import PROOF.ROSlean.CollisionMonitor.Margin
 import SPEC.DEFS.CollisionMonitor.Approach
 
 /-!
 # Collision monitor: the claims of approach zones
 
 An approach zone scales the command by the time before a predicted
-collision, as a fraction of the horizon (N38, N39). The prediction is the
-shim's (SPEC, T11): each command carries one *claim* per zone
-(`Event.cmd`, last argument). The theorems of `Properties.lean` say what the
-core does with a claim (`approach_static_stop`, `approach_bad_claim_stop`,
-`approach_claim_bound`, `no_amplification`). This file is about the claims
+collision, as a fraction of the horizon. The prediction is the shim's and is
+trusted (`docs/collision_monitor/differences.md`, "What is trusted"): each
+command carries one *claim* per zone (`Event.cmd`, last argument). The
+theorems of `Properties.lean` say what the core does with a claim
+(`approach_static_stop`, `approach_bad_claim_stop`, `approach_claim_bound`,
+`no_amplification`). This file is about the claims
 as an input:
 
 * **Conservative extension** (`step_claims_irrelevant`): for a configuration
@@ -196,5 +198,23 @@ theorem zonesAction_ratio_claims_mono (cfg : Config) (cs cs' : List Nat) (pts : 
       subst hz
       obtain ⟨r', hd', hle⟩ := demand_withClaim_mono z0 _ (cs'.getD k 0) pts (h k) r hdz
       exact ⟨_, r', by rw [withClaims_getElem?, h0]; rfl, hd', hle⟩
+
+/-! ## A claim that is no factor, as a number -/
+
+/-- **Fail-safe, in numbers.** `approach_bad_claim_stop` with its condition on
+the claim's pattern replaced by a condition on the number the pattern denotes
+(`Margin.one_lt_or_zero_iff`): if the source is valid and an enabled approach
+zone that has a shape carries a claim that is above 1, below 0, not finite
+(an infinity or NaN) or zero, the velocity demanded is zero. -/
+theorem approach_nonsense_claim_stop (cfg : Config) (st : State) (now : Nat) (v : Twist)
+    (scanPts : Option (List Coords)) (zoneVerts : List (Option (List Coords))) (claims : List Nat)
+    (pts : List Point) (z : Zone) (c : Nat) (hpts : sourcePoints cfg st now scanPts = some pts)
+    (hz : z ∈ (liveConfig cfg st zoneVerts claims).zones) (ha : z.action = .approach c)
+    (he : z.enabled = true) (hs : z.shape.isSet = true)
+    (hc : 1 < Margin.sval64 c ∨ Margin.sval64 c < 0 ∨ F64.isFinite c = false ∨
+      Margin.sval64 c = 0) :
+    (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v = true :=
+  approach_bad_claim_stop cfg st now v scanPts zoneVerts claims pts z c hpts hz ha he hs
+    (Margin.one_lt_or_zero_iff.1 c hc)
 
 end ROSlean.CollisionMonitor

@@ -81,10 +81,10 @@ theorem sourcePointsBy_eq (cfg : Config) (st : State) (now : Nat) (n : Option Na
           simp only [Option.map_some, Scan.fits, List.length_map, List.length_range]
           by_cases hk : k = s.beams.length
           · subst hk
-            simp only [beq_self_eq_true, if_true, Option.map_some, Option.some.injEq]
+            simp only [beq_self_eq_true, ite_true, Option.map_some, Option.some.injEq]
             rw [← pointsBy_toList s f g hf]
           · have : (k == s.beams.length) = false := by simpa using hk
-            simp only [this, Bool.false_eq_true, if_false]
+            simp only [this, Bool.false_eq_true, ite_false]
             split <;> rfl
 
 /-! ## The bounding box -/
@@ -322,7 +322,7 @@ private theorem countP_changes_edges {f : Point → Bool} (vs : List Point) :
     simp
 
 /-- **A point outside the bounding box has an even number of crossings**, so
-it is not inside by upstream's rule (R10). To the right of the box, above it
+it is not inside by upstream's rule. To the right of the box, above it
 or below it there is no crossing at all; to the left of it every edge that
 passes the point's height is crossed, and around a closed polygon those are
 even in number. -/
@@ -463,7 +463,7 @@ theorem stepCmdFast_eq (cfg : Config) (st : State) (now : Nat) (v : Twist) (n : 
   | none =>
     rw [h] at hs
     simp only [Option.map_none] at hs
-    simp only [stepCmdFast, step, evaluate, shapesAfter, liveConfig, hs, h]
+    simp only [stepCmdFast, step, evaluate, shapesAfter, hs, h]
   | some pts =>
     rw [h] at hs
     simp only [Option.map_some] at hs
@@ -526,10 +526,10 @@ theorem coordMagMm64_toNat (mag : UInt64) : (coordMagMm64 mag).toNat = coordMagM
   · have h1' : (1033 : UInt64) ≤ e := UInt64.le_iff_toNat_le.mpr h1
     simp [h1, h1']
   · have h1' : ¬ (1033 : UInt64) ≤ e := fun h => h1 (UInt64.le_iff_toNat_le.mp h)
-    simp only [h1, h1', if_false]
+    simp only [h1, h1', ite_false]
     by_cases h0 : e.toNat = 0
     · have h0' : e < 1 := UInt64.lt_iff_toNat_lt.mpr (by simp [h0])
-      simp only [h0, h0', if_true]
+      simp only [h0, h0', ite_true]
       have hz : (f.toNat * 1000) >>> (1075 - 1) = 0 := by
         rw [Nat.shiftRight_eq_div_pow]
         apply Nat.div_eq_of_lt
@@ -538,7 +538,7 @@ theorem coordMagMm64_toNat (mag : UInt64) : (coordMagMm64 mag).toNat = coordMagM
       rw [hz]
       simp
     · have h0' : ¬ e < 1 := fun h => h0 (by have := UInt64.lt_iff_toNat_lt.mp h; simpa using this)
-      simp only [h0, h0', if_false]
+      simp only [h0, h0', ite_false]
       have hk : (1075 - e).toNat = 1075 - e.toNat := by
         rw [UInt64.toNat_sub_of_le _ _ (UInt64.le_iff_toNat_le.mpr (by simp; omega))]
         rfl
@@ -559,7 +559,7 @@ theorem coordMagMm64_toNat (mag : UInt64) : (coordMagMm64 mag).toNat = coordMagM
         rw [hz]
         simp [hs']
       · have hs' : ¬ (64 : UInt64) ≤ sh := fun h => hs (UInt64.le_iff_toNat_le.mp h)
-        simp only [hs', if_false]
+        simp only [hs', ite_false]
         have hq : (m >>> sh).toNat = m.toNat >>> sh.toNat := by
           rw [UInt64.toNat_shiftRight]
           congr 1
@@ -568,11 +568,11 @@ theorem coordMagMm64_toNat (mag : UInt64) : (coordMagMm64 mag).toNat = coordMagM
         generalize m >>> sh = q
         by_cases hq1 : 1000000 ≤ q.toNat
         · have hq1' : (1000000 : UInt64) ≤ q := UInt64.le_iff_toNat_le.mpr hq1
-          simp only [hq1', if_true]
+          simp only [hq1', ite_true]
           rw [Nat.min_def]
-          split <;> simp <;> omega
+          split <;> simp
         · have hq1' : ¬ (1000000 : UInt64) ≤ q := fun h => hq1 (UInt64.le_iff_toNat_le.mp h)
-          simp only [hq1', if_false]
+          simp only [hq1', ite_false]
           rw [Nat.min_def]
           split <;> omega
 

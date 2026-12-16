@@ -30,7 +30,7 @@ lifecycle manager activated the monitor, that exactly one monitor runs and
 from which package, and what the monitor's state topic said.
 
 Not a colcon test: Gazebo renders the lidar, so the check needs a machine
-with a display (docs/TUTORIAL_GAZEBO.md), and the world needs the furniture
+with a display (docs/twist_mux/TUTORIAL_GAZEBO.md), and the world needs the furniture
 from Gazebo Fuel (--no-furniture leaves it out, for machines that cannot
 reach Gazebo Fuel; the scenario uses the walls, the floor and the robot
 only). It takes about a minute. Unless ROS_DOMAIN_ID and

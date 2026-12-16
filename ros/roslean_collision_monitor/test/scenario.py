@@ -5,9 +5,7 @@
 
 NODE is a path to an executable or `<package>/<executable>`; the default is
 upstream's `nav2_collision_monitor/collision_monitor`. The expectations are
-what that upstream binary (Nav2 1.3.12, ROS 2 Jazzy) was observed to do; see
-docs/collision_monitor/UPSTREAM_BEHAVIOUR.md, which refers to the scenarios
-here by name.
+what that upstream binary (Nav2 1.3.12, ROS 2 Jazzy) was observed to do.
 
 Options:
   --lifecycle auto|yes|no   whether to configure and activate the node through
@@ -1001,7 +999,7 @@ def main():
           + (f', {skipped} skipped' if skipped else '')
           + (f'; failed: {sorted(set(failed))}' if failed else ''))
     if opts.profile:
-        print('expected differences from upstream, by number in the SPEC: '
+        print('expected differences from upstream, by number: '
               + (', '.join(f'{t}: {n}' for t, n in sorted(tags.items())) or 'none'))
     sys.exit(1 if bad else 0)
 

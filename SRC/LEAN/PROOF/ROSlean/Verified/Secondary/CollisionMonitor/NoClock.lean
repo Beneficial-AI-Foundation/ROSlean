@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.NoClock
 import PROOF.ROSlean.CollisionMonitor.NoClock
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.NoClock` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.NoClock` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Proved.noClock_of_not_active :
@@ -17,10 +17,6 @@ theorem ROSlean.CollisionMonitor.Proved.noClock_of_not_finite :
 theorem ROSlean.CollisionMonitor.Proved.noClock_output :
     ROSlean.CollisionMonitor.Spec.noClock_output :=
   @ROSlean.CollisionMonitor.noClock_output
-
-theorem ROSlean.CollisionMonitor.Proved.noClock_velocity :
-    ROSlean.CollisionMonitor.Spec.noClock_velocity :=
-  @ROSlean.CollisionMonitor.noClock_velocity
 
 theorem ROSlean.CollisionMonitor.Proved.noClock_state :
     ROSlean.CollisionMonitor.Spec.noClock_state :=

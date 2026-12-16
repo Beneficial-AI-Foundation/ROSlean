@@ -4,16 +4,16 @@
 // in the base frame are computed in transforms.hpp.)
 //
 // Everything here is *trusted*: it is not covered by a theorem about the Lean
-// core (docs/collision_monitor/SPEC.md, T1, T3, T5 and T9). It is kept in this one
-// header, free of ROS and of Lean, so that it can be read in one sitting and
-// tested on its own (test/smoke_conversions.cpp).
+// core (docs/collision_monitor/differences.md, "What is trusted"). It is kept
+// in this one header, free of ROS and of Lean, so that it can be read in one
+// sitting and tested on its own (test/smoke_conversions.cpp).
 //
-//   T1  scale          the slowdown and approach multiplication
-//       encode_ranges  the ranges of a scan as bytes (no arithmetic)
-//   T3  parse_points   the text of the `points` parameter to floats
-//   T8  circle_polygon the 16 points published for a circle zone (display)
-//   T5  apply_answer   what is published for the core's answer to a command
-//   T9  clock_message_usable   whether a /clock message is one rclcpp accepts
+//   scale          the slowdown and approach multiplication
+//   encode_ranges  the ranges of a scan as bytes (no arithmetic)
+//   parse_points   the text of the `points` parameter to floats
+//   circle_polygon the 16 points published for a circle zone (display)
+//   apply_answer   what is published for the core's answer to a command
+//   clock_message_usable   whether a /clock message is one rclcpp accepts
 //
 // What is *not* here, because Lean does it in integer arithmetic
 // (SRC/LEAN/CODE/ROSleanCore/CollisionMonitorConvert.lean): metres to millimetres with
@@ -63,7 +63,7 @@ inline double double_of_bits(uint64_t b)
   return v;
 }
 
-/// T1. One component of a slowed-down command: the IEEE product of the
+/// One component of a slowed-down command: the IEEE product of the
 /// component and the ratio whose bit pattern the core returned.
 inline double scale(double component, uint64_t ratio_bits)
 {
@@ -78,7 +78,7 @@ enum class Answer
   PublishUnknownKind   ///< publish zero: the kind is none of the core's
 };
 
-/// T5. The table of the SPEC, "Where the velocity is computed". `kind` and
+/// What is published for the core's answer to a command. `kind` and
 /// `ratio_bits` are what `roslean_cm_out_kind` and `roslean_cm_out_ratio`
 /// returned (0 silent, 1 pass, 2 slowdown, 3 stop by a zone, 4 stop by the
 /// source, 5 processed with the velocity withheld, 6 approach); `cmd` holds linear.x, linear.y and angular.z of the command, and
@@ -87,7 +87,7 @@ enum class Answer
 /// A kind outside 0 to 6 cannot be returned by the core (`kindOf`). Were a
 /// core and a shim of different versions ever linked together, the answer
 /// the shim does not understand is a stop, not silence and not the command:
-/// `out` is zero and the caller publishes it (review CM3/CM4, finding 8).
+/// `out` is zero and the caller publishes it.
 inline Answer apply_answer(
   uint8_t kind, uint64_t ratio_bits, const std::array<double, 3> & cmd,
   std::array<double, 3> & out)
@@ -112,7 +112,7 @@ inline Answer apply_answer(
   }
 }
 
-/// T9 (D15). A message on /clock is usable iff its `sec` field is not
+/// D15. A message on /clock is usable iff its `sec` field is not
 /// negative: rclcpp refuses to build a time from any other ("cannot store a
 /// negative time point in rclcpp::Time"), throws, and keeps the time it had.
 /// While the message received last is not usable the node hands commands to
@@ -145,7 +145,7 @@ inline std::vector<uint8_t> encode_ranges(const std::vector<float> & ranges)
   return out;
 }
 
-/// T8 (display only). The 16 points published for a circle zone, as
+/// Display only. The 16 points published for a circle zone, as
 /// upstream's Circle::getPolygon computes them: radius * (cos, sin) of an
 /// angle that advances by 2 pi / 16 in double precision while it is below
 /// 2 pi, narrowed to float.
@@ -222,8 +222,8 @@ inline std::vector<std::vector<float>> parse_vvf(const std::string & input, std:
   return result;
 }
 
-/// T3. The vertices of the `points` parameter in metres, as the `float`
-/// values upstream parses (R10). Every element must be a pair of numbers.
+/// The vertices of the `points` parameter in metres, as the `float`
+/// values upstream parses. Every element must be a pair of numbers.
 /// How many vertices a polygon needs, and which values are acceptable, is the
 /// core's decision.
 /// @return false, with a message in `error`, if the string is not accepted.
@@ -247,7 +247,7 @@ inline bool parse_points(
   return true;
 }
 
-/// T3, N29. Whether upstream takes parsed `points` as a fixed polygon
+/// Whether upstream takes parsed `points` as a fixed polygon
 /// (Polygon::getPolygonFromString: more than three points); if it does not,
 /// upstream falls back to `polygon_sub_topic`, and so does the node. This
 /// selects which parameter the zone's shape comes from, nothing else: a

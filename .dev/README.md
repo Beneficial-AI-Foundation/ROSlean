@@ -1,0 +1,2 @@
+This folder contains the material created by agents as helpers, notes, and experiments in the development process. 
+Keeping it here for the reference by the agents, inspection by humans not needed for those.

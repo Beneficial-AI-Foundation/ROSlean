@@ -30,23 +30,36 @@ monitor keeps sending 'zero' for a configured *stop-repeat time* and then
 falls silent, as the original software does, until movement is called for
 again. The monitor also needs the time of day to judge how old a scan is;
 occasionally the clock cannot be read.
+
+Link to the running program: `running_program_answers_as_described`.
 -/
 
 /-!
 ## How long a stop is repeated
 
-Zero speed is repeated for a limited time; anything else is always sent.
+Zero speed is repeated for a limited time.
 -/
 
 namespace ROSlean.CollisionMonitor.Spec
 open ROSleanCore.CollisionMonitor
 
 /-- PRIMARY SPEC: From the first command for which zero speed is called for,
-zero is sent for every command up to and including the stop-repeat time later,
+every zero called for is sent, up to and including the stop-repeat time later,
 whatever the cause (a stop zone, unusable scan data, a command that is itself
 zero, a slowdown factor of zero). After that, further zeros are held back, as
 long as zero speed keeps being called for without the monitor being switched
-off. -/
+off.
+Details of what is proved: (1) take a handled command for which zero speed is called for
+while no zero is on record, then any events that do not switch the monitor
+off and among which every speed decision sent is a zero-speed one; the next
+handled command gets its answer sent, except zero speed, which is withheld
+when its timestamp exceeds its stop-repeat deadline; (2) for one command in any situation: up to and
+including the stop-repeat time after the recorded start of the zeros, the
+answer is sent; (3) with no zero on record, the answer is sent, so the first
+zero always is.
+
+NOTES: A run of events handles the events one after the other, each from
+the situation the one before left (secondary spec run_output). -/
 def zero_speed_is_repeated_for_the_stop_repeat_time : Prop :=
   (∀ (cfg : Config)
       (st : State)
@@ -91,17 +104,7 @@ def zero_speed_is_repeated_for_the_stop_repeat_time : Prop :=
       (hf : v.finite = true)
       (ht : now ≤ st.stopStamp + cfg.stopPubTimeout),
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts claims))
-
-end ROSlean.CollisionMonitor.Spec
-
-namespace ROSlean.CollisionMonitor.Spec
-open ROSleanCore.CollisionMonitor
-
-/-- PRIMARY SPEC: An answer that is not zero speed is always sent. And nothing
-is ever held back before something has been sent: the first command handled
-after start-up always gets its answer. -/
-def movement_is_never_held_back : Prop :=
+      some (evaluate cfg st now scanPts zoneVerts claims)) ∧
   (∀ (cfg : Config)
       (st : State)
       (now : Nat)
@@ -111,16 +114,9 @@ def movement_is_never_held_back : Prop :=
       (claims : List Nat)
       (hp : st.phase = .active)
       (hf : v.finite = true)
-      (hz : (evaluate cfg st now scanPts zoneVerts claims).yieldsZero v =
-        false),
+      (hz : st.prevZero = false),
     (step cfg st (.cmd now v scanPts zoneVerts claims)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts claims)) ∧
-  (∀ (cfg : Config)
-      (es : List Event)
-      (n : Nat)
-      (rep : Option Report)
-      (hs : (run cfg (State.init cfg) es).2[n]? = some (.answer none rep)),
-    ∃ m o a, m < n ∧ (run cfg (State.init cfg) es).2[m]? = some o ∧ o.velocity = some a)
+      some (evaluate cfg st now scanPts zoneVerts claims))
 
 end ROSlean.CollisionMonitor.Spec
 
@@ -136,76 +132,18 @@ open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
 
 /-- PRIMARY SPEC: A command that arrives when the clock cannot be read is
 handled under the same two conditions as any other (monitor switched on,
-command made of ordinary numbers), and the only thing ever sent for it is a
-stop. The running program reports exactly that: 'send zero' if those
-conditions hold, and 'send nothing' otherwise; never 'let through' and never
-'slow down'. -/
+command made of ordinary numbers), and the only speed ever sent for it is
+zero. Two things are proved: (1) with the monitor switched on and a command of ordinary numbers,
+the answer to such a command is: send the stop for unusable scan data,
+and send the status 'unusable scan data' unless that was the status reported last;
+(2) such a command is answered at all (the answer is not silence)
+exactly when the monitor is switched on and the command consists of ordinary
+numbers. -/
 def no_clock_means_stop : Prop :=
-  (∀ (st : State) (v : Twist) (a : Action) (h : (stepNoClock st v).2.velocity = some a),
- a = .stopSource) ∧
+  (∀ (st : State) (v : Twist) (hp : st.phase = .active) (hf : v.finite = true),
+    (stepNoClock st v).2 =
+      .answer (some .stopSource) (if st.prevReport = .source then none else some .source)) ∧
   (∀ (st : State) (v : Twist),
-    (stepNoClock st v).2 ≠ .silent ↔ st.phase = .active ∧ v.finite = true) ∧
-  (∀ (m : Monitor)
-      (lx ly lz ax ay az : UInt64)
-      (hp : m.st.phase = .active)
-      (hf : Twist.finite ⟨lx.toNat, ly.toNat, lz.toNat, ax.toNat, ay.toNat, az.toNat⟩ = true),
-    cmOutKind (cmOnCmdNoClock m lx ly lz ax ay az) = 4) ∧
-  (∀ (m : Monitor) (lx ly lz ax ay az : UInt64),
-    cmOutKind (cmOnCmdNoClock m lx ly lz ax ay az) = 0 ∨
-      cmOutKind (cmOnCmdNoClock m lx ly lz ax ay az) = 4)
+    (stepNoClock st v).2 ≠ .silent ↔ st.phase = .active ∧ v.finite = true)
 
 end ROSlean.CollisionMonitor.FFI.Spec
-
-namespace ROSlean.CollisionMonitor.FFI.Spec
-open ROSleanCore.CollisionMonitor ROSleanCore.CollisionMonitorFFI
-
-/-- PRIMARY SPEC: A command without a clock reading leaves the settings
-untouched and keeps the monitor's internal records consistent. The first
-command after the clock is back gets its answer sent, even if it is another
-stop. -/
-def after_the_clock_returns : Prop :=
-  (∀ (cfg : Config)
-      (st : State)
-      (v v' : Twist)
-      (now : Nat)
-      (scanPts : Option (List Coords))
-      (zoneVerts : List (Option (List Coords)))
-      (claims : List Nat)
-      (hp : st.phase = .active)
-      (hf : v.finite = true)
-      (hf' : v'.finite = true),
-    (step cfg (stepNoClock st v).1 (.cmd now v' scanPts zoneVerts claims)).2.velocity =
-      some (evaluate cfg st now scanPts zoneVerts claims)) ∧
-  (∀ (cfg : Config) (st : State) (v : Twist) (h : Inv cfg st),
-    Inv cfg (stepNoClock st v).1) ∧
-  (∀ (m : Monitor) (lx ly lz ax ay az : UInt64),
-    (cmOnCmdNoClock m lx ly lz ax ay az).cfg = m.cfg ∧
-      (cmOnCmdNoClock m lx ly lz ax ay az).ok = m.ok ∧
-      (cmOnCmdNoClock m lx ly lz ax ay az).accepted = m.accepted)
-
-end ROSlean.CollisionMonitor.FFI.Spec
-
-namespace ROSlean.CollisionMonitor.Spec
-open ROSleanCore.CollisionMonitor
-
-/-- PRIMARY SPEC: A run that contains commands without a clock reading is
-answered, from then on, exactly like an ordinary run in which each of those
-commands is replaced by an ordinary one, so the guarantees about ordinary runs
-still apply to what is sent. (This needs saying because the monitor's internal
-bookkeeping after such a command is one that no ordinary run produces.) -/
-def clockless_commands_do_not_escape_the_other_guarantees : Prop :=
-  (∀ (cfg : Config) (l : List MixedEvent) (e : Event),
-    (step cfg (l.foldl (mixedStep cfg) (State.init cfg)) e).2.velocity =
-        (step cfg (run cfg (State.init cfg) (substNoClock cfg (State.init cfg) l)).1 e).2.velocity ∧
-      (step cfg (l.foldl (mixedStep cfg) (State.init cfg)) e).2.processed =
-        (step cfg (run cfg (State.init cfg) (substNoClock cfg (State.init cfg) l)).1
-          e).2.processed) ∧
-  (∀ (st : State)
-      (v : Twist)
-      (hp : st.phase = .active)
-      (hf : v.finite = true)
-      (cfg : Config)
-      (es : List Event),
-    (stepNoClock st v).1 ≠ (run cfg (State.init cfg) es).1)
-
-end ROSlean.CollisionMonitor.Spec

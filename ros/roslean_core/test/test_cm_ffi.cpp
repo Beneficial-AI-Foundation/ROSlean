@@ -2,7 +2,7 @@
 // without ROS. A mismatch between collision_monitor.hpp, ffi.h and the Lean
 // exports (argument order, widths, signedness, byte layout of a scan,
 // ownership) shows up as a wrong decision or a crash here. Expectations follow
-// docs/collision_monitor/SPEC.md and SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Examples.lean.
+// upstream's behaviour and SRC/LEAN/PROOF/ROSlean/CollisionMonitor/Examples.lean.
 //
 // The second half compares the conversions that Lean performs in integer
 // arithmetic (millimetres, nanoseconds) with reference computations in
@@ -222,7 +222,7 @@ int main()
   roslean::initialize();  // idempotent
 
   {
-    // Review CM3/CM4, finding 4c: a leak, measured. One round makes every
+    // A leak, measured. One round makes every
     // wrapper call. The peak resident set size is read after a warm-up and
     // again after many more rounds; one Lean object leaked per round (16
     // bytes or more) would add at least 9 MB over 600,000 rounds. The
@@ -269,7 +269,7 @@ int main()
     check(growth < 4096, "no leak: peak memory does not grow over 600000 rounds of every wrapper call");
   }
 
-  // ---- The calls of the Nav2 extension (SPEC_NAV2.md, section 8) ----
+  // ---- The calls of the Nav2 extension ----
   {
     using Tr = RawCM::Transition;
     using Ph = RawCM::Phase;
@@ -333,7 +333,7 @@ int main()
     const auto in_slow = pairs({{0.5, 0.0}, {0.5, 0.1}});
     const auto outside = pairs({{2.0, 0.0}, {2.0, 0.1}});
     {
-      // Approach zones (N38, N39). The claims are the caller's and travel
+      // Approach zones. The claims are the caller's and travel
       // with the command; what the core does with them is not the caller's.
       // Zone 0: approach circle 0.3 m; zone 1: slowdown circle 0.6 m at 0.5.
       RawCM::Builder b;
@@ -383,10 +383,10 @@ int main()
         "the smaller ratio wins: the approach zone's 0.25 against 0.5");
       o = acmd(m, 8, in_stop, {1.0, 1.0});
       check(o.kind == Kind::Approach && o.zone == 0 && o.ratio_bits == d(0.0),
-        "points inside the approach zone's shape: zero, whatever the claim (N38)");
+        "points inside the approach zone's shape: zero, whatever the claim");
       o = acmd(m, 9, outside, {0.25, 1.0}, 0.0);
       check(o.kind == Kind::Approach && o.report == Rep::Normal,
-        "a zero command in an approach reports no action (N39)");
+        "a zero command in an approach reports no action");
       uint64_t t = 10;
       for (double bad : {5.0, -0.5, -0.0, std::numeric_limits<double>::infinity(),
           std::numeric_limits<double>::quiet_NaN(), 1.0000000000000002})
@@ -411,7 +411,7 @@ int main()
         "the reference command path reads the claims as the exported one does");
     }
     {
-      // Lifecycle (E1 to E5, N2 to N8).
+      // Lifecycle.
       auto m = two_circles(100.0);
       check(m.ok() && m.phase() == Ph::Unconfigured, "a new monitor is unconfigured");
       check(plan(m, 1) == Plan::None && cmd(m, 1, &in_stop, none).kind == Kind::Silent,
@@ -421,7 +421,7 @@ int main()
       check(m.phase() == Ph::Unconfigured, "activate from unconfigured changes nothing");
       m.on_lifecycle(Tr::Configure);
       check(m.phase() == Ph::Inactive, "configure: inactive");
-      check(cmd(m, 2, &in_stop, none).kind == Kind::Silent, "inactive: a command is not answered (N4)");
+      check(cmd(m, 2, &in_stop, none).kind == Kind::Silent, "inactive: a command is not answered");
       m.on_lifecycle(Tr::Activate);
       check(m.phase() == Ph::Active, "activate: active");
       check(cmd(m, 3, &in_stop, none).kind == Kind::StopSource,
@@ -433,11 +433,11 @@ int main()
       m.on_lifecycle(Tr::Activate);
       auto o = cmd(m, 6, &in_stop, none);
       check(o.kind == Kind::StopZone && o.zone == 0 && o.report == Rep::Stop && o.report_zone == 0,
-        "a scan received while inactive is used after activation (N4); the stop is reported");
+        "a scan received while inactive is used after activation; the stop is reported");
       o = cmd(m, 7, &in_stop, none);
-      check(o.kind == Kind::StopZone && o.report == Rep::None, "the same state is not reported twice (N13)");
-      // R15 and N6: the zero is withheld after stop_pub_timeout; deactivate
-      // and activate start the period again and re-report the state.
+      check(o.kind == Kind::StopZone && o.report == Rep::None, "the same state is not reported twice");
+      // The zero is withheld after stop_pub_timeout; deactivate and
+      // activate start the period again and re-report the state.
       o = cmd(m, 7 + kS + 1, &in_stop, none);
       check(o.kind == Kind::Withheld && o.report == Rep::None, "withheld after stop_pub_timeout: kind 5");
       o = cmd(m, 7 + kS + 2, &in_slow, none);
@@ -445,12 +445,12 @@ int main()
         o.report == Rep::Slowdown && o.report_zone == 1, "slowdown: reported with its zone");
       o = cmd(m, 7 + kS + 3, &in_slow, none, 0.0);
       check(o.kind == Kind::Slowdown && o.report == Rep::Normal,
-        "a zero command in a slowdown zone reports no action (N14)");
+        "a zero command in a slowdown zone reports no action");
       o = cmd(m, 7 + kS + 4, &in_stop, none);
       check(o.kind == Kind::StopZone && o.report == Rep::Stop, "stop again: published and reported");
       o = cmd(m, 7 + 3 * kS, &outside, none, 0.0);
       check(o.kind == Kind::Withheld && o.report == Rep::Normal,
-        "a state message while the velocity is withheld (N13)");
+        "a state message while the velocity is withheld");
       o = cmd(m, 7 + 3 * kS + 1, nullptr, none, 0.0);
       check(o.kind == Kind::Withheld && o.report == Rep::Source,
         "and the invalid source is reported while withheld");
@@ -458,7 +458,7 @@ int main()
       m.on_lifecycle(Tr::Activate);
       o = cmd(m, 7 + 3 * kS + 2, &in_stop, none);
       check(o.kind == Kind::StopZone && o.report == Rep::Stop,
-        "after deactivate and activate the zero is published and the state reported again (N6)");
+        "after deactivate and activate the zero is published and the state reported again");
       m.on_lifecycle(Tr::Cleanup);
       check(m.phase() == Ph::Active, "cleanup from active changes nothing");
       m.on_lifecycle(Tr::Deactivate);
@@ -467,7 +467,7 @@ int main()
       m.on_lifecycle(Tr::Configure);
       m.on_lifecycle(Tr::Activate);
       check(cmd(m, 8 + 3 * kS, &in_stop, none).kind == Kind::StopSource,
-        "cleanup discards the stored scan (N7)");
+        "cleanup discards the stored scan");
       m.on_lifecycle(Tr::Shutdown);
       check(m.phase() == Ph::Finalized, "shutdown: finalized");
       scan4(m, 9 + 3 * kS, {1.0f, 1.0f});
@@ -487,7 +487,7 @@ int main()
       check(m.phase() == Ph::Inactive, "transition codes 5 and 255 change nothing");
     }
     {
-      // The coordinates of a command (E8, step 3) and the plan.
+      // The coordinates of a command and the plan.
       auto m = two_circles(2.0);
       m.on_lifecycle(Tr::Configure);
       m.on_lifecycle(Tr::Activate);
@@ -496,8 +496,8 @@ int main()
       check(plan(m, kS) == Plan::ScanAndZones, "a fresh scan: its transform is looked up");
       check(cmd(m, kS, &in_stop, none).kind == Kind::StopZone, "one pair per reading: the points count");
       check(cmd(m, kS, &outside, none).kind == Kind::Pass,
-        "the same stored scan with other coordinates at the next command (N22)");
-      check(cmd(m, kS, nullptr, none).kind == Kind::StopSource, "no coordinates: invalid source (N27)");
+        "the same stored scan with other coordinates at the next command");
+      check(cmd(m, kS, nullptr, none).kind == Kind::StopSource, "no coordinates: invalid source");
       const auto three = pairs({{2.0, 0.0}, {2.0, 0.0}, {2.0, 0.0}});
       const auto one = pairs({{2.0, 0.0}});
       check(cmd(m, kS, &three, none).kind == Kind::StopSource &&
@@ -506,7 +506,7 @@ int main()
       auto ragged = outside;
       ragged.resize(ragged.size() + 15, 0);
       check(cmd(m, kS, &ragged, none).kind == Kind::Pass, "a trailing partial pair is ignored");
-      // Which readings count is decided from the stored ranges (R4).
+      // Which readings count is decided from the stored ranges.
       scan4(m, kS, {1.0f, 20.0f});
       const auto second_in = pairs({{2.0, 0.0}, {0.1, 0.0}});
       const auto first_in = pairs({{0.1, 0.0}, {2.0, 0.0}});
@@ -529,7 +529,7 @@ int main()
       scan4(z, kS, {1.0f, 1.0f});
       check(plan(z, 100 * kS) == Plan::ScanAndZones, "timeout 0: a scan is never too old");
       check(cmd(z, kS, nullptr, none).kind == Kind::Pass && cmd(z, kS, &three, none).kind == Kind::Pass,
-        "timeout 0: no coordinates, or the wrong number, is no points (N27)");
+        "timeout 0: no coordinates, or the wrong number, is no points");
       auto off = two_circles(2.0, false);
       off.on_lifecycle(Tr::Configure);
       off.on_lifecycle(Tr::Activate);
@@ -545,7 +545,7 @@ int main()
         "a monitor that is not ok follows the lifecycle, plans no lookup and stops every command");
     }
     {
-      // Topic zones (E7, N32 to N34). Zone 0: fixed stop circle 0.1 m; zone
+      // Topic zones. Zone 0: fixed stop circle 0.1 m; zone
       // 1: stop polygon fed by a topic; zone 2: slowdown polygon fed by a
       // topic.
       const auto make = []() {
@@ -576,16 +576,16 @@ int main()
       check(m.ok(), "a configuration with topic zones is accepted");
       check(!shape(m, 1, false, &box), "unconfigured: a shape message is not accepted");
       m.on_lifecycle(Tr::Configure);
-      check(shape(m, 2, false, &box), "inactive: a shape message is accepted (N35)");
+      check(shape(m, 2, false, &box), "inactive: a shape message is accepted");
       m.on_lifecycle(Tr::Activate);
       scan4(m, 1, {1.0f});
       auto o = cmd(m, 1, &p, none);
       check(o.kind == Kind::Slowdown && o.zone == 2 && o.ratio_bits == d(0.25),
-        "the stop zone has no shape and takes no action (N32); the slowdown zone has one");
+        "the stop zone has no shape and takes no action; the slowdown zone has one");
       check(!shape(m, 0, false, &box), "a shape for a fixed zone is refused");
       check(!shape(m, 3, false, &box) && !shape(m, UINT32_MAX, false, &box), "and for no zone");
       const std::vector<std::pair<double, double>> two = {{0.4, 0.2}, {0.4, -0.2}};
-      check(!shape(m, 1, false, &two), "two points are refused (N33)");
+      check(!shape(m, 1, false, &two), "two points are refused");
       check(!shape(m, 1, true, nullptr), "no vertices (the lookup failed): refused");
       auto nan_box = box;
       nan_box[2].first = kNaN;
@@ -595,7 +595,7 @@ int main()
       {{9.4, 0.2}, {9.4, -0.2}, {9.2, 0.0}};
       check(cmd(m, 2, &p, none).kind == Kind::Slowdown && !m.shape_unusable(1),
         "after the ignored messages the zone still has no shape");
-      // ND6 (review CM5, finding 1): a vertex that is not finite or beyond
+      // ND6: a vertex that is not finite or beyond
       // the limit. The zone has no shape and demands its action, whatever
       // the points, until a usable message arrives.
       const auto far_away = pairs({{-7.0, 3.0}});
@@ -638,10 +638,10 @@ int main()
       check(shape(m, 2, false, &box), "the slowdown zone gets its box again");
       m.on_lifecycle(Tr::Activate);
       scan4(m, 1, {1.0f});
-      check(shape(m, 1, true, &tri), "three points are accepted (N33)");
+      check(shape(m, 1, true, &tri), "three points are accepted");
       check(cmd(m, 3, &p, none).kind == Kind::StopZone && cmd(m, 3, &p, none).zone == 1,
         "the topic stop zone now stops");
-      // N34: a shape in another frame follows the vertices of each command.
+      // A shape in another frame follows the vertices of each command.
       const std::vector<std::pair<double, double>> moved = {{1.4, 0.2}, {1.4, -0.2}, {1.2, 0.0}};
       check(cmd(m, 4, &p, zone_verts({std::nullopt, ZV(moved), std::nullopt})).kind == Kind::Slowdown,
         "new vertices for the foreign shape move it away");
@@ -671,7 +671,7 @@ int main()
       m.on_lifecycle(Tr::Configure);
       m.on_lifecycle(Tr::Activate);
       scan4(m, 13, {1.0f});
-      check(cmd(m, 13, &p, none).kind == Kind::Pass, "cleanup discards every shape (N7, N35)");
+      check(cmd(m, 13, &p, none).kind == Kind::Pass, "cleanup discards every shape");
     }
     {
       // Vertices of a topic zone are rounded to the nearest millimetre.
@@ -856,7 +856,7 @@ int main()
 
 
   {
-    // The three decisions, and the source check (R8, R7).
+    // The three decisions, and the source check.
     auto m = standard();
     check(m.ok() && m.error() == CErr::None, "standard configuration is accepted");
     check(m.zone_error(0) == Err::None && m.zone_error(1) == Err::None &&
@@ -876,7 +876,7 @@ int main()
     check(is(fwd(m, 3000 * kMs), Kind::Pass), "a scan stamped in the future is valid");
   }
   {
-    // Zone boundaries and counting (R9, R11); coordinates truncate toward 0.
+    // Zone boundaries and counting; coordinates truncate toward 0.
     auto m = standard();
     scan(m, 0, 0, at(300, 0));
     check(is(fwd(m, 1), Kind::Slowdown, 1, d(0.5)), "a point on the stop circle is outside it");
@@ -903,7 +903,7 @@ int main()
     check(is(fwd(m, 1), Kind::Pass), "600.0001 mm is 600: on the circle, outside");
   }
   {
-    // Validity of readings (R4): range_min <= range <= range_max on floats.
+    // Validity of readings: range_min <= range <= range_max on floats.
     auto m = standard();
     const double x = 0.1;
     scan(m, 0, 0, {{0.05f, x, 0}, {0.05f, x, 0}, {20.0f, x, 0}, {kNaNF, x, 0}, {kInfF, x, 0},
@@ -927,7 +927,7 @@ int main()
     check(is(fwd(m, 1), Kind::StopZone, 0), "0 and -0 are equal");
   }
   {
-    // A scan of zero length, partial records, and replacement (R5).
+    // A scan of zero length, partial records, and replacement.
     auto m = standard();
     m.on_scan(0, 0, true, f(0.1f), f(10.0f), nullptr, 0);
     check(is(fwd(m, 1), Kind::Pass), "an empty scan is free space");
@@ -958,7 +958,7 @@ int main()
     check(is(fwd(m, 4), Kind::StopSource), "and it stays so");
     scan(m, 5, 5, at(2000, 0));
     check(is(fwd(m, 6), Kind::Pass), "the next usable scan restores the source");
-    // With source_timeout 0 a missing scan is "no points" (R8).
+    // With source_timeout 0 a missing scan is "no points".
     auto m0 = circle_stop(radius(300));
     scan(m0, 0, 0, at(100, 0));
     check(is(fwd(m0, 1), Kind::StopZone, 0), "timeout 0: obstacle stops");
@@ -966,8 +966,8 @@ int main()
     check(is(fwd(m0, 3), Kind::Pass), "timeout 0: an unusable scan contributes no points, as upstream");
   }
   {
-    // Zero is published for stop_pub_timeout, then nothing (R15); a
-    // non-finite command is ignored (R2).
+    // Zero is published for stop_pub_timeout, then nothing; a non-finite
+    // command is ignored.
     auto m = standard();
     scan(m, 0, 0, at(100, 0));
     check(is(fwd(m, 1000 * kMs), Kind::StopZone, 0), "stop published");
@@ -1111,9 +1111,10 @@ int main()
       all = is(nc(m), Kind::StopSource) && all;
     }
     check(all, "no clock: the zero is published every time, never withheld");
-    check(is(nc(m, kNaN), Kind::Silent), "no clock: a non-finite command is ignored (R2)");
+    check(is(nc(m, kNaN), Kind::Silent), "no clock: a non-finite command is ignored");
     check(is(fwd(m, 2 * kMs), Kind::Pass), "clock back: the stored scan is used again, pass");
-    // R15 starts anew after a command without a clock.
+    // The period after which a repeated zero is withheld starts anew after
+    // a command without a clock.
     scan(m, 3 * kMs, 3 * kMs, at(100, 0));
     check(is(fwd(m, 1000 * kMs), Kind::StopZone, 0), "stop by the zone");
     check(is(fwd(m, 2000 * kMs + 1), Kind::Withheld), "withheld after stop_pub_timeout");
@@ -1166,7 +1167,7 @@ int main()
       "without an own timeout the node's 5 s is used");
   }
   {
-    // A disabled source contributes nothing and is never invalid (R6).
+    // A disabled source contributes nothing and is never invalid.
     CM::Builder b;
     b.set_source(false, 1e-9, std::nullopt);
     b.add_circle(0.5, CM::ZoneAction::Stop, 0.0, 1, true);
@@ -1191,8 +1192,8 @@ int main()
     roslean_core_dec(m);
   }
   {
-    // Slowdown selection (R13): the smallest ratio below 1; the earlier of
-    // two equal ones; a stop zone after them wins (R12).
+    // Slowdown selection: the smallest ratio below 1; the earlier of two
+    // equal ones; a stop zone after them wins.
     CM::Builder b;
     b.set_source(true, 0.0, std::nullopt);
     b.add_circle(1.0, CM::ZoneAction::Slowdown, 0.7, 1, true);
@@ -1297,7 +1298,7 @@ int main()
       "vertices go to the polygon added last");
   }
   {
-    // Review finding 1: a negative radius is its magnitude, as upstream (R9).
+    // A negative radius is its magnitude, as upstream.
     auto m = circle_stop(-0.3);
     check(m.ok(), "radius -0.3 is accepted");
     scan(m, 0, 0, {{0.2f, 0.2, 0.0}});
@@ -1334,7 +1335,7 @@ int main()
       check(b.build().ok(), "the ratio of a stop zone is ignored");
     }
 
-    // Review finding 13: min_points outside the range of a 32-bit int.
+    // min_points outside the range of a 32-bit int.
     auto mp = [](int64_t n) {return circle_stop(0.3, n).zone_error(0);};
     check(mp(0) == Err::None && mp(INT32_MAX) == Err::None && mp(-1) == Err::None &&
       mp(INT32_MIN) == Err::None, "min_points within the int range is accepted");
@@ -1408,7 +1409,7 @@ int main()
     check(b.build().ok(), "no zones: accepted");
   }
   {
-    // Review finding 7: a monitor that is not ok is not advisory. It answers
+    // A monitor that is not ok is not advisory. It answers
     // every command with a stop, whatever the command and the scans.
     const auto never_passes = [](CM m, const std::string & what) {
         bool all = !m.ok();
@@ -1448,7 +1449,7 @@ int main()
     }
   }
   {
-    // Review CM3/CM4, finding 6: the builder is fail-closed.
+    // The builder is fail-closed.
     const auto stopped = [](CM m, CErr why, const std::string & what) {
         bool all = !m.ok() && m.error() == why;
         all = is(fwd(m, 1), Kind::StopSource) && all;
@@ -1644,7 +1645,7 @@ int main()
     }
     check(threw == 5, "a moved-from monitor throws instead of crashing");
     // An exception that crosses a frame which has called into Lean is caught
-    // (PLAN, lesson 14: Lean's unwinder must not replace the system's).
+    // (Lean's unwinder must not replace the system's).
     bool caught = false;
     try {
       auto m = standard();
@@ -1802,7 +1803,7 @@ int main()
       "whole seconds");
     check(CM::timeout_ns(0.1) == 100000000 && CM::timeout_ns(1.9999999999) == 1999999999,
       "fractions; truncated, not rounded");
-    check(CM::timeout_ns(9.99e-10) == 0 && CM::timeout_ns(5e-324) == 0, "below 1 ns is 0 (R7)");
+    check(CM::timeout_ns(9.99e-10) == 0 && CM::timeout_ns(5e-324) == 0, "below 1 ns is 0");
     check(CM::timeout_ns(2.094) == 2093999999, "2.094 s is 2,093,999,999 ns, as upstream");
     check(CM::timeout_ns(std::nextafter(9.2e9, 0.0)).has_value() && !CM::timeout_ns(9.2e9), "the limit");
     check(!CM::timeout_ns(-1e-9) && !CM::timeout_ns(-5e-324) && !CM::timeout_ns(kNaN) &&
@@ -1832,7 +1833,7 @@ int main()
   }
 
   {
-    // Review CM5, finding 5: the wrapper prepares every thread that calls into
+    // The wrapper prepares every thread that calls into
     // Lean (`lean_initialize_thread`), once, and not the thread that
     // initialised the runtime. A monitor built in one thread is used in two
     // others, one after the other, and destroyed in a third: what a node

@@ -1,9 +1,9 @@
 // Unit tests of the simulation behind the `approach` action (approach.hpp,
-// trusted: SPEC_NAV2.md 14, T11). They pin the rules read in upstream's
-// source (N38, N39): the static case, the time returned for a collision
-// found in a step (the start of the step), the horizon, rotation, the
-// circle, and the claim handed to the core. They do not compare with
-// upstream's binary; the scenarios beside upstream's node do.
+// trusted). They pin the rules read in upstream's source: the static case,
+// the time returned for a collision found in a step (the start of the step),
+// the horizon, rotation, the circle, and the claim handed to the core. They
+// do not compare with upstream's binary; the scenarios beside upstream's node
+// do.
 
 #include <cmath>
 #include <cstdio>
@@ -37,7 +37,7 @@ int main()
   const double horizon = 1.2, step = 0.1;
   const ApproachVelocity forward{0.5, 0.0, 0.0};
 
-  // N38 (1): a point inside now.
+  // The static case: a point inside now.
   check(collision_time(square, {{0.1, 0.0}}, forward, 1, horizon, step) == 0.0,
     "a point inside the shape: time 0");
   check(approach_claim(square, {{0.1, 0.0}}, forward, 1, horizon, step) == 0.0,
@@ -46,7 +46,7 @@ int main()
   check(collision_time(square, {{0.1, 0.0}, {3.0, 3.0}}, {0.0, 0.0, 0.0}, 2, horizon, step) == -1.0,
     "fewer points inside than min_points, robot at rest: no collision");
 
-  // N38 (2): a point 0.5 m ahead, 0.5 m/s. The front edge is at 0.2 m; after
+  // The simulation: a point 0.5 m ahead, 0.5 m/s. The front edge is at 0.2 m; after
   // step k the robot has moved 0.05 (k + 1) m. The point is inside once
   // 0.5 - 0.05 (k + 1) < 0.2, that is from k = 6 on, and the time returned
   // is that of the start of the step: the sum of six steps.
@@ -60,7 +60,7 @@ int main()
     check(approach_claim(square, {{0.5, 0.0}}, forward, 1, horizon, step) == t6 / horizon,
       "the claim is the time over the horizon");
   }
-  // A collision found in the first step has time 0 (N38).
+  // A collision found in the first step has time 0.
   check(collision_time(square, {{0.22, 0.0}}, forward, 1, horizon, step) == 0.0,
     "a collision in the first step: time 0");
   // Beyond the horizon: 13 steps of 0.05 m reach 0.65 m; the point at 1.0 m

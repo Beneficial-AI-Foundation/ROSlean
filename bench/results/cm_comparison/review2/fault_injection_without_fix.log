@@ -1,0 +1,12 @@
+node: install/roslean_collision_monitor/lib/roslean_collision_monitor/collision_monitor
+--- clock-negative-before-configure
+ok    the node is alive after the /clock message sent before configure
+FAIL  the node has logged that it has no valid clock reading
+FAIL  a /clock message of -5 s before configure, a clear scan: zero (no valid clock, D15)
+        node: (0.5, 0.25, 1.0)   [expected (0.0, 0.0, 0.0)]
+FAIL  a second command: zero again
+        node: (0.5, 0.25, 1.0)   [expected (0.0, 0.0, 0.0)]
+ok    a usable /clock message and a clear scan: passes
+        node: (0.5, 0.25, 1.0)
+ok    the node is alive at the end
+3 failure(s) in 6 checks, 1 cases; failed: ['clock-negative-before-configure']

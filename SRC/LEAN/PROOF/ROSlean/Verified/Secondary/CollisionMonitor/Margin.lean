@@ -2,8 +2,8 @@ import SPEC.SECONDARY_SPECS.CollisionMonitor.Margin
 import PROOF.ROSlean.CollisionMonitor.Margin
 
 /-!
-Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the statement of the
-theorem of the same name in the proof library.
+Each secondary spec of `SPEC.SECONDARY_SPECS.CollisionMonitor.Margin` holds: it is exactly the
+statement of the theorem of the same name in the proof library.
 -/
 
 theorem ROSlean.CollisionMonitor.Margin.Proved.coordMm_eq_truncReal :
@@ -37,3 +37,7 @@ theorem ROSlean.CollisionMonitor.Margin.Proved.vertexPointMm_sub_le :
 theorem ROSlean.CollisionMonitor.Margin.Proved.contains_of_close :
     ROSlean.CollisionMonitor.Margin.Spec.contains_of_close :=
   @ROSlean.CollisionMonitor.Margin.contains_of_close
+
+theorem ROSlean.CollisionMonitor.Margin.Proved.one_lt_or_zero_iff :
+    ROSlean.CollisionMonitor.Margin.Spec.one_lt_or_zero_iff :=
+  @ROSlean.CollisionMonitor.Margin.one_lt_or_zero_iff

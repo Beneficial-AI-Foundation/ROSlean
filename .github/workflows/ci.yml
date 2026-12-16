@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -40,6 +41,9 @@ jobs:
       # (SRC/LEAN/README.md).
       - name: specs.csv matches the specs
         run: python3 scripts/specs_csv.py --check
+      # The VeriApps Challenge (SRC/LEAN/SPEC/Challenge.lean) states the same specs as claims.
+      - name: The Challenge matches the specs
+        run: python3 scripts/challenge.py --check
       - name: Spec graph (SPEC/dependencies.json) is up to date
         working-directory: SRC/LEAN
         run: |
@@ -48,3 +52,9 @@ jobs:
       - name: Proofs of the specs in specs.csv use only the standard axioms
         working-directory: SRC/LEAN
         run: python3 ../../scripts/check_axioms.py ../../specs.csv ROSlean PROOF.ROSlean
+      # The further specs (SPEC/FURTHER_SPECS) are proved but are not in specs.csv.
+      - name: Proofs of the further specs use only the standard axioms
+        working-directory: SRC/LEAN
+        run: |
+          python3 ../../scripts/specs_csv.py --further "$RUNNER_TEMP/further-specs.csv"
+          python3 ../../scripts/check_axioms.py "$RUNNER_TEMP/further-specs.csv" ROSlean PROOF.ROSlean

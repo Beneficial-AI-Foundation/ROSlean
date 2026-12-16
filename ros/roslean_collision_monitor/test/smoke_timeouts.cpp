@@ -3,7 +3,7 @@
 // Upstream converts `source_timeout` and `stop_pub_timeout` with
 // rclcpp::Duration::from_seconds, and takes as default of a source's own
 // timeout the node's timeout converted to seconds and back
-// (Source::getCommonParameters; docs/collision_monitor/SPEC.md, R7 and R17).
+// (Source::getCommonParameters).
 // The core reproduces both in integer arithmetic. This test compares it with
 // the library itself, so that the node's timeouts are upstream's to the
 // nanosecond.
