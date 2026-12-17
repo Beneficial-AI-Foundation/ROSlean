@@ -66,6 +66,12 @@ only if all three hold:
 3. every other live input has lower priority than *i*, or the same priority
    and a later position in the input list.
 
+In the running node the input list is in ASCII order of the input names
+(exactly: the byte order of the parameter names `topics.<name>.…`, so `nav-2`
+comes before `nav`): the C++ node makes the set-up calls in the order that
+`list_parameters` returns, not in the order of the parameter file. That order
+is not proved.
+
 Locks and liveness are those of the state just before the message. Everything
 in the next section follows from this one statement.
 
@@ -77,7 +83,7 @@ One step, from an arbitrary state. Nothing is assumed about the clock.
 | --- | --- | --- |
 | Provenance | [`forward_configured`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L154) | Only a message on a configured input with positive priority is forwarded. The message body never enters Lean, so it cannot be changed there. |
 | Priority | [`forward_priority`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L162) | If a message on *i* is forwarded, no live input has higher priority than *i*. |
-| Tie-break | [`forward_first_of_equal`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L176) | Among live inputs of equal priority, only the first in list order is forwarded. |
+| Tie-break | [`forward_first_of_equal`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L176) | Among live inputs of equal priority, only the first in list order is forwarded. In the node the list is in ASCII order of the input names. |
 | Lock | [`forward_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L190) | If a message on *i* is forwarded, no active lock has higher priority than *i*. |
 | Dead lock publisher | [`lockActive_of_silent`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L208), [`not_forward_of_silent_lock`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L216) | A lock whose publisher is silent past its timeout is active, whatever its last value; inputs below it are not forwarded. |
 | Liveness | [`forward_of_highest_live`](../../SRC/LEAN/PROOF/ROSlean/Mux/Properties.lean#L230) | If *i* has positive priority, no active lock outranks it, and every other live input ranks below it, its message *is* forwarded. |
