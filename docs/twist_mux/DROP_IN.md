@@ -117,6 +117,14 @@ the node name, which is still `twist_mux`.
 nodes from the package `twist_mux` if one is installed, and prints a line and
 leaves them out if not.
 
+With the launch file's default files, the joystick's commands do not reach
+the mux, with this node as with upstream's: `joystick_relay.py` publishes
+`geometry_msgs/Twist` on `joy_vel`, while the mux, with `use_stamped: true`
+(its default), subscribes to `TwistStamped` on every source. `ros2 topic list
+-t` then shows both types on `/joy_vel`. To drive the robot through the relay,
+set `use_stamped: false` in your topics file (every source and the output are
+then `Twist`), or publish `TwistStamped` on `joy_vel` from your own relay.
+
 The process that launches must have your workspace sourced. If it has not
 (a systemd unit or a start-up script that sources only
 `/opt/ros/jazzy/setup.bash`), the launch fails because the package

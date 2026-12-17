@@ -48,11 +48,11 @@ on/off signal with a priority of its own.
 
 | Spec | What it says |
 | --- | --- |
-| `forwarding_rule` | **The rule.** After any history of messages, a command is passed on exactly when its source is configured with a priority above zero, no engaged lock outranks it, and every other fresh source has a lower priority or loses the tie on list position. It is an "exactly when", so it also says the mux never blocks without cause. |
+| `forwarding_rule` | **The rule.** After any history of messages, a command is passed on exactly when its source is configured with a priority above zero, no engaged lock outranks it, and every other fresh source has a lower priority or loses the tie on list position. In the running node that list is the sources' names in ASCII order, which the C++ node takes from `list_parameters` (not proved). It is an "exactly when", so it also says the mux never blocks without cause. |
 | `lock_blocks_weaker_sources` | A lock blocks every source of lower priority (priorities as in use, capped at 255) when its latest message said "on", and also when it has a time limit and has been silent for longer. A lock whose sender has died blocks too. |
 | `emergency_lock_blocks_everything` | If a lock's latest message said "on" and every source was set up with a priority below the lock's and below 255, the running program passes nothing on. |
-| `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list. Priorities are those in use, capped at 255: two sources set to 255 or more count as equal. |
-| `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls, with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
+| `stronger_fresh_source_wins` | A command is not passed on while a fresh source of higher priority exists, or a fresh source of the same priority that stands earlier in the list (in the running node: whose name sorts earlier in ASCII order). Priorities are those in use, capped at 255: two sources set to 255 or more count as equal. |
+| `running_program_follows_the_rule` | Set the mux up with any sources and locks, then let it receive any messages: the decision the compiled program reports is the decision of the rule for those sources and locks, in the order of the set-up calls (the C++ node makes them in ASCII order of the source names), with each priority cut to 0–255 and each time limit (whole nanoseconds) cut at 0. |
 
 Worth knowing before you configure one: a lock blocks only sources of
 *strictly* lower priority, and priorities are capped at 255. An emergency

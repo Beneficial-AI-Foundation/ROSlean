@@ -25,6 +25,14 @@ and no `joystick_relay.py` (docs/twist_mux/differences.md, D3). They are
 started from the package `twist_mux` when one is installed, exactly as
 upstream's launch file starts them, and left out with a message when it is
 not.
+
+With the default files, joystick commands do not reach the mux, here as with
+upstream's launch file: `joystick_relay.py` publishes `geometry_msgs/Twist` on
+`joy_vel`, and the mux reads `TwistStamped` from every source while
+`use_stamped` is true, which is its default. To use the relay, set
+`use_stamped: false` in the file given as `config_topics` (then every source
+and the output are `Twist`), or publish `TwistStamped` on `joy_vel` yourself
+(docs/twist_mux/DROP_IN.md).
 """
 
 import os

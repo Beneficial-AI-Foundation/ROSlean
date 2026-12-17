@@ -141,7 +141,7 @@
       <ol class="conds">
         <li>the source is listed in the settings, with a priority above 0;</li>
         <li>no active lock has a higher priority than the source;</li>
-        <li>every other source that has spoken recently enough has a lower priority, or the same priority and a later place in the list.</li>
+        <li>every other source that has spoken recently enough has a lower priority, or the same priority and a later place in the list (the node lists the sources in ASCII order of their names).</li>
       </ol>
       <p>This is the same rule as Lean reads it:</p>
 <pre><code><span class="k">theorem</span> forward_iff (cfg : Config) (st : State) (i t : Nat) :
