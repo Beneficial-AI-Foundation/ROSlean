@@ -852,7 +852,7 @@ is the detailed list for the collision monitor.
   and a configuration whose only zone is a topic zone.
   The node warns about the first three at start-up (and about a source
   timeout of 0, a disabled source, `min_points` of 0 or less and a slowdown
-  ratio of 1 or more); it does not refuse them.
+  ratio of 1 or more, and about a negative radius); it does not refuse them.
 - **That a topic zone's vertices in the base frame are rounded like a fixed
   polygon's.** They are not the same function: a fixed vertex is a `float`
   parameter (`vertexMm`), a topic vertex a `double` from the shim
