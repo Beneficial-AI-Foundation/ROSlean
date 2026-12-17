@@ -161,10 +161,12 @@ my_nav2_params.yaml: /collision_monitor: NOT ACCEPTED by the Lean-backed node:
 (For Nav2's own file it prints `nothing unsupported found` since
 2026-12-01.)
 
-The script is a first look. It does not see values set from a launch file
-or the command line, and it does not check numbers. The authority is the
-node itself: after the build, start it on your file in a ROS domain that
-nothing else uses, and configure it without activating it:
+The script is a first look. It checks the numbers the node checks (the
+timeouts, a circle's radius, a polygon's points, `min_points`, and the
+slowdown and approach settings), but it does not see values set from a
+launch file or the command line. The authority is the node itself: after
+the build, start it on your file in a ROS domain that nothing else uses,
+and configure it without activating it:
 
 ```sh
 export ROS_DOMAIN_ID=99        # a domain your robot does not use

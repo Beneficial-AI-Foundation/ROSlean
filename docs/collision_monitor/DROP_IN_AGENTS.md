@@ -162,9 +162,12 @@ zone with `action_type: limit` it is:
 ```
 
 The script does not see parameters set in a launch file (`parameters=[{…}]`,
-`RewrittenYaml(param_rewrites=…)`) or on the command line, and it does not
-check numbers. Look for such overrides of the collision monitor in the
-launch files; step 5 is the check that counts.
+`RewrittenYaml(param_rewrites=…)`) or on the command line. It checks the
+numbers the node checks (the timeouts, a circle's radius, a polygon's points,
+`min_points`, and the slowdown and approach settings) and their types, but not
+the types of the other parameters: `enabled: 1` or `transform_tolerance: 1` is
+refused only by the node. Look for such overrides of the collision monitor in
+the launch files; step 5 is the check that counts.
 
 ## 3. Find the uses of `nav2_collision_monitor` in the workspace
 
