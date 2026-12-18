@@ -76,10 +76,15 @@ workspace may also contain the source of upstream `twist_mux`.
 
 ```sh
 docker build -f docker/Dockerfile -t roslean-twist-mux .
-docker run --rm --network host -v $PWD/my.yaml:/cfg.yaml roslean-twist-mux \
+docker run --rm -it --network host -v $PWD/my.yaml:/cfg.yaml roslean-twist-mux \
   ros2 run roslean_twist_mux twist_mux --ros-args --params-file /cfg.yaml
-docker run --rm --network host roslean-twist-mux ros2 launch roslean_twist_mux twist_mux_launch.py
+docker run --rm -it --network host roslean-twist-mux ros2 launch roslean_twist_mux twist_mux_launch.py
 ```
+
+With `-it`, Ctrl-C stops the node and the container. Without it, Ctrl-C does
+not reach the node and the container runs until `docker stop`; where there is
+no terminal (a script, a service), leave `-it` out and stop the container
+with `docker stop`.
 
 The image has ROS 2 Jazzy from apt, upstream `ros-jazzy-twist-mux` (for the
 helper nodes), and the packages of this repository. In it, as everywhere,
