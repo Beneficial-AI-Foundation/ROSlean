@@ -58,7 +58,24 @@ toolchain, about 3 GB on disk.
 
 #### Linux (Ubuntu 24.04, ROS 2 Jazzy from apt)
 
+These steps are for Ubuntu 24.04 only: ROS 2 Jazzy has apt packages for no
+other Ubuntu version. On another Ubuntu version or another distribution, use
+pixi or Docker, both under
+[Without an existing ROS setup](#without-an-existing-ros-setup).
+
+The block starts from a standard install of ROS 2 Jazzy from apt
+(`ros-jazzy-ros-base` or `ros-jazzy-desktop`) and can be pasted as it is. Its
+first three commands add what that install leaves out: `colcon` and `rosdep`
+(in `ros-dev-tools`), the one-time `rosdep init`, and the workspace folder.
+If your workspace is somewhere else, put its path in place of `~/ros2_ws`.
+
 ```sh
+# Build tools (colcon, rosdep), rosdep's one-time setup, and a workspace.
+# Each of these does nothing if it is already done.
+sudo apt update && sudo apt install -y curl git ros-dev-tools
+[ -e /etc/ros/rosdep/sources.list.d/20-default.list ] || sudo rosdep init
+mkdir -p ~/ros2_ws/src
+
 # Lean, once per machine
 curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
 export PATH="$HOME/.elan/bin:$PATH"
@@ -143,10 +160,12 @@ ros2 lifecycle get /collision_monitor     # second terminal: active [3]
   arm64:
 
   ```sh
-  docker run --rm --network host ghcr.io/beneficial-ai-foundation/roslean:latest
+  docker run --rm -it --network host ghcr.io/beneficial-ai-foundation/roslean:latest
   ```
 
-  That starts the mux with the example parameters. The image holds ROS 2
+  That starts the mux with the example parameters; Ctrl-C stops it. Keep the
+  `-it`: without it Ctrl-C does not reach the node, and the container runs
+  until `docker stop`. The image holds ROS 2
   Jazzy and the two nodes, and no simulator: use it to run a node next to a
   ROS system on a Linux host, or to try one with your own parameter file.
   `docker/Dockerfile` builds the same image locally.
