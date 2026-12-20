@@ -32,9 +32,9 @@ manager and the remappings are the same. Three things differ:
     params/collision_monitor_params.yaml: upstream's example without the
     zones and the source this node does not provide.
 
-A parameter file with an `approach` or `limit` zone, a source other than one
-laser scan, or a velocity polygon is refused when the node is configured
-(docs/collision_monitor/DROP_IN.md).
+A parameter file with a `limit` zone, a source other than one laser scan, or
+a velocity polygon is refused when the node is configured. `approach` zones
+are accepted since 2026-12-01 (docs/collision_monitor/DROP_IN.md).
 """
 
 import os

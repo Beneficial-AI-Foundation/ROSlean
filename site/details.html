@@ -106,7 +106,7 @@
           <tbody>
             <tr><td>Provenance</td><td><code>forward_configured</code></td><td>Only a message on a configured input with positive priority is forwarded.</td></tr>
             <tr><td>Priority</td><td><code>forward_priority</code></td><td>If a message on <em>i</em> is forwarded, no live input has higher priority.</td></tr>
-            <tr><td>Tie-break</td><td><code>forward_first_of_equal</code></td><td>Among live inputs of equal priority, only the first in list order is forwarded.</td></tr>
+            <tr><td>Tie-break</td><td><code>forward_first_of_equal</code></td><td>Among live inputs of equal priority, only the first in list order is forwarded. In the node the list is in ASCII order of the input names.</td></tr>
             <tr><td>Lock</td><td><code>forward_lock</code></td><td>If a message on <em>i</em> is forwarded, no active lock has higher priority.</td></tr>
             <tr><td>E-stop</td><td><code>not_forward_of_top_lock</code></td><td>If a lock strictly above every input has last value <code>true</code>, nothing is forwarded.</td></tr>
             <tr><td class="nw">Dead lock publisher</td><td><code>not_forward_of_silent_lock</code></td><td>A lock whose publisher is silent past its timeout is active, and inputs below it are not forwarded.</td></tr>

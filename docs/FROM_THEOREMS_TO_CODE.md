@@ -112,7 +112,10 @@ program does with values of zero or less.
 Not proved, because it happens in C++: reading the sources and locks from the
 parameters, converting each time limit from seconds to whole nanoseconds
 (`timeout_to_ns`), and making the set-up calls in the order of
-`list_parameters`.
+`list_parameters`, which is the byte (ASCII) order of the parameter names
+`topics.<name>.…` (`nav-2` before `nav`), not the order of the parameter
+file. So of two sources with the same priority, the one whose name sorts
+first wins a tie.
 
 ## Collision monitor
 
@@ -276,7 +279,8 @@ These are the places where the chain is thinner than the strictest possible vers
     and once at activation, and that an answer is carried out as it says
     (`apply_answer`; of the six velocity components only `linear.x`,
     `linear.y` and `angular.z` are published, the others as 0);
-  - in the mux, the order of the set-up calls (that of `list_parameters`)
+  - in the mux, the order of the set-up calls (that of `list_parameters`:
+    the names in ASCII order)
     and the conversion of each time limit from seconds to nanoseconds, with
     the refusal of values out of range (`timeout_to_ns`).
 
