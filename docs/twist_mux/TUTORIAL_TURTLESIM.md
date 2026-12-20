@@ -242,10 +242,11 @@ Docker builds both nodes for ROS 2 Jazzy on Ubuntu 24.04 and runs the tests avai
 
 ```sh
 docker build -f docker/Dockerfile -t roslean-twist-mux .
-docker run --rm --network host roslean-twist-mux
+docker run --rm -it --network host roslean-twist-mux
 ```
 
-The second command starts the node with the example configuration. See the
+The second command starts the node with the example configuration; Ctrl-C
+stops it. See the
 README for running it with your own parameter file.
 
 ## If something goes wrong

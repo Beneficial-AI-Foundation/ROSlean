@@ -1,7 +1,7 @@
 # Lean-backed twist_mux and collision monitor on ROS 2 Jazzy (Ubuntu 24.04).
 #
 #   docker build -f docker/Dockerfile -t roslean-twist-mux .
-#   docker run --rm --network host roslean-twist-mux
+#   docker run --rm -it --network host roslean-twist-mux
 #
 # Two stages. The builder has Lean (elan) and compiles everything; the final
 # image has ROS, upstream twist_mux (for its helper nodes) and the install
@@ -81,7 +81,7 @@ ENTRYPOINT ["/entrypoint.sh"]
 # Mount your own parameter file and pass it instead to configure the inputs.
 # The collision monitor is in the same image. It is a lifecycle node; with
 # Nav2's lifecycle manager, which configures and activates it:
-#   docker run --rm --network host roslean-twist-mux ros2 launch \
+#   docker run --rm -it --network host roslean-twist-mux ros2 launch \
 #     /opt/roslean/roslean_collision_monitor/share/roslean_collision_monitor/launch/collision_monitor_launch.py
 # Upstream's twist_mux from apt is installed as well, for twist_marker and
 # joystick_relay.py. The package `twist_mux` is upstream's; the Lean-backed
