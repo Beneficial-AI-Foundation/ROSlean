@@ -12,7 +12,10 @@ upstream's behaviour, except where docs/collision_monitor/differences.md
 states a difference. It then checks that the node fails its
 `configure` transition for configurations outside the supported subset, stays
 up, and names the parameter (all refused parameters in one message), and that
-it warns about accepted configurations that protect nothing.
+it warns about accepted configurations that protect nothing, and about a
+circle with a negative radius. Without the node, it checks that
+scripts/check_params.py refuses each configuration the node refuses and
+accepts each one it accepts.
 
 The node is a lifecycle node. Here it runs with
 `autostart_node: true`, so that it configures and activates itself, without a
@@ -368,6 +371,18 @@ BAD_CONFIGS = [
     ('negative timeout of the source', {'scan.source_timeout': '-1.0'}, 'scan.source_timeout'),
     ('NaN stop_pub_timeout (D9)', {'stop_pub_timeout': '.nan'}, 'stop_pub_timeout'),
     ('integer source_timeout', {'source_timeout': '2'}, 'source_timeout'),
+    ('integer radius', {'Z.radius': '1'}, 'Z.radius'),
+    ('integer slowdown_ratio on a slowdown zone',
+     {'Z.action_type': 'slowdown', 'Z.slowdown_ratio': '1'}, 'Z.slowdown_ratio'),
+    ('integer time_before_collision', {'Z.action_type': 'approach',
+                                       'Z.time_before_collision': '2'},
+     'Z.time_before_collision'),
+    ('integer simulation_time_step', {'Z.action_type': 'approach',
+                                      'Z.simulation_time_step': '1'},
+     'Z.simulation_time_step'),
+    ('points as a list of numbers (the form of older Nav2 releases), beside polygon_sub_topic',
+     {**POLYGON, 'Z.points': '[1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0]',
+      'Z.polygon_sub_topic': 'zone_shape'}, 'Z.points'),
     ('string min_points', {'Z.min_points': 'four'}, 'Z.min_points'),
     ('the removed sensor pose parameter', {'scan.roslean_sensor_pose': '[0.0, 0.0, 0.0]'},
      'scan.roslean_sensor_pose'),
@@ -445,6 +460,8 @@ GOOD_CONFIGS = [
      ["'scan.enabled' is false", "'min_points' is -1", "'slowdown_ratio' is 7.0"]),
     # Accepted, with a warning for each.
     ('source_timeout 0.0', {'source_timeout': '0.0'}, ['the source timeout is 0']),
+    ('numbers written with an exponent', {'source_timeout': '2e0', 'Z.radius': '5e-1'}, []),
+    ('numbers ROS reads that PyYAML does not', {'source_timeout': '+.5', 'Z.radius': '+.5'}, []),
     ("the source's own timeout 0.0", {'scan.source_timeout': '0.0'}, ['the source timeout is 0']),
     ('a non-zero own timeout over a zero node timeout',
      {'source_timeout': '0.0', 'scan.source_timeout': '1.0'}, []),
@@ -489,6 +506,16 @@ GOOD_CONFIGS = [
       'Z.footprint_topic': '/local_costmap/published_footprint', 'Z.time_before_collision': '1.2',
       'Z.simulation_time_step': '0.1'}, ["its shape comes from the topic"]),
 ]
+# Configurations the node accepts with a warning of its own (not one about
+# protecting nothing): (label, changes to BASE, text of the warning, how many
+# warning lines must contain it).
+NEGATIVE_RADIUS = 'negative: the zone is the circle of radius'
+OTHER_WARNINGS = [
+    ('a circle with a negative radius: as upstream, the circle of its magnitude',
+     {'Z.radius': '-0.6'}, "Zone 'Z': 'radius' is -0.6, " + NEGATIVE_RADIUS + ' 0.6 m', 1),
+    ('a circle with a positive radius: no such warning', {}, NEGATIVE_RADIUS, 0),
+]
+
 # Not tested: `polygons: []`. A parameter file or `-p` cannot express an empty
 # list (rcl: "No parameter value set"), so the node's warning for a
 # configuration without zones cannot be reached from here.
@@ -849,6 +876,94 @@ def run_good_configs(exe):
     return bad
 
 
+def run_other_warnings(exe):
+    bad = 0
+    print('--- configurations the node must accept with a warning of their own')
+    for label, changes, text, count in OTHER_WARNINGS:
+        ok, what, err = starts([exe] + param_args(changes))
+        warned = [line for line in err.splitlines() if '[WARN]' in line and text in line]
+        if ok and len(warned) != count:
+            ok, what = False, f'expected {count} warning(s) with {text!r}; got {warned}'
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'}  starts and stops cleanly: {label}"
+              + ('' if ok else f'  [{what}]'))
+    return bad
+
+
+# What scripts/check_params.py must say of each configuration above, without
+# the node: refused (exit code 1, naming the parameter) or accepted (exit code
+# 0). The values are written into the file as they are given to `-p`.
+CHECK_PARAMS = os.path.join(HERE, '..', 'scripts', 'check_params.py')
+# Not visible to the script: the list of zones may come from the command line
+# or from another file (as test/zones.yaml is used), so a file without
+# `polygons` is not refused.
+CHECK_PARAMS_CANNOT_SEE = {'no polygons'}
+
+
+def params_file(changes):
+    params = {**BASE, **changes}
+    top, groups = [], {}
+    for name, value in params.items():
+        if value is None:
+            continue
+        head, _, tail = name.partition('.')
+        if tail:
+            groups.setdefault(head, []).append(f'      {tail}: {value}')
+        else:
+            top.append(f'    {name}: {value}')
+    lines = ['collision_monitor:', '  ros__parameters:'] + top
+    for head, items in groups.items():
+        lines += [f'    {head}:'] + items
+    return '\n'.join(lines) + '\n'
+
+
+def check_params(path):
+    r = subprocess.run([sys.executable, CHECK_PARAMS, path], capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def run_check_params(tmp):
+    bad = 0
+    print('--- check_params.py says what the node does')
+    cases = [(label, changes, needle) for label, changes, needle in BAD_CONFIGS
+             if label not in CHECK_PARAMS_CANNOT_SEE]
+    cases += [(f'radius {value}', {'Z.radius': value}, None if accepted else 'Z.radius')
+              for value, accepted in RADIUS_CASES]
+    cases += [(label, changes, None) for label, changes, _ in GOOD_CONFIGS]
+    cases += [(label, changes, None) for label, changes, _, _ in OTHER_WARNINGS]
+    path = os.path.join(tmp, 'check_params.yaml')
+    for label, changes, needle in cases:
+        with open(path, 'w') as f:
+            f.write(params_file(changes))
+        code, out = check_params(path)
+        if needle is None:
+            ok, wants = code == 0, 'accepted'
+        else:
+            # The parameter is named (a zone's parameter after the zone's name).
+            ok, wants = code == 1 and needle.rsplit('.', 1)[-1] in out, f'refused, {needle}'
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'}  check_params.py: {label}: {wants}"
+              + ('' if ok else f'  [exit code {code}: {out.strip()}]'))
+    path = os.path.join(tmp, 'many_wrong.yaml')
+    with open(path, 'w') as f:
+        f.write(MANY_WRONG)
+    code, out = check_params(path)
+    missing = [n for n in MANY_WRONG_NAMES if n.rsplit('.', 1)[-1] not in out]
+    ok = code == 1 and not missing
+    bad += not ok
+    print(f"{'ok  ' if ok else 'FAIL'}  check_params.py: the file with {len(MANY_WRONG_NAMES)} "
+          'refused parameters: refused, each named'
+          + ('' if ok else f'  [exit code {code}: {out}]'))
+    for own in (os.path.join('config', 'example.yaml'),
+                os.path.join('params', 'collision_monitor_params.yaml')):
+        code, out = check_params(os.path.join(HERE, '..', own))
+        ok = code == 0
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'}  check_params.py: {own}: accepted"
+              + ('' if ok else f'  [exit code {code}: {out.strip()}]'))
+    return bad
+
+
 def run_configure_exception(exe):
     """An exception leaves `configure` (a topic name
     rclcpp does not accept): the transition fails, the node is unconfigured
@@ -923,6 +1038,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         bad += run_bad_configs(exe, tmp)
         bad += run_good_configs(exe)
+        bad += run_other_warnings(exe)
+        bad += run_check_params(tmp)
     print(f'{bad} failure(s)')
     sys.exit(1 if bad else 0)
 

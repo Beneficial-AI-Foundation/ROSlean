@@ -1405,8 +1405,10 @@ private:
   }
 
   /// A configuration that is accepted but protects nothing, or less than it
-  /// seems to, is said so at start-up. These are warnings: nothing here
-  /// changes what the node does.
+  /// seems to, is said so at start-up. So is a circle with a negative radius:
+  /// it is the circle of the radius's magnitude, as upstream's (which squares
+  /// the radius), but the sign is most likely a typing error. These are
+  /// warnings: nothing here changes what the node does.
   void warn_about_what_protects_nothing()
   {
     const auto warn = [this](const std::string & what) {
@@ -1440,6 +1442,12 @@ private:
       }
       if (zone.circle && zone.radius == 0.0) {
         warn(z + "'radius' is 0: the zone is a disc of 1 mm around the origin of the base frame.");
+      }
+      if (zone.circle && zone.radius < 0.0) {
+        RCLCPP_WARN(
+          get_logger(), "Zone '%s': 'radius' is %g, negative: the zone is the circle of radius "
+          "%g m, as upstream's would be. Is the minus sign a typing error?",
+          zone.name.c_str(), zone.radius, -zone.radius);
       }
       if (zone.topic && zone.sub_topic.empty()) {
         warn(
